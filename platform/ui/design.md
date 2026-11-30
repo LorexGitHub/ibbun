@@ -1,10 +1,20 @@
 # Design: ibbun
 
-The locked system. Every screen shares it; change it on purpose. The reasoning is in [ADR 0014](../../docs/adr/0014-ma-visual-design.md), which supersedes the Hum look of ADR 0011.
+The locked system. Every screen shares it; change it on purpose. The reasoning is in [ADR 0014](../../docs/adr/0014-ma-visual-design.md) (type, buttons, logo, looks) and [ADR 0024](../../docs/adr/0024-tide-visual-design.md) (Tide: layout, navigation, motion), which supersedes Ma's layout. Until the Tide shell lands, the Frame section below describes the code as it is.
 
 ## System
 - Name: **Ma** (間, the space between). One thing on screen at a time, lots of room, Japanese editorial type.
 - Five looks, each light and dark: Shu 朱 (default), Ai 藍, Matcha 抹茶, Sakura 桜, Shiro / Kuro 白黒. The Learner picks one in Settings → Appearance.
+
+## Tide (target)
+- One sea behind the app. Each screen sets its level from its one number; screens without one hold still water.
+- Three zones: the **sky** (read and type, ink), the **surface** (display type only, printed in ink and on-accent and clipped per frame), the **seabed** (actions and the dock, on-accent). Nothing interactive crosses the surface.
+- The engine clamps the surface between sky content and seabed content: content wins over the number.
+- Colour: `--p-bg` sky, `--p-accent` sea, `--p-on-accent` wet type, `--p-ink` dry type. No new tokens.
+- Dock in the seabed, order 今 復 新 読 測 詰 辞 設; session screens hide it.
+- Below 640px of height or 480px of width the sea is a fixed bottom band holding the seabed; the number moves into the sky.
+- No browser scrollbars: hide them and fade the edges.
+- Prototype: `apps/web/src/tide.prototype.html` on `prototype/tide`.
 
 ## Colour
 [`src/palettes.css`](src/palettes.css) sets six roles per look and mode on `<html data-palette data-mode>`:
