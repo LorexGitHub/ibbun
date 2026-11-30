@@ -1,5 +1,7 @@
 # Kanji are reviewed in context, through Examples
 
+- Status: Superseded by [ADR 0019](0019-grammar-points-are-the-only-study-item.md)
+
 Bunpro has no Kanji reviews. WaniKani and most Kanji decks review a Kanji on its own: the bare character, then its reading and meaning. #13 first planned the same for ibbun. The supervisor wants the opposite: learning Kanji in context is one of the main reasons ibbun exists. So a Kanji, like every other Study Item, is reviewed through an **Example**. The Example is a Sentence plus a target Word in it that contains the Kanji. The Word is highlighted, not blanked. The Learner types the Word's reading as it is read in that Sentence, plus the Kanji's English meaning. Both must pass, and each Review rotates to a different Example.
 
 ## Considered options
