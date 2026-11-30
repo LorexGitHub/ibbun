@@ -120,6 +120,30 @@ kbd{font:500 .72em var(--sans);border:1px solid currentColor;border-radius:4px;p
 .tray.gone span{animation:under .7s cubic-bezier(.6,0,.8,.3) forwards;animation-delay:calc(var(--k)*.04s)}
 @keyframes under{to{opacity:0;transform:translateY(2.4rem)}}
 
+/* placement for grammar (ticket #328): A ledger, B sentences, C pages */
+.sky.list{display:flex;flex-direction:column}
+.gl{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;margin-top:.6rem;padding-bottom:1.4rem;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 1rem,#000 calc(100% - 2.2rem),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 1rem,#000 calc(100% - 2.2rem),transparent 100%)}
+.gl::-webkit-scrollbar{display:none}
+.gr{display:grid;width:100%;text-align:left;gap:1.2rem;align-items:baseline;padding:.62rem .2rem;border-bottom:1px solid color-mix(in oklch,var(--ink) 16%,transparent);transition:background .25s,color .25s,transform .25s}
+.gr:hover{border-color:var(--acc)}
+.gr .pt{font:600 1.35rem var(--serif)}
+.gr .ex{font-family:var(--serif);opacity:.75}
+.gr .ex b{font-weight:800;border-bottom:2px solid var(--acc)}
+.gr .mn{opacity:.8}
+.gr.on{background:color-mix(in oklch,var(--acc) 16%,transparent);transform:translateX(.5rem)}
+.gr.on .pt::before{content:"✓ ";color:var(--acc)}
+.gr.known{opacity:.42;cursor:default}
+.gl.k-a .gr{grid-template-columns:12rem 14rem 1fr}
+.gl.k-b .gr{grid-template-columns:1fr 13rem}
+.gl.k-b .gr .ex{font-size:1.25rem;opacity:1}
+.gl.k-b .gr .side{display:flex;flex-direction:column;gap:.1rem;font-size:.85rem}
+.gl.k-b .gr .side .pt{font-size:1rem}
+.gl.k-c .gr{grid-template-columns:12rem 1fr auto}
+.gl.k-c .gr .ex{grid-column:1/-1;display:none;font-size:.95rem}
+.gl.k-c .gr:focus .ex,.gl.k-c .gr:hover .ex{display:block}
+.pager{display:flex;gap:1.2rem;align-items:baseline;margin-top:.4rem}
+@media(max-width:800px){.gl.k-a .gr{grid-template-columns:7rem 1fr}.gl.k-a .gr .ex{grid-column:1/-1}.gl.k-b .gr{grid-template-columns:1fr}}
+
 /* cram */
 .picks{display:grid;gap:.2rem;max-width:36rem;margin-top:1.2rem}
 .picks label{display:flex;gap:1rem;align-items:baseline;padding:.55rem 0;border-bottom:1px solid color-mix(in oklch,var(--ink) 16%,transparent);cursor:pointer}
@@ -591,6 +615,72 @@ V.push({ key: "placement", name: "Placement", hint: "tap kanji you know; they dr
     }, 800);
   };
 } });
+
+// ---------- Placement for Grammar Points: three directions (ticket #328) ----------
+// [pattern, meaning, before, target, after]
+const GP = [
+  ["〜てしまう", "do completely, or by accident with regret", "宿題を忘れ", "てしまった", "。"],
+  ["〜ながら", "while doing", "音楽を聞き", "ながら", "勉強する。"],
+  ["〜たことがある", "have done before", "富士山に登っ", "たことがある", "。"],
+  ["〜ようにする", "make an effort to", "毎日歩く", "ようにしている", "。"],
+  ["〜てもいい", "it's fine to, may", "ここで写真を撮っ", "てもいい", "ですか。"],
+  ["〜なければならない", "must, have to", "明日は早く起き", "なければならない", "。"],
+  ["〜そうだ (looks)", "looks like, seems", "このケーキはおいし", "そうだ", "。"],
+  ["〜そうだ (hearsay)", "I hear that", "明日は雨が降る", "そうだ", "。"],
+  ["〜ばかり", "nothing but, only", "弟はゲーム", "ばかり", "している。"],
+  ["〜のに", "even though", "薬を飲んだ", "のに", "、まだ熱がある。"],
+  ["〜ておく", "do in advance", "旅行の前にホテルを予約し", "ておく", "。"],
+  ["〜かもしれない", "might, maybe", "明日は雪が降る", "かもしれない", "。"],
+  ["〜すぎる", "too much", "昨日は食べ", "すぎた", "。"],
+  ["〜やすい", "easy to", "このペンは書き", "やすい", "。"],
+  ["〜てみる", "try doing", "この服を着", "てみて", "もいいですか。"],
+  ["〜ば", "if (conditional)", "安けれ", "ば", "買います。"],
+  ["〜たら", "if, when (once)", "駅に着い", "たら", "電話してください。"],
+  ["〜ことにする", "decide to", "来年日本に行く", "ことにした", "。"],
+];
+const placeGrammar = (kind, label, hint) => V.push({ key: `placement-${kind}`, name: `Placement, grammar ${kind.toUpperCase()}: ${label}`, hint, mount(root) {
+  const min = 0.24, max = 0.36, known = new Set([2, 4]), ticked = [], PAGE = 6;
+  let page = 0;
+  tide({ min, max, at: 0 });
+  const ex = (g) => `<span class="ex" lang="ja">${g[2]}<b>${g[3]}</b>${g[4]}</span>`;
+  const row = (g, i) => {
+    const cls = `gr${known.has(i) ? " known" : ""}${ticked.includes(i) ? " on" : ""}`, dis = known.has(i) ? "disabled" : "";
+    if (kind === "a") return `<button class="${cls}" data-i="${i}" ${dis}><span class="pt" lang="ja">${g[0]}</span><span class="mn">${g[1]}</span>${ex(g)}</button>`;
+    if (kind === "b") return `<button class="${cls}" data-i="${i}" ${dis}>${ex(g)}<span class="side"><span class="pt" lang="ja">${g[0]}</span><span class="mn">${g[1]}</span></span></button>`;
+    return `<button class="${cls}" data-i="${i}" ${dis}><span class="pt" lang="ja">${g[0]}</span><span class="mn">${g[1]}</span><span class="small muted">${known.has(i) ? "Known" : ""}</span>${ex(g)}</button>`;
+  };
+  const rows = () => (kind === "c" ? GP.slice(page * PAGE, page * PAGE + PAGE).map((g, j) => row(g, page * PAGE + j)) : GP.map(row)).join("");
+  const intro = { a: "Tap each pattern you already know. Its meaning and an example sit beside it.", b: "Read each sentence. Tap the ones whose grammar you already understand.", c: "Six at a time. Tap what you know, or tick the whole page." }[kind];
+  const v = shell(root, { min, max,
+    sky: `${sessionBar("Placement")}<h1 class="h1 rise">What grammar do you already know?</h1><p class="rise" style="--d:.1s;margin-top:.5rem;max-width:44rem">${intro} It becomes Known and still comes back for review.</p>
+      <div class="tabs rise" style="--d:.15s"><a class="r">N5</a><a class="r on">N4</a><a class="r">N3</a><a class="r">N2</a><a class="r">N1</a></div>
+      ${kind === "c" ? `<div class="pager small rise" style="--d:.18s"><button class="r prev">Previous six</button><span class="muted pg"></span><button class="r next">Next six</button><button class="r all">I know all six</button></div>` : ""}<div class="gl k-${kind} rise" style="--d:.2s">${rows()}</div>`,
+    bed: `<p class="small">Ticked</p><div class="tray" lang="ja" style="font-size:1.15rem;flex-wrap:nowrap;overflow:hidden;white-space:nowrap"></div><div class="acts"><button class="b save" disabled>Mark 0 as Known <span>→</span></button><a class="r" data-go="learn">Back to Learn</a></div>` });
+  v.sky.classList.add("list");
+  const gl = v.sky.querySelector(".gl"), tray = v.bed.querySelector(".tray"), save = v.bed.querySelector(".save");
+  const sync = () => {
+    level(ticked.length / 8); save.firstChild.textContent = `Mark ${ticked.length} as Known `; save.disabled = !ticked.length;
+    tray.innerHTML = ticked.map((i, j) => `<span style="--k:${j}">${GP[i][0]}</span>`).join("");
+    if (kind === "c") v.sky.querySelector(".pg").textContent = `${page + 1} of ${Math.ceil(GP.length / PAGE)}`;
+  };
+  const toggle = (i) => { const j = ticked.indexOf(i); if (j < 0) ticked.push(i); else ticked.splice(j, 1); };
+  const redraw = () => { gl.innerHTML = rows(); sync(); };
+  gl.onclick = (e) => { const b = e.target.closest(".gr"); if (!b || b.disabled) return; toggle(+b.dataset.i); b.classList.toggle("on"); sync(); };
+  if (kind === "c") {
+    const last = Math.ceil(GP.length / PAGE) - 1;
+    v.sky.querySelector(".prev").onclick = () => { page = Math.max(0, page - 1); redraw(); };
+    v.sky.querySelector(".next").onclick = () => { page = Math.min(last, page + 1); redraw(); };
+    v.sky.querySelector(".all").onclick = () => { for (let i = page * PAGE; i < Math.min(GP.length, page * PAGE + PAGE); i++) if (!known.has(i) && !ticked.includes(i)) ticked.push(i); redraw(); };
+  }
+  save.onclick = () => {
+    tray.classList.add("gone"); G.kick = 1;
+    setTimeout(() => { const n = ticked.length; ticked.forEach((i) => known.add(i)); ticked.length = 0; tray.classList.remove("gone"); redraw(); tray.innerHTML = `<span class="small" style="font-family:var(--sans)">${n} marked as Known.</span>`; }, 800);
+  };
+  sync();
+} });
+placeGrammar("a", "ledger", "rows of pattern, meaning and example; tap to drop into the tray");
+placeGrammar("b", "sentences", "sentence first: recognise the grammar in use");
+placeGrammar("c", "pages", "six at a time, with a whole-page tick");
 
 V.push({ key: "cram", name: "Cram", hint: "still water: Cram never changes Mastery", mount(root) {
   const min = 0.3, max = 0.44; tide({ min, max, at: 0.5, amp: 0.1 });
