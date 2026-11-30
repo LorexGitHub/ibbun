@@ -1,6 +1,6 @@
 # ADR 0014: Ma visual design, with five looks in light and dark
 
-- Status: Accepted
+- Status: Superseded by [ADR 0024](0024-tide-visual-design.md) for layout, navigation and motion. Type, buttons, logo and the five looks still stand.
 - Date: 2026-11-09
 - Supersedes: [ADR 0011](0011-hum-visual-design.md)
 
