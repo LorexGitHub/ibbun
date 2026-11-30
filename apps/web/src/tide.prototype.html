@@ -155,6 +155,43 @@ kbd{font:500 .72em var(--sans);border:1px solid currentColor;border-radius:4px;p
 .lookup b{font:600 2.6rem var(--serif);display:block}
 .lookup .rd{font:400 1.2rem var(--serif);opacity:.85}
 
+/* reading after the pivot: grammar highlights, the gloss panel, three directions */
+.g{cursor:pointer;border-radius:3px;transition:background .15s}
+.g.batch{background:color-mix(in oklch,var(--acc) 20%,transparent);box-shadow:inset 0 -2px 0 var(--acc)}
+.g.old{text-decoration:underline dotted var(--acc);text-decoration-thickness:2px;text-underline-offset:.32em}
+.copy.wet .g.batch{background:color-mix(in oklch,var(--on) 16%,transparent);box-shadow:inset 0 -2px 0 var(--on)}
+.copy.wet .g.old{text-decoration-color:var(--on)}
+.g.sel,.w.sel{outline:2px solid currentColor;outline-offset:2px;box-shadow:none}
+.legend{display:flex;gap:1.4rem;flex-wrap:wrap;font:400 .85rem var(--sans);opacity:.8;margin:.5rem 0 0}
+.legend span::before{content:"";display:inline-block;width:1.4rem;height:.7em;margin-right:.45rem;vertical-align:-.05em}
+.legend .lb::before{background:color-mix(in oklch,var(--acc) 20%,transparent);box-shadow:inset 0 -2px 0 var(--acc)}
+.legend .lo::before{border-bottom:2px dotted var(--acc);height:.45em}
+.gl b{font:600 2.1rem/1.1 var(--serif);display:block}
+.gl .rd{font:400 1.15rem var(--serif);opacity:.85}
+.gl .meta{font-size:.82rem;opacity:.78;margin-top:.45rem}
+.gl .acts{margin-top:.8rem;gap:1.1rem}
+.gl .b{background:var(--on);color:var(--acc)}
+.end{margin-top:3.5rem;font-family:var(--sans)}
+.end .jp{font:600 1.8rem var(--serif);margin-bottom:.4rem}
+.end .acts{margin-top:1.2rem}
+.shore{position:absolute;left:0;right:0;top:0;bottom:19vh;overflow-y:auto;z-index:2;scrollbar-width:none;transition:bottom .5s cubic-bezier(.6,0,.2,1);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 1.6rem,#000 calc(100% - 3rem),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 1.6rem,#000 calc(100% - 3rem),transparent 100%)}
+.shore::-webkit-scrollbar{display:none}
+.shore .page{padding:5vh 0 10vh}
+.panel{position:fixed;left:7vw;right:7vw;bottom:2.6rem;color:var(--on);z-index:3;max-width:34rem}
+.panel .x{position:absolute;right:0;top:0;font-size:.85rem;opacity:.8}
+.prog{position:fixed;right:7vw;bottom:1.1rem;color:var(--on);font:500 .78rem var(--sans);opacity:.8;z-index:3}
+.pgtext .sent{font:400 1.75rem/2.2 var(--serif);margin-top:1rem}
+.pgtext .tr{font:400 1rem/1.5 var(--sans);opacity:.7}
+.pgtext rt{font-size:.42em;opacity:.7}
+.pgtext.no-tr .tr{display:none}.pgtext.no-furi rt{visibility:hidden}
+.ulist{max-width:44rem;margin-top:1.2rem}
+.ulist h3{font:600 .95rem var(--sans);opacity:.7;margin:1.4rem 0 .2rem}
+.ulist a{display:grid;grid-template-columns:1fr auto;gap:.15rem 1rem;padding:.8rem 0;border-bottom:1px solid color-mix(in oklch,var(--ink) 18%,transparent)}
+.ulist a:hover{border-color:var(--ink)}
+.ulist a b{font:600 1.35rem var(--serif)}.ulist a small{opacity:.7}.ulist a .st{font-size:.85rem;align-self:center}
+.ulist .unread b::after{content:"";display:inline-block;width:.45rem;height:.45rem;border-radius:50%;background:var(--acc);margin-left:.6rem;vertical-align:.25em}
+@media(max-width:800px){.copy .sent,.pgtext .sent{font-size:1.32rem;line-height:2.1}.copy h1{font-size:1.8rem}.page{margin-right:7vw}.ulist a b{font-size:1.15rem}}
+
 /* library */
 .search{font:400 clamp(1.4rem,2.6vw,2rem) var(--serif);margin-top:1rem;max-width:40rem}
 .results{flex:1;min-height:0;overflow-y:auto;margin-right:-1rem;padding-right:1rem}
@@ -260,7 +297,7 @@ const D = {
     { t: "Word", g: "急ぐ", rd: "いそぐ", mn: "to hurry", facts: [["Type", "godan verb"], ["Level", "N4"]], ex: "駅まで急いだ。", en: "I hurried to the station." },
     { t: "Kanji", g: "窓", rd: "まど", mn: "window", facts: [["On", "ソウ"], ["Kun", "まど"], ["Strokes", "11"]], ex: "窓を開けてください。", en: "Please open the window." },
   ],
-  dock: [["今", "Today", "today"], ["復", "Reviews", "reviews"], ["新", "Learn", "learn"], ["測", "Placement", "placement"], ["詰", "Cram", "cram"], ["聞", "Listening", "listening"], ["読", "Reading", "reading"], ["辞", "Library", "library"], ["設", "Settings", "settings"]],
+  dock: [["今", "Today", "today"], ["復", "Reviews", "reviews"], ["新", "Learn", "learn"], ["読", "Reading", "reading"], ["測", "Placement", "placement"], ["詰", "Cram", "cram"], ["辞", "Library", "library"], ["設", "Settings", "settings"]],
 };
 // [word, reading, meaning, type, level, known]
 const DICT = [
@@ -654,33 +691,130 @@ V.push({ key: "listening", name: "Listening", hint: "press Play: the surface bec
   s.bag.push(() => { want = 0; window.speechSynthesis?.cancel(); });
 } });
 
-V.push({ key: "reading", name: "Reading", hint: "scroll: the text surfaces from the sea; tap a word", mount(root, s) {
-  tide({ min: 0.26, max: 0.4, at: 0, amp: 0.7 });
-  const ruby = (src) => src.replace(/\[([^|\]]+)\|([^|\]]*)(?:\|([^\]]+))?\]/g, (_, sf, rd, key) => `<span class="w" data-k="${key || sf}">${rd ? `<ruby>${sf}<rt>${rd}</rt></ruby>` : sf}</span>`);
-  const body = `<p class="muted small" style="font-family:var(--sans)">Practice Text, N4. Every word in it is one you know or are learning.</p><h1 lang="ja">雨の日の約束</h1>
-    ${STORY.map(([jp, en]) => `<p class="sent" lang="ja">${ruby(jp)}</p><p class="tr">${en}</p>`).join("")}
-    <p class="small" style="font-family:var(--sans);margin-top:3rem;opacity:.7">The end. Keep scrolling to let it go under.</p>`;
-  root.innerHTML = `<div class="view"><div class="reader"><div class="page">
-      <div class="sbar" style="position:relative;z-index:3"><span style="display:flex;gap:1.2rem"><a class="r tg-f on">Furigana</a><a class="r tg-t on">Translation</a></span><a class="r" data-go="today">Done for now</a></div>
-      <div class="copy dry">${body}</div><div class="copy wet" aria-hidden="true">${body}</div></div></div>
-    <aside class="lookup" aria-live="polite"><p class="small">Tap any word for its meaning.</p></aside></div>`;
-  const page = root.querySelector(".page"), rd = root.querySelector(".reader"), lk = root.querySelector(".lookup");
-  // the wet copy starts at the top of .page, under the bar; align it with the dry copy
-  const dry = root.querySelector(".copy.dry"), wet = root.querySelector(".copy.wet");
-  const align = () => { wet.style.top = dry.offsetTop + "px"; wet.style.left = "0"; wet.style.right = "0"; wet.style.bottom = "auto"; wet.style.padding = "0"; };
-  align(); s.on(window, "resize", align);
+// ---------- reading after the pivot (map #319, ticket #329): grammar is tappable, words are glosses only ----------
+const GRAM = {
+  "〜てしまう": { mn: "do completely, or by accident, with regret", f: "Vて + しまう", lv: "N4", batch: true, met: true },
+  "〜からだ": { mn: "it's because ...", f: "plain form + からだ", lv: "N4", batch: true, met: true },
+  "〜ながら": { mn: "while doing", f: "Vます-stem + ながら", lv: "N4", batch: false, met: true },
+  "〜てくれる": { mn: "someone does it for me", f: "Vて + くれる", lv: "N4", batch: false, met: false },
+};
+DICT.push(["次", "つぎ", "next", "Word", "N5", true], ["返す", "かえす", "to give back", "Word", "N4", true], ["行く", "いく", "to go", "Word", "N5", true],
+  ["気", "き", "spirit, mind", "Word", "N5", true], ["前", "まえ", "in front of", "Word", "N5", true], ["飲む", "のむ", "to drink", "Word", "N5", true],
+  ["話す", "はなす", "to talk", "Word", "N5", true], ["帰る", "かえる", "to go home", "Word", "N5", true], ["寝る", "ねる", "to sleep", "Word", "N5", true],
+  ["晴れる", "はれる", "to clear up", "Word", "N4", true]);
+const TEXT = [
+  ...STORY.map(([jp, en]) => [jp.replace("あったからだ", "あった[からだ||〜からだ]").replace("[貸|か|貸す]してくれた", "[貸|か|貸す]し[てくれた||〜てくれる]"), en]),
+  ["[次|つぎ]の[日|ひ]、[友|とも|友だち]だちにかさを[返|かえ|返す]しに[行|い|行く]った。", "The next day I went to give the umbrella back."],
+  ["[友|とも|友だち]だちは「[気|き]にしないで」と[言|い|言う]った。", "\"Don't worry about it,\" my friend said."],
+  ["わたしたちは[駅|えき]の[前|まえ]でコーヒーを[飲|の|飲む]み[ながら||〜ながら]、[話|はな|話す]した。", "We talked over coffee in front of the station."],
+  ["[帰|かえ|帰る]りの[電車|でんしゃ]で、また[寝|ね|寝る][てしまった||〜てしまう]。", "On the train home, I fell asleep again."],
+  ["[窓|まど]の[外|そと]は、もう[晴|は|晴れる]れていた。", "Outside the window, it had already cleared up."],
+];
+const UNREAD = [
+  { t: "雨の日の約束", ep: 4, from: "After today's Learn batch", min: 6, unread: true },
+  { t: "駅で会う", ep: 5, from: "After this morning's batch", min: 5, unread: true },
+];
+const EARLIER = [{ t: "新しい町", ep: 3, from: "Read 2 days ago", min: 5 }, { t: "朝ごはん", ep: 2, from: "Read last week", min: 4 }, { t: "はじめまして", ep: 1, from: "Read last week", min: 3 }];
+const gramRuby = (src) => src.replace(/\[([^|\]]+)\|([^|\]]*)(?:\|([^\]]+))?\]/g, (_, sf, rd, key) => {
+  const k = key || sf, g = GRAM[k];
+  return `<span class="${g ? `g ${g.batch ? "batch" : "old"}` : "w"}" data-k="${k}">${rd ? `<ruby>${sf}<rt>${rd}</rt></ruby>` : sf}</span>`;
+});
+const textHTML = (end) => `<p class="small muted" style="font-family:var(--sans)">Episode 4, N4. About 6 minutes.</p><h1 lang="ja">雨の日の約束</h1>
+  <p class="legend"><span class="lb">Grammar from this batch</span><span class="lo">Grammar from earlier</span></p>
+  ${TEXT.map(([jp, en]) => `<p class="sent" lang="ja">${gramRuby(jp)}</p><p class="tr">${en}</p>`).join("")}${end || ""}`;
+const endHTML = (self) => `<div class="end"><p class="jp" lang="ja">おわり</p><p class="small">Read. Nothing here is graded; it doesn't change your Reviews.</p>
+  <div class="acts"><a class="b" data-go="${self}">Next Unread: 駅で会う <span>→</span></a><a class="r" data-go="today">Back to Today</a></div></div>`;
+/** What the gloss shows. Words are dictionary data (a Lookup, never Known, no Learn it now); Grammar Points link to their page. */
+const glossHTML = (k) => {
+  const g = GRAM[k];
+  if (g) return `<div class="gl"><p class="meta rise">Grammar Point, ${g.lv}. ${g.batch ? "From this batch." : g.met ? "Met earlier." : "Not met yet."}</p>
+    <b lang="ja" class="rise" style="--d:.04s">${k}</b><p class="lead rise" style="--d:.08s;margin:.25rem 0 0">${g.mn}</p><p class="small rise" style="--d:.1s;opacity:.85">${g.f}</p>
+    <div class="acts small rise" style="--d:.14s">${g.met ? "" : `<a class="b" data-go="learn">Learn now <span>→</span></a>`}<a class="r" data-go="library">Open ${k}</a></div></div>`;
+  const e = dict(k);
+  return e ? `<div class="gl"><p class="meta rise">Word, ${e[4]}. Dictionary.</p><b lang="ja" class="rise" style="--d:.04s">${e[0]}</b><p class="rd rise" lang="ja" style="--d:.06s">${e[1]}</p>
+    <p class="lead rise" style="--d:.1s;margin-top:.2rem">${e[2]}</p></div>` : `<p class="small">Not in the dictionary.</p>`;
+};
+const markSel = (root, k) => {
+  root.querySelectorAll(".sel").forEach((x) => x.classList.remove("sel"));
+  if (k) root.querySelectorAll(`[data-k="${k}"]`).forEach((x) => x.classList.add("sel"));
+};
+const readBar = (extra = "") => `<div class="sbar" style="position:relative;z-index:3"><span style="display:flex;gap:1.2rem;flex-wrap:wrap"><a class="r tg-f on">Furigana</a><a class="r tg-t on">Translation</a>${extra}</span><a class="r" data-go="today">Done for now</a></div>`;
+const toggles = (root, page) => {
   root.querySelector(".tg-f").onclick = (e) => { e.currentTarget.classList.toggle("on"); page.classList.toggle("no-furi"); };
   root.querySelector(".tg-t").onclick = (e) => { e.currentTarget.classList.toggle("on"); page.classList.toggle("no-tr"); };
+};
+
+V.push({ key: "reading", name: "Reading", hint: "the Unread texts wait here; open one to read it as a session", mount(root) {
+  const min = 0.2, max = 0.3; tide({ min, max, at: UNREAD.length / 3 });
+  const row = (x, go) => `<a data-go="${go}" class="${x.unread ? "unread" : ""}"><b lang="ja">${x.t}</b><span class="st">${x.unread ? "Unread" : "Read"}</span><small>Episode ${x.ep}. ${x.from}. About ${x.min} minutes.</small></a>`;
+  shell(root, { min, max, dock: "reading",
+    sky: `<h1 class="h1 rise">Reading</h1><p class="lead muted rise" style="--d:.05s;margin-top:.6rem">${plural(UNREAD.length, "text")} waiting. Each one uses the grammar you just learned.</p>
+      <div class="ulist rise" style="--d:.1s"><h3>Unread</h3>${UNREAD.map((x) => row(x, "reading-b")).join("")}<h3>Earlier episodes</h3>${EARLIER.map((x) => row(x, "reading-b")).join("")}</div>`,
+    bed: `<div class="acts"><a class="b" data-go="reading-b" style="background:var(--on);color:var(--acc)">Read 雨の日の約束 <span>→</span></a><a class="r">Practice Texts</a></div>` });
+} });
+
+V.push({ key: "reading-a", name: "Reading A, surfacing", hint: "A: the full text rises out of the sea as you scroll; tap highlighted grammar or any word", mount(root, s) {
+  tide({ min: 0.26, max: 0.4, at: 0, amp: 0.7 });
+  const body = textHTML(endHTML("reading-a"));
+  root.innerHTML = `<div class="view"><div class="reader"><div class="page">${readBar()}
+      <div class="copy dry">${body}</div><div class="copy wet" aria-hidden="true">${body}</div></div></div>
+    <aside class="lookup" aria-live="polite"><p class="small">Tap highlighted grammar, or any word.</p></aside></div>`;
+  const page = root.querySelector(".page"), rd = root.querySelector(".reader"), lk = root.querySelector(".lookup");
+  const dry = root.querySelector(".copy.dry"), wet = root.querySelector(".copy.wet");
+  const align = () => { wet.style.top = dry.offsetTop + "px"; wet.style.left = "0"; wet.style.right = "0"; wet.style.bottom = "auto"; wet.style.padding = "0"; };
+  align(); s.on(window, "resize", align); toggles(root, page);
   s.on(rd, "scroll", () => level(rd.scrollTop / Math.max(1, rd.scrollHeight - rd.clientHeight)));
-  s.on(page, "click", (e) => {
-    const w = e.target.closest(".w"); if (!w) return;
-    root.querySelectorAll(".w.sel").forEach((x) => x.classList.remove("sel"));
-    root.querySelectorAll(`.w[data-k="${w.dataset.k}"]`).forEach((x) => x.classList.add("sel"));
-    const e2 = dict(w.dataset.k);
-    lk.innerHTML = e2
-      ? `<b lang="ja" class="rise">${e2[0]}</b><p class="rd rise" lang="ja" style="--d:.05s">${e2[1]}</p><p class="lead rise" style="--d:.1s;margin:.3rem 0 .8rem">${e2[2]}</p><p class="small rise" style="--d:.15s">${e2[3]}, ${e2[4]}. ${e2[5] ? "Known. Next Review in 3 days." : "New to you."}</p>${e2[5] ? "" : `<p class="rise" style="--d:.2s;margin-top:.8rem"><a class="b" data-go="learn" style="background:var(--on);color:var(--acc)">Learn it now <span>→</span></a></p>`}`
-      : `<p class="small">Not in your Library yet.</p>`;
+  s.on(page, "click", (e) => { const w = e.target.closest("[data-k]"); if (!w) return; markSel(root, w.dataset.k); lk.innerHTML = glossHTML(w.dataset.k); });
+} });
+
+V.push({ key: "reading-b", name: "Reading B, low tide", hint: "B (agent's pick): text stays on dry land; the sea is a low band that tracks progress and lifts the gloss when you tap", mount(root, s) {
+  const lo = { min: 0.08, max: 0.15 };
+  tide({ ...lo, at: 0, amp: 0.45 });
+  root.innerHTML = `<div class="view"><div class="shore"><div class="page"><div class="copy">${readBar()}${textHTML(endHTML("reading-b"))}</div></div></div>
+    <aside class="panel" aria-live="polite"><p class="small hint">Tap highlighted grammar, or any word.</p></aside><p class="prog">0%</p></div>`;
+  const sh = root.querySelector(".shore"), page = root.querySelector(".page"), pn = root.querySelector(".panel"), pr = root.querySelector(".prog");
+  toggles(root, page);
+  let open = false;
+  const progress = () => sh.scrollTop / Math.max(1, sh.scrollHeight - sh.clientHeight);
+  const settle = () => {
+    if (!open) { tide({ ...lo, at: progress(), amp: 0.45 }); sh.style.bottom = "19vh"; return; }
+    const f = clamp((pn.offsetHeight + 110) / innerHeight, 0.15, 0.62);
+    tide({ min: f, max: f, at: 0, amp: 0.45 }); sh.style.bottom = `calc(${(f * 100).toFixed(1)}vh + 2rem)`;
+  };
+  s.on(sh, "scroll", () => { pr.textContent = Math.round(progress() * 100) + "%"; if (!open) level(progress()); });
+  s.on(window, "resize", settle);
+  const close = () => { open = false; markSel(root, null); pn.innerHTML = `<p class="small hint">Tap highlighted grammar, or any word.</p>`; settle(); };
+  s.on(root, "click", (e) => {
+    if (e.target.closest(".x")) return close();
+    const w = e.target.closest("[data-k]");
+    if (!w) { if (open && !e.target.closest(".panel,.sbar,.end")) close(); return; }
+    open = true; markSel(root, w.dataset.k); pn.innerHTML = `<button class="x">Close</button>${glossHTML(w.dataset.k)}`; settle();
+    // keep the tapped word on dry land once the gloss lifts the water
+    s.after(520, () => { const r = w.getBoundingClientRect(), lim = sh.getBoundingClientRect().bottom - 40; if (r.bottom > lim) sh.scrollBy({ top: r.bottom - lim + 30, behavior: RM ? "auto" : "smooth" }); });
   });
+} });
+
+V.push({ key: "reading-c", name: "Reading C, page tides", hint: "C: three sentences a page; Next sends a wave over the page and the tide rises a step", mount(root, s) {
+  const per = 3, pages = Math.ceil(TEXT.length / per), min = 0.22, max = 0.34;
+  let i = 0;
+  const v = shell(root, { min, max });
+  const draw = () => {
+    const last = i === pages - 1;
+    v.sky.innerHTML = `${readBar(`<span class="small" style="align-self:center;opacity:.7">Page ${i + 1} of ${pages}</span>`)}${i === 0 ? `<h1 class="h2 rise" lang="ja">雨の日の約束</h1><p class="legend rise"><span class="lb">This batch</span><span class="lo">Earlier</span></p>` : ""}
+      <div class="pgtext">${TEXT.slice(i * per, i * per + per).map(([jp, en], j) => `<p class="sent rise" lang="ja" style="--d:${0.05 * j}s">${gramRuby(jp)}</p><p class="tr rise" style="--d:${0.05 * j + 0.03}s">${en}</p>`).join("")}
+      ${last ? `<p class="small rise" style="margin-top:1.4rem" lang="ja">おわり</p>` : ""}</div>`;
+    v.bed.innerHTML = `<div class="lk" aria-live="polite"></div><div class="acts">${i ? `<a class="r prev">← Back</a>` : ""}${last ? `<a class="b" data-go="reading-c" style="background:var(--on);color:var(--acc)">Next Unread: 駅で会う <span>→</span></a><a class="r" data-go="today">Back to Today</a>` : `<a class="b next" style="background:var(--on);color:var(--acc)">Next page <span>→</span></a>`}</div>`;
+    toggles(v.sky, v.sky.querySelector(".pgtext"));
+    tide({ min, max, at: i / Math.max(1, pages - 1), amp: 0.6 });
+  };
+  const turn = (d) => { v.sky.innerHTML = ""; G.target = 0.92; G.kick = 1.4; s.after(RM ? 0 : 560, () => { i = clamp(i + d, 0, pages - 1); draw(); }); };
+  s.on(v.v, "click", (e) => {
+    if (e.target.closest(".next")) return turn(1);
+    if (e.target.closest(".prev")) return turn(-1);
+    const w = e.target.closest("[data-k]"); if (!w) return;
+    markSel(v.v, w.dataset.k); v.bed.querySelector(".lk").innerHTML = glossHTML(w.dataset.k);
+  });
+  draw();
 } });
 
 V.push({ key: "library", name: "Library", hint: "search, then open an item: the tide drops away", mount(root, s) {
