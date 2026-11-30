@@ -1,5 +1,7 @@
 # A showcase stage on AWS
 
+> **Changed 2026-11-30** by [ADR 0019](0019-grammar-points-are-the-only-study-item.md) and [ADR 0020](0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md): listening Practice Texts and Sentence Audio are gone, so the showcase stage needs no audio bucket and publishes no audio.
+
 [ADR 0015](0015-serverless-on-aws.md) defines the whole app as an AWS stack: API, worker, jobs, Sudachi, VOICEVOX, imports, mail. The first deploy has a hard budget of €20 a month, and mojibun is a showcase that mostly sits idle. Most of that stack exists to run work that no Learner needs while they study.
 
 A Learner's own requests touch only the API, Postgres and audio. Three actions reach anything else: a Batch Text after a Learn batch, a reading Practice Text and a listening Practice Text. Every other job, such as content generation, review, Content Approval and imports, is Supervisor work.

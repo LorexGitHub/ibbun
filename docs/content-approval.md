@@ -25,14 +25,12 @@ Every Generation Request gets **3 attempts** (config). Each failed check or revi
 
 | Kind | Target | Needed by |
 |---|---|---|
-| Example Sentence | a Word, a levelled Kanji or a Grammar Point | Suspended items ([import-pipeline.md](import-pipeline.md#suspended-study-items)), Kanji Examples ([#18](https://github.com/LorexGitHub/ibbun/issues/18)), Grammar Point top-ups to 5 ([grammar-points.md](grammar-points.md)) |
-| Answer data | an Example: alternates, known wrong answers, hint, comprehension questions | every Example, Tatoeba ones included ([#18](https://github.com/LorexGitHub/ibbun/issues/18)) |
-| Japanese Explanation | a Word sense or Grammar Point | gaps left by ja Wiktionary, and every Grammar Point (#24) |
+| Example | a Grammar Point | Suspended Grammar Points and top-ups to 5 ([grammar-points.md](grammar-points.md)). The point's own approved hanabira Sentences become Examples first; new Sentences are generated only to reach the target ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)) |
+| Answer data | an Example: alternates, known wrong answers, hint | every Example, Tatoeba and hanabira ones included ([#18](https://github.com/LorexGitHub/ibbun/issues/18)) |
+| Japanese Explanation | a Grammar Point | every Grammar Point (#24) |
 | Grammar Point fields and Matcher Rule | a Grammar Point | missing or rejected fields after the seed ([grammar-points.md](grammar-points.md)) |
-| Proposal | hanabira↔Tanos merges, Wiktionary gloss → JMdict sense alignment | the Grammar Point seed and the Japanese Explanation seed |
-| Reading Passage | a set of target Words and Grammar Points, and a JLPT Level | Batch Texts ([batch-text.md](batch-text.md)), Practice Texts ([listening.md](listening.md#practice-texts)) and any other passage request |
-| Listening dialogue | a levelled Grammar Point | one dialogue Listening Clip per levelled Grammar Point, with its 2 comprehension questions ([listening.md](listening.md#dialogues)) |
-| Audio | a Sentence, or a dialogue line | Sentence Audio and Listening Clips; made by VOICEVOX, not an LLM ([below](#listening-clips)) |
+| Proposal | hanabira↔Tanos merges | the Grammar Point seed |
+| Reading Passage | a set of target Grammar Points, and a JLPT Level | Batch Texts and Practice Texts ([batch-text.md](batch-text.md)) |
 
 Bulk Word level proposals are still deferred ([jlpt-levels.md](jlpt-levels.md)). When they come, they use this pipeline.
 
@@ -49,12 +47,11 @@ A **Generation Request** is (target record, kind, reason, attempt count, status)
 
 Triggers, all automatic unless noted:
 
-- a Study Item becomes Suspended;
+- a Grammar Point becomes Suspended;
 - a Grammar Point has fewer approved Examples than the target, after the Matcher Rule has run;
 - a required field (Japanese Explanation, Grammar Point field) is missing or rejected;
 - an Example has no answer data;
 - `batch-text.generate` and `practice.generate`;
-- a levelled Grammar Point has no dialogue Listening Clip;
 - a spot-check retires an Example ([below](#supervisor-spot-checks));
 - an admin queues one by hand.
 
@@ -83,11 +80,11 @@ Deterministic, run over stored Sudachi tokens before the reviewer sees anything.
 7. Not a duplicate or near-duplicate of an existing Sentence.
 8. Within the length cap for its level (config).
 
-**Japanese Explanations:** Japanese only (no Latin script), no use of the headword itself, and every Kanji is levelled or jōyō.
+**Japanese Explanations:** Japanese only (no Latin script), no use of the headword itself, and every Kanji is levelled or jōyō (read from the Kanji facts).
 
-**Matcher Rules:** the rule matches every one of its Grammar Point's own example Sentences ([grammar-points.md](grammar-points.md#matcher-rule)).
+**Matcher Rules:** the rule matches every one of its Grammar Point's own Sentences: its approved demonstrates-link Sentences, not only its Examples ([grammar-points.md](grammar-points.md#matcher-rule)). The check fails closed when there are none. A point with no such Sentences is approved without a rule, and the rule is drafted again once it has Examples ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)).
 
-**Reading Passages:** checks 1, 2 and 6–8 per Sentence, every target appears, and the passage's computed level is at or below the requested level. Batch Texts use their own Learner-aware checks in place of 3 and 4 ([batch-text.md](batch-text.md#automatic-checks)).
+**Reading Passages:** checks 1, 2 and 6–8 per Sentence, every target appears, and the passage's computed level is at or below the requested level. Batch Texts and Practice Texts use their own checks in place of 3 and 4 ([batch-text.md](batch-text.md#automatic-checks)).
 
 ## The reviewer agent
 
@@ -107,7 +104,7 @@ Each content kind has its own rubric, kept as a versioned prompt template in the
 
 ### What it handles
 
-Every content draft, whatever made it: generated content, Tatoeba Examples, hanabira Sentences, Matcher Rule proposals, merge and sense-alignment proposals, `level disagreement`, `stale override`, `orphaned override`, `superseded`, `example redrafted`, `unmatched sense`, and Learner answer flags (`answer flag`, [#18](https://github.com/LorexGitHub/ibbun/issues/18)).
+Every content draft, whatever made it: generated content, Tatoeba Examples, hanabira Sentences, Matcher Rule proposals, merge proposals, `level disagreement`, `stale override`, `orphaned override`, `superseded`, `example redrafted`, and Learner answer flags (`answer flag`, [#18](https://github.com/LorexGitHub/ibbun/issues/18)).
 
 These reasons are operational and always go straight to the supervisor: `breaker tripped`, `budget exhausted`, `generation failed`, and the staleness alarm ([#19](https://github.com/LorexGitHub/ibbun/issues/19)).
 
@@ -115,18 +112,23 @@ These reasons are operational and always go straight to the supervisor: `breaker
 
 - its own confidence is low;
 - two readings are both acceptable (今日 きょう / こんにち);
-- any new **Editorial** Level Candidate: a level judgement is the supervisor's call ([jlpt-levels.md](jlpt-levels.md)).
+- any new **Editorial** Level Candidate: a level judgement is the supervisor's call ([jlpt-levels.md](jlpt-levels.md));
+- a text fails only because a Word's JLPT Level looks wrong: it escalates the Word instead of rejecting the text ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)).
 
 ### Units of approval
 
 - An **Example and its answer data** are generated (or, for a Tatoeba Example, completed) and reviewed as one unit, approved or rejected together. A later Learner flag that is accepted adds one accepted answer through its own Approval Decision.
 - A **Reading Passage and all its Sentences** are reviewed and approved atomically.
-- A **dialogue, its Sentences and both comprehension questions** are reviewed and approved atomically ([listening.md](listening.md#dialogues)).
-- A **Grammar Point's fields, Matcher Rule and proposed links** are reviewed and approved or rejected together. The reviewer judges the point at its draft level, so an approval also approves the point's draft Level Candidates. A rejection leaves them draft, so the redrafted point keeps its level ([jlpt-levels.md](jlpt-levels.md#level-candidates)).
+- A **Grammar Point's fields, Matcher Rule and proposed links** are reviewed and approved or rejected together. The reviewer judges the point at its draft level, so an approval also approves the point's draft Level Candidates. A rejection leaves them draft, so the redrafted point keeps its level ([jlpt-levels.md](jlpt-levels.md#level-candidates)). Approving the point doesn't wait for its Examples or its Japanese Explanation: each is approved on its own, and the point stays Suspended until both are.
 
-## Listening Clips
+## Grammar Points, level by level
 
-A dialogue's text and questions are generated and reviewed like any draft ([listening.md](listening.md#dialogues)). Single-Sentence clips are picked from approved Examples by a fixed rule, with no LLM. The **audio** for either never involves an LLM. Audio is built from its Sentence's **approved** reading with a voice from the allow-list ([#11](https://github.com/LorexGitHub/ibbun/issues/11)). It is approved automatically when the kana string sent to VOICEVOX equals the approved reading, like a Derived record, with Provenance "derived by process X, version Y" plus engine, voice and speed. The reviewer agent can't judge pitch or audio, so the supervisor samples clips by listening.
+Grammar Point content is made studyable one JLPT Level at a time, N5 first, on the local providers of [ADR 0016](adr/0016-local-llm-providers-for-content-generation.md) ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)). Each level runs every stage before the next level starts:
+
+1. **Merges.** Grammar-fields generation doesn't start on a Tanos point until its merge proposal is decided. An approved merge keeps the hanabira point, adds the Tanos level to it as a List Level Candidate, records the Tanos list in its Provenance and Retires the Tanos point. A Tanos point with no hanabira match stays its own Grammar Point.
+2. **Grammar fields** and the Matcher Rule.
+3. **Examples**, from the point's own approved Sentences first.
+4. **Japanese Explanations.**
 
 ## Approval Decisions
 
@@ -137,9 +139,7 @@ Every decision is an append-only **Approval Decision** row: record, outcome (`ap
 - **Sample.** A random **5%** of the reviewer's approvals in each content kind.
 - **Calibration.** **Every** approval in the first **20** decisions after a rubric, prompt-template or model version changes.
 - **Error rate.** The supervisor's verdicts on samples give a running error rate per kind. If more than **10%** of the last **50** sampled items in a kind are rejected, auto-approval for that kind **pauses**: the reviewer's approvals wait for the supervisor until the supervisor resumes the kind.
-- **Listening Clips** are sampled the same way, by listening.
-
-All four numbers are config.
+All three numbers are config.
 
 ### When a spot-check rejects live content
 
@@ -150,15 +150,15 @@ All four numbers are config.
 
 ## Provenance of generated content
 
-`generated` Provenance holds the model, the prompt-template version, the Generation Run and the inputs: every record or text placed in the prompt. The licence rules of [#19](https://github.com/LorexGitHub/ibbun/issues/19) derive the licence from those inputs; a Wiktionary gloss in the prompt makes the output ShareAlike. The Approval Decisions say who approved it. Both are kept forever and never shown to Learners.
+`generated` Provenance holds the model, the prompt-template version, the Generation Run and the inputs: every record or text placed in the prompt. The licence rules of [#19](https://github.com/LorexGitHub/ibbun/issues/19) derive the licence from those inputs; a ShareAlike input in the prompt makes the output ShareAlike. The Approval Decisions say who approved it. Both are kept forever and never shown to Learners.
 
 ## Wiring
 
 | Where | Owns |
 |---|---|
 | core `content-graph/authoring` | `generation_request`, `generation_run` and `approval_decision` tables (additive); the automatic checks; the Content Approval queue entries |
-| core `content-graph` | job contracts `content.generate`, `content.review` and `listening.synthesise` (name plus Zod payload), next to `batch-text.generate` and `practice.generate` |
-| `content-generation` | handles `content.generate`, `batch-text.generate`, `practice.generate` and `listening.synthesise`: prompts, calls `llm`, writes drafts and Generation Runs, enqueues `content.review`, picks single-Sentence clips, synthesises audio |
+| core `content-graph` | job contracts `content.generate` and `content.review` (name plus Zod payload), next to `batch-text.generate` and `practice.generate` |
+| `content-generation` | handles `content.generate`, `batch-text.generate` and `practice.generate`: prompts, calls `llm`, writes drafts and Generation Runs, enqueues `content.review` |
 | `content-approval` | handles `content.review`: Sudachi, automatic checks, reviewer agent, Approval Decisions; on reject, enqueues `content.generate` for the next attempt. Also the queue screens, spot-check sampling, error rates, pause and resume, the budget alert. Sampling state is private to the slice |
 
-Generation Requests live in core because triggers come from several places: `applySnapshot()` (Suspended items), the Grammar Point seed, `learn` (Batch Texts) and both admin slices. The two new job contracts extend the exception in [ADR 0008](adr/0008-batch-texts-generated-per-learner.md): the two admin slices hand work to each other without importing each other.
+Generation Requests live in core because triggers come from several places: `applySnapshot()` (Suspended Grammar Points), the Grammar Point seed, `learn` (Batch Texts) and both admin slices. The two new job contracts extend the exception in [ADR 0008](adr/0008-batch-texts-generated-per-learner.md): the two admin slices hand work to each other without importing each other.

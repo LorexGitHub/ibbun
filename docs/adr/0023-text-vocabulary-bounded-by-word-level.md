@@ -28,4 +28,4 @@ A Batch Text and a Practice Text must stay readable at the Learner's level. Unti
 - `checkWithinReach` takes the Known set for Grammar Points only. `TextItem` keeps only `grammar_point`, and `allowedWordTokens` and the kanji path of `checkBatchItemsAppear` go.
 - `showsFurigana` takes the Word's level and the text's level instead of Mastery. The Learner setting values (On, Off, Mixed) stay.
 - Item 3 of #302 (wrong Word levels) becomes a build issue: audit N5 and N4 Word levels that fail texts and correct them with Editorial Level Candidates.
-- Practice Texts follow the same rule at their chosen level ([listening.md](../listening.md) loses its Practice Text section with Listening; the rule lives in [batch-text.md](../batch-text.md)).
+- Practice Texts follow the same rule at their chosen level (listening.md, now removed, lost its Practice Text section with Listening; the rule lives in [batch-text.md](../batch-text.md)).

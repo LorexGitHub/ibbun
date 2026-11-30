@@ -20,13 +20,9 @@ ibbun is a showcase side project with no public release planned. The obligations
 | Licence | ShareAlike | Inline credit | Used by |
 |---|---|---|---|
 | EDRDG Licence (CC BY-SA 4.0 + extra terms) | yes | no (footer instead) | JMdict, KANJIDIC2, KRADFILE, JmdictFurigana |
-| CC BY-SA 4.0 | yes | yes, for Wiktionary: link to the entry | ja Wiktionary (Japanese Explanations, #24) |
-| CC BY-SA 3.0 | yes | no | KanjiVG (© Ulrich Apel) |
 | CC BY 2.0 FR | no | yes: author username, linked to the sentence | Tatoeba Sentences and `jpn_indices` |
 | CC BY 4.0 | no | no | hanabira Grammar Points (link to hanabira.org required) |
 | CC BY, version unstated | no | no | Jonathan Waller's Tanos lists ("credit my site", link back). Not the N1/N2 grammar-usage pages (Kanzen Master, #21) |
-| BSD-3-Clause | no | no | UniDic `aType` pitch accent (#25) |
-| VOICEVOX voice terms, per voice | no | yes: `VOICEVOX:<character>` | Listening Clips; only voices on the allow-list (#11) |
 | CC0 | no | no | Any CC0 Tatoeba Sentences |
 | ibbun-owned | no | no | Content written or generated with no ShareAlike input |
 
@@ -34,22 +30,22 @@ ibbun is a showcase side project with no public release planned. The obligations
 
 ### Excluded
 
-NonCommercial or unclear terms, so never imported: Tae Kim's Guide (BY-NC-SA), CC BY-NC and Tatoeba-only audio, OJAD, BCCWJ, Wadoku, Kanjium pitch data (undisclosed origin), VOICEVOX No.7 and ユーレイちゃん, and any voice that needs case-by-case approval.
+NonCommercial or unclear terms, so never imported: Tae Kim's Guide (BY-NC-SA), CC BY-NC and Tatoeba-only audio, OJAD, BCCWJ, Wadoku and Kanjium pitch data (undisclosed origin).
 
 ## Where Attribution appears
 
 1. **Footer on every Learner screen.** The EDRDG acknowledgement (using EDRDG's sample wording) plus a link to Credits. Almost every screen shows JMdict or KANJIDIC2 data, so one global footer is simpler than deciding screen by screen.
-2. **Credits page** (public, the `credits` slice). Every source with its licence, a link, and the version and date currently live: EDRDG, KanjiVG, Tatoeba, Waller/Tanos, hanabira (with the required link), the UniDic BSD notice, Wiktionary, and every `VOICEVOX:<character>` in use.
-3. **Inline, where the licence needs it** (see the table). Inline credits appear on the answer and result side of a Review, in Browse and in detail views. They **never appear on the prompt**, because a credit there distracts and gives nothing away.
+2. **Credits page** (public, the `credits` slice). Every source with its licence, a link, and the version and date currently live: EDRDG, Tatoeba, Waller/Tanos and hanabira (with the required link).
+3. **Inline, where the licence needs it** (see the table). Inline credits appear on the answer and result side of a Review, in Library and in detail views. They **never appear on the prompt**, because a credit there distracts and gives nothing away.
 
 ## Computing licence and Attribution
 
-A record's inputs are the records it was made from: an override's target, an Example's Sentence, the Sentences a Listening Clip voices, and the texts in a generation prompt.
+A record's inputs are the records it was made from: an override's target, an Example's Sentence, and the texts in a generation prompt.
 
-- **Attribution** = the record's own credit plus the Attribution of every input. Example: a Listening Clip of a Tatoeba Sentence credits both `VOICEVOX:<character>` and the Sentence's author.
+- **Attribution** = the record's own credit plus the Attribution of every input. Example: an Example made from a Tatoeba Sentence credits the Sentence's author.
 - **Licence:**
   - Imported and unchanged: the source's licence.
-  - With any ShareAlike input: CC BY-SA 4.0. KanjiVG's 3.0 inputs can be adapted under 4.0.
+  - With any ShareAlike input: CC BY-SA 4.0.
   - Otherwise: ibbun-owned, still carrying its inputs' Attribution.
 - When an input's credit changes (for example, a Tatoeba author change in a weekly refresh, #23), every dependent Attribution follows, because it is computed rather than copied.
 

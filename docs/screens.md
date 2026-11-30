@@ -1,25 +1,24 @@
 # Screens
 
-What each screen does, and which ones are still being redesigned.
+What each screen does, and which ones are still being rebuilt for the pivot to grammar and texts ([ADR 0019](adr/0019-grammar-points-are-the-only-study-item.md), [ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md)) and the Tide design ([ADR 0024](adr/0024-tide-visual-design.md)). The dock order is 今 復 新 読 測 詰 辞 設.
 
 | Screen | What it does | State |
 | --- | --- | --- |
-| Today | How many Reviews are due, the next step, your streak and your progress from N5 to N1. | Done |
-| Learn | Batches of new Study Items: a lesson, a quiz, a Batch Text to read, and Listening Clip lessons. You can also learn any item right away. | Done |
-| Reviews | Your due Reviews, then due Listening Clips, a Wrap-Up of what you missed, and Ghosts from earlier sessions. You can flag an answer you think was right. | Done |
-| Reading | Reading Passages, Batch Text episodes and Practice Texts. | Works. New layout in [#222](https://github.com/LorexGitHub/ibbun/pull/222) |
-| Listening | Free listening practice and Practice Text dialogues. | Works. New player in [#223](https://github.com/LorexGitHub/ibbun/pull/223) |
-| Cram | Extra practice on items you pick. Cram never changes your schedule. | Works. New picker in [#220](https://github.com/LorexGitHub/ibbun/pull/220) |
-| Placement | Mark what you already know at a JLPT Level, so it skips your Reviews. | Works. Tile wall in [#224](https://github.com/LorexGitHub/ibbun/pull/224) |
-| Library | Every Kanji, Word and Grammar Point, with their links. | Works. Mastery wall in [#221](https://github.com/LorexGitHub/ibbun/pull/221) |
-| Settings | Appearance (five looks, light or dark), your account and your study preferences. | Done |
+| Today | How many Reviews are due, Unread texts, the next step, your streak and your progress from N5 to N1. | Rebuilt in [#361](https://github.com/LorexGitHub/ibbun/issues/361) and [#368](https://github.com/LorexGitHub/ibbun/issues/368) |
+| Reviews | Your due Grammar Point Reviews, a Wrap-Up of what you missed, and Ghosts from earlier sessions. You can flag an answer you think was right. | Rebuilt in [#359](https://github.com/LorexGitHub/ibbun/issues/359) and [#365](https://github.com/LorexGitHub/ibbun/issues/365) |
+| Learn | Batches of new Grammar Points from your Active Levels: a lesson, a quiz, then the batch's Batch Text to read. You can also learn any Grammar Point right away. | Rebuilt in [#358](https://github.com/LorexGitHub/ibbun/issues/358) and [#366](https://github.com/LorexGitHub/ibbun/issues/366) |
+| Reading | Read a text as a session, with tappable grammar and Word glosses. Lists Unread texts first, then Batch Text episodes and Practice Texts. | Rebuilt in [#360](https://github.com/LorexGitHub/ibbun/issues/360) and [#367](https://github.com/LorexGitHub/ibbun/issues/367) |
+| Placement | Mark the Grammar Points of a JLPT Level you already know, so they skip Learn. | Rebuilt in [#362](https://github.com/LorexGitHub/ibbun/issues/362) |
+| Cram | Extra practice on Grammar Points you pick. Cram never changes your schedule. | Rebuilt in [#350](https://github.com/LorexGitHub/ibbun/issues/350) |
+| Library | Every Grammar Point, with its Examples and links. | Rebuilt in [#363](https://github.com/LorexGitHub/ibbun/issues/363) |
+| Settings | Appearance (five looks, light or dark), your account, your Active Levels and your study preferences. | Rebuilt in [#355](https://github.com/LorexGitHub/ibbun/issues/355) |
 | Approval | Supervisor only: the Content Approval queue for generated content. | Done |
 | Import | Supervisor only: reports on Import Runs from the open datasets. | Done |
 
 ## Content
 
-The worker imports the open datasets on a schedule: JMdict, KANJIDIC2, KanjiVG, Tatoeba, the JLPT level lists, UniDic pitch accent, ja Wiktionary and the Grammar Point seed. It also generates content with Claude, and an LLM reviewer checks each draft before it reaches a learner. See [import-pipeline.md](import-pipeline.md) and [content-approval.md](content-approval.md).
+The worker imports the open datasets on a schedule: JMdict, KANJIDIC2, Tatoeba, the JLPT level lists and the Grammar Point seed. Words and Kanji are dictionary data that texts and checks read; only Grammar Points are studied. The worker also generates content with an LLM, and an LLM reviewer checks each draft before it reaches a Learner. See [import-pipeline.md](import-pipeline.md) and [content-approval.md](content-approval.md).
 
 ## Scheduling
 
-Reviews use FSRS. Items move through Anki-style stages (New, Learning, Young, Mature), so each one comes back shortly before you'd forget it. See [learning-path.md](learning-path.md).
+Reviews use FSRS. Grammar Points move through Anki-style stages (New, Learning, Young, Mature), so each one comes back shortly before you'd forget it. See [learning-path.md](learning-path.md).
