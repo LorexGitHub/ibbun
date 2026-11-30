@@ -42,10 +42,6 @@ _Avoid_: Grammar rule, construction
 A token pattern stored on a Grammar Point that finds Sentences which may demonstrate it. It only proposes links; Content Approval decides.
 _Avoid_: Regex, detector, tagger
 
-**Sentence Audio**:
-The cached spoken audio of one approved Sentence. It is not a Study Item.
-_Avoid_: Recording, TTS
-
 **Sentence**:
 A single Japanese sentence with its translation. It is not a Study Item; it is how Study Items get reviewed and practised.
 _Avoid_: Example, phrase
@@ -71,12 +67,16 @@ A longer Japanese text for practice. It is not a Study Item. Reading it doesn't 
 _Avoid_: Article, story, text
 
 **Lookup**:
-A Learner opening a Word's gloss in a text. It is logged as Learner data; it is not a Review.
+A Learner opening a Word's gloss or a Grammar Point from a text. It is logged as Learner data; it is not a Review.
 _Avoid_: Lookup review, click
 
 **Batch Text**:
-The short Reading Passage generated for one Learner after a Learn batch. It uses every Grammar Point in the batch, continues that Learner's story for the level, and is not a Study Item.
+The Reading Passage generated for one Learner after a Learn batch: the main-flow text, read straight after the quiz. It uses every Grammar Point in the batch, continues that Learner's story for the level, and is read, never reviewed. It is not a Study Item.
 _Avoid_: Lesson text, story, recap
+
+**Unread**:
+A Batch Text the Learner has not finished reading. It waits on Today and in Reading.
+_Avoid_: Pending, new text
 
 **Practice Text**:
 A Reading Passage that a Learner generates for themselves at a Cleared Level. It is private to them, practice only, and not a Study Item.
