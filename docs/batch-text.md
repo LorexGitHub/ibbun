@@ -44,11 +44,12 @@ No text is stitched together from the batch's Examples: the Learner has just see
 
 Over Sudachi tokens:
 
-- **Every batch item appears.**
-  - Word: a token has the Word's lemma.
-  - Grammar Point: its [Matcher Rule](grammar-points.md) matches.
-  - Kanji: the character appears inside an allowed Word (a batch Word, or one that passes the cap below).
-- **Everything else is within reach.** Every other Word and Grammar Point is Known to the Learner, or has a JLPT Level at or below the batch's level. For an Unlevelled batch, anything Known or levelled (N5–N1) is allowed. Proper nouns and numbers don't count.
+- **Every batch item appears:** each batch Grammar Point's [Matcher Rule](grammar-points.md) matches.
+- **Everything else is within reach** ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)):
+  - Every Word has a JLPT Level at or below the batch's level. Knowing a Word doesn't count: Words are never Known.
+  - Every other Grammar Point is Known to the Learner, or levelled at or below the batch's level.
+  - For an Unlevelled batch, any levelled Word, and any Known or levelled Grammar Point, is allowed. Proper nouns and numbers don't count.
+  - Kanji have no rule of their own: the Word they sit in bounds them.
 - **Earlier items:** at least half of the earlier items given to the generator appear.
 - **Length:** within the target range.
 
@@ -105,6 +106,6 @@ An app-wide Learner setting, stored in `learner`, used for all Japanese text: Ba
 |---|---|
 | On | every Word containing kanji |
 | Off | nothing |
-| **Mixed** (default) | only Words that are still **New** to the Learner (never met in Learn). In a Review, the target Word gets none |
+| **Mixed** (default) | only Words whose JLPT Level is the text's own level, or Unlevelled. Words from lower levels get none. In an Example, the text's level is the Sentence's level |
 
-The Mixed rule needs the Learner's Mastery, so it is one shared function in core, next to the Mastery reads in `progress`.
+The Mixed rule reads Word levels, not Learner data ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)), so it is one shared function in core `content-graph`, next to the level reads.
