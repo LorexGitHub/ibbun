@@ -213,7 +213,7 @@ Practice on chosen Study Items that leaves Mastery and statistics untouched.
 _Avoid_: Practice mode, self-study
 
 **Cleared Level**:
-A JLPT Level whose every levelled Kanji is Known to the Learner. Once cleared, it stays cleared. It unlocks Practice Texts for that level.
+A JLPT Level whose every levelled Grammar Point is Known to the Learner, leaving out Suspended and Retired ones. A level with no such Grammar Point is not cleared, and Unlevelled is never cleared. Once cleared, it stays cleared, even when new Grammar Points join the level. It unlocks Practice Texts for that level.
 _Avoid_: Completed level, finished, passed level
 
 **Placement**:
