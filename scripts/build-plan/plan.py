@@ -179,7 +179,7 @@ def ensure_labels_and_milestones():
             gh("api", f"repos/{REPO}/milestones", "-f", f"title={m}")
 
 
-def create_issues(depth, wanted=lambda i: True):
+def create_issues(depth, wanted):
     existing = {x["title"]: x["number"] for x in json.loads(
         gh("issue", "list", "--repo", REPO, "--state", "all", "--limit", "500", "--json", "title,number"))}
     numbers = filed()
