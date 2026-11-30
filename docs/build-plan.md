@@ -130,6 +130,40 @@ python3 scripts/build-plan/plan.py file    # create or update issues; idempotent
 | #110 Slice: reviews 'my answer was right' flags | `slice` | 6 | `slices/reviews/flags` | #71 |
 | #111 Slice: reading Practice Texts | `slice` | 6 | `slices/reading/practice` | #94, #55 |
 
-68 issues in 8 layers. An issue's layer is one more than its deepest blocker's; everything in one layer can run in parallel once the layer before it is closed.
+### M4: grammar and texts pivot (29 issues)
+
+| Issue | Type | Layer | Folder | Blocked by |
+|---|---|---|---|---|
+| #342 Pivot: Grammar Point is the only Study Item type in content-graph | `wave-0` | 0 | `core/content-graph` | #341 |
+| #343 Pivot: the Tide sea engine and zoned screen shell | `wave-0` | 0 | `platform/ui` | #341 |
+| #344 Pivot: remove the listening slice | `slice` | 0 | `slices/listening` | #341 |
+| #345 Pivot: docs and glossary consistency pass | `docs` | 0 | `docs, CONTEXT.md` | #341 |
+| #346 Pivot: a Grammar Point is studyable with an approved Example and Japanese Explanation | `wave-0` | 1 | `core/content-graph (authoring)` | #342, #341 |
+| #347 Pivot: texts bounded by Word level, and Mixed furigana by Word level | `wave-0` | 1 | `core/content-graph (authoring/checks)` | #342, #341 |
+| #348 Pivot: Active Levels replace Tracks in the Learning Path | `wave-0` | 1 | `core/learning-path` | #342, #341 |
+| #349 Pivot: Tide's bottom band for short windows and phones | `wave-0` | 1 | `platform/ui (band layout)` | #343, #341 |
+| #350 Pivot: Cram of Grammar Points in Tide | `slice` | 1 | `slices/cram` | #342, #343, #341 |
+| #351 Pivot: remove the Kanji, Word-study and listening import sources | `slice` | 1 | `slices/import` | #342, #341 |
+| #352 Pivot: remove Kanji, Word and listening generation kinds | `slice` | 1 | `slices/content-generation` | #342, #341 |
+| #353 Pivot: content approval for grammar and texts only, and Tanos merges | `slice` | 1 | `slices/content-approval` | #342, #341 |
+| #354 Pivot: progress for Grammar Points only, Lookups, Unread texts and Cleared Level | `wave-0` | 2 | `core/progress` | #342, #347, #341 |
+| #355 Pivot: Settings, Welcome and Log in in Tide with grammar copy | `slice` | 2 | `slices/account` | #343, #348, #341 |
+| #356 Pivot: audit N5 and N4 Word levels that fail texts | `slice` | 2 | `slices/import/sources/editorial-levels` | #347, #341 |
+| #357 Pivot: grammar content made studyable level by level | `slice` | 2 | `slices/content-generation (grammar order)` | #352, #346, #341 |
+| #358 Pivot: Learn teaches Grammar Points only, and every batch ends in its Batch Text | `slice` | 3 | `slices/learn` | #342, #354, #348, #341 |
+| #359 Pivot: Reviews of Grammar Points only | `slice` | 3 | `slices/reviews` | #342, #354, #341 |
+| #360 Pivot: Reading with Unread Batch Texts, tappable grammar and Lookups | `slice` | 3 | `slices/reading` | #347, #354, #341 |
+| #361 Pivot: Today and the Level page for Grammar Points and Unread texts | `slice` | 3 | `slices/dashboard` | #354, #348, #341 |
+| #362 Pivot: Placement as a Grammar Point ledger in Tide | `slice` | 3 | `slices/placement` | #342, #354, #343, #341 |
+| #363 Pivot: Library of Grammar Points in Tide | `slice` | 3 | `slices/browse` | #342, #354, #343, #341 |
+| #364 Pivot: remove VOICEVOX and Sentence Audio | `wave-0` | 4 | `platform/tts, compose.yaml` | #344, #352, #358, #359, #360, #341 |
+| #365 Pivot: Reviews in Tide | `slice` | 4 | `slices/reviews (web)` | #359, #343, #341 |
+| #366 Pivot: Learn in Tide | `slice` | 4 | `slices/learn (web)` | #358, #343, #341 |
+| #367 Pivot: Reading in Tide at low tide | `slice` | 4 | `slices/reading (web)` | #360, #343, #341 |
+| #368 Pivot: Today and the Level page in Tide | `slice` | 4 | `slices/dashboard (web)` | #361, #343, #341 |
+| #369 Pivot: drop VOICEVOX from the AWS stack and cost model | `wave-0` | 5 | `infra, scripts/cost-model.mjs` | #364, #341 |
+| #370 Pivot: credits without KanjiVG, UniDic pitch, ja Wiktionary and VOICEVOX | `slice` | 5 | `slices/credits` | #351, #364, #341 |
+
+97 issues in 8 layers. An issue's layer is one more than its deepest blocker's; everything in one layer can run in parallel once the layer before it is closed.
 
 <!-- END GENERATED -->
