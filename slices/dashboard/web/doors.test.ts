@@ -28,12 +28,11 @@ describe("TRACKS", () => {
 });
 
 describe("levelDoors", () => {
-  it("lists Reviews, Learn, Reading, Listening and Placement, each opened for this level", () => {
+  it("lists Reviews, Learn, Reading and Placement, each opened for this level", () => {
     expect(levelDoors(page).map((d) => [d.label, d.href])).toEqual([
       ["Reviews", "/reviews?level=n4"],
       ["Learn", "/learn?level=n4"],
       ["Reading", "/reading?level=n4"],
-      ["Listening", "/listening?level=n4"],
       ["Placement", "/placement?level=n4"],
     ]);
   });
@@ -43,21 +42,18 @@ describe("levelDoors", () => {
       ["復", "3 due"],
       ["新", "748 not yet Known"],
       ["読", "Short texts built from what you know"],
-      ["聞", "4 clips"],
       ["測", "Mark what you already know"],
     ]);
   });
 
-  it("says so when nothing is due, everything is Known and there is one clip or none", () => {
+  it("says so when nothing is due, everything is Known ", () => {
     const settled = { total: 2, known: 2 };
     const notes = (p: LevelPage) => levelDoors(p).map((d) => d.note);
-    expect(notes({ ...page, kanji: settled, word: settled, grammarPoint: settled, due: 0, clips: 0 })).toEqual([
+    expect(notes({ ...page, kanji: settled, word: settled, grammarPoint: settled, due: 0 })).toEqual([
       "nothing due",
       "all Known",
       "Short texts built from what you know",
-      "no clips yet",
       "Mark what you already know",
     ]);
-    expect(notes({ ...page, clips: 1 })[3]).toBe("1 clip");
   });
 });

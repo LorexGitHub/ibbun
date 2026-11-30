@@ -40,9 +40,9 @@ describe("the count of a session", () => {
 describe("the doors at the end", () => {
   const hrefs = (lapses: string[]) => doorsAfter(lapses).map((d) => d.href);
 
-  it("offers Learn, Reading and Listening when nothing was missed", () => {
-    expect(hrefs([])).toEqual(["/learn", "/reading", "/listening"]);
-    expect(doorsAfter([]).map((d) => d.label)).toEqual(["Learn", "Reading", "Listening"]);
+  it("offers Learn and Reading when nothing was missed", () => {
+    expect(hrefs([])).toEqual(["/learn", "/reading"]);
+    expect(doorsAfter([]).map((d) => d.label)).toEqual(["Learn", "Reading"]);
   });
 
   it("puts Cram with the session's Lapses first after a miss", () => {
@@ -75,12 +75,12 @@ describe("the end of the reviews screen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Next" }));
   };
 
-  it("says until when it is clear and offers three doors, never Come back later", async () => {
+  it("says until when it is clear and offers Learn and Reading, never Come back later", async () => {
     const later = new Date(Date.now() + 60_000);
     render(<ReviewsScreen load={async () => due([], later.toISOString())} ghosts={none} clips={noClips} />);
     expect(await screen.findByRole("heading", { name: "No Reviews are due." })).toBeTruthy();
     expect(screen.getByText(clearUntil(later.toISOString(), new Date())!)).toBeTruthy();
-    expect(doors().map(([, href]) => href)).toEqual(["/learn", "/reading", "/listening"]);
+    expect(doors().map(([, href]) => href)).toEqual(["/learn", "/reading"]);
     expect(screen.queryByText(/come back later/i)).toBeNull();
     expect(screen.queryByText(/done,/)).toBeNull();
   });
@@ -114,10 +114,10 @@ describe("the end of the reviews screen", () => {
     ]);
   });
 
-  it("offers Learn, Reading and Listening after a session with no miss", async () => {
+  it("offers Learn and Reading after a session with no miss", async () => {
     render(<ReviewsScreen load={async () => due([prompt(ID_A, "a")])} submit={async () => verdict(true)} wrapUp={none} ghosts={none} clips={noClips} />);
     await answer("水");
     await screen.findByText("1 done, 1 right");
-    expect(doors().map(([, href]) => href)).toEqual(["/learn", "/reading", "/listening"]);
+    expect(doors().map(([, href]) => href)).toEqual(["/learn", "/reading"]);
   });
 });
