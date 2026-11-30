@@ -127,6 +127,16 @@ class PlanTest(unittest.TestCase):
         self.assertIn("Blocked by nothing.", nothing)
         self.assertIn("real.md#real", nothing)
 
+    def test_body_gate_decisions_and_docs(self):
+        gated = dict(issue("d", blocked_by=["a"], type="docs"), after=[341], decided=["[ADR 9](u)"])
+        self.setData([issue("a"), gated])
+        text = plan.body(gated, {"a": "3"})
+        self.assertIn("Blocked by #3\nBlocked by #341", text)
+        self.assertIn("## Decided in\n\n- [ADR 9](u)", text)
+        self.assertIn("Every link in the changed docs resolves", text)
+        self.assertNotIn("verify-ibbun/features/", text)
+        self.assertNotIn("## Decided in", plan.body(plan.ISSUES[0], {}))
+
     # --- file_issues ------------------------------------------------------
     def fake_gh(self, calls):
         """A gh stand-in keyed by the first argument words of each call."""
@@ -176,6 +186,24 @@ class PlanTest(unittest.TestCase):
         self.assertIn('\n "', raw)
         self.assertEqual(json.load(open(self.filed)), {"a": 5, "b": 12, "c": 11})
         self.assertIn("#11", self.docText())                    # render used the numbers
+
+    def test_file_issues_one_milestone_behind_a_gate(self):
+        gated = dict(issue("g", milestone=plan.M2), after=[341])
+        self.setData([issue("a"), gated])
+        self.setDoc("<!-- BEGIN GENERATED --><!-- END GENERATED -->")
+        calls = []
+        original_gh = plan.gh
+        self.addCleanup(setattr, plan, "gh", original_gh)
+        plan.gh = self.fake_gh(calls)
+        plan.file_issues("M2")
+        edits = [c for c in calls if c[:2] == ("issue", "edit")]
+        self.assertEqual({c[2] for c in edits}, {"11"})          # only the M2 issue is synced
+        joined = "\n".join(" ".join(str(x) for x in c) for c in calls)
+        self.assertIn("api repos/x/issues/341", joined)          # the gate's id is looked up
+        self.assertIn("repos/x/issues/11/dependencies/blocked_by -F issue_id=99", joined)
+        self.assertIn("--add-label blocked", joined)
+        self.assertNotIn("--add-label ready-for-agent", joined)
+        self.assertIn("#341", self.docText())
 
     def test_gh_success_and_failure(self):
         class Ok:

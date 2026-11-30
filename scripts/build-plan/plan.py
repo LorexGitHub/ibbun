@@ -3,23 +3,24 @@
 
   plan.py check    validate keys, blockers, cycles, milestones and spec links
   plan.py render   rewrite the generated part of docs/build-plan.md
-  plan.py file     create labels, milestones and issues (idempotent by title),
+  plan.py file [M] create labels, milestones and issues (idempotent by title),
                    set native blocked-by dependencies and ready/blocked labels,
-                   record numbers in filed.json, then render again
+                   record numbers in filed.json, then render again.
+                   With M, only issues whose milestone starts with M are filed and synced.
 """
 import json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
-from issues import ISSUES, M1, M2, M3  # noqa: E402
+from issues import ISSUES, M1, M2, M3, M4  # noqa: E402
 
 REPO = "LorexGitHub/ibbun"
 DOCS_URL = f"https://github.com/{REPO}/blob/main/docs/"
 FILED = os.path.join(HERE, "filed.json")
 DOC = os.path.join(ROOT, "docs", "build-plan.md")
 BEGIN, END = "<!-- BEGIN GENERATED -->", "<!-- END GENERATED -->"
-MILESTONES = [M1, M2, M3]
+MILESTONES = [M1, M2, M3, M4]
 BY_KEY = {i["key"]: i for i in ISSUES}
 
 
@@ -95,6 +96,11 @@ def ref(key, numbers):
     return f"#{numbers[key]}" if key in numbers else f"`{key}`"
 
 
+def blocker_refs(i, numbers):
+    """Plan blockers, then issues outside the plan (`after`), such as a decision gate."""
+    return [ref(b, numbers) for b in i["blocked_by"]] + [f"#{n}" for n in i.get("after", [])]
+
+
 def render():
     errors, depth = check()
     if errors:
@@ -106,7 +112,7 @@ def render():
         out += [f"### {m} ({len(rows)} issues)", "",
                 "| Issue | Type | Layer | Folder | Blocked by |", "|---|---|---|---|---|"]
         for i in rows:
-            blockers = ", ".join(ref(b, numbers) for b in i["blocked_by"]) or "none"
+            blockers = ", ".join(blocker_refs(i, numbers)) or "none"
             out.append(f"| {ref(i['key'], numbers)} {i['title']} | `{i['type']}` | {depth[i['key']]} | `{i['folder']}` | {blockers} |")
         out.append("")
     layers = max(depth.values()) + 1
@@ -128,8 +134,12 @@ def gh(*args, input=None):
 def body(i, numbers):
     spec = "\n".join(f"- [{s}]({DOCS_URL}{s})" for s in i["spec"])
     crit = "\n".join(f"- [ ] {c}" for c in i["criteria"])
-    blockers = "\n".join(f"Blocked by {ref(b, numbers)}" for b in i["blocked_by"]) or "Blocked by nothing."
-    if i["type"] == "wave-0":  # the gates and verify-ibbun are themselves Wave 0 issues
+    blockers = "\n".join(f"Blocked by {b}" for b in blocker_refs(i, numbers)) or "Blocked by nothing."
+    decided = "".join(f"\n- {d}" for d in i.get("decided", []))
+    decided = f"\n\n## Decided in\n{decided}" if decided else ""
+    if i["type"] == "docs":
+        done = "- [ ] Every link in the changed docs resolves; terms follow `CONTEXT.md`"
+    elif i["type"] == "wave-0":  # the gates and verify-ibbun are themselves Wave 0 issues
         done = ("- [ ] Every CI gate that exists on `main` passes; work in ub-mode\n"
                 "- [ ] Once `verify-ibbun` exists, its feature map covers this module")
     else:
@@ -146,7 +156,7 @@ def body(i, numbers):
 
 The docs are authoritative; these criteria point into them.
 
-{spec}
+{spec}{decided}
 
 ## Acceptance criteria
 
@@ -161,7 +171,7 @@ The docs are authoritative; these criteria point into them.
 
 def ensure_labels_and_milestones():
     for name, color in [("ready-for-agent", "0e8a16"), ("blocked", "b60205"),
-                        ("wave-0", "5319e7"), ("slice", "1d76db"), ("seed", "c5def5")]:
+                        ("wave-0", "5319e7"), ("slice", "1d76db"), ("seed", "c5def5"), ("docs", "0075ca")]:
         gh("label", "create", name, "--repo", REPO, "--color", color, "--force")
     existing_ms = {m["title"] for m in json.loads(gh("api", f"repos/{REPO}/milestones?state=all&per_page=100"))}
     for m in MILESTONES:
@@ -169,11 +179,11 @@ def ensure_labels_and_milestones():
             gh("api", f"repos/{REPO}/milestones", "-f", f"title={m}")
 
 
-def create_issues(depth):
+def create_issues(depth, wanted=lambda i: True):
     existing = {x["title"]: x["number"] for x in json.loads(
         gh("issue", "list", "--repo", REPO, "--state", "all", "--limit", "500", "--json", "title,number"))}
     numbers = filed()
-    order = sorted(ISSUES, key=lambda i: depth[i["key"]])
+    order = sorted((i for i in ISSUES if wanted(i)), key=lambda i: depth[i["key"]])
     for i in order:
         if i["key"] not in numbers and i["title"] in existing:
             numbers[i["key"]] = existing[i["title"]]
@@ -191,22 +201,22 @@ def sync_issues(numbers, order):
         n = numbers[i["key"]]
         gh("issue", "edit", str(n), "--repo", REPO, "--body-file", "-", input=body(i, numbers))
         have = {d["number"] for d in json.loads(gh("api", f"repos/{REPO}/issues/{n}/dependencies/blocked_by"))}
-        for b in i["blocked_by"]:
-            if numbers[b] not in have:
-                bid = json.loads(gh("api", f"repos/{REPO}/issues/{numbers[b]}"))["id"]
+        for b in [numbers[k] for k in i["blocked_by"]] + i.get("after", []):
+            if b not in have:
+                bid = json.loads(gh("api", f"repos/{REPO}/issues/{b}"))["id"]
                 gh("api", "-X", "POST", f"repos/{REPO}/issues/{n}/dependencies/blocked_by", "-F", f"issue_id={bid}")
-        ready = not i["blocked_by"]
+        ready = not i["blocked_by"] and not i.get("after")
         gh("issue", "edit", str(n), "--repo", REPO,
            "--add-label", "ready-for-agent" if ready else "blocked",
            "--remove-label", "blocked" if ready else "ready-for-agent")
 
 
-def file_issues():
+def file_issues(milestone=""):
     errors, depth = check()
     if errors:
         sys.exit("\n".join(errors))
     ensure_labels_and_milestones()
-    numbers, order = create_issues(depth)
+    numbers, order = create_issues(depth, lambda i: i["milestone"].startswith(milestone))
     sync_issues(numbers, order)
     json.dump(numbers, open(FILED, "w"), indent=1)
     render()
@@ -218,4 +228,4 @@ if __name__ == "__main__":
         errs, d = check()
         print("\n".join(errs) or f"ok: {len(ISSUES)} issues, {max(d.values()) + 1} layers")
         sys.exit(1 if errs else 0)
-    {"render": render, "file": file_issues}[cmd]()
+    {"render": render, "file": file_issues}[cmd](*sys.argv[2:])
