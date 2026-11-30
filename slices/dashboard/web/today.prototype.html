@@ -1,0 +1,747 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway. Twelve radically different redesigns of the Today screen (slices/dashboard/web/today.tsx),
+  switchable via ?variant=<key>, the floating bar, or the arrow keys. R replays the entrance motion.
+  Data is a stub with the same shape as the Today contract. Open this file directly in a browser.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Today Redesign Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Shippori+Mincho+B1:wght@400;600;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Instrument Sans",system-ui,sans-serif;background:#fff;color:#111;overflow:hidden;-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;overflow:auto}
+.mincho,[lang=ja]{font-family:"Shippori Mincho B1",serif}
+a{cursor:pointer}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.rise{opacity:0;animation:rise .9s cubic-bezier(.16,1,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.fade{opacity:0;animation:fade 1.2s ease forwards;animation-delay:var(--d,0s)}
+@keyframes fade{to{opacity:1}}
+
+/* shared "ink and rule" buttons, coloured by each variant's --ink/--bg/--acc */
+.btn-ink{display:inline-flex;align-items:center;gap:.55em;padding:.85em 1.3em;border-radius:6px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:500;transition:background .2s,color .2s;white-space:nowrap}
+.btn-ink:hover{background:var(--acc);color:var(--on,#fff)}
+.btn-ink span{transition:transform .25s cubic-bezier(.16,1,.3,1)}.btn-ink:hover span{transform:translateX(4px)}
+.btn-rule{display:inline-block;padding:.85em .1em .5em;color:var(--ink);text-decoration:none;border-bottom:1px solid currentColor;transition:border-color .2s,box-shadow .2s;white-space:nowrap;background:none;border-top:0;border-left:0;border-right:0;font:inherit;cursor:pointer}
+.btn-rule:hover{border-color:var(--acc);box-shadow:0 1px 0 var(--acc)}
+.dk{font-family:"Shippori Mincho B1",serif;font-size:1.25rem;color:inherit;opacity:.5;text-decoration:none;position:relative;transition:opacity .2s}
+.dk:hover{opacity:1}
+.dk em{position:absolute;left:50%;bottom:135%;transform:translate(-50%,4px);font:500 .7rem "Instrument Sans";white-space:nowrap;opacity:0;transition:.2s}
+.dk:hover em{opacity:1;transform:translate(-50%,0)}
+
+/* 1 halftone */
+.v1{--bg:#fff;--ink:#16224a;--acc:#284cac;position:absolute;inset:0;background:var(--bg);color:var(--ink);overflow:hidden}
+.v1 canvas{position:absolute;inset:0;width:100%;height:100%}
+.v1-copy{position:absolute;left:7vw;top:16vh;max-width:30rem;z-index:2}
+.v1-greet{opacity:.7;margin-bottom:1.2rem}
+.v1 h1{font-size:clamp(2.4rem,5vw,4.6rem);line-height:1.02;font-weight:600}
+.v1-break{margin-top:1.3rem;font-size:1.1rem;opacity:.75}
+.v1-act{display:flex;gap:1.5rem;align-items:center;margin-top:2.2rem}
+.v1-dock{position:absolute;left:7vw;bottom:6rem;display:flex;gap:1.2rem;z-index:2}
+
+/* 2 riso */
+.v2{--bg:#eef0f2;--ink:#1a1a1a;--acc:#ff48b0;position:absolute;inset:0;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:auto minmax(15rem,25rem);gap:5vw;align-items:center;justify-content:center;padding:4vh 5vw 6rem}
+.v2-poster{position:relative;height:min(80vh,120vw);aspect-ratio:3/4;background:#fff;isolation:isolate}
+.v2-poster canvas{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply}
+.v2-k{font-size:1.2rem;color:#0078bf}
+.v2 h1{font-size:clamp(2rem,3.4vw,3.3rem);line-height:1.04;margin:.5rem 0 1rem;font-weight:600}
+.v2 p{line-height:1.5}
+.v2-act{display:flex;gap:1.4rem;align-items:center;margin-top:2rem}
+.v2-btn{display:inline-flex;gap:.5em;padding:.85em 1.3em;border-radius:6px;background:#0078bf;color:#fff;text-decoration:none;font-weight:500;transition:background .2s}
+.v2-btn:hover{background:#ff48b0}
+@media(max-width:760px){.v2{grid-template-columns:1fr;position:relative;min-height:100%}}
+
+/* 3 sumi vertical */
+.v3{--bg:#fafaf8;--ink:#121212;--acc:#c8361f;position:absolute;inset:0;background:var(--bg);color:var(--ink);padding:9vh 7vw 11rem;overflow:hidden}
+.v3-cols{writing-mode:vertical-rl;height:100%;font-family:"Shippori Mincho B1",serif}
+.v3-cols>*{margin-block-end:2.2rem}
+.v3 .c{clip-path:inset(0 0 100% 0);animation:brush 1s cubic-bezier(.6,0,.2,1) forwards;animation-delay:calc(var(--i)*.38s + .2s)}
+@keyframes brush{to{clip-path:inset(0 0 -10% 0)}}
+.v3-rule{display:block;block-size:1px;inline-size:100%;background:#d8d8d4;transform:scaleY(0);transform-origin:top;animation:rule 1.2s cubic-bezier(.6,0,.2,1) forwards;animation-delay:calc(var(--i)*.38s)}
+@keyframes rule{to{transform:none}}
+.v3-greet{font-size:1.5rem;letter-spacing:.12em}
+.v3-num{font-size:min(27vh,40vw);font-weight:800;line-height:1;letter-spacing:-.02em}
+.v3-line{font-size:2.5rem;letter-spacing:.1em}
+.v3-break{font-size:1.25rem;letter-spacing:.2em;color:#666}
+.v3 rt{font-size:.45em;opacity:0;transition:opacity .3s;letter-spacing:0}
+.v3 .c:hover rt{opacity:.6}
+.v3-acts{display:flex;flex-direction:row;gap:1.2rem;font-size:1.2rem;letter-spacing:.2em}
+.v3-acts a{text-decoration:none;color:var(--ink)}
+.v3-go{background:var(--ink);color:var(--bg)!important;padding:1.1em .7em;border-radius:6px;transition:background .2s}
+.v3-go:hover{background:var(--acc)}
+.v3-alt{border-left:1px solid var(--ink);padding:.6em .4em;transition:border-color .2s}
+.v3-alt:hover{border-color:var(--acc)}
+.v3-dock{display:flex;gap:.8rem;font-size:1.1rem}
+.v3-dock .dk em{writing-mode:horizontal-tb;left:auto;right:140%;bottom:auto;top:50%;transform:translateY(-50%)}
+.v3-en{position:absolute;left:calc(7vw + 4.8rem);bottom:6.5rem;max-width:26rem;font-size:.95rem;color:#555;line-height:1.5}
+.v3-seal{position:absolute;left:7vw;bottom:6.2rem;width:3.4rem;height:3.4rem;border-radius:7px;background:var(--acc);color:#fff;font:800 2rem "Shippori Mincho B1";display:grid;place-items:center;opacity:0;animation:stamp .5s cubic-bezier(.3,1.6,.5,1) forwards;animation-delay:2.9s}
+@keyframes stamp{from{opacity:0;transform:scale(2) rotate(-12deg)}to{opacity:1;transform:rotate(-4deg)}}
+
+/* 4 split-flap */
+.v4{--bg:#0c0c0c;--ink:#f2f2f2;--acc:#f5c400;position:absolute;inset:0;background:var(--bg);color:var(--ink);padding:5vh 5vw 7rem;display:flex;flex-direction:column;gap:4vh;font-family:"Zen Kaku Gothic New",sans-serif;overflow:auto}
+.v4 header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2a2a2a;padding-bottom:1.2rem}
+.v4-title{display:flex;gap:1rem;align-items:baseline;font-size:1.4rem;font-weight:700}
+.v4-title .jp{font-size:2rem}
+.v4-big{display:flex;gap:2.5vw;align-items:center}
+.v4-big .f{font-size:min(16vh,18vw);width:.95em;height:1.25em}
+.v4-big p{font-size:1.6rem;font-weight:700;line-height:1.3}
+.v4-big small{display:block;font-size:1rem;font-weight:400;color:#9a9a9a;margin-top:.4rem}
+.v4-board{font-size:min(2.2vw,26px)}
+.v4-head{display:flex;gap:1em;color:#777;margin-bottom:.3em;font-family:"Instrument Sans"}.v4-head span{font-size:.55em;flex:none}
+.v4-row{display:flex;gap:1em;margin-bottom:.35em}
+.cell{display:inline-flex}
+.f{display:inline-flex;align-items:center;justify-content:center;width:1.06em;height:1.42em;margin-right:2px;border-radius:3px;font-weight:700;color:#f0f0f0;background:linear-gradient(to bottom,transparent 49.4%,#000 49.4%,#000 50.6%,transparent 50.6%),linear-gradient(#1f1f1f,#191919 50%,#161616 50%,#121212);line-height:1}
+.cell.hot .f{color:var(--acc)}
+.v4-act{display:flex;gap:1.6rem;align-items:center;margin-top:auto}
+.v4-go{background:var(--acc);color:#111;padding:.9em 1.4em;border-radius:6px;text-decoration:none;font-weight:900;transition:background .2s}
+.v4-go:hover{background:#fff}
+.v4 .btn-rule{color:#ddd}
+
+/* 5 tide */
+.v5{--bg:#f7f8fb;--ink:#14182b;--acc:#284cac;position:absolute;inset:0;background:var(--bg);color:var(--ink);overflow:hidden}
+.v5 svg{position:absolute;inset:0;width:100%;height:100%}
+.v5-sky{position:absolute;left:7vw;top:9vh;z-index:2}
+.v5-sky p{opacity:.65}
+.v5-sky h2{font-size:clamp(2rem,4.2vw,3.8rem);font-weight:600;margin-top:.6rem}
+.v5-deep{position:absolute;left:7vw;bottom:7rem;z-index:2;color:#fff}
+.v5-break{font-size:1.15rem;opacity:.85}
+.v5-act{display:flex;gap:1.5rem;margin-top:1.4rem;align-items:center}
+.v5 .btn-ink{--ink:#fff;--bg:#14182b;--acc:#ffd24a;--on:#14182b}
+.v5 .btn-rule{color:#fff}
+.v5-gauge{position:absolute;right:3vw;top:0;bottom:0;width:4rem;z-index:2;pointer-events:none}
+.v5-gauge i{position:absolute;right:0;height:1px;background:currentColor;opacity:.35}
+.v5-gauge b{position:absolute;right:1.6rem;font:500 .7rem "Instrument Sans";transform:translateY(-50%);opacity:.6}
+
+/* 6 kinetic */
+.v6{--bg:#0d0d0d;--ink:#f2f2f2;--acc:#ff5a36;position:absolute;inset:0;background:var(--bg);color:var(--ink);overflow:hidden}
+.v6-rows{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center}
+.v6-row{white-space:nowrap;font:600 14vh/1.12 "Shippori Mincho B1";color:#252525;opacity:0;animation:v6in 1.4s cubic-bezier(.16,1,.3,1) forwards;animation-delay:calc(var(--i)*.09s);transition:color .4s}
+.v6-row:nth-child(odd){--from:-30vw}.v6-row:nth-child(even){--from:30vw}
+@keyframes v6in{from{opacity:0;transform:translateX(var(--from))}to{opacity:1;transform:none}}
+.v6-track{display:inline-flex;animation:slide var(--dur) linear infinite;animation-direction:var(--dir)}
+.v6-track span{padding-right:.6em}.v6-track b{font-weight:600;color:#4a2018;transition:color .4s}
+.v6-row:hover{color:#e6e6e6}.v6-row:hover b{color:var(--acc)}.v6-row:hover .v6-track{animation-play-state:paused}
+@keyframes slide{to{transform:translateX(-50%)}}
+.v6-panel{position:absolute;left:50%;top:50%;translate:-50% -50%;background:var(--bg);border:1px solid #f2f2f2;padding:2.6rem 3rem;width:min(30rem,88vw);z-index:2}
+.v6-panel .n{font:800 7rem/1 "Shippori Mincho B1"}
+.v6-panel h1{font-size:1.6rem;font-weight:500;margin:.5rem 0}
+.v6-panel p{color:#9b9b9b}
+.v6-panel .acts{display:flex;gap:1.4rem;align-items:center;margin-top:1.8rem}
+.v6-panel .btn-ink{--on:#0d0d0d}
+
+/* 7 cards */
+.v7{--bg:#1c2028;--ink:#f3f3f1;--acc:#ffd24a;position:absolute;inset:0;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:minmax(16rem,24rem) 1fr;padding:6vh 6vw 6rem;gap:3vw;overflow:hidden}
+.v7-side{align-self:center;z-index:5}
+.v7-side>p:first-child{opacity:.6}
+.v7-count{font:800 9rem/1 "Shippori Mincho B1";margin-top:1rem}
+.v7-l{font-size:1.5rem;margin-top:.3rem}
+.v7-b{opacity:.6;margin-top:.8rem}
+.v7-act{display:flex;gap:1.4rem;align-items:center;margin-top:2rem}
+.v7 .btn-ink{--on:#1c2028}
+.v7-table{position:relative}
+.v7-card{position:absolute;left:50%;top:50%;width:min(27rem,80vw);height:17rem;margin:-8.5rem 0 0 calc(min(27rem,80vw)/-2);background:#fbfbf9;color:#16181d;border-radius:10px;border-left:6px solid var(--edge);padding:1.6rem 1.8rem;display:flex;flex-direction:column;touch-action:none;user-select:none;cursor:grab;box-shadow:0 1px 0 #d6d6d2,0 2px 0 #c5c5c0}
+.v7-card:active{cursor:grabbing}
+.v7-type{font-size:.85rem;color:#666}
+.v7-jp{font-size:1.9rem;margin-top:auto;line-height:1.4}
+.v7-gap{display:inline-block;min-width:3.2em;border-bottom:2px solid #16181d;text-align:center;color:var(--edge)}
+.v7-en{margin-top:.6rem;color:#444}
+.v7-hint{margin-top:auto;font-size:.85rem;color:#888}
+.v7-tag{position:absolute;top:1.4rem;right:1.6rem;font-weight:600;font-size:.95rem;opacity:0}
+.v7-help{position:absolute;right:6vw;bottom:6.2rem;opacity:.5;font-size:.9rem}
+@media(max-width:760px){.v7{grid-template-columns:1fr;grid-template-rows:auto 1fr}.v7-count{font-size:5rem}}
+
+/* 8 hanko ledger */
+.v8{--bg:#fdfdfc;--ink:#151515;--acc:#d23a2a;position:absolute;inset:0;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:minmax(18rem,28rem) auto;gap:6vw;align-items:center;justify-content:center;padding:6vh 6vw 7rem;overflow:auto}
+.v8 h1{font:600 clamp(2.4rem,4vw,3.8rem)/1.05 "Shippori Mincho B1"}
+.v8-sub{font-size:1.15rem;margin-top:1.2rem;line-height:1.5;color:#444}
+.v8-act{display:flex;gap:1.5rem;align-items:center;margin-top:2rem}
+.v8-lv{display:flex;gap:1rem;margin-top:3rem}
+.v8-lv div{text-align:center;font-size:.8rem;color:#666}
+.v8-lv b{display:grid;place-items:center;width:2.6rem;height:2.6rem;border:1px solid var(--acc);border-radius:6px;font:800 1.3rem "Shippori Mincho B1";color:var(--acc);position:relative;overflow:hidden;margin-bottom:.4rem}
+.v8-lv b i{position:absolute;left:0;right:0;bottom:0;height:0;background:color-mix(in srgb,var(--acc) 45%,transparent);transition:height 1.4s cubic-bezier(.16,1,.3,1)}
+.v8-lv b span{position:relative;color:var(--ink)}
+.v8-wrap{display:grid;grid-template-columns:auto auto;gap:.6rem 1rem;font-size:.75rem;color:#888}
+.v8-months{grid-column:2;display:grid;grid-template-columns:repeat(16,2.15rem);gap:.45rem;height:1rem}
+.v8-days{display:grid;grid-template-rows:repeat(7,2.15rem);gap:.45rem;align-items:center}
+.v8-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,2.15rem);grid-template-columns:repeat(16,2.15rem);gap:.45rem}
+.v8-cell{border-radius:6px;background:#f1f1ef;position:relative}
+.v8-cell.future{background:none}
+.v8-cell.today{background:none;outline:1px dashed var(--acc);outline-offset:-1px;animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{outline-color:transparent}}
+.seal{position:absolute;inset:0;border-radius:6px;background:var(--acc);color:#fff;display:grid;place-items:center;font:800 1.05rem "Shippori Mincho B1";opacity:0;animation:stampIn .42s cubic-bezier(.3,1.5,.5,1) forwards;animation-delay:var(--d)}
+@keyframes stampIn{from{opacity:0;transform:scale(2.3) rotate(var(--r))}to{opacity:var(--o);transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+@media(max-width:900px){.v8{grid-template-columns:1fr}}
+
+/* 9 dial */
+.v9{--bg:#0b0b0c;--ink:#f2f2f2;--acc:#5b84ff;position:absolute;inset:0;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:auto minmax(15rem,24rem);gap:5vw;align-items:center;justify-content:center;padding:4vh 5vw 6rem;overflow:auto}
+.v9 svg{width:min(86vh,56vw);height:min(86vh,56vw);overflow:visible}
+.v9 .bar{stroke:var(--ink);stroke-width:7;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.1s cubic-bezier(.16,1,.3,1),stroke .2s;cursor:pointer}
+.v9 .bar.now{stroke:var(--acc)}
+.v9 .bar:hover{stroke:var(--acc)}
+.v9 .arc{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset 1.6s cubic-bezier(.16,1,.3,1);cursor:pointer}
+.v9 .arc.now{stroke:var(--acc)}
+.v9 .track{fill:none;stroke:#262628;stroke-width:4}
+.v9 h1{font:600 clamp(2rem,3.6vw,3.2rem)/1.05 "Shippori Mincho B1"}
+.v9 p{color:#a0a0a5;margin-top:1rem;line-height:1.5}
+.v9 .acts{display:flex;gap:1.4rem;align-items:center;margin-top:2rem}
+.v9 .btn-ink{--on:#0b0b0c}
+@media(max-width:800px){.v9{grid-template-columns:1fr}.v9 svg{width:88vw;height:88vw}}
+
+/* 10 contour */
+.v10{--bg:#f3f6f1;--ink:#1b2e21;--acc:#c0392b;position:absolute;inset:0;background:var(--bg);color:var(--ink);overflow:hidden}
+.v10 canvas{position:absolute;inset:0;width:100%;height:100%}
+.v10-copy{position:absolute;left:6vw;top:8vh;max-width:28rem;z-index:2}
+.v10-copy p:first-child{opacity:.6}
+.v10 h1{font:600 clamp(2.2rem,4.4vw,4rem)/1.04 "Shippori Mincho B1";margin-top:.8rem}
+.v10-copy .sub{margin-top:1.1rem;font-size:1.1rem;line-height:1.5;opacity:.8}
+.v10 .acts{display:flex;gap:1.4rem;align-items:center;margin-top:2rem}
+
+/* 11 broadsheet */
+.v11{--bg:#f5f5f2;--ink:#111;--acc:#c1272d;min-height:100%;background:var(--bg);color:var(--ink);padding:3vh 5vw 8rem}
+.v11-mast{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:2rem;padding-bottom:.8rem}
+.v11-mast h1{font:800 clamp(2.4rem,6vw,5.4rem)/1 "Shippori Mincho B1";letter-spacing:-.01em;text-align:center}
+.v11-mast>span{font-size:.85rem;color:#555}.v11-mast>span:last-child{text-align:right}.v11-mast h1 span{font-size:.45em;margin-left:.2em}
+.v11 hr{border:0;height:1px;background:var(--ink);transform:scaleX(0);animation:rule 1s cubic-bezier(.6,0,.2,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rule{to{transform:none}}
+.v11 hr.thick{height:3px;margin-top:3px}
+.v11-date{display:flex;justify-content:space-between;font-size:.85rem;padding:.5rem 0;color:#444}
+.v11-lead{display:grid;grid-template-columns:1fr auto;gap:3vw;padding:2.2rem 0}
+.v11-lead h2{font:600 clamp(2.2rem,4.8vw,4.6rem)/1.02 "Shippori Mincho B1"}
+.v11-lead h2 span{display:inline-block;opacity:0;transform:translateY(.4em);animation:rise .8s cubic-bezier(.16,1,.3,1) forwards;animation-delay:calc(.5s + var(--w)*.06s)}
+.v11-deck{font-size:1.2rem;line-height:1.5;margin-top:1.2rem;max-width:40rem;color:#333}
+.v11-vert{writing-mode:vertical-rl;font:800 clamp(2.6rem,5vw,4.4rem)/1 "Shippori Mincho B1";color:var(--acc);border-left:1px solid var(--ink);padding-left:1.2rem;clip-path:inset(0 0 100% 0);animation:brush 1.2s cubic-bezier(.6,0,.2,1) forwards;animation-delay:.9s;letter-spacing:.06em}
+.v11-cols{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:0;border-top:1px solid var(--ink)}
+.v11-cols>section{padding:1.4rem 1.6rem 0;border-right:1px solid #bbb}
+.v11-cols>section:first-child{padding-left:0}.v11-cols>section:last-child{border-right:0;padding-right:0}
+.v11 h3{font:600 1.35rem "Shippori Mincho B1";margin-bottom:.8rem}
+.v11 article p{font-size:.95rem;line-height:1.6;margin-bottom:.8rem;color:#222}
+.v11 article p:first-of-type::first-letter{font:800 3.2rem/0.8 "Shippori Mincho B1";float:left;margin:.3rem .4rem 0 0}
+.v11 .ex{font:400 1.25rem/1.5 "Shippori Mincho B1"}.v11 .ex b{color:var(--acc);font-weight:600}
+.v11 .ex+small{display:block;color:#666;margin-bottom:1rem}
+.v11 table{width:100%;border-collapse:collapse;font-size:.9rem;margin-bottom:1.6rem}
+.v11 td{padding:.42rem 0;border-bottom:1px solid #d4d4d0}
+.v11 td:last-child{text-align:right;width:45%}
+.v11 .bar{display:inline-block;height:.5rem;background:var(--ink);vertical-align:middle;margin-left:.4rem;transform-origin:left;transform:scaleX(0);animation:rule .9s cubic-bezier(.16,1,.3,1) forwards;animation-delay:var(--d)}
+.v11-acts{display:flex;gap:1.4rem;align-items:center;margin-top:1.6rem}
+.v11-tick{position:fixed;left:0;right:0;bottom:0;height:2.6rem;background:var(--ink);color:#f5f5f2;overflow:hidden;display:flex;align-items:center;z-index:3}
+.v11-tick div{display:inline-flex;white-space:nowrap;animation:slide 60s linear infinite;font:400 1rem "Shippori Mincho B1"}
+.v11-tick span{padding-right:3rem}.v11-tick b{color:#ff8a80;font-weight:400}
+.v11 .rv{opacity:0;animation:rise .9s cubic-bezier(.16,1,.3,1) forwards;animation-delay:var(--d)}
+@media(max-width:860px){.v11-cols{grid-template-columns:1fr}.v11-cols>section{border-right:0;padding:1.4rem 0}}
+
+/* 12 one sentence */
+.v12{--bg:#fbfbfd;--ink:#14182b;--acc:#284cac;position:absolute;inset:0;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden}
+.v12-top{display:flex;align-items:center;gap:1.2rem;padding:1.6rem 6vw;font-size:.9rem;color:#666}
+.v12-bar{flex:1;height:1px;background:#dcdde3;position:relative}
+.v12-bar i{position:absolute;left:0;top:-.5px;height:2px;background:var(--acc);width:0;transition:width .8s cubic-bezier(.16,1,.3,1)}
+.v12-main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 8vw 6rem}
+.v12-type{color:#777;font-size:.95rem}
+.v12-jp{font-size:clamp(2.4rem,6.4vw,5.6rem);line-height:1.3;margin:1.2rem 0;font-weight:400}
+.v12-jp .ch{display:inline-block;opacity:0;transform:translateY(.35em);animation:rise .7s cubic-bezier(.16,1,.3,1) forwards;animation-delay:calc(var(--k)*.045s)}
+.v12-jp.out .ch{animation:drop .45s cubic-bezier(.6,0,.8,.3) forwards;animation-delay:calc(var(--k)*.02s)}
+@keyframes drop{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-.4em)}}
+.v12-gap{display:inline-block;vertical-align:baseline;border-bottom:2px solid var(--ink);margin:0 .08em}
+.v12-gap input{font:inherit;border:0;background:none;outline:none;color:var(--acc);text-align:center;width:100%;caret-color:var(--acc)}
+.v12-gap.ok{border-color:var(--acc);color:var(--acc)}
+.v12-gap.miss{border-color:#c8361f;color:#c8361f}
+.v12-en{font-size:1.3rem;color:#444}
+.v12-hint{margin-top:2rem;color:#999;font-size:.9rem}
+.v12-dock{position:absolute;left:50%;bottom:5.5rem;transform:translateX(-50%);display:flex;gap:1.4rem}
+
+/* prototype switcher, deliberately not part of any design */
+#sw{position:fixed;left:50%;bottom:1.1rem;transform:translateX(-50%);z-index:1000;display:flex;align-items:center;gap:.2rem;padding:.3rem;background:#0f0f10;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.28);font:500 13px "Instrument Sans",sans-serif;max-width:calc(100vw - 1.5rem)}
+#sw button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:999px;padding:.55rem .8rem;white-space:nowrap}
+#sw button:hover{background:rgba(255,255,255,.1)}
+#sw .lab{display:flex;gap:.6rem;align-items:baseline;min-width:15rem;justify-content:center;overflow:hidden}
+#sw .lab small{color:#9a9a9f;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+#menu{position:fixed;left:50%;bottom:4.4rem;transform:translateX(-50%);z-index:1000;background:#0f0f10;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:.4rem;display:grid;grid-template-columns:repeat(2,minmax(12rem,1fr));gap:.1rem;font:13px "Instrument Sans",sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+#menu[hidden]{display:none}
+#menu button{background:none;border:0;color:inherit;text-align:left;padding:.55rem .8rem;border-radius:8px;cursor:pointer;font:inherit}
+#menu button:hover,#menu button.on{background:rgba(255,255,255,.1)}
+#menu button b{color:#8a8a90;font-weight:500;margin-right:.5rem}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="menu" hidden></div>
+<div id="sw" role="toolbar" aria-label="Prototype variants">
+  <button id="prev" aria-label="Previous variant">←</button>
+  <button id="lab" class="lab" aria-label="All variants"></button>
+  <button id="next" aria-label="Next variant">→</button>
+  <button id="replay" title="Replay motion (R)" aria-label="Replay">↻</button>
+</div>
+<script>
+// ---------- stub data, same shape as the Today contract ----------
+const D = {
+  due: { total: 18, kanji: 11, word: 5, grammar: 2 },
+  streak: 12, batch: 5,
+  levels: [
+    { n: "N5", k: "五", p: 100, s: "done" }, { n: "N4", k: "四", p: 62, s: "now" },
+    { n: "N3", k: "三", p: 8, s: "later" }, { n: "N2", k: "二", p: 0, s: "later" }, { n: "N1", k: "一", p: 0, s: "later" },
+  ],
+  q: [
+    { t: "Grammar", item: "〜てしまう", pre: "宿題を忘れ", ans: "てしまった", post: "。", ro: "teshimatta", en: "I went and forgot my homework.", hint: "did it, and regret it", when: "Now" },
+    { t: "Kanji", item: "駅", pre: "", ans: "駅", post: "まで歩きます。", ro: "eki", en: "I walk to the station.", hint: "station, read it", when: "Now" },
+    { t: "Word", item: "約束", pre: "", ans: "約束", post: "を守ってください。", ro: "yakusoku", en: "Please keep your promise.", hint: "promise", when: "Now" },
+    { t: "Kanji", item: "雨", pre: "", ans: "雨", post: "が降っています。", ro: "ame", en: "It's raining.", hint: "rain", when: "Now" },
+    { t: "Word", item: "急ぐ", pre: "", ans: "急いで", post: "ください。", ro: "isoide", en: "Please hurry.", hint: "hurry, te-form", when: "Now" },
+    { t: "Grammar", item: "〜ながら", pre: "音楽を聞き", ans: "ながら", post: "勉強する。", ro: "nagara", en: "I study while listening to music.", hint: "while", when: "15:00" },
+    { t: "Kanji", item: "新", pre: "", ans: "新", post: "しい靴を買った。", ro: "atara", en: "I bought new shoes.", hint: "new", when: "16:00" },
+    { t: "Word", item: "連絡", pre: "あとで", ans: "連絡", post: "します。", ro: "renraku", en: "I'll get in touch later.", hint: "contact", when: "18:00" },
+  ],
+  dock: [["今", "Today"], ["復", "Reviews"], ["新", "Learn"], ["測", "Placement"], ["詰", "Cram"], ["聞", "Listening"], ["読", "Reading"], ["辞", "Library"]],
+  f24: [18, 0, 0, 4, 0, 2, 0, 9, 0, 0, 3, 0, 0, 1, 0, 0, 0, 0, 0, 0, 6, 0, 12, 2],
+  week: [["Mon", 12], ["Tue", 9], ["Wed", 21], ["Thu", 7], ["Fri", 14], ["Sat", 4], ["Sun", 11]],
+};
+const full = (q) => q.pre + q.ans + q.post;
+const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
+const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+const breakdown = (d) => {
+  const p = [d.kanji ? `${d.kanji} kanji` : "", d.word ? plural(d.word, "word") : "", d.grammar ? plural(d.grammar, "grammar point") : ""].filter(Boolean);
+  return p.length > 1 ? `${p.slice(0, -1).join(", ")} and ${p.at(-1)}` : p.join("");
+};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (p) => 1 - Math.pow(1 - p, 3);
+const dock = (cls = "dk") => D.dock.map(([g, n]) => `<a class="${cls}" title="${n}"><span lang="ja">${g}</span><em>${n}</em></a>`).join("");
+const roll = (el, from, to, dur = 900) => {
+  const t0 = performance.now();
+  const f = (n) => { const p = Math.min(1, (n - t0) / dur); el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 4))); if (p < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+};
+const takeOne = (d) => { if (d.kanji) d.kanji--; else if (d.word) d.word--; else if (d.grammar) d.grammar--; d.total = d.kanji + d.word + d.grammar; };
+
+// ---------- canvas + halftone helpers ----------
+const fit = (c) => {
+  const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr);
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { g, w: r.width, h: r.height };
+};
+const maskFrom = (w, h, draw) => {
+  const c = document.createElement("canvas"); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0);
+  const g = c.getContext("2d", { willReadFrequently: true }); draw(g, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height;
+  return { w, h, at: (x, y) => { x |= 0; y |= 0; return x < 0 || y < 0 || x >= W || y >= H ? 0 : d[(y * W + x) * 4 + 3] / 255; } };
+};
+/** Classic AM screen: a rotated grid of dots whose area follows the mask's tone. */
+const dots = (g, mask, { step, angle, maxR, color, mod }) => {
+  const { w, h } = mask, ca = Math.cos(angle), sa = Math.sin(angle), R = Math.hypot(w, h) / 2 + step, cx = w / 2, cy = h / 2;
+  g.fillStyle = color; g.beginPath();
+  for (let v = -R; v < R; v += step) for (let u = -R; u < R; u += step) {
+    const x = cx + u * ca - v * sa, y = cy + u * sa + v * ca;
+    if (x < -step || y < -step || x > w + step || y > h + step) continue;
+    let val = mask.at(x, y); if (mod) val = mod(x, y, val);
+    if (val < 0.02) continue;
+    const r = maxR * Math.sqrt(Math.min(1, val));
+    g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.2832);
+  }
+  g.fill();
+};
+
+// ---------- the twelve variants ----------
+const V = [];
+
+V.push({ key: "halftone", name: "Halftone", hint: "move the cursor: it's a loupe on the screen", mount(root, s) {
+  root.innerHTML = `<div class="v1"><canvas></canvas>
+    <div class="v1-copy">
+      <p class="v1-greet rise" style="--d:.3s">${greet()}. ${D.streak} days in a row.</p>
+      <h1 class="mincho rise" style="--d:.45s"><span class="vh">${D.due.total} </span>reviews wait<br>for you.</h1>
+      <p class="v1-break rise" style="--d:.6s">${breakdown(D.due)}.</p>
+      <div class="v1-act rise" style="--d:.75s"><a class="btn-ink">Start Reviews <span>→</span></a><a class="btn-rule">Learn ${D.batch} new</a></div>
+    </div><nav class="v1-dock fade" style="--d:1.2s">${dock()}</nav></div>`;
+  const c = root.querySelector("canvas"); let F, mask; const m = { x: -999, y: -999 };
+  const build = () => {
+    F = fit(c);
+    mask = maskFrom(F.w, F.h, (g, w, h) => {
+      const gr = g.createLinearGradient(0, h, 0, h * 0.25); gr.addColorStop(0, "rgba(0,0,0,.26)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const fs = Math.min(h * 0.9, w * 0.43); g.fillStyle = "#000"; g.font = `800 ${fs}px "Shippori Mincho B1"`; g.textAlign = "right";
+      g.fillText(String(D.due.total), w * 0.96, h * 0.52 + fs * 0.36);
+      g.globalCompositeOperation = "destination-out";
+      for (const el of root.querySelectorAll(".v1-copy,.v1-dock")) {
+        const r = el.getBoundingClientRect(); g.filter = "blur(28px)"; g.fillRect(r.left - 40, r.top - 30, r.width + 80, r.height + 60);
+      }
+      g.filter = "none"; g.globalCompositeOperation = "source-over";
+    });
+  };
+  build(); s.on(window, "resize", build);
+  s.on(root, "pointermove", (e) => { m.x = e.clientX; m.y = e.clientY; });
+  s.on(root, "pointerleave", () => { m.x = m.y = -999; });
+  s.loop((t) => {
+    const { g, w, h } = F; g.clearRect(0, 0, w, h);
+    dots(g, mask, { step: 9, angle: 0.26, maxR: 5.6, color: "#16224a", mod: (x, y, v) => {
+      const p = ease(clamp(t * 0.85 - (x / w) * 0.7, 0, 1));
+      let val = v > 0.5 ? v + 0.07 * Math.sin(t * 1.4 - (x + y) * 0.011) : v * (0.75 + 0.25 * Math.sin(t * 0.9 - x * 0.006 + y * 0.004));
+      const d = Math.hypot(x - m.x, y - m.y); if (d < 170) val += (1 - d / 170) ** 2 * 0.55;
+      return val * p;
+    } });
+  });
+} });
+
+V.push({ key: "riso", name: "Riso two-ink", hint: "hover Start Reviews: the inks come into register", mount(root, s) {
+  root.innerHTML = `<div class="v2"><div class="v2-poster rise" style="--d:.05s"><canvas class="b"></canvas><canvas class="p"></canvas></div>
+    <div><p class="v2-k rise" lang="ja" style="--d:.5s">復習 · ${greet()}</p>
+      <h1 class="rise" style="--d:.6s">${D.due.total} reviews wait for you.</h1>
+      <p class="rise" style="--d:.7s">${breakdown(D.due)}. ${D.streak} days in a row.</p>
+      <div class="v2-act rise" style="--d:.8s"><a class="v2-btn">Start Reviews <span>→</span></a><a class="btn-rule" style="--ink:#1a1a1a;--acc:#ff48b0">Learn ${D.batch} new</a></div></div></div>`;
+  const [cb, cp] = root.querySelectorAll("canvas"); let A, B, mb, mp; let reg = 1, target = 1;
+  const build = () => {
+    A = fit(cb); B = fit(cp);
+    mb = maskFrom(A.w, A.h, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h * 0.55); gr.addColorStop(0, "rgba(0,0,0,.55)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#000"; g.font = `800 ${h * 0.62}px "Shippori Mincho B1"`; g.textAlign = "center"; g.fillText("復", w * 0.44, h * 0.66);
+    });
+    mp = maskFrom(B.w, B.h, (g, w, h) => {
+      const gr = g.createLinearGradient(w, h, 0, h * 0.3); gr.addColorStop(0, "rgba(0,0,0,.45)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#000"; g.font = `800 ${h * 0.4}px "Shippori Mincho B1"`; g.textAlign = "right"; g.fillText(String(D.due.total), w * 0.94, h * 0.93);
+    });
+  };
+  build(); s.on(window, "resize", build);
+  const btn = root.querySelector(".v2-btn");
+  s.on(btn, "pointerenter", () => (target = 0)); s.on(btn, "pointerleave", () => (target = 1));
+  s.loop((t) => {
+    reg += (target - reg) * 0.08;
+    A.g.clearRect(0, 0, A.w, A.h); B.g.clearRect(0, 0, B.w, B.h);
+    dots(A.g, mb, { step: 7, angle: 0.26, maxR: 4.3, color: "#0078bf", mod: (x, y, v) => v * ease(clamp(t * 0.9 - y / A.h, 0, 1)) * (0.9 + 0.1 * Math.sin(t * 1.3 + x * 0.03)) });
+    dots(B.g, mp, { step: 7, angle: 1.31, maxR: 4.3, color: "#ff48b0", mod: (x, y, v) => v * ease(clamp(t * 0.9 - 0.5 - y / B.h, 0, 1)) * (0.9 + 0.1 * Math.sin(t * 1.1 - y * 0.03)) });
+    cp.style.transform = `translate(${(Math.sin(t * 0.7) * 4 + 3) * reg}px,${(Math.cos(t * 0.5) * 3 - 2) * reg}px)`;
+  });
+} });
+
+V.push({ key: "sumi", name: "Sumi, vertical", hint: "hover a column for its furigana", mount(root) {
+  root.innerHTML = `<div class="v3"><div class="v3-cols">
+      <i class="v3-rule" style="--i:0"></i>
+      <p class="c v3-greet" style="--i:0">こんばんは。十二日、つづいています。</p>
+      <p class="c v3-num" style="--i:1"><ruby>十八<rt>${D.due.total}</rt></ruby></p>
+      <p class="c v3-line" style="--i:2">件の<ruby>復習<rt>ふくしゅう</rt></ruby>が、<ruby>待<rt>ま</rt></ruby>っています。</p>
+      <i class="v3-rule" style="--i:3"></i>
+      <p class="c v3-break" style="--i:3"><ruby>漢字<rt>かんじ</rt></ruby>十一、<ruby>言葉<rt>ことば</rt></ruby>五、<ruby>文法<rt>ぶんぽう</rt></ruby>二。</p>
+      <div class="c v3-acts" style="--i:4"><a class="v3-go">復習をはじめる</a><a class="v3-alt">新しく五つ覚える</a></div>
+      <i class="v3-rule" style="--i:5"></i>
+      <nav class="c v3-dock" style="--i:5">${dock()}</nav>
+    </div>
+    <p class="v3-en fade" style="--d:2.6s">${greet()}. ${D.due.total} reviews wait for you: ${breakdown(D.due)}. ${D.streak} days in a row.</p>
+    <div class="v3-seal">文</div></div>`;
+} });
+
+V.push({ key: "flap", name: "Split-flap board", hint: "the board turns over every few seconds", mount(root, s) {
+  const COLS = [["Due", 5], ["Type", 2], ["Item", 5], ["Example", 11], ["Status", 8]];
+  const TYPE = { Grammar: "文法", Kanji: "漢字", Word: "言葉" };
+  root.innerHTML = `<div class="v4"><header><div class="v4-title"><span class="jp">復習</span><span>Reviews, departures</span></div><div class="v4-clock cell"></div></header>
+    <div class="v4-big"><span class="cell v4-count"></span><p>reviews boarding now<small>${breakdown(D.due)}. ${D.streak} days in a row.</small></p></div>
+    <div class="v4-board"><div class="v4-head">${COLS.map(([n, w]) => `<span style="width:calc((${w * 1.06}em + ${w * 2}px) / .55)">${n}</span>`).join("")}</div><div class="v4-rows"></div></div>
+    <div class="v4-act"><a class="v4-go">Board now: Start Reviews →</a><a class="btn-rule">Learn ${D.batch} new</a></div></div>`;
+  const JP = /[　-鿿＀-￯]/, PJ = "あかさたなはまやらわ漢字駅雨新約束復習文法言葉時刻発車", PL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const anim = [{ transform: "perspective(240px) rotateX(0)" }, { transform: "perspective(240px) rotateX(-75deg)", offset: 0.5 }, { transform: "perspective(240px) rotateX(0)" }];
+  const flap = (el, ch, delay) => s.after(delay, () => {
+    const n = 4 + ((Math.random() * 7) | 0); let i = 0;
+    const id = setInterval(() => {
+      if (!el.isConnected) return clearInterval(id);
+      const done = ++i >= n;
+      el.textContent = done ? (ch === " " ? " " : ch) : JP.test(ch) ? PJ[(Math.random() * PJ.length) | 0] : PL[(Math.random() * PL.length) | 0];
+      el.animate(anim, { duration: 70 });
+      if (done) clearInterval(id);
+    }, 55);
+    s.bag.push(() => clearInterval(id));
+  });
+  const cell = (w, cls = "") => { const c = document.createElement("span"); c.className = "cell " + cls; for (let i = 0; i < w; i++) { const f = document.createElement("span"); f.className = "f"; f.textContent = " "; f.dataset.c = " "; c.append(f); } return c; };
+  const set = (c, text, delay = 0) => {
+    const chars = [...text]; [...c.children].forEach((f, i) => { const ch = chars[i] ?? " "; if (f.dataset.c !== ch) { f.dataset.c = ch; flap(f, ch, delay + i * 35); } });
+  };
+  const count = root.querySelector(".v4-count"); [...cell(2).children].forEach((f) => count.append(f)); set(count, String(D.due.total), 200);
+  const clock = root.querySelector(".v4-clock"); [...cell(5).children].forEach((f) => clock.append(f));
+  const tick = () => { const d = new Date(); set(clock, `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`); };
+  tick(); s.every(1000, tick);
+  const rowsEl = root.querySelector(".v4-rows"); const rows = [];
+  for (let r = 0; r < 6; r++) { const row = document.createElement("div"); row.className = "v4-row"; const cells = COLS.map(([, w]) => cell(w)); row.append(...cells); rowsEl.append(row); rows.push(cells); }
+  let off = 0;
+  const paint = () => rows.forEach((cells, r) => {
+    const q = D.q[(off + r) % D.q.length]; const now = q.when === "Now";
+    const vals = [q.when, TYPE[q.t], q.item, full(q).slice(0, 11), now ? "Boarding" : "On time"];
+    cells.forEach((c, i) => { set(c, vals[i], 300 + r * 120 + i * 60); if (i === 4) c.classList.toggle("hot", now); });
+  });
+  paint(); s.every(6500, () => { off = (off + 1) % D.q.length; paint(); });
+} });
+
+V.push({ key: "tide", name: "Tide", hint: "press Answer one and watch the water fall", mount(root, s) {
+  const d = { ...D.due };
+  root.innerHTML = `<div class="v5"><svg><defs><clipPath id="v5clip"><path class="clipw"/></clipPath></defs>
+      <path class="back" fill="#7d93d6"/><path class="front" fill="#284cac"/>
+      <text class="num ink" font-family="Shippori Mincho B1" font-weight="800" fill="#14182b"></text>
+      <text class="num wet" font-family="Shippori Mincho B1" font-weight="800" fill="#fff" clip-path="url(#v5clip)"></text></svg>
+    <div class="v5-sky"><p class="rise" style="--d:.2s">${greet()}. ${D.streak} days in a row.</p><h2 class="mincho rise" style="--d:.35s">reviews wait for you.</h2></div>
+    <div class="v5-deep"><p class="v5-break rise" style="--d:.9s"></p><div class="v5-act rise" style="--d:1s"><a class="btn-ink">Start Reviews <span>→</span></a><button class="btn-rule one">Answer one</button></div></div>
+    <div class="v5-gauge"></div></div>`;
+  const svg = root.querySelector("svg"), back = svg.querySelector(".back"), front = svg.querySelector(".front"), clip = svg.querySelector(".clipw"), nums = svg.querySelectorAll(".num");
+  const br = root.querySelector(".v5-break"), one = root.querySelector(".one"), gauge = root.querySelector(".v5-gauge");
+  let W = 0, H = 0, level = null;
+  const yFor = (n) => H * (0.9 - (n / 30) * 0.62);
+  const text = () => { nums.forEach((n) => (n.textContent = d.total)); br.textContent = d.total ? `${breakdown(d)}.` : "Nothing waits for you today."; one.textContent = d.total ? "Answer one" : "Refill (demo)"; };
+  const build = () => {
+    const r = svg.getBoundingClientRect(); W = r.width; H = r.height; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    gauge.innerHTML = Array.from({ length: 31 }, (_, i) => `<i style="top:${yFor(i)}px;width:${i % 10 ? 0.6 : 1.2}rem"></i>${i % 10 ? "" : `<b style="top:${yFor(i)}px">${i}</b>`}`).join("");
+    const fs = Math.min(H * 0.34, W * 0.28); nums.forEach((n) => { n.setAttribute("font-size", fs); n.setAttribute("x", W * 0.06); });
+  };
+  build(); text(); s.on(window, "resize", build);
+  s.on(one, "click", () => { if (d.total) takeOne(d); else Object.assign(d, D.due); text(); });
+  const wave = (y0, a1, a2, t, ph) => { let p = `M0 ${H} L0 ${y0}`; for (let x = 0; x <= W + 16; x += 16) p += ` L${x} ${(y0 + a1 * Math.sin(x * 0.006 + t * 0.9 + ph) + a2 * Math.sin(x * 0.017 - t * 1.4 + ph)).toFixed(1)}`; return p + ` L${W} ${H} Z`; };
+  s.loop((t) => {
+    const goal = yFor(d.total); level = level == null ? H : level + (goal - level) * 0.035;
+    const intro = ease(clamp(t / 1.6, 0, 1)), y = H + (level - H) * intro;
+    back.setAttribute("d", wave(y - 10, 9, 5, t * 0.8, 1.7)); const f = wave(y, 12, 6, t, 0); front.setAttribute("d", f); clip.setAttribute("d", f);
+    const bob = 12 * Math.sin(W * 0.1 * 0.006 + t * 0.9) + 6 * Math.sin(W * 0.1 * 0.017 - t * 1.4);
+    nums.forEach((n) => n.setAttribute("y", y + bob + Number(n.getAttribute("font-size")) * 0.3));
+  });
+} });
+
+V.push({ key: "kinetic", name: "Kinetic sentences", hint: "hover a row to stop it and see the target", mount(root) {
+  const rows = Array.from({ length: 6 }, (_, i) => {
+    const seg = D.q.map((_, j) => D.q[(j + i * 3) % D.q.length]).map((q) => `<span>${q.pre}<b>${q.ans}</b>${q.post}</span>`).join("");
+    return `<div class="v6-row" style="--i:${i}"><div class="v6-track" lang="ja" style="--dur:${70 + i * 13}s;--dir:${i % 2 ? "reverse" : "normal"}">${seg}${seg}</div></div>`;
+  }).join("");
+  root.innerHTML = `<div class="v6"><div class="v6-rows">${rows}</div>
+    <div class="v6-panel rise" style="--d:.6s"><p>${greet()}. ${D.streak} days in a row.</p><div class="n">${D.due.total}</div><h1>reviews wait for you.</h1><p>${breakdown(D.due)}.</p>
+    <div class="acts"><a class="btn-ink">Start Reviews <span>→</span></a><a class="btn-rule">Learn ${D.batch} new</a></div></div></div>`;
+} });
+
+V.push({ key: "stack", name: "Card stack", hint: "drag the top card, or tap it to show the answer", mount(root, s) {
+  const d = { ...D.due }; let next = 0;
+  const EDGE = { Kanji: "#284cac", Word: "#2f7d4f", Grammar: "#c8361f" };
+  root.innerHTML = `<div class="v7"><div class="v7-side"><p class="rise" style="--d:.1s">${greet()}. ${D.streak} days in a row.</p><div class="v7-count rise" style="--d:.2s">0</div>
+    <p class="v7-l rise" style="--d:.3s">reviews in the stack.</p><p class="v7-b rise" style="--d:.4s"></p>
+    <div class="v7-act rise" style="--d:.5s"><a class="btn-ink">Start Reviews <span>→</span></a><a class="btn-rule">Learn ${D.batch} new</a></div></div>
+    <div class="v7-table"></div><p class="v7-help">Right if you knew it, left if you didn't.</p></div>`;
+  const table = root.querySelector(".v7-table"), countEl = root.querySelector(".v7-count"), b = root.querySelector(".v7-b");
+  const label = () => (b.textContent = d.total ? `${breakdown(d)}.` : "The stack is clear.");
+  roll(countEl, 0, d.total, 1200); label();
+  const rot = () => (Math.random() * 6 - 3).toFixed(2);
+  const place = (el, depth, animate = true) => {
+    el.style.transition = animate ? "transform .5s cubic-bezier(.16,1,.3,1)" : "none";
+    el.style.zIndex = 10 - depth; el.style.transform = `translate(${depth * 7}px,${depth * -9}px) rotate(${depth ? el.dataset.r : 0}deg)`;
+  };
+  const make = () => {
+    const q = D.q[next++ % D.q.length]; const el = document.createElement("div"); el.className = "v7-card"; el.style.setProperty("--edge", EDGE[q.t]); el.dataset.r = rot();
+    el.innerHTML = `<p class="v7-type">${q.t} · <span lang="ja">${q.item}</span></p><p class="v7-jp" lang="ja">${q.pre}<span class="v7-gap">　</span>${q.post}</p><p class="v7-en">${q.en}</p><p class="v7-hint">${q.hint}</p><span class="v7-tag"></span>`;
+    el.querySelector(".v7-gap").dataset.a = q.ans; return el;
+  };
+  const restack = () => [...table.children].forEach((c, i) => place(c, i));
+  for (let i = 0; i < Math.min(5, d.total); i++) { const c = make(); table.append(c); place(c, i, false); c.animate([{ transform: `translate(0,110vh) rotate(-18deg)` }, { transform: c.style.transform }], { duration: 900, delay: 250 + (4 - i) * 110, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); }
+  let drag = null;
+  s.on(table, "pointerdown", (e) => { const top = table.firstElementChild; if (!top || !top.contains(e.target)) return; top.setPointerCapture(e.pointerId); drag = { el: top, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; top.style.transition = "none"; });
+  s.on(table, "pointermove", (e) => {
+    if (!drag) return; drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y;
+    drag.el.style.transform = `translate(${drag.dx}px,${drag.dy}px) rotate(${drag.dx * 0.06}deg)`;
+    const tag = drag.el.querySelector(".v7-tag"); tag.textContent = drag.dx > 0 ? "Knew it" : "Again"; tag.style.color = drag.dx > 0 ? "#2f7d4f" : "#c8361f"; tag.style.opacity = clamp(Math.abs(drag.dx) / 120, 0, 1);
+  });
+  s.on(table, "pointerup", () => {
+    if (!drag) return; const { el, dx, dy } = drag; drag = null;
+    if (Math.abs(dx) < 6 && Math.abs(dy) < 6) { const gap = el.querySelector(".v7-gap"); gap.textContent = gap.dataset.a; place(el, 0); return; }
+    if (Math.abs(dx) < 120) { el.querySelector(".v7-tag").style.opacity = 0; place(el, 0); return; }
+    el.style.transition = "transform .5s cubic-bezier(.2,.7,.3,1), opacity .5s"; el.style.transform = `translate(${dx * 6}px,${dy * 3}px) rotate(${dx * 0.12}deg)`; el.style.opacity = 0;
+    s.after(480, () => el.remove());
+    const before = d.total; takeOne(d); roll(countEl, before, d.total, 500); label();
+    table.append(el); // keep it on top while it flies, then remove
+    el.style.zIndex = 20;
+    const rest = [...table.children].filter((c) => c !== el); rest.forEach((c, i) => place(c, i));
+    if (d.total >= 5) { const c = make(); table.insertBefore(c, el); place(c, 4, false); c.style.opacity = 0; requestAnimationFrame(() => { c.style.transition = "opacity .5s, transform .5s"; c.style.opacity = 1; }); }
+  });
+} });
+
+V.push({ key: "ledger", name: "Hanko ledger", hint: "press Start Reviews to stamp today", mount(root, s) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const dow = (today.getDay() + 6) % 7, weeks = 16, start = new Date(today); start.setDate(today.getDate() - dow - (weeks - 1) * 7);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let cells = "", months = "";
+  for (let c = 0; c < weeks; c++) {
+    const first = new Date(start); first.setDate(start.getDate() + c * 7);
+    months += `<span>${first.getDate() <= 7 || c === 0 ? first.toLocaleString("en", { month: "short" }) : ""}</span>`;
+    for (let r = 0; r < 7; r++) {
+      const day = new Date(start); day.setDate(start.getDate() + c * 7 + r); const diff = Math.round((today - day) / 864e5);
+      if (diff < 0) { cells += `<div class="v8-cell future"></div>`; continue; }
+      if (diff === 0) { cells += `<div class="v8-cell today"></div>`; continue; }
+      const studied = diff <= D.streak ? true : diff === D.streak + 1 ? false : rnd() < 0.66;
+      const seal = studied ? `<span class="seal" style="--d:${(0.35 + c * 0.07 + r * 0.012).toFixed(3)}s;--r:${(rnd() * 14 - 7).toFixed(1)}deg;--o:${(0.72 + rnd() * 0.28).toFixed(2)};--x:${(rnd() * 2 - 1).toFixed(1)}px;--y:${(rnd() * 2 - 1).toFixed(1)}px">文</span>` : "";
+      cells += `<div class="v8-cell">${seal}</div>`;
+    }
+  }
+  root.innerHTML = `<div class="v8"><div><h1 class="rise" style="--d:.1s"><span class="streak">${D.streak}</span> days in a row.</h1>
+      <p class="v8-sub rise" style="--d:.2s">Today's seal waits for ${D.due.total} reviews: ${breakdown(D.due)}.</p>
+      <div class="v8-act rise" style="--d:.3s"><a class="btn-ink stamp">Start Reviews <span>→</span></a><a class="btn-rule">Learn ${D.batch} new</a></div>
+      <div class="v8-lv rise" style="--d:.4s">${D.levels.map((l) => `<div><b><i data-p="${l.p}"></i><span lang="ja">${l.k}</span></b>${l.n} ${l.p ? l.p + "%" : ""}</div>`).join("")}</div></div>
+    <div class="v8-wrap"><div class="v8-months">${months}</div><div class="v8-days"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span>Sun</span></div><div class="v8-grid">${cells}</div></div></div>`;
+  s.after(500, () => root.querySelectorAll(".v8-lv i").forEach((i) => (i.style.height = i.dataset.p + "%")));
+  s.on(root.querySelector(".stamp"), "click", () => {
+    const t = root.querySelector(".v8-cell.today"); if (!t || t.firstChild) return;
+    t.innerHTML = `<span class="seal" style="--d:0s;--r:-4deg;--o:1;--x:0px;--y:0px;animation-duration:.55s">文</span>`; t.style.animation = "none"; t.style.outline = "none";
+    root.querySelector(".streak").textContent = D.streak + 1; root.querySelector(".v8-sub").textContent = "Today's seal is in. Come back tomorrow.";
+    s.after(330, () => root.querySelector(".v8").animate([{ transform: "translateY(0)" }, { transform: "translateY(3px)" }, { transform: "translateY(0)" }], { duration: 160 }));
+  });
+} });
+
+V.push({ key: "dial", name: "24-hour dial", hint: "hover the bars and the level rings", mount(root, s) {
+  const NS = "http://www.w3.org/2000/svg", now = new Date(), hr = now.getHours();
+  let bars = "", ticks = "", arcs = "";
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * 360, major = i % 6 === 0;
+    ticks += `<line x1="0" y1="${major ? -258 : -263}" x2="0" y2="-270" stroke="#f2f2f2" stroke-opacity="${major ? 0.8 : 0.3}" transform="rotate(${a})"/>`;
+    if (major) { const rad = ((a - 90) * Math.PI) / 180; ticks += `<text x="${Math.cos(rad) * 292}" y="${Math.sin(rad) * 292 + 5}" fill="#8a8a90" font-size="13" text-anchor="middle" font-family="Instrument Sans">${String(i).padStart(2, "0")}</text>`; }
+  }
+  D.f24.forEach((v, i) => {
+    if (!v) return; const h = (hr + i) % 24, a = (h / 24) * 360 + 7.5;
+    bars += `<line class="bar${i === 0 ? " now" : ""}" pathLength="1" x1="0" y1="-176" x2="0" y2="${-176 - 18 - v * 3.6}" transform="rotate(${a})" data-v="${v}" data-h="${String(h).padStart(2, "0")}:00" style="transition-delay:${0.3 + i * 0.04}s"/>`;
+  });
+  D.levels.forEach((l, i) => {
+    const r = 150 - i * 17;
+    arcs += `<circle class="track" r="${r}"/>${l.p ? `<circle class="arc${l.s === "now" ? " now" : ""}" r="${r}" pathLength="100" transform="rotate(-90)" data-p="${l.p}" data-n="${l.n}" style="transition-delay:${0.5 + i * 0.12}s"/>` : ""}<text x="-8" y="${-r + 4}" fill="#77777c" font-size="10" text-anchor="end" font-family="Instrument Sans">${l.n}</text>`;
+  });
+  root.innerHTML = `<div class="v9"><svg viewBox="-310 -310 620 620" class="fade" style="--d:.05s">
+      <circle r="270" fill="none" stroke="#f2f2f2" stroke-opacity=".25"/>${ticks}${arcs}${bars}
+      <line class="hand" x1="0" y1="-60" x2="0" y2="-282" stroke="#5b84ff" stroke-width="1.5"/>
+      <text class="big" y="18" fill="#f2f2f2" font-size="68" text-anchor="middle" font-family="Shippori Mincho B1" font-weight="800">${D.due.total}</text>
+      <text class="small" y="44" fill="#8a8a90" font-size="13" text-anchor="middle" font-family="Instrument Sans">due now</text></svg>
+    <div><h1 class="rise" style="--d:.3s">${D.due.total} reviews wait for you.</h1><p class="rise" style="--d:.4s">${breakdown(D.due)}. 12 more come due before midnight. You're 62% through N4.</p>
+    <div class="acts rise" style="--d:.5s"><a class="btn-ink">Start Reviews <span>→</span></a><a class="btn-rule">Learn ${D.batch} new</a></div></div></div>`;
+  const svg = root.querySelector("svg"), big = svg.querySelector(".big"), small = svg.querySelector(".small"), hand = svg.querySelector(".hand");
+  s.after(60, () => { svg.querySelectorAll(".bar").forEach((b) => (b.style.strokeDashoffset = 0)); svg.querySelectorAll(".arc").forEach((a) => (a.style.strokeDashoffset = 100 - a.dataset.p)); });
+  const show = (a, b) => { big.textContent = a; small.textContent = b; };
+  s.on(svg, "pointerover", (e) => {
+    const t = e.target;
+    if (t.classList.contains("bar")) show(t.dataset.v, t.classList.contains("now") ? "due now" : `due at ${t.dataset.h}`);
+    else if (t.classList.contains("arc")) show(t.dataset.p + "%", `through ${t.dataset.n}`);
+  });
+  s.on(svg, "pointerout", () => show(D.due.total, "due now"));
+  s.loop(() => { const d = new Date(); hand.setAttribute("transform", `rotate(${((d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600) / 24) * 360})`); });
+} });
+
+V.push({ key: "contour", name: "Contour climb", hint: "the trail from N5 to the N1 summit", mount(root, s) {
+  root.innerHTML = `<div class="v10"><canvas></canvas><div class="v10-copy"><p class="rise" style="--d:.2s">${greet()}. ${D.streak} days in a row.</p>
+    <h1 class="rise" style="--d:.3s">You're 62% of the way through N4.</h1><p class="sub rise" style="--d:.4s">${D.due.total} reviews before the next step: ${breakdown(D.due)}. Nothing is locked.</p>
+    <div class="acts rise" style="--d:.5s"><a class="btn-ink">Start Reviews <span>→</span></a><a class="btn-rule">Learn ${D.batch} new</a></div></div></div>`;
+  const c = root.querySelector("canvas"); let F; const build = () => (F = fit(c)); build(); s.on(window, "resize", build);
+  s.loop((t) => {
+    const { g, w, h } = F; g.clearRect(0, 0, w, h);
+    const px = w * 0.72, py = h * 0.3, step = Math.max(w, h) / 40, shown = t * 16;
+    for (let k = 1; k <= 38 && k < shown; k++) {
+      const r = k * step; g.beginPath();
+      for (let j = 0; j <= 160; j++) {
+        const a = (j / 160) * Math.PI * 2;
+        const n = 0.1 * Math.sin(3 * a + k * 0.33 + t * 0.22) + 0.06 * Math.sin(5 * a - k * 0.21 - t * 0.17) + 0.03 * Math.sin(11 * a + k * 0.5 + t * 0.35) + 0.05 * Math.sin(2 * a + t * 0.08);
+        const x = px + Math.cos(a) * r * (1 + n) * 1.3, y = py + Math.sin(a) * r * (1 + n) * 0.8;
+        j ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.closePath(); const idx = k % 5 === 0; g.strokeStyle = `rgba(27,46,33,${(idx ? 0.5 : 0.17) * clamp(shown - k, 0, 1)})`; g.lineWidth = idx ? 1.2 : 0.8; g.stroke();
+    }
+    const P = [[w * 0.14, h * 0.9], [w * 0.33, h * 0.74], [w * 0.47, h * 0.58], [w * 0.6, h * 0.44], [px, py]];
+    const lv = D.levels, nowI = lv.findIndex((l) => l.s === "now"), f = lv[nowI].p / 100;
+    const cur = [P[nowI][0] + (P[nowI + 1][0] - P[nowI][0]) * f, P[nowI][1] + (P[nowI + 1][1] - P[nowI][1]) * f];
+    const intro = ease(clamp((t - 0.6) / 1.4, 0, 1));
+    g.setLineDash([4, 7]); g.lineDashOffset = -t * 8; g.strokeStyle = "rgba(27,46,33,.7)"; g.lineWidth = 1.4; g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.globalAlpha = intro; g.stroke(); g.setLineDash([]);
+    g.strokeStyle = "#c0392b"; g.lineWidth = 3; g.beginPath(); g.moveTo(...P[0]); for (let i = 1; i <= nowI; i++) g.lineTo(...P[i]); g.lineTo(...cur); g.stroke();
+    P.forEach(([x, y], i) => {
+      g.fillStyle = i < nowI + 1 ? "#c0392b" : "#f3f6f1"; g.strokeStyle = i < nowI + 1 ? "#c0392b" : "#1b2e21"; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 5, 0, 6.283); g.fill(); g.stroke();
+      g.fillStyle = "#1b2e21"; g.font = `800 22px "Shippori Mincho B1"`; g.fillText(lv[i].k, x + 12, y - 4);
+      g.font = `500 12px "Instrument Sans"`; g.fillText(`${lv[i].n}${lv[i].s === "done" ? " settled" : lv[i].p ? " " + lv[i].p + "%" : ""}`, x + 12, y + 12);
+    });
+    const sway = Math.sin(t * 2.2) * 3; g.strokeStyle = "#1b2e21"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cur[0], cur[1]); g.lineTo(cur[0], cur[1] - 30); g.stroke();
+    g.fillStyle = "#c0392b"; g.beginPath(); g.moveTo(cur[0], cur[1] - 30); g.quadraticCurveTo(cur[0] + 10, cur[1] - 27 + sway, cur[0] + 20 + sway, cur[1] - 24); g.lineTo(cur[0], cur[1] - 18); g.fill();
+    g.globalAlpha = 1;
+  });
+} });
+
+V.push({ key: "broadsheet", name: "Broadsheet", hint: "a morning paper about your study", mount(root) {
+  const date = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const words = "Eighteen reviews are waiting, and nothing is locked.".split(" ").map((w, i) => `<span style="--w:${i}">${w}</span>`).join(" ");
+  const maxW = Math.max(...D.week.map(([, n]) => n));
+  const tick = D.q.map((q) => `<span lang="ja">${q.pre}<b>${q.ans}</b>${q.post}　${q.en}</span>`).join("");
+  root.innerHTML = `<div class="v11"><div class="v11-mast"><span class="fade" style="--d:.6s">${greet()} edition</span><h1 class="rise">ibbun <span lang="ja">日報</span></h1><span class="fade" style="--d:.6s">Day ${D.streak} of your streak</span></div>
+    <hr style="--d:.2s"><hr class="thick" style="--d:.3s"><div class="v11-date fade" style="--d:.5s"><span>${date}</span><span>N4, 62% read</span></div><hr style="--d:.4s">
+    <div class="v11-lead"><div><h2>${words}</h2><p class="v11-deck rv" style="--d:1.1s">${breakdown(D.due)} came due today. Clear them first, then meet ${D.batch} new items.</p>
+      <div class="v11-acts rv" style="--d:1.2s"><a class="btn-ink">Start Reviews <span>→</span></a><a class="btn-rule">Learn ${D.batch} new</a></div></div>
+      <div class="v11-vert" lang="ja">復習十八件</div></div>
+    <div class="v11-cols">
+      <section class="rv" style="--d:1.3s"><h3>Grammar of the day: <span lang="ja">〜てしまう</span></h3><article>
+        <p>Two of today's reviews ask for <span lang="ja">〜てしまう</span>, the form that marks an action as finished, often with regret. In speech it shrinks to <span lang="ja">ちゃう</span>.</p>
+        <p class="ex" lang="ja">宿題を忘れ<b>てしまった</b>。</p><small>I went and forgot my homework.</small>
+        <p class="ex" lang="ja">ケーキを全部食べ<b>ちゃった</b>。</p><small>I ate the whole cake.</small></article></section>
+      <section class="rv" style="--d:1.4s"><h3>Forecast</h3><table>${D.week.map(([d, n], i) => `<tr><td>${d}</td><td>${n}<span class="bar" style="width:${(n / maxW) * 70}%;--d:${1.5 + i * 0.06}s"></span></td></tr>`).join("")}</table>
+        <h3>Standings</h3><table>${D.levels.map((l, i) => `<tr><td>${l.n} <span lang="ja">${l.k}</span></td><td>${l.s === "done" ? "settled" : l.p + "%"}<span class="bar" style="width:${l.p * 0.7}%;--d:${1.9 + i * 0.06}s"></span></td></tr>`).join("")}</table></section>
+      <section class="rv" style="--d:1.5s"><h3>From your stack</h3>${D.q.slice(1, 5).map((q) => `<p class="ex" lang="ja">${q.pre}<b>${q.ans}</b>${q.post}</p><small>${q.en}</small>`).join("")}</section>
+    </div><div class="v11-tick"><div>${tick}${tick}</div></div></div>`;
+} });
+
+V.push({ key: "sentence", name: "One sentence", hint: "type the gap in kana or romaji, Enter on empty reveals", mount(root, s) {
+  const d = { ...D.due }; let i = 0;
+  root.innerHTML = `<div class="v12"><div class="v12-top fade" style="--d:.8s"><span class="left"></span><div class="v12-bar"><i></i></div><span>${D.streak} days in a row</span></div>
+    <main class="v12-main"></main><nav class="v12-dock fade" style="--d:1.4s">${dock()}</nav></div>`;
+  const main = root.querySelector(".v12-main"), left = root.querySelector(".left"), bar = root.querySelector(".v12-bar i");
+  const status = () => { left.textContent = d.total ? `${d.total} due` : "All caught up"; bar.style.width = ((D.due.total - d.total) / D.due.total) * 100 + "%"; };
+  const show = () => {
+    const q = D.q[i % D.q.length]; let k = 0;
+    const chars = (str) => [...str].map((c) => `<span class="ch" style="--k:${k++}">${c}</span>`).join("");
+    const pre = chars(q.pre); const gapK = k++; const post = chars(q.post);
+    main.innerHTML = `<p class="v12-type rise" style="--d:.1s">${q.t}: <span lang="ja">${q.item}</span></p>
+      <p class="v12-jp" lang="ja">${pre}<span class="ch v12-gap" style="--k:${gapK};width:${[...q.ans].length + 0.6}em"><input aria-label="Missing part" autocomplete="off" spellcheck="false"></span>${post}</p>
+      <p class="v12-en rise" style="--d:.5s">${q.en}</p><p class="v12-hint fade" style="--d:1s">${q.hint}. Type the gap in kana or romaji, then Enter.</p>`;
+    const input = main.querySelector("input"), gap = main.querySelector(".v12-gap");
+    s.after(700, () => input.focus({ preventScroll: true }));
+    s.on(input, "keydown", (e) => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      const v = input.value.trim().toLowerCase(); const ok = v === q.ans || v === q.ro;
+      gap.classList.add(ok ? "ok" : "miss"); gap.textContent = q.ans;
+      if (ok || v === "") { /* reveal counts as a miss, but moves on */ }
+      takeOne(d); status(); i++;
+      s.after(ok ? 800 : 1500, () => { main.querySelector(".v12-jp").classList.add("out"); main.querySelectorAll(".rise,.fade").forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" })); s.after(520, d.total ? show : done); });
+    });
+  };
+  const done = () => { main.innerHTML = `<p class="v12-jp" lang="ja">${[..."おつかれさま。"].map((c, k) => `<span class="ch" style="--k:${k}">${c}</span>`).join("")}</p><p class="v12-en rise" style="--d:.5s">Nothing waits for you today.</p>`; };
+  status(); show();
+} });
+
+// ---------- switcher ----------
+const stage = document.getElementById("stage"), lab = document.getElementById("lab"), menu = document.getElementById("menu");
+let cur = 0, bag = [];
+const scope = () => {
+  const b = [];
+  return { bag: b,
+    loop(fn) { let id; const t0 = performance.now(); const f = (n) => { fn((n - t0) / 1000); id = requestAnimationFrame(f); }; id = requestAnimationFrame(f); b.push(() => cancelAnimationFrame(id)); },
+    every(ms, fn) { const id = setInterval(fn, ms); b.push(() => clearInterval(id)); },
+    after(ms, fn) { const id = setTimeout(fn, ms); b.push(() => clearTimeout(id)); },
+    on(el, ev, fn, o) { el.addEventListener(ev, fn, o); b.push(() => el.removeEventListener(ev, fn, o)); } };
+};
+const mount = (i) => {
+  bag.forEach((f) => f()); stage.innerHTML = ""; stage.scrollTop = 0;
+  cur = (i + V.length) % V.length; const v = V[cur], s = scope(); bag = s.bag; v.mount(stage, s);
+  lab.innerHTML = `<b>${cur + 1} / ${V.length}</b><span>${v.name}</span><small>${v.hint}</small>`;
+  menu.innerHTML = V.map((x, j) => `<button data-i="${j}" class="${j === cur ? "on" : ""}"><b>${j + 1}</b>${x.name}</button>`).join("");
+  history.replaceState(null, "", `?variant=${v.key}`); document.title = `Today Redesign Prototype, ${v.name}`;
+};
+document.getElementById("prev").onclick = () => mount(cur - 1);
+document.getElementById("next").onclick = () => mount(cur + 1);
+document.getElementById("replay").onclick = () => mount(cur);
+lab.onclick = () => (menu.hidden = !menu.hidden);
+menu.onclick = (e) => { const b = e.target.closest("button"); if (b) { menu.hidden = true; mount(+b.dataset.i); } };
+addEventListener("keydown", (e) => {
+  const a = document.activeElement; if (a && (a.matches("input,textarea,select") || a.isContentEditable)) return;
+  if (e.key === "ArrowRight") mount(cur + 1); else if (e.key === "ArrowLeft") mount(cur - 1);
+  else if (e.key === "r" || e.key === "R") mount(cur); else if (e.key === "Escape") menu.hidden = true;
+});
+const wanted = new URLSearchParams(location.search).get("variant");
+const start = () => mount(Math.max(0, V.findIndex((v) => v.key === wanted)));
+// canvas variants rasterise text, so wait for the faces (and the Japanese subsets they need)
+Promise.race([
+  Promise.all([document.fonts.load('800 100px "Shippori Mincho B1"', "0123456789復五四三二一"), document.fonts.load('400 16px "Instrument Sans"'), document.fonts.load('700 16px "Zen Kaku Gothic New"', "漢字文法言葉")]),
+  new Promise((r) => setTimeout(r, 2500)),
+]).finally(start);
+</script>
+</body>
+</html>

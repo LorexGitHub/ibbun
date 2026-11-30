@@ -1,0 +1,772 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway. The Tide direction (variant 5 of slices/dashboard/web/today.prototype.html) carried across every screen.
+  One sea lives for the whole page; each screen sets its level. Switch with ?view=<key>, the floating bar, the dock, or ← →.
+  Stub data only, nothing talks to the API. Open this file directly in a browser.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tide Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Shippori+Mincho+B1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--serif:"Shippori Mincho B1",serif;--sans:"Instrument Sans",system-ui,sans-serif;--miss:oklch(58% .19 30)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased;transition:background .6s,color .6s}
+[lang=ja],.serif{font-family:var(--serif)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{cursor:pointer;color:inherit;text-decoration:none}
+kbd{font:500 .72em var(--sans);border:1px solid currentColor;border-radius:4px;padding:.1em .4em;opacity:.7}
+#sea{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#sea .front{fill:var(--acc);transition:fill .6s}
+#sea .back{fill:var(--sea2);transition:fill .6s}
+#stage{position:fixed;inset:0;z-index:1;overflow:hidden}
+/* no browser scrollbars anywhere: lists fade at their edges instead */
+.results,.doc,.reader,.item{scrollbar-width:none}
+.results::-webkit-scrollbar,.doc::-webkit-scrollbar,.reader::-webkit-scrollbar,.item::-webkit-scrollbar{display:none}
+.results,.doc{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 1.6rem,#000 calc(100% - 2.6rem),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 1.6rem,#000 calc(100% - 2.6rem),transparent 100%)}
+
+/* the three zones */
+.view{position:absolute;inset:0}
+.sky{position:absolute;left:0;right:0;top:0;height:calc(100% * (1 - var(--max)));padding:6vh 7vw 0;transition:height 1.2s cubic-bezier(.6,0,.2,1)}
+.bed{position:absolute;left:0;right:0;bottom:0;min-height:calc(100% * var(--min));padding:3.2rem 7vw 7.6rem;color:var(--on);display:flex;flex-direction:column;justify-content:flex-end;gap:1.1rem;transition:min-height 1.2s cubic-bezier(.6,0,.2,1),height 1.2s cubic-bezier(.6,0,.2,1)}
+.bed.fixed{height:calc(100% * var(--min))}
+.fl{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.fl.wet{color:var(--on)}
+.ride{position:absolute;top:calc(var(--sy,0) * 1px)}
+.big{font:800 min(32vh,26vw)/1 var(--serif);transform:translateY(-80%);letter-spacing:-.02em}
+.dock{position:absolute;left:7vw;bottom:4.6rem;display:flex;gap:1.1rem;color:var(--on);z-index:3}
+.dock a{font:400 1.2rem var(--serif);opacity:.6;position:relative;transition:opacity .2s}
+.dock a:hover,.dock a.here{opacity:1}
+.dock a.here::after{content:"";position:absolute;left:0;right:0;bottom:-.35rem;height:1px;background:currentColor}
+.dock em{position:absolute;left:50%;bottom:150%;transform:translate(-50%,4px);font:500 .7rem var(--sans);font-style:normal;white-space:nowrap;opacity:0;transition:.2s}
+.dock a:hover em{opacity:1;transform:translate(-50%,0)}
+.gauge{position:absolute;right:2.6vw;top:0;bottom:0;width:4rem}
+.gauge i{position:absolute;right:0;height:1px;background:currentColor;opacity:.4}
+.gauge b{position:absolute;right:1.5rem;font:500 .7rem var(--sans);transform:translateY(-50%);opacity:.7}
+
+/* type and controls */
+.h1{font:600 clamp(2.1rem,4.2vw,3.7rem)/1.06 var(--serif)}
+.h2{font:600 1.5rem/1.2 var(--serif)}
+.lead{font-size:1.15rem;line-height:1.5}
+.muted{opacity:.62}
+.small{font-size:.88rem}
+.acts{display:flex;gap:1.5rem;align-items:center;flex-wrap:wrap}
+.b{display:inline-flex;align-items:center;gap:.55em;padding:.82em 1.25em;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:500;white-space:nowrap;transition:background .2s,color .2s}
+.b:hover{background:var(--acc);color:var(--on)}
+.b span{transition:transform .25s cubic-bezier(.16,1,.3,1)}.b:hover span{transform:translateX(4px)}
+.bed .b{background:var(--on);color:var(--acc)}
+.bed .b:hover{background:var(--bg);color:var(--ink)}
+.r{display:inline-block;padding:.7em .05em .45em;border-bottom:1px solid currentColor;white-space:nowrap;transition:box-shadow .2s,border-color .2s}
+.r:hover{box-shadow:0 1px 0 currentColor}
+.sky .r:hover{border-color:var(--acc);box-shadow:0 1px 0 var(--acc)}
+.r.on{box-shadow:0 1px 0 currentColor;font-weight:600}
+.field{font:inherit;width:100%;border:0;border-bottom:1px solid currentColor;background:none;color:inherit;padding:.55em 0;outline:none}
+.field::placeholder{color:inherit;opacity:.5}
+.field:focus{box-shadow:0 1px 0 currentColor}
+.sbar{display:flex;justify-content:space-between;align-items:baseline;font-size:.95rem;margin-bottom:4.5vh}
+.seal{display:inline-grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:6px;background:var(--acc);color:var(--on);font:800 1.4rem var(--serif)}
+.rise{opacity:0;animation:rise .9s cubic-bezier(.16,1,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.fade{opacity:0;animation:fade 1s ease forwards;animation-delay:var(--d,0s)}
+@keyframes fade{to{opacity:1}}
+.gap{display:inline-block;border-bottom:2px solid currentColor;margin:0 .06em;text-align:center;vertical-align:baseline}
+.gap input{font:inherit;border:0;background:none;outline:none;color:var(--acc);text-align:center;width:100%;caret-color:var(--acc)}
+.gap.ok{color:var(--acc);border-color:var(--acc)}
+.gap.miss{color:var(--miss);border-color:var(--miss)}
+
+/* today and level */
+.way{display:flex;gap:1.6rem;flex-wrap:wrap;font-size:.95rem}
+.way a{opacity:.7;border-bottom:1px solid transparent}.way a:hover{opacity:1;border-color:currentColor}
+.way a.now{opacity:1;font-weight:600}
+.tracks{display:grid;grid-template-columns:repeat(3,minmax(0,14rem));gap:2.4rem}
+.tracks b{font:600 1.7rem var(--serif);display:block}
+.tracks i{display:block;height:2px;background:color-mix(in oklch,var(--on) 30%,transparent);margin-top:.6rem;position:relative}
+.tracks i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p);background:var(--on);transform-origin:left;animation:grow 1.4s cubic-bezier(.16,1,.3,1) both;animation-delay:.6s}
+@keyframes grow{from{transform:scaleX(0)}}
+
+/* reviews, cram */
+.rv-meta{display:flex;gap:1rem;font-size:.95rem;opacity:.7}
+.rv-jp{font-size:clamp(2.2rem,5.2vw,4.4rem);line-height:1.3;margin:1rem 0 .6rem}
+.rv-en{font-size:1.2rem;opacity:.75}
+.facts{display:flex;gap:2.4rem;flex-wrap:wrap}
+.facts dt{font-size:.8rem;opacity:.7}.facts dd{font:400 1.3rem var(--serif)}
+.pill{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:.25em .8em;font-size:.85rem;font-weight:600}
+
+/* learn */
+.faces{display:flex;gap:2.4rem;flex-wrap:wrap}
+.faces div{display:flex;flex-direction:column;gap:.2rem}
+.faces b{font:600 2.2rem var(--serif)}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4vw;align-items:start}
+.lesson .reading{font:400 1.6rem var(--serif)}
+.lesson .meaning{font:600 clamp(1.8rem,3vw,2.6rem)/1.1 var(--serif);margin:.3rem 0 1rem}
+.lesson dl{display:grid;grid-template-columns:auto 1fr;gap:.45rem 1.4rem}
+.lesson dt{opacity:.6;font-size:.9rem}.lesson dd{font-family:var(--serif)}
+
+/* placement */
+.tabs{display:flex;gap:1.3rem;flex-wrap:wrap;margin:1rem 0}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,3.3rem);gap:.45rem;margin-top:1rem}
+.tile{width:3.3rem;height:3.3rem;border:1px solid color-mix(in oklch,var(--ink) 25%,transparent);border-radius:6px;font:400 1.55rem var(--serif);display:grid;place-items:center;transition:background .25s,color .25s,border-color .25s,transform .25s}
+.tile:hover{border-color:var(--acc)}
+.tile.on{background:var(--acc);color:var(--on);border-color:var(--acc);transform:translateY(3px)}
+.tile.known{background:var(--ink);color:var(--bg);border-color:var(--ink);cursor:default}
+.tray{display:flex;gap:.5rem;flex-wrap:wrap;min-height:2.4rem;font:400 1.6rem var(--serif)}
+.tray span{animation:sink .6s cubic-bezier(.16,1,.3,1) both}
+@keyframes sink{from{opacity:0;transform:translateY(-3.4rem)}}
+.tray.gone span{animation:under .7s cubic-bezier(.6,0,.8,.3) forwards;animation-delay:calc(var(--k)*.04s)}
+@keyframes under{to{opacity:0;transform:translateY(2.4rem)}}
+
+/* cram */
+.picks{display:grid;gap:.2rem;max-width:36rem;margin-top:1.2rem}
+.picks label{display:flex;gap:1rem;align-items:baseline;padding:.55rem 0;border-bottom:1px solid color-mix(in oklch,var(--ink) 16%,transparent);cursor:pointer}
+.picks input{accent-color:var(--acc)}
+.picks b{font:600 1.3rem var(--serif);min-width:6rem}
+.dots{display:flex;gap:.5rem}.dots i{width:.6rem;height:.6rem;border-radius:50%;border:1px solid currentColor}.dots i.on{background:currentColor}
+
+/* listening */
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,22rem));gap:.5rem 2rem;margin-top:1.4rem}
+.choices button{text-align:left;padding:.7rem 0;border-bottom:1px solid color-mix(in oklch,var(--ink) 22%,transparent);font:400 1.3rem var(--serif);display:flex;gap:1rem;align-items:baseline;transition:border-color .2s}
+.choices button:hover{border-color:var(--acc)}
+.choices button small{font:500 .8rem var(--sans);opacity:.6}
+.choices button.ok{color:var(--acc);border-color:var(--acc)}.choices button.miss{color:var(--miss);border-color:var(--miss)}
+.play{display:inline-flex;align-items:center;gap:.8rem;font:600 1.1rem var(--sans)}
+.play i{display:grid;place-items:center;width:3.4rem;height:3.4rem;border-radius:50%;border:1px solid currentColor;font-style:normal;transition:background .2s,color .2s}
+.play:hover i{background:var(--on);color:var(--acc)}
+.transcript p{font:400 1.25rem/1.6 var(--serif)}.transcript small{display:block;font:400 .9rem var(--sans);opacity:.75;margin-bottom:.4rem}
+
+/* reading */
+.reader{position:absolute;inset:0;overflow-y:auto;z-index:2}
+.page{position:relative;max-width:40rem;margin-left:7vw;padding:6vh 0 75vh}
+.copy.wet{position:absolute;inset:0;color:var(--on);padding:inherit}
+.copy h1{font:600 2.6rem var(--serif);margin:1.2rem 0 .4rem}
+.copy .sent{font:400 1.9rem/2.3 var(--serif);margin-top:1.2rem}
+.copy .tr{font:400 1rem/1.5 var(--sans);opacity:.7;margin-top:-.2rem}
+.page.no-tr .tr{display:none}
+.page.no-furi rt{visibility:hidden}
+.copy rt{font-size:.42em;opacity:.7}
+.w{cursor:pointer;border-radius:3px;transition:background .15s}
+.w:hover{background:color-mix(in oklch,currentColor 14%,transparent)}
+.w.sel{box-shadow:0 2px 0 currentColor}
+.lookup{position:fixed;right:7vw;bottom:5rem;width:min(21rem,80vw);color:var(--on);z-index:3}
+.lookup b{font:600 2.6rem var(--serif);display:block}
+.lookup .rd{font:400 1.2rem var(--serif);opacity:.85}
+
+/* library */
+.search{font:400 clamp(1.4rem,2.6vw,2rem) var(--serif);margin-top:1rem;max-width:40rem}
+.results{flex:1;min-height:0;overflow-y:auto;margin-right:-1rem;padding-right:1rem}
+.results a{display:grid;grid-template-columns:7rem 8rem 1fr auto;gap:1rem;align-items:baseline;padding:.7rem 0;border-bottom:1px solid color-mix(in oklch,var(--on) 22%,transparent)}
+.results a:hover{border-color:var(--on)}
+.results a b{font:600 1.6rem var(--serif)}.results .rd{font-family:var(--serif);opacity:.8}.results .tg{font-size:.8rem;opacity:.7}
+.item{height:100%;overflow-y:auto;padding-bottom:2rem}
+.item h1{font:600 clamp(4rem,9vw,7rem)/1 var(--serif)}
+.item h2{font:600 1.2rem var(--serif);margin:1.8rem 0 .6rem}
+.item .ex{font:400 1.3rem/1.5 var(--serif)}.item .ex+small{display:block;opacity:.65;margin-bottom:.7rem}
+.item .ex b{color:var(--acc);font-weight:600}
+
+/* settings */
+.looks{display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0 1.4rem}
+.look{display:flex;flex-direction:column;gap:.45rem;font-size:.85rem;align-items:flex-start}
+.swatch{width:7.5rem;height:4.4rem;border-radius:6px;overflow:hidden;position:relative;outline:1px solid color-mix(in oklch,var(--ink) 18%,transparent);outline-offset:0;transition:outline-color .2s,outline-width .2s}
+.look.on .swatch{outline:2px solid var(--ink);outline-offset:3px}
+.swatch svg{position:absolute;left:0;bottom:0;width:200%;height:70%;animation:drift 5s linear infinite}
+@keyframes drift{to{transform:translateX(-50%)}}
+.swatch span{position:absolute;left:.5rem;top:.35rem;font:600 .95rem var(--serif)}
+.rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2rem}
+.rows h3{font:600 1.05rem var(--serif);margin-bottom:.4rem}
+
+/* the work page */
+.doc{position:absolute;left:0;right:0;top:0;bottom:14%;overflow-y:auto;padding:7vh 7vw 4rem}
+.doc>div{max-width:50rem}
+.doc h1{font:600 clamp(2.4rem,5vw,4.2rem)/1.04 var(--serif)}
+.doc h2{font:600 1.7rem var(--serif);margin:3.2rem 0 1rem;padding-top:1.2rem;border-top:1px solid color-mix(in oklch,var(--ink) 18%,transparent)}
+.doc p,.doc li{font-size:1.05rem;line-height:1.6}
+.doc ul{padding-left:1.2rem;display:grid;gap:.4rem}
+.doc table{width:100%;border-collapse:collapse;font-size:.98rem}
+.doc td,.doc th{text-align:left;padding:.6rem .8rem .6rem 0;border-bottom:1px solid color-mix(in oklch,var(--ink) 14%,transparent);vertical-align:top}
+.doc th{font-weight:500;opacity:.6;font-size:.85rem}
+.doc td:first-child{white-space:nowrap}
+.doc td a{border-bottom:1px solid currentColor}
+.doc .g{font:400 1.2rem var(--serif);margin-right:.4rem}
+.pal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.8rem}
+.pal div{font-size:.8rem}
+.pal .swatch{width:100%;height:3.6rem;margin-bottom:.3rem}
+.zones{width:100%;max-width:44rem;height:auto;margin:.6rem 0 1rem}
+@media(max-width:800px){.lesson,.rows,.tracks{grid-template-columns:1fr}.choices{grid-template-columns:1fr}.results a{grid-template-columns:4rem 1fr}.results .rd,.results .tg{display:none}.pal{grid-template-columns:repeat(2,1fr)}}
+
+/* prototype switcher, deliberately not part of the design */
+#sw{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:1000;display:flex;align-items:center;gap:.2rem;padding:.3rem;background:#0f0f10;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.28);font:500 13px var(--sans);max-width:calc(100vw - 1.5rem)}
+#sw button{border-radius:999px;padding:.55rem .8rem;white-space:nowrap}
+#sw button:hover{background:rgba(255,255,255,.1)}
+#sw .lab{display:flex;gap:.6rem;align-items:baseline;min-width:15rem;justify-content:center;overflow:hidden}
+#sw .lab small{color:#9a9a9f;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+#menu{position:fixed;left:50%;bottom:4.3rem;transform:translateX(-50%);z-index:1000;background:#0f0f10;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:.4rem;display:grid;grid-template-columns:repeat(2,minmax(12rem,1fr));gap:.1rem;font:13px var(--sans);box-shadow:0 8px 28px rgba(0,0,0,.28)}
+#menu[hidden]{display:none}
+#menu button{text-align:left;padding:.55rem .8rem;border-radius:8px}
+#menu button:hover,#menu button.on{background:rgba(255,255,255,.1)}
+#menu button b{color:#8a8a90;font-weight:500;margin-right:.5rem}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<svg id="sea" aria-hidden="true"><path class="back"/><path class="front"/></svg>
+<div id="stage"></div>
+<div id="menu" hidden></div>
+<div id="sw" role="toolbar" aria-label="Prototype screens">
+  <button id="prev" aria-label="Previous screen">←</button>
+  <button id="lab" class="lab" aria-label="All screens"></button>
+  <button id="next" aria-label="Next screen">→</button>
+  <button id="replay" title="Replay (R)" aria-label="Replay">↻</button>
+</div>
+<script>
+// ---------- the five looks, copied from platform/ui/src/palettes.css: bg, ink, accent, on-accent ----------
+const PAL = {
+  ai: { name: "Ai", jp: "藍", light: ["oklch(97% 0.008 250)", "oklch(25% 0.06 265)", "oklch(45% 0.16 265)", "oklch(99% 0 0)"], dark: ["oklch(19% 0.04 265)", "oklch(93% 0.02 250)", "oklch(72% 0.12 245)", "oklch(18% 0.04 265)"] },
+  shu: { name: "Shu", jp: "朱", light: ["oklch(96.5% 0.012 85)", "oklch(22% 0.008 270)", "oklch(58% 0.2 32)", "oklch(99% 0 0)"], dark: ["oklch(17% 0.008 60)", "oklch(93% 0.015 85)", "oklch(65% 0.19 34)", "oklch(15% 0.01 60)"] },
+  matcha: { name: "Matcha", jp: "抹茶", light: ["oklch(96.5% 0.02 115)", "oklch(26% 0.04 145)", "oklch(55% 0.12 140)", "oklch(99% 0 0)"], dark: ["oklch(19% 0.025 145)", "oklch(93% 0.03 115)", "oklch(76% 0.14 130)", "oklch(18% 0.03 145)"] },
+  sakura: { name: "Sakura", jp: "桜", light: ["oklch(97% 0.015 350)", "oklch(27% 0.05 340)", "oklch(62% 0.17 355)", "oklch(99% 0 0)"], dark: ["oklch(19% 0.035 340)", "oklch(94% 0.02 350)", "oklch(78% 0.12 355)", "oklch(19% 0.035 340)"] },
+  "shiro-kuro": { name: "Shiro / Kuro", jp: "白黒", light: ["oklch(100% 0 0)", "oklch(14% 0 0)", "oklch(14% 0 0)", "oklch(100% 0 0)"], dark: ["oklch(8% 0 0)", "oklch(96% 0 0)", "oklch(96% 0 0)", "oklch(8% 0 0)"] },
+};
+const look = { key: "ai", mode: "light" };
+const modeNow = () => (look.mode === "device" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : look.mode);
+const applyLook = () => {
+  const [bg, ink, acc, on] = PAL[look.key][modeNow()], st = document.documentElement.style;
+  st.setProperty("--bg", bg); st.setProperty("--ink", ink); st.setProperty("--acc", acc); st.setProperty("--on", on);
+  st.setProperty("--sea2", `color-mix(in oklch, ${acc} 50%, ${bg})`);
+};
+applyLook();
+
+// ---------- stub data ----------
+const D = {
+  due: { total: 18, kanji: 11, word: 5, grammar: 2 }, streak: 12, batch: 5,
+  levels: [{ n: "N5", k: "五", p: 100, s: "done" }, { n: "N4", k: "四", p: 62, s: "now" }, { n: "N3", k: "三", p: 8, s: "later" }, { n: "N2", k: "二", p: 0, s: "later" }, { n: "N1", k: "一", p: 0, s: "later" }],
+  q: [
+    { t: "Grammar", item: "〜てしまう", pre: "宿題を忘れ", ans: "てしまった", post: "。", ro: "teshimatta", en: "I went and forgot my homework.", hint: "did it, and regret it", rd: "てしまった", mn: "did completely, with regret" },
+    { t: "Kanji", item: "駅", pre: "", ans: "駅", post: "まで歩きます。", ro: "eki", en: "I walk to the station.", hint: "read it: えき", rd: "えき", mn: "station" },
+    { t: "Word", item: "約束", pre: "", ans: "約束", post: "を守ってください。", ro: "yakusoku", en: "Please keep your promise.", hint: "promise", rd: "やくそく", mn: "promise" },
+    { t: "Kanji", item: "雨", pre: "", ans: "雨", post: "が降っています。", ro: "ame", en: "It's raining.", hint: "rain", rd: "あめ", mn: "rain" },
+    { t: "Word", item: "急ぐ", pre: "", ans: "急いで", post: "ください。", ro: "isoide", en: "Please hurry.", hint: "hurry, te-form", rd: "いそいで", mn: "to hurry" },
+    { t: "Grammar", item: "〜ながら", pre: "音楽を聞き", ans: "ながら", post: "勉強する。", ro: "nagara", en: "I study while listening to music.", hint: "while", rd: "ながら", mn: "while doing" },
+    { t: "Kanji", item: "新", pre: "", ans: "新", post: "しい靴を買った。", ro: "atara", en: "I bought new shoes.", hint: "new", rd: "あたら", mn: "new" },
+    { t: "Word", item: "連絡", pre: "あとで", ans: "連絡", post: "します。", ro: "renraku", en: "I'll get in touch later.", hint: "contact", rd: "れんらく", mn: "contact" },
+  ],
+  learn: [
+    { t: "Kanji", g: "駅", rd: "えき", mn: "station", facts: [["On", "エキ"], ["Strokes", "14"], ["Level", "N4"]], ex: "駅まで歩きます。", en: "I walk to the station." },
+    { t: "Word", g: "約束", rd: "やくそく", mn: "promise, appointment", facts: [["Kanji", "約 束"], ["Level", "N4"]], ex: "約束を守ってください。", en: "Please keep your promise." },
+    { t: "Grammar", g: "〜てしまう", rd: "てしまう", mn: "do completely, or by accident", facts: [["Formation", "Vて + しまう"], ["Casual", "ちゃう"], ["Level", "N4"]], ex: "宿題を忘れてしまった。", en: "I went and forgot my homework." },
+    { t: "Word", g: "急ぐ", rd: "いそぐ", mn: "to hurry", facts: [["Type", "godan verb"], ["Level", "N4"]], ex: "駅まで急いだ。", en: "I hurried to the station." },
+    { t: "Kanji", g: "窓", rd: "まど", mn: "window", facts: [["On", "ソウ"], ["Kun", "まど"], ["Strokes", "11"]], ex: "窓を開けてください。", en: "Please open the window." },
+  ],
+  dock: [["今", "Today", "today"], ["復", "Reviews", "reviews"], ["新", "Learn", "learn"], ["測", "Placement", "placement"], ["詰", "Cram", "cram"], ["聞", "Listening", "listening"], ["読", "Reading", "reading"], ["辞", "Library", "library"], ["設", "Settings", "settings"]],
+};
+// [word, reading, meaning, type, level, known]
+const DICT = [
+  ["朝", "あさ", "morning", "Word", "N5", true], ["雨", "あめ", "rain", "Kanji", "N5", true], ["降る", "ふる", "to fall (rain, snow)", "Word", "N5", true],
+  ["駅", "えき", "station", "Kanji", "N4", false], ["急ぐ", "いそぐ", "to hurry", "Word", "N4", false], ["友だち", "ともだち", "friend", "Word", "N5", true],
+  ["十時", "じゅうじ", "ten o'clock", "Word", "N5", true], ["会う", "あう", "to meet", "Word", "N5", true], ["約束", "やくそく", "promise, appointment", "Word", "N4", false],
+  ["家", "いえ", "house, home", "Word", "N5", true], ["忘れる", "わすれる", "to forget, to leave behind", "Word", "N4", true], ["〜てしまう", "てしまう", "do completely, or by accident with regret", "Grammar", "N4", false],
+  ["着く", "つく", "to arrive", "Word", "N4", true], ["服", "ふく", "clothes", "Word", "N5", true], ["笑う", "わらう", "to laugh", "Word", "N4", true],
+  ["新しい", "あたらしい", "new", "Word", "N5", true], ["貸す", "かす", "to lend", "Word", "N5", true], ["連絡", "れんらく", "contact, getting in touch", "Word", "N4", false],
+  ["言う", "いう", "to say", "Word", "N5", true], ["電車", "でんしゃ", "train", "Word", "N5", true], ["乗る", "のる", "to ride, to get on", "Word", "N5", true],
+  ["音楽", "おんがく", "music", "Word", "N5", true], ["聞く", "きく", "to listen, to hear", "Word", "N5", true], ["〜ながら", "ながら", "while doing", "Grammar", "N4", false],
+  ["窓", "まど", "window", "Kanji", "N4", false], ["外", "そと", "outside", "Word", "N5", true], ["見る", "みる", "to see, to watch", "Word", "N5", true],
+  ["日", "ひ", "day", "Word", "N5", true], ["悪い", "わるい", "bad", "Word", "N5", true], ["思う", "おもう", "to think", "Word", "N4", true],
+];
+const STORY = [
+  ["[朝|あさ]から[雨|あめ]が[降|ふ|降る]っていた。", "It had been raining since morning."],
+  ["わたしは[駅|えき]まで[急|いそ|急ぐ]いだ。", "I hurried to the station."],
+  ["[友|とも|友だち]だちと[十時|じゅうじ]に[会|あ|会う]う[約束|やくそく]があったからだ。", "I had promised to meet a friend at ten."],
+  ["でも、かさを[家|いえ]に[忘|わす|忘れる]れ[てしまった||〜てしまう]。", "But I'd gone and left my umbrella at home."],
+  ["[駅|えき]に[着|つ|着く]いたとき、[服|ふく]はもうぬれていた。", "By the time I reached the station, my clothes were already wet."],
+  ["[友|とも|友だち]だちは[笑|わら|笑う]って、[新|あたら|新しい]しいかさを[貸|か|貸す]してくれた。", "My friend laughed and lent me a new umbrella."],
+  ["「あとで[連絡|れんらく]してね」と[言|い|言う]って、[電車|でんしゃ]に[乗|の|乗る]った。", "\"Get in touch later,\" they said, and got on the train."],
+  ["わたしは[音楽|おんがく]を[聞|き|聞く]き[ながら||〜ながら]、[窓|まど]の[外|そと]の[雨|あめ]を[見|み|見る]ていた。", "Listening to music, I watched the rain outside the window."],
+  ["[雨|あめ]の[日|ひ]も、[悪|わる|悪い]くないと[思|おも|思う]った。", "Rainy days aren't so bad either, I thought."],
+];
+
+// ---------- helpers ----------
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
+const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+const breakdown = (d) => {
+  const p = [d.kanji ? `${d.kanji} kanji` : "", d.word ? plural(d.word, "word") : "", d.grammar ? plural(d.grammar, "grammar point") : ""].filter(Boolean);
+  return p.length > 1 ? `${p.slice(0, -1).join(", ")} and ${p.at(-1)}` : p.join("");
+};
+const takeOne = (d) => { if (d.kanji) d.kanji--; else if (d.word) d.word--; else if (d.grammar) d.grammar--; d.total = d.kanji + d.word + d.grammar; };
+const dict = (k) => DICT.find((e) => e[0] === k);
+const roll = (els, from, to, dur = 700) => {
+  const t0 = performance.now();
+  const f = (n) => { const p = Math.min(1, (n - t0) / dur); els.forEach((el) => (el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 4))))); if (p < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+};
+
+// ---------- the sea: one object for the whole page ----------
+const G = { y: null, frac: 0, target: 0.3, min: 0.3, max: 0.6, amp: 1, ampT: 1, kick: 0, wave: null };
+const stage = document.getElementById("stage");
+const sea = document.getElementById("sea"), back = sea.querySelector(".back"), front = sea.querySelector(".front");
+const STEP = 16;
+const tide = ({ min, max, at = 0, amp = 1, wave = null }) => { G.min = min; G.max = max; G.target = min + (max - min) * clamp(at, 0, 1); G.ampT = amp; G.wave = wave; };
+const level = (p) => { G.target = G.min + (G.max - G.min) * clamp(p, 0, 1); };
+const frame = (now) => {
+  const t = now / 1000, W = innerWidth, H = innerHeight;
+  G.frac += (G.target - G.frac) * (RM ? 1 : 0.04);
+  G.amp += ((RM ? 0 : G.ampT) + G.kick - G.amp) * 0.06; G.kick *= 0.95;
+  // The sea never uncovers the seabed's content and never covers the sky's: content wins over the number.
+  let want = H * (1 - G.frac);
+  const view = stage.firstElementChild, sk = view?.querySelector(":scope>.sky"), bd = view?.querySelector(":scope>.bed");
+  const floor = bd && bd.childElementCount ? bd.getBoundingClientRect().top + 14 : H;
+  if (sk && sk.childElementCount) { let b = 0; for (const c of sk.children) b = Math.max(b, c.getBoundingClientRect().bottom); want = Math.max(want, Math.min(b + 34, floor)); }
+  want = Math.min(want, floor);
+  G.y = G.y == null ? H : G.y + (want - G.y) * (RM ? 1 : 0.08);
+  const y0 = G.y, pts = [], bk = [];
+  for (let x = 0; x <= W + STEP; x += STEP) {
+    const extra = G.wave ? G.wave(x, t, W) : 0;
+    pts.push(y0 + G.amp * (12 * Math.sin(x * 0.006 + t * 0.9) + 6 * Math.sin(x * 0.017 - t * 1.4)) + extra);
+    bk.push(y0 - 10 + G.amp * (9 * Math.sin(x * 0.006 + t * 0.72 + 1.7) + 5 * Math.sin(x * 0.017 - t * 1.1 + 1.7)) + extra * 0.6);
+  }
+  sea.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const path = (ys) => `M0 ${H} ` + ys.map((y, i) => `L${i * STEP} ${y.toFixed(1)}`).join(" ") + ` L${W} ${H} Z`;
+  back.setAttribute("d", path(bk)); front.setAttribute("d", path(pts));
+  const ref = Math.round((W * 0.12) / STEP);
+  document.documentElement.style.setProperty("--sy", pts[ref].toFixed(1));
+  // display type that rides the surface is printed twice; each copy is clipped to its side of the wave
+  for (const el of document.querySelectorAll(".dry,.wet")) {
+    const r = el.getBoundingClientRect(), wet = el.classList.contains("wet");
+    const line = pts.map((y, i) => `${(i * STEP - r.left).toFixed(0)}px ${(y - r.top).toFixed(1)}px`);
+    el.style.clipPath = wet
+      ? `polygon(${line.join(",")},${W - r.left}px ${H - r.top + 2000}px,${-r.left}px ${H - r.top + 2000}px)`
+      : `polygon(${-r.left}px ${-r.top - 2000}px,${W - r.left}px ${-r.top - 2000}px,${line.reverse().join(",")})`;
+  }
+  requestAnimationFrame(frame);
+};
+requestAnimationFrame(frame);
+
+// ---------- the shell every screen shares ----------
+const dockHTML = (here) => D.dock.map(([g, n, k]) => `<a data-go="${k}" class="${k === here ? "here" : ""}"><span lang="ja">${g}</span><em>${n}</em></a>`).join("");
+const shell = (root, { min, max, sky = "", bed = "", float = "", dock = null, fixed = false }) => {
+  root.innerHTML = `<div class="view" style="--min:${min};--max:${max}"><div class="sky">${sky}</div><div class="bed${fixed ? " fixed" : ""}">${bed}</div>
+    <div class="fl dry">${float}</div><div class="fl wet">${float}</div>${dock ? `<nav class="dock fade" style="--d:.9s">${dockHTML(dock)}</nav>` : ""}</div>`;
+  const v = root.firstElementChild;
+  return { v, sky: v.querySelector(".sky"), bed: v.querySelector(".bed"), float: (html) => v.querySelectorAll(".fl").forEach((f) => (f.innerHTML = html)), all: (sel) => v.querySelectorAll(sel) };
+};
+/** Ticks on the right edge, placed in the same min..max band the sea uses on this screen. */
+const gauge = (min, max, from, to, step, major, fmt = (v) => v) => {
+  let h = "";
+  for (let v = from; v <= to; v += step) {
+    const top = (1 - (min + (max - min) * ((v - from) / (to - from)))) * 100, m = (v - from) % major === 0;
+    h += `<i style="top:${top}%;width:${m ? 1.2 : 0.6}rem"></i>${m ? `<b style="top:${top}%">${fmt(v)}</b>` : ""}`;
+  }
+  return `<div class="gauge">${h}</div>`;
+};
+const sessionBar = (left) => `<div class="sbar fade" style="--d:.2s"><span class="left">${left}</span><a class="r" data-go="today">Done for now</a></div>`;
+
+// ---------- screens ----------
+const V = [];
+
+V.push({ key: "work", name: "How Tide spreads", hint: "the rules, the colour map and how I checked it", mount(root) {
+  tide({ min: 0.1, max: 0.14, at: 0 });
+  const sw = (k, m) => { const [bg, , acc] = PAL[k][m]; return `<div class="swatch" style="background:${bg}"><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path d="M0 14 Q25 4 50 14 T100 14 T150 14 T200 14 V40 H0Z" fill="${acc}"/></svg></div>`; };
+  root.innerHTML = `<div class="view"><div class="doc"><div>
+    <p class="muted rise">Prototype, stub data, nothing talks to the API.</p>
+    <h1 class="rise" style="--d:.1s">Tide, on every screen.</h1>
+    <p class="lead rise" style="--d:.2s;margin-top:1.2rem">You picked Tide from the twelve. This file carries it across all thirteen screens of ibbun. Use the bar at the bottom, the arrow keys, or the glyph dock to move around. The sea under this page is the same sea every screen uses, so moving between screens moves the tide.</p>
+
+    <h2>The one rule</h2>
+    <p>Every screen has one sea, and its level is the number that screen is about. If a screen has no such number, the sea is still.</p>
+    <table><tr><th>Screen</th><th>What the water measures</th><th>How it moves</th></tr>
+      <tr><td><a data-go="welcome">Welcome</a></td><td>Nothing yet</td><td>The tide comes in under "One sentence at a time."</td></tr>
+      <tr><td><a data-go="login">Log in</a></td><td>Nothing</td><td>High and calm; the form sits on the seabed</td></tr>
+      <tr><td><a data-go="today">Today</a></td><td>Reviews due</td><td>Falls as you clear them</td></tr>
+      <tr><td><a data-go="level">Level</a></td><td>Mastery through the level</td><td>Rises over weeks</td></tr>
+      <tr><td><a data-go="reviews">Reviews</a></td><td>Reviews left in this session</td><td>Falls one notch per answer, with a swell when you're right</td></tr>
+      <tr><td><a data-go="learn">Learn</a></td><td>New items met in this batch</td><td>Rises one notch per lesson, so the glyph goes under</td></tr>
+      <tr><td><a data-go="placement">Placement</a></td><td>Items ticked as Known</td><td>Rises as tiles drop into the tray</td></tr>
+      <tr><td><a data-go="cram">Cram</a></td><td>Nothing: Cram never changes Mastery</td><td>Still water, 凪 (nagi)</td></tr>
+      <tr><td><a data-go="listening">Listening</a></td><td>The audio itself</td><td>The surface becomes the waveform while a clip plays</td></tr>
+      <tr><td><a data-go="reading">Reading</a></td><td>Where you are in the text</td><td>Text surfaces from the water as you scroll up into it</td></tr>
+      <tr><td><a data-go="library">Library</a></td><td>How deep you are</td><td>High tide over the results; low tide when you open an item</td></tr>
+      <tr><td><a data-go="settings">Settings</a></td><td>Your look</td><td>Picking a look recolours the sea live</td></tr>
+    </table>
+
+    <h2>Three zones</h2>
+    <svg class="zones" viewBox="0 0 700 250" role="img" aria-label="Sky above, the surface band in between, seabed below">
+      <rect width="700" height="250" fill="none"/>
+      <path d="M0 118 Q90 104 180 118 T360 118 T540 118 T720 118 V250 H0Z" fill="var(--acc)" opacity=".95"/>
+      <path d="M0 152 Q90 140 180 152 T360 152 T540 152 T720 152" stroke="var(--on)" stroke-dasharray="4 6" fill="none" opacity=".7"/>
+      <path d="M0 76 Q90 64 180 76 T360 76 T540 76 T720 76" stroke="var(--ink)" stroke-dasharray="4 6" fill="none" opacity=".5"/>
+      <text x="16" y="36" fill="var(--ink)" font-family="Instrument Sans" font-size="15">Sky: what you read and type. Always dry.</text>
+      <text x="16" y="70" fill="var(--ink)" font-family="Instrument Sans" font-size="12" opacity=".7">high tide for this screen</text>
+      <text x="380" y="112" fill="var(--ink)" font-family="Shippori Mincho B1" font-size="30" font-weight="800">18</text>
+      <text x="430" y="104" fill="var(--ink)" font-family="Instrument Sans" font-size="13">Surface: display type only, printed dry and wet</text>
+      <text x="16" y="146" fill="var(--on)" font-family="Instrument Sans" font-size="12" opacity=".8">low tide for this screen</text>
+      <text x="16" y="200" fill="var(--on)" font-family="Instrument Sans" font-size="15">Seabed: actions and the dock. Always under water.</text>
+    </svg>
+    <ul>
+      <li>Nothing you can click or type into ever crosses the surface. Only display type rides it, such as the 18 on Today or the glyph in Learn.</li>
+      <li>Display type is printed twice, in ink and in on-accent, and each copy is clipped to its side of the wave every frame. That is how a number can be half under water.</li>
+      <li>The engine clamps the surface between the sky's content and the seabed's, so a long answer or transcript pushes the water up instead of ending on dry land. Content wins over the number.</li>
+      <li>Each screen sets a low tide and a high tide. The sky ends at high tide and the seabed starts at low tide, so the zones never collide however far the level moves.</li>
+      <li>Session screens (Reviews, Learn, Placement, Cram, Reading) hide the dock and offer "Done for now", as the Ma ADR already says.</li>
+    </ul>
+
+    <h2>Motion</h2>
+    <ul>
+      <li>The sea is one object for the whole app. Navigating eases the level to the new screen's value instead of cutting.</li>
+      <li>Progress moves it. A correct Review sends a swell along the surface; a miss does not.</li>
+      <li>Cram runs on still water, because nothing there changes your Mastery.</li>
+      <li>In Listening the clip drives the surface, so you can see the speech.</li>
+      <li>With reduced motion the sea is flat and the level jumps instead of easing.</li>
+      <li>Kept from cook's ban list: no glow, no particles, no orbs or rings, no small caps labels, no em dashes on screen.</li>
+    </ul>
+
+    <h2>Colour</h2>
+    <p>The six palette roles in <code>platform/ui/src/palettes.css</code> already fit: background is the sky, accent is the sea, on-accent is wet type, ink is dry type. The back wave is the accent mixed half into the background. Nothing new is needed, so every look works in light and dark. Try it in <a data-go="settings" style="border-bottom:1px solid currentColor">Settings</a>; the choice carries to every screen.</p>
+    <div class="pal" style="margin-top:1rem">${Object.keys(PAL).map((k) => `<div>${sw(k, "light")}${sw(k, "dark")}${PAL[k].name} <span lang="ja">${PAL[k].jp}</span></div>`).join("")}</div>
+
+    <h2>How I built and checked it</h2>
+    <ul>
+      <li>Read each slice's screens (reviews, learn, placement, cram, listening, reading, browse, account, dashboard) and kept their real states: due counts, hints, the Known tray, lookups, the look picker.</li>
+      <li>Wrote one sea engine and one screen shell, so every screen gets the zones, the dock and the double-printed type for free.</li>
+      <li>Loaded every screen headless in Chromium at 1440×900, drove its main interaction (answering, learning, ticking, playing, scrolling, searching, picking a look) and screenshotted it.</li>
+    </ul>
+    <p style="margin-top:.8rem">All 23 scripted steps passed with no console errors: 13 renders, then a correct Review lowering the count to 17, a full session to the end screen, five lessons to the tally, ticking six kanji and saving them as Known, a Cram card, playing and answering a clip, scrolling and looking up 約束, searching "rain" and opening 雨, switching to Matcha dark and carrying it to Today, and arrow-key navigation. The screenshots caught three layout bugs, all fixed: seabed text spilling onto dry land at low tide (now prevented by the clamp above), a jagged speech waveform, and Learn's glyph sinking because an entrance animation reset its offset.</p>
+    <p class="muted" style="margin-top:.6rem">Not checked: real IME typing, a real Japanese voice for Listening (headless Chromium has none, so the clip is simulated), touch devices, and windows shorter than about 640px.</p>
+
+    <h2>Open questions for you</h2>
+    <ul>
+      <li>Reading: text surfacing out of the water is the most playful idea here. Does it still read well for a ten minute story?</li>
+      <li>Library flips the zones: deep sea for results, low tide for an item. Keep it, or keep the search on dry land?</li>
+      <li>The dock lives under water on every screen. Should it stay there, or move to the sky?</li>
+      <li>Short windows: the zones need about 640px of height. Below that, should the sea shrink to a band at the bottom?</li>
+    </ul>
+  </div></div></div>`;
+} });
+
+V.push({ key: "welcome", name: "Welcome", hint: "logged out, the tide comes in", mount(root) {
+  tide({ min: 0.42, max: 0.5, at: 1 });
+  shell(root, { min: 0.42, max: 0.5,
+    sky: `<div class="sbar fade"><span style="display:flex;gap:.8rem;align-items:center"><span class="seal" lang="ja">文</span><b>ibbun</b></span><a class="r" data-go="login">Log in</a></div>
+      <p class="lead rise" style="--d:.3s;max-width:34rem">Japanese, N5 to N1. Kanji, words, grammar points and listening, studied through spaced Reviews of real example sentences.</p>`,
+    bed: `<div class="acts rise" style="--d:1s"><a class="b" data-go="today">Sign up <span>→</span></a><a class="r" data-go="login">Log in</a><a class="r" data-go="reviews">Try one Review first</a></div>
+      <div class="rows rise small" style="--d:1.1s;max-width:56rem"><div><h3>Study</h3>Reviews, Learn, Placement and Cram</div><div><h3>Practice</h3>Listening and Reading, built from what you know</div><div><h3>Library</h3>Look up any kanji, word or grammar point</div></div>`,
+    float: `<div class="ride serif" style="left:7vw;right:7vw;transform:translateY(-62%);font-weight:600;font-size:clamp(2.6rem,7vw,6.4rem);line-height:1">One sentence at a time.</div>` });
+} });
+
+V.push({ key: "login", name: "Log in", hint: "the form sits on the seabed", mount(root) {
+  tide({ min: 0.5, max: 0.56, at: 0.6, amp: 0.6 });
+  shell(root, { min: 0.5, max: 0.56,
+    sky: `<div class="sbar fade"><span style="display:flex;gap:.8rem;align-items:center"><span class="seal" lang="ja">文</span><b>ibbun</b></span><a class="r" data-go="welcome">Sign up</a></div>
+      <h1 class="h1 rise" style="--d:.2s">Log in</h1><p class="muted rise" style="--d:.3s;margin-top:.6rem">Welcome back.</p>`,
+    bed: `<form class="rise" style="--d:.6s;display:grid;gap:1.2rem;max-width:26rem" onsubmit="event.preventDefault();go('today')">
+        <input class="field" type="email" placeholder="Email" autocomplete="off"><input class="field" type="password" placeholder="Password">
+        <div class="acts"><button class="b" type="submit">Log in <span>→</span></button><a class="r">Forgot your password?</a></div></form>`,
+    float: `<div class="ride serif" lang="ja" style="right:7vw;transform:translateY(-70%);font-weight:800;font-size:min(22vh,16vw);line-height:1">おかえり</div>` });
+} });
+
+V.push({ key: "today", name: "Today", hint: "Start Reviews and watch the tide", mount(root) {
+  const min = 0.36, max = 0.66;
+  tide({ min, max, at: D.due.total / 30 });
+  shell(root, { min, max, dock: "today",
+    sky: `<p class="rise" style="--d:.1s">${greet()}. ${D.streak} days in a row.</p><h2 class="h1 rise" style="--d:.2s;margin-top:.6rem">reviews wait for you.</h2>`,
+    bed: `<p class="lead rise" style="--d:.7s">${breakdown(D.due)}.</p>
+      <div class="acts rise" style="--d:.8s"><a class="b" data-go="reviews">Start Reviews <span>→</span></a><a class="r" data-go="learn">Learn ${D.batch} new</a><a class="r" data-go="library">Where to? <kbd>Ctrl K</kbd></a></div>
+      <p class="way rise" style="--d:.9s">${D.levels.map((l) => `<a data-go="level" class="${l.s}">${l.n} ${l.s === "done" ? "settled" : l.p ? l.p + "%" : ""}</a>`).join("")}</p>`,
+    float: `<div class="ride big" style="left:6vw">${D.due.total}</div>${gauge(min, max, 0, 30, 2, 10)}` });
+} });
+
+V.push({ key: "level", name: "Level N4", hint: "the sea is how far through N4 you are", mount(root) {
+  const min = 0.36, max = 0.64, now = D.levels[1];
+  tide({ min, max, at: now.p / 100 });
+  const tr = [["Kanji", 112, 181], ["Words", 410, 668], ["Grammar", 88, 131]];
+  shell(root, { min, max, dock: "today",
+    sky: `<p class="rise"><a data-go="today" class="r">Today</a></p><h1 class="h1 rise" style="--d:.1s;margin-top:1rem">N4 <span lang="ja">四</span></h1>
+      <p class="lead rise" style="--d:.2s;margin-top:.6rem">You're ${now.p}% through N4, and nothing is locked.</p>`,
+    bed: `<div class="tracks rise" style="--d:.7s">${tr.map(([n, a, b]) => `<div><span class="small">${n}</span><b>${a} <span class="small" style="font-family:var(--sans);font-weight:400">of ${b}</span></b><i style="--p:${(a / b) * 100}%"></i></div>`).join("")}</div>
+      <div class="acts rise" style="--d:.8s"><a class="b" data-go="learn">Learn the next 5 <span>→</span></a><a class="r" data-go="placement">Mark what you know</a></div>`,
+    float: `<div class="ride big" style="left:6vw">${now.p}<span style="font-size:.4em">%</span></div>${gauge(min, max, 0, 100, 5, 25, (v) => v + "%")}` });
+} });
+
+V.push({ key: "reviews", name: "Reviews", hint: "type the gap in kana or romaji; Enter on empty shows it", mount(root, s) {
+  const min = 0.36, max = 0.56, d = { ...D.due }, total = d.total;
+  let i = 0, right = 0, missed = [], answered = false;
+  tide({ min, max, at: 1 });
+  const v = shell(root, { min, max, float: `<div class="ride big num" style="right:7vw">${total}</div>` });
+  const card = () => {
+    const q = D.q[i % D.q.length]; answered = false;
+    v.sky.innerHTML = `${sessionBar(`Reviews, ${d.total} left`)}
+      <div class="rv-meta rise"><span>${q.t}</span><span lang="ja">${q.item}</span></div>
+      <p class="rv-jp" lang="ja">${q.pre}<span class="gap rise" style="--d:.1s;width:${[...q.ans].length + 0.8}em"><input aria-label="Answer" autocomplete="off" spellcheck="false"></span>${q.post}</p>
+      <p class="rv-en rise" style="--d:.2s">${q.en}</p>`;
+    v.bed.innerHTML = `<p class="small fade" style="--d:.5s">Enter to check. Enter on an empty field shows the answer.</p>
+      <div class="acts fade" style="--d:.6s"><button class="r hint-b">Hint</button><span class="hint" hidden>${q.hint}</span></div>`;
+    const input = v.sky.querySelector("input");
+    setTimeout(() => input.focus({ preventScroll: true }), 300);
+    v.bed.querySelector(".hint-b").onclick = (e) => { e.currentTarget.hidden = true; v.bed.querySelector(".hint").hidden = false; };
+    input.onkeydown = (e) => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      e.stopPropagation();
+      const val = input.value.trim().toLowerCase(), ok = val === q.ans || val === q.ro;
+      const gap = input.parentElement; gap.classList.add(ok ? "ok" : "miss"); gap.textContent = q.ans;
+      if (ok) { right++; G.kick = 1.6; } else missed.push(q);
+      const before = d.total; takeOne(d); roll(v.all(".num"), before, d.total); level(d.total / total);
+      v.sky.querySelector(".left").textContent = `Reviews, ${d.total} left`;
+      v.bed.innerHTML = `<p class="rise"><span class="pill">${ok ? "Correct" : "Not quite"}</span></p>
+        <dl class="facts rise" style="--d:.1s"><div><dt>Reading in this sentence</dt><dd>${q.rd}</dd></div><div><dt>Meaning</dt><dd style="font-family:var(--sans);font-size:1.1rem">${q.mn}</dd></div></dl>
+        <div class="acts rise" style="--d:.2s"><button class="b nx">${d.total ? "Next" : "See how it went"} <span>→</span></button><span class="small">or press Enter</span></div>`;
+      v.bed.querySelector(".nx").onclick = next; answered = true;
+    };
+  };
+  const next = () => { i++; d.total ? card() : end(); };
+  const end = () => {
+    answered = false;
+    v.sky.innerHTML = `<p class="rise">Low tide.</p><h1 class="h1 rise" style="--d:.1s;margin-top:.6rem">${total} reviewed, ${right} right.</h1><p class="lead rise" style="--d:.2s;margin-top:.8rem">The next ones come due at 15:00.</p>`;
+    v.bed.innerHTML = `${missed.length ? `<p class="small">Missed, back in a few minutes: ${missed.map((q) => `<span lang="ja">${q.item}</span>`).join("、")}</p>` : ""}
+      <div class="acts"><a class="b" data-go="today">Back to Today <span>→</span></a><a class="r" data-go="learn">Learn ${D.batch} new</a></div>`;
+  };
+  s.on(window, "keydown", (e) => { if (answered && e.key === "Enter") next(); });
+  card();
+} });
+
+V.push({ key: "learn", name: "Learn", hint: "each lesson raises the tide over the glyph", mount(root) {
+  const min = 0.34, max = 0.62, B = D.learn; let i = -1;
+  tide({ min, max, at: 0 });
+  const v = shell(root, { min, max });
+  const start = () => {
+    v.sky.innerHTML = `${sessionBar("Learn")}<h1 class="h1 rise">${B.length} new from N4.</h1><p class="lead rise" style="--d:.1s;margin-top:.7rem">In the order your Learning Path offers them. Each one comes back for Review in four hours.</p>
+      <div class="tabs rise" style="--d:.2s"><a class="r on">N4</a><a class="r">Kanji</a><a class="r">Words</a><a class="r">Grammar</a></div>`;
+    v.bed.innerHTML = `<div class="faces rise" style="--d:.6s">${B.map((x) => `<div><b lang="ja">${x.g}</b><span class="small">${x.t}</span></div>`).join("")}</div>
+      <div class="acts rise" style="--d:.7s"><button class="b go">Meet them <span>→</span></button><a class="r" data-go="placement">I know some of these</a></div>`;
+    v.bed.querySelector(".go").onclick = () => lesson(0);
+    v.float("");
+  };
+  const lesson = (n) => {
+    i = n; const x = B[i]; level(i / B.length);
+    v.sky.innerHTML = `${sessionBar(`New ${x.t.toLowerCase()}, ${i + 1} of ${B.length}`)}
+      <div class="lesson"><div></div><div><p class="reading rise" lang="ja">${x.rd}</p><p class="meaning rise" style="--d:.08s">${x.mn}</p>
+      <dl class="rise" style="--d:.16s">${x.facts.map(([a, b]) => `<dt>${a}</dt><dd lang="ja">${b}</dd>`).join("")}</dl></div></div>`;
+    v.bed.innerHTML = `<p class="lead rise" lang="ja" style="font-family:var(--serif);font-size:1.6rem">${x.ex}</p><p class="rise small" style="--d:.1s">${x.en}</p>
+      <div class="acts rise" style="--d:.2s"><button class="b nx">${i + 1 < B.length ? "Next" : "Finish"} <span>→</span></button><span class="small">or press Enter</span></div>`;
+    v.bed.querySelector(".nx").onclick = adv;
+    v.float(`<div class="ride serif fade" lang="ja" style="left:7vw;transform:translateY(-84%);font-weight:800;font-size:${[...x.g].length > 2 ? "min(15vh,10vw)" : "min(34vh,22vw)"};line-height:1">${x.g}</div>`);
+  };
+  const adv = () => (i + 1 < B.length ? lesson(i + 1) : tally());
+  const tally = () => {
+    i = B.length; level(1); G.kick = 1.2;
+    v.sky.innerHTML = `<h1 class="h1 rise" style="margin-top:6vh">${B.length} learned.</h1><p class="lead rise" style="--d:.1s;margin-top:.7rem">High tide. They come back for Review at 00:30.</p>`;
+    v.bed.innerHTML = `<div class="faces rise">${B.map((x) => `<div><b lang="ja">${x.g}</b><span class="small">${x.mn}</span></div>`).join("")}</div>
+      <div class="acts rise" style="--d:.1s"><a class="b" data-go="today">Back to Today <span>→</span></a><button class="r again">Learn ${B.length} more</button></div>`;
+    v.bed.querySelector(".again").onclick = () => { level(0); start(); };
+    v.float("");
+  };
+  addEventListener("keydown", function k(e) { if (!root.contains(v.v)) return removeEventListener("keydown", k); if (e.key === "Enter" && i >= 0 && i < B.length) adv(); });
+  start();
+} });
+
+V.push({ key: "placement", name: "Placement", hint: "tap kanji you know; they drop into the sea", mount(root) {
+  const min = 0.3, max = 0.46, K = [..."駅窓外服貸乗降忘急笑着連絡約束思悪電車音楽聞見言"], known = new Set(["聞", "見", "言"]), ticked = [];
+  tide({ min, max, at: 0 });
+  const v = shell(root, { min, max,
+    sky: `${sessionBar("Placement")}<h1 class="h1 rise">What do you already know?</h1><p class="rise" style="--d:.1s;margin-top:.6rem;max-width:40rem">Tap what you already know. It becomes Known and still comes back for review.</p>
+      <div class="tabs rise" style="--d:.15s"><a class="r">N5</a><a class="r on">N4</a><a class="r">N3</a><a class="r">N2</a><a class="r">N1</a><span style="width:1rem"></span><a class="r on">Kanji</a><a class="r">Words</a><a class="r">Grammar</a></div>
+      <div class="wall rise" style="--d:.2s">${K.map((k) => `<button class="tile ${known.has(k) ? "known" : ""}" lang="ja" data-k="${k}" ${known.has(k) ? "disabled" : ""}>${k}</button>`).join("")}</div>`,
+    bed: `<p class="small">Ticked</p><div class="tray" lang="ja"></div><div class="acts"><button class="b save" disabled>Mark 0 as Known <span>→</span></button><a class="r" data-go="learn">Back to Learn</a></div>` });
+  const tray = v.bed.querySelector(".tray"), save = v.bed.querySelector(".save");
+  const sync = () => { level(ticked.length / 12); save.firstChild.textContent = `Mark ${ticked.length} as Known `; save.disabled = !ticked.length; tray.innerHTML = ticked.map((k, j) => `<span style="--k:${j}">${k}</span>`).join(""); };
+  v.sky.querySelector(".wall").onclick = (e) => {
+    const b = e.target.closest(".tile"); if (!b || b.disabled) return;
+    const k = b.dataset.k, j = ticked.indexOf(k);
+    if (j < 0) { ticked.push(k); b.classList.add("on"); } else { ticked.splice(j, 1); b.classList.remove("on"); }
+    sync();
+  };
+  save.onclick = () => {
+    tray.classList.add("gone"); G.kick = 1;
+    setTimeout(() => {
+      ticked.forEach((k) => { const b = v.sky.querySelector(`[data-k="${k}"]`); b.classList.remove("on"); b.classList.add("known"); b.disabled = true; });
+      const n = ticked.length; ticked.length = 0; tray.classList.remove("gone"); sync();
+      tray.innerHTML = `<span class="small" style="font-family:var(--sans)">${n} marked as Known.</span>`;
+    }, 800);
+  };
+} });
+
+V.push({ key: "cram", name: "Cram", hint: "still water: Cram never changes Mastery", mount(root) {
+  const min = 0.3, max = 0.44; tide({ min, max, at: 0.5, amp: 0.1 });
+  const picks = D.q.slice(0, 5);
+  const v = shell(root, { min, max,
+    float: `<div class="ride serif" lang="ja" style="right:7vw;transform:translateY(-58%);font-weight:800;font-size:min(26vh,18vw);line-height:1">凪</div>` });
+  const picker = () => {
+    v.sky.innerHTML = `${sessionBar("Cram")}<h1 class="h1 rise">Practise items you pick.</h1>
+      <div class="picks rise" style="--d:.1s"><p class="small muted">Missed in an earlier session. These do not change your Mastery.</p>
+      ${picks.map((q, j) => `<label><input type="checkbox" ${j < 4 ? "checked" : ""} data-j="${j}"><b lang="ja">${q.item}</b><span>${q.mn}</span><span class="small muted" style="margin-left:auto">${q.t}</span></label>`).join("")}</div>`;
+    v.bed.innerHTML = `<p class="small">Still water. Nothing you do here moves your Mastery or your next Review.</p><div class="acts"><button class="b go">Cram these <span>→</span></button><a class="r" data-go="reviews">Go to Reviews instead</a></div>`;
+    v.bed.querySelector(".go").onclick = () => practice([...v.sky.querySelectorAll("input:checked")].map((c) => picks[c.dataset.j]), 0);
+  };
+  const practice = (list, n) => {
+    if (n >= list.length) return done(list.length);
+    const q = list[n];
+    v.sky.innerHTML = `${sessionBar(`Cram, ${n + 1} of ${list.length}`)}<div class="rv-meta rise"><span>${q.t}</span><span lang="ja">${q.item}</span></div>
+      <p class="rv-jp rise" lang="ja">${q.pre}<span class="gap" style="width:${[...q.ans].length + 0.8}em">　</span>${q.post}</p><p class="rv-en rise" style="--d:.1s">${q.en}</p>`;
+    v.bed.innerHTML = `<div class="dots">${list.map((_, j) => `<i class="${j < n ? "on" : ""}"></i>`).join("")}</div><div class="acts"><button class="b show">Show answer <span>→</span></button></div>`;
+    v.bed.querySelector(".show").onclick = () => {
+      v.sky.querySelector(".gap").textContent = q.ans; v.sky.querySelector(".gap").classList.add("ok");
+      v.bed.querySelector(".acts").innerHTML = `<button class="b">Got it</button><button class="r">Again</button>`;
+      v.bed.querySelectorAll(".acts button").forEach((b, j) => (b.onclick = () => practice(j ? [...list, q] : list, n + 1)));
+    };
+  };
+  const done = (n) => {
+    v.sky.innerHTML = `<h1 class="h1 rise" style="margin-top:6vh">Crammed ${n}.</h1><p class="lead rise" style="--d:.1s;margin-top:.7rem">Nothing changed in your Mastery. The water never moved.</p>`;
+    v.bed.innerHTML = `<div class="acts"><a class="b" data-go="today">Back to Today <span>→</span></a><button class="r again">Pick again</button></div>`;
+    v.bed.querySelector(".again").onclick = picker;
+  };
+  picker();
+} });
+
+V.push({ key: "listening", name: "Listening", hint: "press Play: the surface becomes the clip; keys 1 to 4 answer", mount(root, s) {
+  const min = 0.42, max = 0.5; let amp = 0, want = 0, plays = 0, done = false;
+  const lines = [["A", "すみません、駅はどちらですか。", "Excuse me, which way is the station?"], ["B", "まっすぐ行って、二つ目の角を右です。", "Go straight, then right at the second corner."]];
+  const choices = ["まっすぐ行って二つ目を右", "まっすぐ行って一つ目を右", "二つ目の角を左", "駅の前で右"];
+  tide({ min, max, at: 0.5, wave: (x, t) => { amp += (want - amp) * 0.004; return amp * 24 * Math.sin(x * 0.024 - t * 9) * Math.pow(Math.abs(Math.sin(x * 0.0045 - t * 2.4)), 3) * (0.6 + 0.4 * Math.sin(x * 0.012 + t * 5)); } });
+  const v = shell(root, { min, max, dock: "listening",
+    sky: `<p class="rise">Listening, N4</p><h1 class="h1 rise" lang="ja" style="--d:.1s;margin-top:.6rem">駅へはどう行きますか。</h1>
+      <div class="choices rise" style="--d:.2s">${choices.map((c, j) => `<button data-j="${j}"><small>${j + 1}</small><span lang="ja">${c}</span></button>`).join("")}</div>`,
+    bed: `<div class="acts"><button class="play pl"><i>▶</i>Play</button><button class="play sl"><i style="font-size:.8rem">0.6×</i>Slow</button><span class="small cnt">Not played yet</span></div><div class="transcript"></div>` });
+  const say = (rate) => {
+    plays++; v.bed.querySelector(".cnt").textContent = `Played ${plays === 1 ? "once" : plays + " times"}`;
+    const ss = window.speechSynthesis, voice = ss && ss.getVoices().find((x) => x.lang.startsWith("ja"));
+    want = 1;
+    if (!ss || !voice) { s.after(3600 / rate, () => (want = 0)); return; }
+    ss.cancel();
+    lines.forEach(([, text], j) => { const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = "ja-JP"; u.rate = rate; if (j === lines.length - 1) u.onend = () => (want = 0); ss.speak(u); });
+  };
+  v.bed.querySelector(".pl").onclick = () => say(1); v.bed.querySelector(".sl").onclick = () => say(0.6);
+  const pick = (j) => {
+    if (done) return; done = true;
+    v.sky.querySelectorAll(".choices button").forEach((b, k) => b.classList.add(k === 0 ? "ok" : k === j ? "miss" : "x"));
+    if (j === 0) G.kick = 1.4;
+    v.bed.querySelector(".transcript").innerHTML = `<p class="rise"><span class="pill">${j === 0 ? "Correct" : "Not quite"}</span></p>` + lines.map(([sp, t, en], k) => `<p class="rise" lang="ja" style="--d:${0.1 + k * 0.08}s"><b>${sp}</b> ${t}</p><small class="rise" style="--d:${0.1 + k * 0.08}s">${en}</small>`).join("") + `<div class="acts rise" style="--d:.3s;margin-top:.6rem"><button class="b">Next clip <span>→</span></button></div>`;
+    v.bed.querySelector(".transcript .b").onclick = () => go("listening");
+  };
+  v.sky.querySelector(".choices").onclick = (e) => { const b = e.target.closest("button"); if (b) pick(+b.dataset.j); };
+  s.on(window, "keydown", (e) => { if (/^[1-4]$/.test(e.key)) pick(+e.key - 1); });
+  s.bag.push(() => { want = 0; window.speechSynthesis?.cancel(); });
+} });
+
+V.push({ key: "reading", name: "Reading", hint: "scroll: the text surfaces from the sea; tap a word", mount(root, s) {
+  tide({ min: 0.26, max: 0.4, at: 0, amp: 0.7 });
+  const ruby = (src) => src.replace(/\[([^|\]]+)\|([^|\]]*)(?:\|([^\]]+))?\]/g, (_, sf, rd, key) => `<span class="w" data-k="${key || sf}">${rd ? `<ruby>${sf}<rt>${rd}</rt></ruby>` : sf}</span>`);
+  const body = `<p class="muted small" style="font-family:var(--sans)">Practice Text, N4. Every word in it is one you know or are learning.</p><h1 lang="ja">雨の日の約束</h1>
+    ${STORY.map(([jp, en]) => `<p class="sent" lang="ja">${ruby(jp)}</p><p class="tr">${en}</p>`).join("")}
+    <p class="small" style="font-family:var(--sans);margin-top:3rem;opacity:.7">The end. Keep scrolling to let it go under.</p>`;
+  root.innerHTML = `<div class="view"><div class="reader"><div class="page">
+      <div class="sbar" style="position:relative;z-index:3"><span style="display:flex;gap:1.2rem"><a class="r tg-f on">Furigana</a><a class="r tg-t on">Translation</a></span><a class="r" data-go="today">Done for now</a></div>
+      <div class="copy dry">${body}</div><div class="copy wet" aria-hidden="true">${body}</div></div></div>
+    <aside class="lookup" aria-live="polite"><p class="small">Tap any word for its meaning.</p></aside></div>`;
+  const page = root.querySelector(".page"), rd = root.querySelector(".reader"), lk = root.querySelector(".lookup");
+  // the wet copy starts at the top of .page, under the bar; align it with the dry copy
+  const dry = root.querySelector(".copy.dry"), wet = root.querySelector(".copy.wet");
+  const align = () => { wet.style.top = dry.offsetTop + "px"; wet.style.left = "0"; wet.style.right = "0"; wet.style.bottom = "auto"; wet.style.padding = "0"; };
+  align(); s.on(window, "resize", align);
+  root.querySelector(".tg-f").onclick = (e) => { e.currentTarget.classList.toggle("on"); page.classList.toggle("no-furi"); };
+  root.querySelector(".tg-t").onclick = (e) => { e.currentTarget.classList.toggle("on"); page.classList.toggle("no-tr"); };
+  s.on(rd, "scroll", () => level(rd.scrollTop / Math.max(1, rd.scrollHeight - rd.clientHeight)));
+  s.on(page, "click", (e) => {
+    const w = e.target.closest(".w"); if (!w) return;
+    root.querySelectorAll(".w.sel").forEach((x) => x.classList.remove("sel"));
+    root.querySelectorAll(`.w[data-k="${w.dataset.k}"]`).forEach((x) => x.classList.add("sel"));
+    const e2 = dict(w.dataset.k);
+    lk.innerHTML = e2
+      ? `<b lang="ja" class="rise">${e2[0]}</b><p class="rd rise" lang="ja" style="--d:.05s">${e2[1]}</p><p class="lead rise" style="--d:.1s;margin:.3rem 0 .8rem">${e2[2]}</p><p class="small rise" style="--d:.15s">${e2[3]}, ${e2[4]}. ${e2[5] ? "Known. Next Review in 3 days." : "New to you."}</p>${e2[5] ? "" : `<p class="rise" style="--d:.2s;margin-top:.8rem"><a class="b" data-go="learn" style="background:var(--on);color:var(--acc)">Learn it now <span>→</span></a></p>`}`
+      : `<p class="small">Not in your Library yet.</p>`;
+  });
+} });
+
+V.push({ key: "library", name: "Library", hint: "search, then open an item: the tide drops away", mount(root, s) {
+  const deep = { min: 0.6, max: 0.64 }, shallow = { min: 0.2, max: 0.26 };
+  tide({ ...deep, at: 1 });
+  const v = shell(root, { ...deep, dock: "library", fixed: true });
+  const list = (qs = "") => {
+    const q = qs.trim().toLowerCase();
+    const hits = DICT.filter((e) => !q || e[0].includes(q) || e[1].includes(q) || e[2].toLowerCase().includes(q));
+    return hits.length ? hits.map((e) => `<a data-item="${e[0]}"><b lang="ja">${e[0]}</b><span class="rd" lang="ja">${e[1]}</span><span>${e[2]}</span><span class="tg">${e[3]}, ${e[4]}</span></a>`).join("") : `<p class="small">Nothing matches "${qs}". <button class="r clear">Clear the search</button></p>`;
+  };
+  const search = (qs = "") => {
+    v.v.style.setProperty("--min", deep.min); v.v.style.setProperty("--max", deep.max); tide({ ...deep, at: 1 });
+    v.sky.innerHTML = `<p class="rise">Library</p><input class="field search rise" style="--d:.1s" placeholder="Look up any kanji, word or grammar point" value="${qs}">
+      <div class="tabs rise small" style="--d:.15s"><a class="r on">All</a><a class="r">Kanji</a><a class="r">Words</a><a class="r">Grammar</a></div>`;
+    v.bed.innerHTML = `<div class="results fade" style="--d:.5s">${list(qs)}</div>`;
+    const inp = v.sky.querySelector("input"); inp.oninput = () => (v.bed.querySelector(".results").innerHTML = list(inp.value));
+  };
+  const item = (k) => {
+    const e = dict(k), sents = [...STORY.map(([jp, en]) => [jp.replace(/\[([^|\]]+)\|[^\]]*\]/g, "$1"), en]), ...D.q.map((q) => [q.pre + q.ans + q.post, q.en])]
+      .filter(([jp]) => jp.includes(k.replace("〜", "").slice(0, 2))).slice(0, 3);
+    v.v.style.setProperty("--min", shallow.min); v.v.style.setProperty("--max", shallow.max); tide({ ...shallow, at: 0 });
+    v.sky.innerHTML = `<div class="item"><p class="rise"><button class="r back">Back to Library</button></p>
+      <h1 class="rise" lang="ja" style="--d:.1s;margin-top:1.2rem">${e[0]}</h1><p class="rise" style="--d:.15s;margin-top:.6rem"><span class="serif" style="font-size:1.4rem">${e[1]}</span> &nbsp; ${e[2]}</p>
+      <p class="small muted rise" style="--d:.2s;margin-top:.4rem">${e[3]}, ${e[4]}. ${e[5] ? "Known." : "New to you."}</p>
+      <h2 class="rise" style="--d:.25s">Examples</h2>${sents.length ? sents.map(([jp, en]) => `<p class="ex rise" lang="ja" style="--d:.3s">${jp.split(k.replace("〜", "")).join(`<b>${k.replace("〜", "")}</b>`)}</p><small>${en}</small>`).join("") : `<p class="small muted">No examples yet.</p>`}</div>`;
+    v.bed.innerHTML = `<div class="acts"><a class="b" data-go="${e[5] ? "cram" : "learn"}">${e[5] ? "Cram it" : "Learn it now"} <span>→</span></a></div>`;
+    v.sky.querySelector(".back").onclick = () => search();
+  };
+  s.on(v.v, "click", (e) => { const a = e.target.closest("[data-item]"); if (a) item(a.dataset.item); if (e.target.closest(".clear")) search(); });
+  search();
+} });
+
+V.push({ key: "settings", name: "Settings", hint: "pick a look: the whole sea changes", mount(root) {
+  const min = 0.34, max = 0.4; tide({ min, max, at: 0.5 });
+  const swatch = (k) => { const [bg, , acc] = PAL[k][modeNow()]; return `<span class="swatch" style="background:${bg}"><span lang="ja" style="color:${PAL[k][modeNow()][1]}">${PAL[k].jp}</span><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path d="M0 14 Q25 4 50 14 T100 14 T150 14 T200 14 V40 H0Z" fill="${acc}"/></svg></span>`; };
+  const v = shell(root, { min, max, dock: "settings",
+    bed: `<div class="rows"><div><h3>Furigana</h3><div class="acts small"><a class="r on">Always</a><a class="r">For new words</a><a class="r">Never</a></div></div>
+      <div><h3>Typing</h3><label class="small" style="display:flex;gap:.6rem;align-items:center"><input type="checkbox" checked style="accent-color:var(--on)"> Turn romaji into kana as I type</label></div>
+      <div><h3>Account</h3><p class="small">david@example.com</p><div class="acts small"><a class="r">Log out everywhere</a><a class="r" data-go="welcome">Log out</a></div></div></div>` });
+  const paint = () => {
+    v.sky.innerHTML = `<h1 class="h1 rise">Settings</h1><p class="small muted" style="margin-top:.8rem">Appearance. Pick a look and whether it's light or dark. It's saved on this device.</p>
+      <div class="looks">${Object.keys(PAL).map((k) => `<button class="look ${look.key === k ? "on" : ""}" data-look="${k}">${swatch(k)}${PAL[k].name}</button>`).join("")}</div>
+      <div class="acts small">${[["light", "Light"], ["dark", "Dark"], ["device", "Match my device"]].map(([m, n]) => `<button class="r ${look.mode === m ? "on" : ""}" data-mode="${m}">${n}</button>`).join("")}</div>`;
+  };
+  v.sky.onclick = (e) => {
+    const l = e.target.closest("[data-look]"), m = e.target.closest("[data-mode]");
+    if (l) look.key = l.dataset.look; if (m) look.mode = m.dataset.mode;
+    if (l || m) { applyLook(); paint(); G.kick = 1.2; }
+  };
+  paint();
+} });
+
+// ---------- switcher and navigation ----------
+const lab = document.getElementById("lab"), menu = document.getElementById("menu");
+let cur = 0, bag = [];
+const scope = () => {
+  const b = [];
+  return { bag: b, after(ms, fn) { const id = setTimeout(fn, ms); b.push(() => clearTimeout(id)); }, on(el, ev, fn, o) { el.addEventListener(ev, fn, o); b.push(() => el.removeEventListener(ev, fn, o)); } };
+};
+const mount = (i) => {
+  bag.forEach((f) => f()); stage.innerHTML = ""; G.wave = null; G.ampT = 1;
+  cur = (i + V.length) % V.length; const v = V[cur], s = scope(); bag = s.bag; v.mount(stage, s);
+  lab.innerHTML = `<b>${cur + 1} / ${V.length}</b><span>${v.name}</span><small>${v.hint}</small>`;
+  menu.innerHTML = V.map((x, j) => `<button data-i="${j}" class="${j === cur ? "on" : ""}"><b>${j + 1}</b>${x.name}</button>`).join("");
+  history.replaceState(null, "", `?view=${v.key}`); document.title = `Tide Prototype, ${v.name}`;
+};
+const go = (key) => mount(V.findIndex((v) => v.key === key));
+stage.addEventListener("click", (e) => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); go(a.dataset.go); } });
+document.getElementById("prev").onclick = () => mount(cur - 1);
+document.getElementById("next").onclick = () => mount(cur + 1);
+document.getElementById("replay").onclick = () => mount(cur);
+lab.onclick = () => (menu.hidden = !menu.hidden);
+menu.onclick = (e) => { const b = e.target.closest("button"); if (b) { menu.hidden = true; mount(+b.dataset.i); } };
+addEventListener("keydown", (e) => {
+  const a = document.activeElement; if (a && (a.matches("input,textarea,select") || a.isContentEditable)) return;
+  if (e.key === "ArrowRight") mount(cur + 1); else if (e.key === "ArrowLeft") mount(cur - 1);
+  else if ((e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey) mount(cur); else if (e.key === "Escape") menu.hidden = true;
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => look.mode === "device" && applyLook());
+const wanted = new URLSearchParams(location.search).get("view");
+const start = () => mount(Math.max(0, V.findIndex((v) => v.key === wanted)));
+Promise.race([
+  Promise.all([document.fonts.load('800 100px "Shippori Mincho B1"', "0123456789文駅雨約束凪おかえり"), document.fonts.load('400 16px "Instrument Sans"')]),
+  new Promise((r) => setTimeout(r, 2500)),
+]).finally(start);
+</script>
+</body>
+</html>
