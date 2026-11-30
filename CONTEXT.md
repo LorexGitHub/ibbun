@@ -1,6 +1,6 @@
 # ibbun
 
-A Bunpro-like app for learning Japanese from JLPT N5 to N1: Kanji, Words, Grammar Points and Listening, studied through spaced Reviews of example Sentences.
+A Bunpro-like app for learning Japanese grammar from JLPT N5 to N1: Grammar Points, studied through spaced Reviews of example Sentences and met again in whole texts.
 
 ## Language
 
@@ -14,24 +14,24 @@ _Avoid_: Curriculum, database, corpus
 The swappable rules that decide in what order Study Items are offered to a Learner, and whether any are locked. Each Learner's order is their own: a shuffle that respects dependencies.
 _Avoid_: Curriculum, deck order, syllabus
 
-**Track**:
-One Study Item type at one JLPT Level (or Unlevelled), such as N4 Grammar. Each Track is strictly ordered; a Learner chooses which Tracks are active.
-_Avoid_: Deck, lane, queue
+**Active Level**:
+A JLPT Level (or Unlevelled) whose Grammar Points a Learner has chosen to be offered in Learn. Each level's Grammar Points are strictly ordered.
+_Avoid_: Track, deck, lane, queue
 
 **Locked**:
-A New Study Item that Learn won't offer yet, because earlier items in its Track haven't been introduced. A Learner can still start it with Learn now.
+A New Study Item that Learn won't offer yet, because earlier items of its level haven't been introduced. A Learner can still start it with Learn now.
 _Avoid_: Gated, hidden, unavailable
 
 **Study Item**:
-Anything a Learner reviews and gains Mastery of: a Kanji, Word, Grammar Point or Listening Clip.
+Anything a Learner reviews and gains Mastery of. Only Grammar Points are Study Items.
 _Avoid_: Card, item, reviewable, note
 
 **Kanji**:
-A single Chinese character, as a Study Item.
+A single Chinese character, kept only as dictionary facts (its jōyō grade and JLPT Level) for checking text. It is not a Study Item.
 _Avoid_: Character, glyph
 
 **Word**:
-One dictionary entry, as a Study Item. Its written forms, readings and senses all belong to the one Word.
+One dictionary entry, kept as dictionary data: Sentences link their tokens to Words, take their levels from them and show their glosses. Its written forms, readings and senses all belong to the one Word. It is not a Study Item and is never Known.
 _Avoid_: Vocab, vocabulary item, term
 
 **Grammar Point**:
@@ -42,20 +42,16 @@ _Avoid_: Grammar rule, construction
 A token pattern stored on a Grammar Point that finds Sentences which may demonstrate it. It only proposes links; Content Approval decides.
 _Avoid_: Regex, detector, tagger
 
-**Listening Clip**:
-Spoken audio of one Sentence, or of a short two-speaker dialogue of ordered Sentences, as a Study Item. Only a selection of Sentences become one; the rest just have Sentence Audio.
-_Avoid_: Audio, recording, dialogue
-
 **Sentence Audio**:
-The cached spoken audio of one approved Sentence, played after answering, in Learn and in Reading Passages. It is not a Study Item.
-_Avoid_: Clip, recording, TTS
+The cached spoken audio of one approved Sentence. It is not a Study Item.
+_Avoid_: Recording, TTS
 
 **Sentence**:
 A single Japanese sentence with its translation. It is not a Study Item; it is how Study Items get reviewed and practised.
 _Avoid_: Example, phrase
 
 **Example**:
-A Sentence chosen to review one particular Study Item, with its target marked: the part to blank out, or for a Kanji, the Word to highlight. Every Study Item type, Kanji included, is reviewed through Examples. Most Sentences that merely use a Word are not Examples of it.
+A Sentence chosen to review one particular Grammar Point, with its target marked: the part to blank out. Most Sentences that merely use a pattern are not Examples of it.
 _Avoid_: Question, prompt, card, example sentence
 
 **Accepted Answer**:
@@ -71,31 +67,35 @@ A common mistake stored on an Example with an explanation. It is graded as a fai
 _Avoid_: Blacklist, trap answer
 
 **Reading Passage**:
-A longer Japanese text for practice. It is not a Study Item. Reading it doesn't feed the scheduler: lookups are logged, and only marking a Word or Grammar Point as Known in it counts.
+A longer Japanese text for practice. It is not a Study Item. Reading it doesn't feed the scheduler: Lookups are logged, and only marking a Grammar Point as Known in it counts.
 _Avoid_: Article, story, text
 
+**Lookup**:
+A Learner opening a Word's gloss in a text. It is logged as Learner data; it is not a Review.
+_Avoid_: Lookup review, click
+
 **Batch Text**:
-The short Reading Passage generated for one Learner after a Learn batch. It uses every Study Item in the batch, continues that Learner's story for the level, and is not a Study Item.
+The short Reading Passage generated for one Learner after a Learn batch. It uses every Grammar Point in the batch, continues that Learner's story for the level, and is not a Study Item.
 _Avoid_: Lesson text, story, recap
 
 **Practice Text**:
-A Reading Passage or listening dialogue that a Learner generates for themselves at a Cleared Level. It is private to them, practice only, and not a Study Item.
+A Reading Passage that a Learner generates for themselves at a Cleared Level. It is private to them, practice only, and not a Study Item.
 _Avoid_: Custom text, generated passage, exercise
 
 **JLPT Level**:
-The JLPT level (N5 to N1) a Study Item is judged to belong to. Every level is an estimate, because the JLPT publishes no official lists.
+The JLPT level (N5 to N1) a Grammar Point, Word or Kanji is judged to belong to. Every level is an estimate, because the JLPT publishes no official lists.
 _Avoid_: Grade, difficulty
 
 **Unlevelled**:
-The bucket for Study Items with no JLPT Level. A Learner only studies them by choosing Unlevelled the way they would choose a level.
+The bucket for Grammar Points, Words and Kanji with no JLPT Level. A Learner only studies its Grammar Points by making Unlevelled an Active Level.
 _Avoid_: N0, beyond N1, other
 
 **Level Candidate**:
-One source's opinion of a Study Item's JLPT Level, with its own Provenance: Editorial, List or Derived. The current JLPT Level is the Approved candidate that ranks highest, in that order.
+One source's opinion of a Grammar Point's, Word's or Kanji's JLPT Level, with its own Provenance: Editorial, List or Derived. The current JLPT Level is the Approved candidate that ranks highest, in that order.
 _Avoid_: Level assignment, level tag
 
 **Japanese Explanation**:
-A Japanese-only, full-kanji definition of a Word sense or Grammar Point, written the way a Japanese dictionary would explain it. It sits alongside the English meaning.
+A Japanese-only, full-kanji definition of a Grammar Point, written the way a Japanese dictionary would explain it. It sits alongside the English meaning.
 _Avoid_: Nuance, definition, monolingual gloss
 
 ### Trust and origin
@@ -121,7 +121,7 @@ One recorded Content Approval outcome for one record (approved, rejected, escala
 _Avoid_: Verdict, review result
 
 **Generation Request**:
-A standing need for generated content on one target, such as Examples for a Suspended Word. It allows 3 attempts and is done when a draft is approved.
+A standing need for generated content on one target, such as Examples for a Suspended Grammar Point. It allows 3 attempts and is done when a draft is approved.
 _Avoid_: Generation job, task, prompt
 
 **Generation Run**:
@@ -133,7 +133,7 @@ Content withdrawn from Learners and the Learning Path but kept, so past Reviews 
 _Avoid_: Deleted, archived, removed
 
 **Superseded**:
-Retired because an upstream dataset merged it into another record, its successor. The successor is a separate Study Item; a Learner's progress does not carry over to it.
+Retired because an upstream dataset merged it into another record, its successor. The successor is a separate record; a Learner's progress does not carry over to it.
 _Avoid_: Merged, replaced, redirected
 
 **Override**:
@@ -216,10 +216,6 @@ _Avoid_: Practice mode, self-study
 A JLPT Level whose every levelled Kanji is Known to the Learner. Once cleared, it stays cleared. It unlocks Practice Texts for that level.
 _Avoid_: Completed level, finished, passed level
 
-**Exam Mode**:
-A Learner setting that asks Listening the way the JLPT does: the audio plays once, with no slow speed, and the question is shown first. It never changes grading.
-_Avoid_: Test mode, hard mode, strict mode
-
 **Placement**:
-A check where a Learner marks the Study Items of a JLPT Level they already know, making them Known.
+A check where a Learner marks the Grammar Points of a JLPT Level they already know, making them Known.
 _Avoid_: Knowledge check, level test
