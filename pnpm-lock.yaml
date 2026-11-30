@@ -1076,61 +1076,6 @@ importers:
         specifier: ^20.0.0
         version: 20.14.6
 
-  slices/listening:
-    dependencies:
-      '@ibbun/auth':
-        specifier: workspace:*
-        version: link:../../platform/auth
-      '@ibbun/content-graph':
-        specifier: workspace:*
-        version: link:../../core/content-graph
-      '@ibbun/db':
-        specifier: workspace:*
-        version: link:../../platform/db
-      '@ibbun/jobs':
-        specifier: workspace:*
-        version: link:../../platform/jobs
-      '@ibbun/learner':
-        specifier: workspace:*
-        version: link:../../core/learner
-      '@ibbun/mail':
-        specifier: workspace:*
-        version: link:../../platform/mail
-      '@ibbun/progress':
-        specifier: workspace:*
-        version: link:../../core/progress
-      '@ibbun/shared':
-        specifier: workspace:*
-        version: link:../../platform/shared
-      '@ibbun/slice':
-        specifier: workspace:*
-        version: link:../../platform/slice
-      '@ibbun/ui':
-        specifier: workspace:*
-        version: link:../../platform/ui
-      hono:
-        specifier: ^4.9.0
-        version: 4.13.16
-      react:
-        specifier: ^19.1.0
-        version: 19.3.1
-      zod:
-        specifier: ^4.1.0
-        version: 4.6.7
-    devDependencies:
-      '@testing-library/react':
-        specifier: ^16.3.0
-        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@types/node':
-        specifier: ^24.0.0
-        version: 24.19.2
-      '@types/react':
-        specifier: ^19.1.0
-        version: 19.3.0
-      happy-dom:
-        specifier: ^20.0.0
-        version: 20.14.6
-
   slices/placement:
     dependencies:
       '@ibbun/auth':
