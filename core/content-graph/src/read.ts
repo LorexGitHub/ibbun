@@ -42,6 +42,16 @@ export type Word = Common & {
   senses: { id: string; partsOfSpeech: string[]; glosses: string[]; japaneseExplanation: string | null }[];
 };
 
+/** A Word as dictionary data (ADR 0019): what a text shows as its gloss. A Word is never Learned, Reviewed or Known. */
+export type DictionaryWord = {
+  id: StudyItemId;
+  level: JlptLevel | null;
+  usuallyKana: boolean;
+  forms: { id: string; text: string }[];
+  readings: { id: string; text: string }[];
+  senses: { id: string; partsOfSpeech: string[]; glosses: string[] }[];
+};
+
 export type GrammarPoint = Common & {
   type: "grammar_point";
   title: string;
@@ -129,6 +139,8 @@ export interface ContentGraph {
   studyItem(id: StudyItemId): Promise<StudyItemPage | null>;
   /** One approved, non-retired Reading Passage with its approved Sentences in order, or null. */
   readingPassage(id: string): Promise<ReadingPassage | null>;
+  /** One visible Word as dictionary data, or null. */
+  word(id: StudyItemId): Promise<DictionaryWord | null>;
   /** The visible Word that supersedes a Retired Word (docs/import-pipeline.md#key-gone-deletion-or-merge), or null. */
   successorOf(id: StudyItemId): Promise<StudyItemId | null>;
   /** Visible Study Items of one type whose current JLPT Level is `level`. */
@@ -233,7 +245,7 @@ const kanjiOf = (ctx: Ctx, id: StudyItemId): Kanji | null => {
 };
 
 /** The form a Learner is shown: the first written form, or the reading for a word JMdict marks usually-kana. */
-export const headword = (w: Pick<Word, "forms" | "readings" | "usuallyKana">): string =>
+export const headword = (w: Pick<DictionaryWord, "forms" | "readings" | "usuallyKana">): string =>
   (w.usuallyKana ? null : w.forms[0]?.text) ?? w.readings[0]?.text ?? "";
 
 const wordOf = (ctx: Ctx, id: StudyItemId): Word | null => {
@@ -254,6 +266,21 @@ const wordOf = (ctx: Ctx, id: StudyItemId): Word | null => {
       japaneseExplanation: explanation(ctx, (e) => e.wordSenseId === id),
     })),
   };
+};
+
+/** The visible Word `id` as dictionary data, without its Study Item fields. */
+const dictionaryWordOf = (ctx: Ctx, id: string): DictionaryWord | null => {
+  const word = ctx.items.has(id) ? wordOf(ctx, id as StudyItemId) : null;
+  return (
+    word && {
+      id: word.id,
+      level: word.level,
+      usuallyKana: word.usuallyKana,
+      forms: word.forms,
+      readings: word.readings.map(({ id, text }) => ({ id, text })),
+      senses: word.senses.map(({ id, partsOfSpeech, glosses }) => ({ id, partsOfSpeech, glosses })),
+    }
+  );
 };
 
 const grammarPointOf = (ctx: Ctx, id: StudyItemId): GrammarPoint | null => {
@@ -498,6 +525,8 @@ export const reader = (graph: Graph, links: Map<string, string> = recordProvenan
       const item = itemOf(ctx, id);
       return item && { item, examples: examplesOf(ctx, id), links: linksOf(ctx, item), attribution: attributionOf(ctx, byType(RECORDS, item)(ctx)) };
     },
+
+    word: (id: string) => dictionaryWordOf(ctx, id),
 
     successorOf: (id: string) => successorOf(ctx, id),
 

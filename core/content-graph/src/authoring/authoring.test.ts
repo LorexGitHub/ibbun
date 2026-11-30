@@ -165,6 +165,44 @@ const contract = (make: () => Promise<Harness>) => {
     });
   });
 
+  describe("Kanji facts", () => {
+    /** Kanji the Japanese Explanation check reads: 食 is jōyō at N4, 曖 jōyō with no level, 薔 neither. */
+    const kanjiWorld = () => {
+      const graph = emptyGraph();
+      const provenanceId = randomUUID();
+      const life = (approval: Approval = "approved") => ({ approval, retired: false, provenanceId });
+      graph.provenance.push({ id: provenanceId, source: { kind: "authored", by: "test" }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
+      const kanji = (literal: string, grade: number | null) => {
+        const id = randomUUID();
+        graph.studyItem.push({ id, type: "kanji", ...life() });
+        graph.kanji.push({ studyItemId: id, literal, meanings: [], onReadings: [], kunReadings: [], grade, frequency: null, strokeCount: 1, components: [], strokes: [], knownWrongMeanings: [] });
+        return id;
+      };
+      const shoku = kanji("食", 2);
+      kanji("曖", 8);
+      kanji("薔", null);
+      graph.levelCandidate.push(
+        { id: randomUUID(), studyItemId: shoku, level: "N4", kind: "list", ...life() },
+        { id: randomUUID(), studyItemId: shoku, level: "N3", kind: "editorial", ...life("draft") },
+      );
+      return graph;
+    };
+
+    it("gives each Kanji of a text its current level and whether it is jōyō, and nothing for other characters", async () => {
+      await h.seed(kanjiWorld());
+      const facts = await h.authoring.kanjiFacts("食べ物の薔薇と曖昧、ABC");
+      expect(Object.fromEntries(facts)).toEqual({
+        食: { level: "N4", joyo: true },
+        曖: { level: null, joyo: true },
+        薔: { level: null, joyo: false },
+      });
+    });
+
+    it("is empty for a text with no Kanji", async () => {
+      expect((await h.authoring.kanjiFacts("たべる")).size).toBe(0);
+    });
+  });
+
   describe("Generation Requests and Runs", () => {
     it("is idempotent per target and kind while one is open or in review", async () => {
       const { a, item } = await given("approved");

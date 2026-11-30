@@ -23,9 +23,12 @@ export const currentLevel = (candidates: readonly Candidate[]): JlptLevel | null
   return best ? best.level : null;
 };
 
-/** The one Derived rule: a jōyō Kanji (KANJIDIC2 grade 1–8) with no List candidate gets N1. */
+/** KANJIDIC2 grades 1–8 are the jōyō Kanji (docs/jlpt-levels.md). */
+export const isJoyo = (grade: number | null) => grade !== null && grade >= 1 && grade <= 8;
+
+/** The one Derived rule: a jōyō Kanji with no List candidate gets N1. */
 export const derivedLevel = (grade: number | null, candidates: readonly Candidate[]): JlptLevel | null =>
-  grade !== null && grade >= 1 && grade <= 8 && !candidates.some((c) => c.kind === "list" && visible(c)) ? "N1" : null;
+  isJoyo(grade) && !candidates.some((c) => c.kind === "list" && visible(c)) ? "N1" : null;
 
 export const hardest = (levels: readonly JlptLevel[]): JlptLevel | null =>
   levels.reduce<JlptLevel | null>((max, l) => (max === null || HARDNESS[l] > HARDNESS[max] ? l : max), null);

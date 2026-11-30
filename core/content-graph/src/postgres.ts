@@ -20,6 +20,10 @@ export const createContentGraph = (db: DbOrTx): ContentGraph => ({
     return (await readerOver(db, await loadPassage(db, id))).readingPassage(id);
   },
 
+  async word(id) {
+    return reader(await loadItems(db, [id]), new Map()).word(id);
+  },
+
   async successorOf(id) {
     const [link] = await db
       .select({ id: t.wordSupersededBy.wordId })

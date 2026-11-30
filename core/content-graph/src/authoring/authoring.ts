@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Decider, DecisionOutcome, GenerationStatus, QueueReason, Verdict } from "./schema.ts";
 import { parseLicence } from "../licensing.ts";
+import { currentLevel, isJoyo } from "../levels/levels.ts";
+import { kanjiIn, type KanjiFacts } from "./checks/explanation.ts";
 import type { Row, Store, TableName, Where } from "./store.ts";
 import { applySnapshot } from "./snapshot/apply.ts";
 import type { Dataset, Records, Run, SnapshotOptions, SnapshotReport } from "./snapshot/types.ts";
@@ -46,6 +48,9 @@ export type Authoring = {
   decisions(recordId: string): Promise<ApprovalDecision[]>;
   /** The outcome of the record's latest decision, or null if none was made. */
   approvalState(recordId: string): Promise<DecisionOutcome | null>;
+
+  /** What the Japanese Explanation check knows of each Kanji in `text` that has a Kanji record: its current level and whether it is jōyō. */
+  kanjiFacts(text: string): Promise<Map<string, KanjiFacts>>;
 
   /** Suspended: the Study Item has no approved, non-retired Example. */
   isSuspended(studyItemId: string): Promise<boolean>;
@@ -166,6 +171,15 @@ const failAttempt = async (tx: Store, clock: Clock, id: string): Promise<Generat
   return { ...request, attempts, status };
 };
 
+const kanjiFacts = async (s: Store, text: string): Promise<Map<string, KanjiFacts>> => {
+  const facts = new Map<string, KanjiFacts>();
+  for (const literal of kanjiIn(text)) {
+    const [row] = await s.rows("kanji", { literal });
+    if (row) facts.set(literal, { level: currentLevel(await s.rows("levelCandidate", { studyItemId: row.studyItemId })), joyo: isJoyo(row.grade) });
+  }
+  return facts;
+};
+
 const removeDerivedLinks = async (s: Store, name: DerivedLinkTable, ids: string[]) => {
   if (!DERIVED_LINK_TABLES.includes(name)) throw new Error(`${name} is not a derived link table`);
   const wanted = new Set(ids);
@@ -197,6 +211,8 @@ export const authoring = (s: Store, clock: Clock = systemClock): Authoring => {
       const latest = (await decisions(recordId)).at(-1);
       return latest ? latest.outcome : null;
     },
+
+    kanjiFacts: (text) => kanjiFacts(s, text),
 
     isSuspended,
     checkSuspension: (studyItemId) => s.atomically((tx) => rules(tx, clock).checkSuspension(studyItemId)),
