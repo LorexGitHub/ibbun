@@ -11,7 +11,7 @@ Only N5–N1 Grammar Points are seeded. ibbun is built for JLPT learners. Unleve
 ## Inventory
 
 1. Parse hanabira's 828 points and the Tanos N5–N1 grammar lists. Do **not** ingest the Tanos N1/N2 "grammar usage" pages: they come from Kanzen Master.
-2. Merge them into one list. An LLM proposes which hanabira point matches which Tanos entry. Each proposal goes into the Content Approval queue with a reason tag.
+2. Merge them into one list. An LLM proposes which hanabira point matches which Tanos entry. Each proposal goes into the Content Approval queue with a reason tag. Nothing is generated for a Tanos point until its proposal is decided. An approved merge keeps the hanabira point, adds the Tanos level to it as a List Level Candidate and Retires the Tanos point ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)).
 3. Split and join points by the rule below.
 4. Every resulting Grammar Point arrives `draft`. hanabira's text is the starting point for its fields. Generation fills in any required field that is missing or rejected.
 
@@ -30,15 +30,17 @@ Only N5–N1 Grammar Points are seeded. ibbun is built for JLPT learners. Unleve
 | Formation | yes | Structured slots (V-て + しまう), not free text. Matcher Rules are written against it |
 | Register | yes | `casual`, `neutral`, `polite` or `formal` |
 | English meaning | yes | Short, like a Word sense gloss |
-| Japanese Explanation | yes | Generated through Content Approval ([content-approval.md](content-approval.md)). The reviewer sees any matching ja Wiktionary entry as reference |
+| Japanese Explanation | no, but needed to study it | Generated after the point is approved; until it is approved the point is Suspended through Content Approval ([content-approval.md](content-approval.md)). The reviewer sees any matching ja Wiktionary entry as reference |
 | JLPT Level assignment | yes | See below |
-| Matcher Rule | yes, and it must pass | See below |
+| Matcher Rule | no; if present it must pass | See below |
 | Notes | no | English usage notes. hanabira's long explanation starts here |
 | **relates to** links | no | Kind (see also, contrast) plus a short comparison text |
 
 There are no lesson, order or prerequisite fields. Order belongs to the Learning Path.
 
-Approved Examples are not required to approve a Grammar Point. Until one is approved, the point is Suspended.
+Approved Examples are not required to approve a Grammar Point. Until one Example and its Japanese Explanation are approved, the point is Suspended.
+
+Content is made studyable one level at a time, N5 first: every stage runs for a level before the next level starts ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)).
 
 ## JLPT Level
 
@@ -63,6 +65,8 @@ Three sources, all arriving `draft`:
 2. **Matcher Rules** run over every Sentence and propose links. A reviewer agent confirms or rejects each one. A matcher can't tell meanings apart (ように "so that" vs "like"), so it only proposes.
 3. **Generation** tops up any Grammar Point with fewer approved Examples than the target, after the matcher has run.
 
+Once a point is approved, its approved hanabira demonstrates-link Sentences are turned into Examples first; generation only tops up the rest.
+
 ### Example target
 
 **5 approved Examples per Grammar Point**, as a config value. That is about 4k Examples across the seed. If Learners see the same Sentences too often, raise it to 10 in a later issue.
@@ -70,7 +74,7 @@ Three sources, all arriving `draft`:
 ### Matcher Rule
 
 - **Format.** A token pattern over the Sudachi tokens already stored on each Sentence: a sequence of lemma, part of speech and conjugation form, with optional gaps. It is data on the Grammar Point, not code.
-- **Origin.** Generated with the Grammar Point and approved with it. Approval runs the rule against the point's own example Sentences, and the rule must match every one.
+- **Origin.** Generated with the Grammar Point and approved with it. Approval runs the rule against the point's own Sentences (its approved demonstrates links and Examples), and the rule must match every one. A point with no Sentences yet is approved without a rule, and the rule is drafted again once it has Examples.
 - **Reruns.** A rerun proposes new `draft` links only. Decisions already made are kept, keyed by (Sentence, Grammar Point, span).
 - **Sentence edits.** When a Sentence's text changes, its demonstrates links go back to `draft`, the same as Examples ([import-pipeline.md](import-pipeline.md)).
 - **Not derived.** These links carry an approval decision, so they are not part of the derived-link cache and are never wiped by a rebuild.
