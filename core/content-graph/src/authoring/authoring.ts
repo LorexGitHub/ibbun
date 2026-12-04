@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Decider, DecisionOutcome, GenerationStatus, QueueReason, Verdict } from "./schema.ts";
 import { parseLicence } from "../licensing.ts";
-import { currentLevel, isJoyo } from "../levels/levels.ts";
+import { currentLevel } from "../levels/levels.ts";
 import { kanjiIn, type KanjiFacts } from "./checks/explanation.ts";
 import type { Row, Store, TableName, Where } from "./store.ts";
 import { applySnapshot } from "./snapshot/apply.ts";
@@ -170,6 +170,9 @@ const failAttempt = async (tx: Store, clock: Clock, id: string): Promise<Generat
   if (status === "failed") await rules(tx, clock).enqueue({ reason: "generation failed", generationRequestId: id, recordId: request.targetId });
   return { ...request, attempts, status };
 };
+
+/** KANJIDIC2 grades 1–6 and 8 are the jōyō Kanji, 9 and 10 jinmeiyō; other Kanji have no grade (docs/jlpt-levels.md). */
+const isJoyo = (grade: number | null) => grade !== null && grade <= 8;
 
 const kanjiFacts = async (s: Store, text: string): Promise<Map<string, KanjiFacts>> => {
   const facts = new Map<string, KanjiFacts>();
