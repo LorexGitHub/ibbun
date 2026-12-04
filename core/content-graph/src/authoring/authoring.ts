@@ -172,7 +172,7 @@ const failAttempt = async (tx: Store, clock: Clock, id: string): Promise<Generat
 };
 
 /** KANJIDIC2 grades 1–6 and 8 are the jōyō Kanji, 9 and 10 jinmeiyō; other Kanji have no grade (docs/jlpt-levels.md). */
-const isJoyo = (grade: number | null) => grade !== null && grade <= 8;
+const isJoyo = (grade: number | null) => grade !== null && grade >= 1 && grade <= 8;
 
 const kanjiFacts = async (s: Store, text: string): Promise<Map<string, KanjiFacts>> => {
   const facts = new Map<string, KanjiFacts>();

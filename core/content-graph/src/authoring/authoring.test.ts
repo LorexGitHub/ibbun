@@ -166,7 +166,7 @@ const contract = (make: () => Promise<Harness>) => {
   });
 
   describe("Kanji facts", () => {
-    /** Kanji the Japanese Explanation check reads: 食 is jōyō at N4, 曖 jōyō with no level, 薔 and the jinmeiyō 叶 neither. */
+    /** Kanji the Japanese Explanation check reads: 食 is jōyō at N4, 一 and 曖 jōyō with no level (grades 1 and 8), 薔, the jinmeiyō 叶 and the grade-0 乂 not. */
     const kanjiWorld = () => {
       const graph = emptyGraph();
       const provenanceId = randomUUID();
@@ -182,6 +182,8 @@ const contract = (make: () => Promise<Harness>) => {
       kanji("曖", 8);
       kanji("薔", null);
       kanji("叶", 9);
+      kanji("一", 1);
+      kanji("乂", 0);
       graph.levelCandidate.push(
         { id: randomUUID(), studyItemId: shoku, level: "N4", kind: "list", ...life() },
         { id: randomUUID(), studyItemId: shoku, level: "N3", kind: "editorial", ...life("draft") },
@@ -191,12 +193,14 @@ const contract = (make: () => Promise<Harness>) => {
 
     it("gives each Kanji of a text its current level and whether it is jōyō, and nothing for other characters", async () => {
       await h.seed(kanjiWorld());
-      const facts = await h.authoring.kanjiFacts("食べ物の薔薇と曖昧な叶、ABC");
+      const facts = await h.authoring.kanjiFacts("食べ物の薔薇と曖昧な叶、一つの乂、ABC");
       expect(Object.fromEntries(facts)).toEqual({
         食: { level: "N4", joyo: true },
         曖: { level: null, joyo: true },
         薔: { level: null, joyo: false },
         叶: { level: null, joyo: false },
+        一: { level: null, joyo: true },
+        乂: { level: null, joyo: false },
       });
     });
 
