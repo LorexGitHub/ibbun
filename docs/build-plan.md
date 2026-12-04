@@ -130,11 +130,11 @@ python3 scripts/build-plan/plan.py file    # create or update issues; idempotent
 | #110 Slice: reviews 'my answer was right' flags | `slice` | 6 | `slices/reviews/flags` | #71 |
 | #111 Slice: reading Practice Texts | `slice` | 6 | `slices/reading/practice` | #94, #55 |
 
-### M4: grammar and texts pivot (29 issues)
+### M4: grammar and texts pivot (30 issues)
 
 | Issue | Type | Layer | Folder | Blocked by |
 |---|---|---|---|---|
-| #342 Pivot: Grammar Point is the only Study Item type in content-graph | `wave-0` | 0 | `core/content-graph` | #341 |
+| #342 Pivot: content-graph reads Words as dictionary data and Kanji as facts | `wave-0` | 0 | `core/content-graph` | #341 |
 | #343 Pivot: the Tide sea engine and zoned screen shell | `wave-0` | 0 | `platform/ui` | #341 |
 | #344 Pivot: remove the listening slice | `slice` | 0 | `slices/listening` | #341 |
 | #345 Pivot: docs and glossary consistency pass | `docs` | 0 | `docs, CONTEXT.md` | #341 |
@@ -156,6 +156,7 @@ python3 scripts/build-plan/plan.py file    # create or update issues; idempotent
 | #361 Pivot: Today and the Level page for Grammar Points and Unread texts | `slice` | 3 | `slices/dashboard` | #354, #348, #341 |
 | #362 Pivot: Placement as a Grammar Point ledger in Tide | `slice` | 3 | `slices/placement` | #342, #354, #343, #341 |
 | #363 Pivot: Library of Grammar Points in Tide | `slice` | 3 | `slices/browse` | #342, #354, #343, #341 |
+| #409 Pivot: Grammar Point is the only Study Item type in content-graph | `wave-0` | 4 | `core/content-graph` | #342, #347, #354, #348, #344, #358, #359, #360, #361, #362, #363, #350, #351, #352, #353, #341 |
 | #364 Pivot: remove VOICEVOX and Sentence Audio | `wave-0` | 4 | `platform/tts, compose.yaml` | #344, #352, #358, #359, #360, #341 |
 | #365 Pivot: Reviews in Tide | `slice` | 4 | `slices/reviews (web)` | #359, #343, #341 |
 | #366 Pivot: Learn in Tide | `slice` | 4 | `slices/learn (web)` | #358, #343, #341 |
@@ -164,6 +165,6 @@ python3 scripts/build-plan/plan.py file    # create or update issues; idempotent
 | #369 Pivot: drop VOICEVOX from the AWS stack and cost model | `wave-0` | 5 | `infra, scripts/cost-model.mjs` | #364, #341 |
 | #370 Pivot: credits without KanjiVG, UniDic pitch, ja Wiktionary and VOICEVOX | `slice` | 5 | `slices/credits` | #351, #364, #341 |
 
-97 issues in 8 layers. An issue's layer is one more than its deepest blocker's; everything in one layer can run in parallel once the layer before it is closed.
+98 issues in 8 layers. An issue's layer is one more than its deepest blocker's; everything in one layer can run in parallel once the layer before it is closed.
 
 <!-- END GENERATED -->

@@ -45,10 +45,10 @@ describe("LevelView", () => {
     expect(rows.map((r) => (r.querySelector(".level-bar span") as HTMLElement).style.width)).toEqual(["15%", "6%", "0%"]);
   });
 
-  it("lists the five doors with what waits behind each", () => {
+  it("lists the four doors with what waits behind each", () => {
     render(<LevelView page={n4} />, { wrapper: MemoryRouter });
     const doors = within(screen.getByRole("navigation", { name: "Doors at N4" })).getAllByRole("link");
-    expect(doors.map((d) => d.getAttribute("href"))).toEqual(["/reviews?level=n4", "/learn?level=n4", "/reading?level=n4", "/listening?level=n4", "/placement?level=n4"]);
+    expect(doors.map((d) => d.getAttribute("href"))).toEqual(["/reviews?level=n4", "/learn?level=n4", "/reading?level=n4", "/placement?level=n4"]);
     expect(doors[0]?.textContent).toBe("復Reviews3 due");
   });
 });

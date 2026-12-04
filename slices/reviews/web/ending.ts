@@ -19,10 +19,9 @@ export type Door = { href: string; label: string; note: string };
 
 const LEARN: Door = { href: "/learn", label: "Learn", note: "New Study Items" };
 const READING: Door = { href: "/reading", label: "Reading", note: "Stories from what you know" };
-const LISTENING: Door = { href: "/listening", label: "Listening", note: "Clips at your level" };
 
-/** The three doors at the end. After a Lapse the first is Cram on exactly the Study Items of this session's Lapses. */
+/** The doors at the end: Learn and Reading. After a Lapse Cram comes first, on exactly the Study Items of this session's Lapses. */
 export const doorsAfter = (lapses: string[]): Door[] =>
   lapses.length
     ? [{ href: `/cram?items=${lapses.join(",")}`, label: "Cram the Lapses", note: `${lapses.length} from this session` }, LEARN, READING]
-    : [LEARN, READING, LISTENING];
+    : [LEARN, READING];
