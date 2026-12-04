@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { pillClass } from "./paper.tsx";
 import { PALETTES, parseTheme } from "./theme.tsx";
 
-// ADR 0014: every look sets the same six roles in light and dark; tokens.css derives the rest from them.
+// ADR 0014: every look sets the same five roles in light and dark; tokens.css derives the rest from them. ADR 0024 dropped the glass.
 const palettes = readFileSync(new URL("./palettes.css", import.meta.url), "utf8");
-const ROLES = ["--p-bg", "--p-ink", "--p-accent", "--p-on-accent", "--p-quiet", "--p-glass"];
+const ROLES = ["--p-bg", "--p-ink", "--p-accent", "--p-on-accent", "--p-quiet"];
 
 const block = (palette: string, mode: string) => {
   const match = palettes.match(new RegExp(String.raw`\[data-palette="${palette}"\]\[data-mode="${mode}"\][^{]*\{([^}]*)\}`));
@@ -13,9 +13,14 @@ const block = (palette: string, mode: string) => {
 };
 
 describe("palettes.css", () => {
-  it.each(PALETTES.flatMap((p) => [[p.key, "light"], [p.key, "dark"]]))("gives %s in %s mode all six roles", (palette, mode) => {
+  it.each(PALETTES.flatMap((p) => [[p.key, "light"], [p.key, "dark"]]))("gives %s in %s mode all five roles", (palette, mode) => {
     const body = block(palette, mode);
     for (const role of ROLES) expect(body, `${palette} ${mode} ${role}`).toMatch(new RegExp(String.raw`${role}:\s*oklch\(`));
+  });
+
+  it("has no frosted glass left: the dock is printed on the sea", () => {
+    expect(palettes).not.toContain("--p-glass");
+    expect(readFileSync(new URL("./tokens.css", import.meta.url), "utf8")).not.toContain("glass");
   });
 
   it("offers no look the picker doesn't list", () => {
@@ -29,6 +34,29 @@ describe("kit.css", () => {
     const kit = readFileSync(new URL("./kit.css", import.meta.url), "utf8");
     const selected = pillClass(true).split(" ").at(-1);
     expect(kit).toContain(`.${selected} { background: var(--color-ink);`);
+  });
+});
+
+describe("tide.css", () => {
+  const tide = readFileSync(new URL("./tide.css", import.meta.url), "utf8");
+
+  it("draws the sea in the accent, the back wave as the accent half into the page, dry type in ink and wet type in on-accent", () => {
+    expect(tide).toContain(".tide-front { fill: var(--color-accent); }");
+    expect(tide).toContain(".tide-back { fill: color-mix(in oklab, var(--color-accent), var(--color-paper)); }");
+    expect(tide).toContain(".tide-dry { color: var(--color-ink); }");
+    expect(tide).toContain(".tide-wet { color: var(--color-accent-ink); }");
+  });
+
+  it("paints only with the palette's tokens, so every look works in light and dark", () => {
+    const paints = [...tide.matchAll(/[{;]\s*(?:color|fill|background):\s*([^;}]+)/g)].map(([, value]) => value!.trim());
+    expect(paints.length).toBeGreaterThan(8);
+    for (const value of paints) expect(value).toMatch(/^(inherit|var\(--color-[\w-]+\)|color-mix\(in oklab, var\(--color-[\w-]+\), var\(--color-[\w-]+\)\))$/);
+    expect(tide).not.toMatch(/oklch|rgb|hsl/);
+  });
+
+  it("hides every browser scrollbar", () => {
+    expect(tide).toContain("* { scrollbar-width: none; }");
+    expect(tide).toContain("::-webkit-scrollbar { display: none; }");
   });
 });
 
