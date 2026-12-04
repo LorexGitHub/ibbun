@@ -171,6 +171,26 @@ const contract = (make: () => Promise<ContentGraph>) => {
     });
   });
 
+  describe("word", () => {
+    it("returns a Word as dictionary data: visible forms, readings and senses in order, overrides applied, and its level", async () => {
+      expect(await cg.word(id("taberu"))).toEqual({
+        id: id("taberu"),
+        level: "N5",
+        usuallyKana: false,
+        forms: [
+          { id: g.ids.taberuForm, text: "食べる" },
+          { id: g.ids.taberuSecondForm, text: "喰べる" },
+        ],
+        readings: [{ id: g.ids.taberuReading, text: "たべる" }],
+        senses: [{ id: g.ids.taberuSense, partsOfSpeech: ["v1"], glosses: ["to eat", "to consume"] }],
+      });
+    });
+
+    it.each(["draftWord", "rejectedWord", "retiredWord", "missing", "shoku", "teshimau", "clip"] as const)("returns nothing for %s", async (key) => {
+      expect(await cg.word(id(key))).toBeNull();
+    });
+  });
+
   describe("levelList", () => {
     it("lists the visible Study Items of one type whose current level is that level", async () => {
       expect((await cg.levelList("N5", "word")).map((s) => s.label)).toEqual(["食べる"]);

@@ -7,6 +7,7 @@ export const createFakeContentGraph = (graph: Graph): ContentGraph => {
   return {
     studyItem: async (id) => read.studyItem(id),
     readingPassage: async (id) => read.readingPassage(id),
+    word: async (id) => read.word(id),
     successorOf: async (id) => read.successorOf(id),
     levelList: async (level, type) => read.levelList(level, type),
     listeningClips: async (level) => read.listeningClips(level),

@@ -4,6 +4,7 @@ export type { Attribution, Credit, CreditsEntry, LicenceTerms } from "./licensin
 export type {
   BrowsableType,
   ContentGraph,
+  DictionaryWord,
   Example,
   GrammarPoint,
   Kanji,
