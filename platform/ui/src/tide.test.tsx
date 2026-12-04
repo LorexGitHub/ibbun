@@ -81,6 +81,13 @@ describe("the sea", () => {
     expect(surface(container)).toBe(286);
   });
 
+  it("counts even a hairline of content", () => {
+    place("[data-tide=sky]", { top: 699, height: 1 });
+    const { container } = render(page({ low: 0.2, high: 0.6, at: 1 }));
+    frame();
+    expect(surface(container)).toBe(734);
+  });
+
   it("counts a screen that has not taken up the zones as the sky", () => {
     place(".app-main", { top: 0, height: 900 });
     const { container } = render(page());

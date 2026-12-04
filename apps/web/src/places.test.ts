@@ -35,6 +35,11 @@ describe("the app's map", () => {
     expect(labels(visibleTo(nav, supervisor))).toEqual(["Today", "Reviews", "Cram", "Listening", "Library", "Settings", "Approval"]);
   });
 
+  it("puts a place ranked 0 ahead of one ranked 1", () => {
+    const first = entry("Placement", "study", { rank: 0 });
+    expect(labels(visibleTo([...nav, first], supervisor)).slice(1, 3)).toEqual(["Placement", "Reviews"]);
+  });
+
   it("puts the places the kit's dock holds in the dock, Settings last, and leaves Listening and the Supervisor screens out", () => {
     expect(labels(dockEntries(visibleTo(nav, supervisor)))).toEqual(["Today", "Reviews", "Cram", "Library", "Settings"]);
   });

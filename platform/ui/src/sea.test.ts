@@ -62,6 +62,11 @@ describe("step", () => {
     expect(later.y!).toBeCloseTo(400, 0);
   });
 
+  it("eases the surface on from where it is, even at the top of the window", () => {
+    const atTop = step({ level: 0.6, y: 0, amp: 0, kick: 0 }, { water, measure: bare, reduced: false });
+    expect(atTop.y).toBeCloseTo(32, 6);
+  });
+
   it("eases the level from the last screen's to the next screen's", () => {
     const settled = run(400, fresh, { water, measure: bare, reduced: false });
     const next = step(settled, { water: { still: 0.2 }, measure: bare, reduced: false });

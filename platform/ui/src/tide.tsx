@@ -71,12 +71,11 @@ export const Sea = () => {
   const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    let id = 0;
     const frame = (now: number) => {
       draw(ref.current!, tide, now / 1000, reduced.matches);
       id = requestAnimationFrame(frame);
     };
-    id = requestAnimationFrame(frame);
+    let id = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(id);
   }, [tide]);
   return (

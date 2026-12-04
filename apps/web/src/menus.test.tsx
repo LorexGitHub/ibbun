@@ -220,6 +220,12 @@ describe("the dock", () => {
     expect(screen.getByRole("link", { name: "Reviews" }).getAttribute("aria-current")).toBe("page");
   });
 
+  it("marks a place current on the pages below it, and Today only on its own", () => {
+    dockAt("/reviews/42", [today, ...nav.slice(0, 2)]);
+    expect(screen.getByRole("link", { name: "Reviews" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Today" }).getAttribute("aria-current")).toBeNull();
+  });
+
   it("prints each place's glyph, with its name as the tip", () => {
     dockAt("/", [today, nav[0]!]);
     expect(glyphOf("Today")).toBe("今");
