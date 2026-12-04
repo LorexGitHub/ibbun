@@ -6,7 +6,7 @@ The shell is the web app every slice mounts into: the slice routes, a home scree
 
 - `shell-home` renders the layout at `/`.
 - `shell-fallback` renders the home screen for any unknown route.
-- `shell-dock` is the `navigation` landmark "Main" along the bottom, shown only to a logged-in Learner outside a session: one glyph link per place (今 Today, 復 Reviews, 新 Learn, 測 Placement, 詰 Cram, 聞 Listening, 読 Reading, 辞 Library), each named by `aria-label`, the name shown on hover and focus, `aria-current="page"` on the current one.
+- `shell-dock` is the `navigation` landmark "Main" along the bottom, shown only to a logged-in Learner outside a session: one glyph link per place (今 Today, 復 Reviews, 新 Learn, 測 Placement, 詰 Cram, 読 Reading, 辞 Library), each named by `aria-label`, the name shown on hover and focus, `aria-current="page"` on the current one.
 - `shell-top` is the quiet top line: the 文 seal alone on the left, a link named "ibbun" to `/`; the wide **Where to?** field (⌘K or Ctrl K) and the account button on the right. Logged out, the account button is a **Log in** pill.
 - `shell-levels` is the `navigation` landmark "Levels" beside the seal, shown only to a logged-in Learner outside a session: N5, N4, N3, N2 and N1, each a link to `/level/n5` … `/level/n1`, with `aria-current="page"` on the level the Learner is on.
 - `shell-kanji` is the screen's kanji, large and faint at the bottom right, behind everything and hidden from assistive technology (`.app-kanji`): a level's numeral on its level page (四 on `/level/n4`), the screen's glyph on a screen that has one (復 on `/reviews`), and 文 everywhere else, Today included.
@@ -38,7 +38,7 @@ Preconditions:
 - **Background kanji.** Open `/browse`: `.app-kanji` reads 辞. Open `/`: it reads 文. Shoot both, and one level page, in a light and a dark look and check the kanji stays a watermark behind the text.
 - **Fallback.** Open `/nowhere`. Run `verify.sh shot /nowhere shell/fallback`. The page renders the same layout as Home, with no error.
 - **Health.** Run `curl -s http://localhost:5173/api/health` and `curl -s http://localhost:3000/api/health`. Both print `{"ok":true}`.
-- **Dock.** Logged in as the Learner, open `/`. The `navigation` landmark "Main" holds exactly Today, Reviews, Learn, Placement, Cram, Listening, Reading and Library, with Today marked current. Approval and Import appear nowhere. Logged in as the Supervisor, the account menu lists them under "Supervisor".
+- **Dock.** Logged in as the Learner, open `/`. The `navigation` landmark "Main" holds exactly Today, Reviews, Learn, Placement, Cram, Reading and Library, with Today marked current. There is no Listening (聞) glyph, and `/listening` matches no route. Approval and Import appear nowhere. Logged in as the Supervisor, the account menu lists them under "Supervisor".
 - **Command menu.** Press Ctrl K. A dialog named "Where to?" opens with the search field focused. Type `kanji`: the options are Learn, Placement and Library. Press Enter: the URL is `/learn`. Open it again, click **N3** in the "Level" group, then **Reviews**: the URL is `/reviews?level=n3`. Open it again: **All** is checked.
 - **Level filter.** Open `/reviews?level=n3`: the top line shows the session name and the "Level filter" with **N3** current, and no "Levels". Click **N5**: the address is `/reviews?level=N5` with no page load. Click **All**: the address is `/reviews` and the filter is gone. Open `/browse?level=n3`: no filter.
 - **Session.** On `/learn` or `/reviews` there is no dock, no "Levels" and no **Where to?**; the top line shows the session's glyph and name, and a **Done for now** link points to `/`.
@@ -52,7 +52,7 @@ Preconditions:
 
 - Motion lives in `platform/ui/src/motion.css` and each slice's own CSS. Judge it from a video, not one screenshot: a screenshot taken during an arrival shows it half faded.
 - `/level/n5` … `/level/n1` show Today until the dashboard slice registers the level page.
-- A level in the address narrows Reviews, Learn, Reading, Listening and Placement, and sets the level of Cram's picker.
+- A level in the address narrows Reviews, Learn, Reading and Placement, and sets the level of Cram's picker.
 - The shell reads the session again on every navigation, so the top line catches up after the Login screen navigates to `/`.
 - If login says "email or password is wrong" for a seeded account, or sign-up fails with a 500, check that `DATABASE_URL` reaches the container: a local PostgreSQL on 5432 answers first and has no `ibbun` role. `/api/health` does not touch the database, so it stays green.
 - The API connects as `ibbun_app`, the app role from `platform/db`'s grants migration: it reads and writes but cannot create or drop tables. A `permission denied` in `api.log` means a migration's table missed the grants; migrations and seeds run as `ibbun`.

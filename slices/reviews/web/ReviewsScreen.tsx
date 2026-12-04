@@ -45,7 +45,7 @@ const Ghosts = ({ load, submit, onFinish }: { load: () => Promise<DueResponse>; 
   );
 };
 
-/** The end of the screen: one line of fact, then three doors. A session that asked nothing says until when it is clear. */
+/** The end of the screen: one line of fact, then its doors. A session that asked nothing says until when it is clear. */
 const Ending = ({ tally, lapses, nextDue }: { tally: Tally; lapses: string[]; nextDue: DueResponse["nextDue"] }) => {
   const fact = tally.done ? `${tally.done} done, ${tally.right} right` : clearUntil(nextDue, new Date());
   return (

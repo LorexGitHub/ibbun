@@ -21,6 +21,6 @@ test("a Learner opens a JLPT Level from Today and finds its progress and its doo
   await expect(page.getByRole("heading", { level: 1, name: "N5" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Progress" }).getByRole("listitem")).toHaveText([/^Kanji/, /^Words/, /^Grammar/]);
   const doors = page.getByRole("navigation", { name: "Doors at N5" });
-  await expect(doors.getByRole("link")).toHaveText([/Reviews/, /Learn/, /Reading/, /Listening/, /Placement/]);
+  await expect(doors.getByRole("link")).toHaveText([/Reviews/, /Learn/, /Reading/, /Placement/]);
   await expect(doors.getByRole("link", { name: /Reviews/ })).toHaveAttribute("href", "/reviews?level=n5");
 });
