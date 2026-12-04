@@ -139,7 +139,8 @@ Every decision is an append-only **Approval Decision** row: record, outcome (`ap
 - **Sample.** A random **5%** of the reviewer's approvals in each content kind.
 - **Calibration.** **Every** approval in the first **20** decisions after a rubric, prompt-template or model version changes.
 - **Error rate.** The supervisor's verdicts on samples give a running error rate per kind. If more than **10%** of the last **50** sampled items in a kind are rejected, auto-approval for that kind **pauses**: the reviewer's approvals wait for the supervisor until the supervisor resumes the kind.
-All three numbers are config.
+
+All four numbers are config.
 
 ### When a spot-check rejects live content
 
