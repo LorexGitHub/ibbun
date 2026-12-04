@@ -541,7 +541,7 @@ ISSUES += [
           ["listening.md#wiring"],
           [A19, RESEARCH],
           ["`slices/listening` (incl. `practice` and the committed `coverage/` HTML) is deleted and unregistered from web, api and worker",
-           "No route, dock glyph or link to Listening remains; Exam Mode and slow-audio preferences are gone"]),
+           "No route, dock glyph or link to Listening remains; the Exam Mode and slow-audio preferences go in #374 (core `learner`) and `pv-account` (Settings)"]),
     pivot("pv-learn", SLICE, "slices/learn",
           "Pivot: Learn teaches Grammar Points only, and every batch ends in its Batch Text", ["pv-cg-types", "pv-progress", "pv-learning-path"],
           ["batch-text.md#flow", "learning-path.md#learn-now"],
