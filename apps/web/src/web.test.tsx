@@ -18,15 +18,16 @@ describe("web shell", () => {
     expect(shell.widgets.map((w) => w.slot)).toEqual(["dashboard"]);
   });
 
-  it("shows the slice's screen at its route and a link to it in the nav", async () => {
-    const shell = await buildShell(discoverSlices(modules));
+  it("shows the slice's screen at its route and a link to it in the dock", async () => {
+    const library: Slice = { name: "library", nav: { label: "Library", path: "/sample", place: "library", blurb: "Look it up.", glyph: "辞" } };
+    const shell = await buildShell(discoverSlices({ ...modules, library: { default: library } }));
     const html = renderToString(
       <StaticRouter location="/sample">
         <App shell={shell} initialWho={{ state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } }} />
       </StaticRouter>,
     );
     expect(html).toContain("sample screen");
-    expect(html).toContain('aria-label="Sample" aria-current="page" class="dock-link active" href="/sample"');
+    expect(html).toContain('aria-label="Library" aria-current="page" class="dock-link active" href="/sample"');
   });
 
   it("keeps the five levels and the Where to? field in the top line for a logged-in Learner", async () => {
@@ -47,7 +48,7 @@ describe("web shell", () => {
     expect(at({ state: "loading" })).not.toContain("/level/n5");
   });
 
-  it("stands the screen's kanji in the background", async () => {
+  it("draws the one sea behind every screen, with no kanji in the background", async () => {
     const shell = await buildShell(discoverSlices(modules));
     const at = (location: string) =>
       renderToString(
@@ -55,8 +56,10 @@ describe("web shell", () => {
           <App shell={shell} initialWho={{ state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } }} />
         </StaticRouter>,
       );
-    expect(at("/sample")).toContain('<span class="app-kanji" lang="ja" aria-hidden="true">文</span>');
-    expect(at("/level/n4")).toContain('<span class="app-kanji" lang="ja" aria-hidden="true">四</span>');
+    for (const html of [at("/sample"), at("/level/n4")]) {
+      expect(html.match(/class="tide-sea"/g)).toHaveLength(1);
+      expect(html).not.toContain("app-kanji");
+    }
   });
 
   it("welcomes a visitor with a way to sign up and log in instead of an empty Today", async () => {
@@ -98,7 +101,8 @@ describe("web shell", () => {
   });
 
   it("shows the dock only to a logged-in Learner", async () => {
-    const shell = await buildShell(discoverSlices(modules));
+    const library: Slice = { name: "library", nav: { label: "Library", path: "/browse", place: "library", blurb: "Look it up.", glyph: "辞" } };
+    const shell = await buildShell(discoverSlices({ ...modules, library: { default: library } }));
     const at = (who: Who) =>
       renderToString(
         <StaticRouter location="/sample">
@@ -106,8 +110,6 @@ describe("web shell", () => {
         </StaticRouter>,
       );
     expect(at({ state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } })).toContain("dock-link");
-    // With no screen to measure, the server draws the full-size dock.
-    expect(at({ state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } })).toContain("width:44px");
     expect(at({ state: "out" })).not.toContain("dock-link");
     expect(at({ state: "loading" })).not.toContain("dock-link");
   });
@@ -125,7 +127,7 @@ describe("web shell", () => {
     expect(html).not.toContain("/level/n5");
     expect(html).not.toContain('class="where-to"');
     expect(html).toContain('id="session-count"');
-    expect(html).toContain('<span class="app-kanji" lang="ja" aria-hidden="true">練</span>');
+    expect(html).not.toContain('<nav aria-label="Main"');
   });
 
   it("frames every screen with the EDRDG footer", async () => {

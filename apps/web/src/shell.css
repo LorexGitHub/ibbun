@@ -1,4 +1,4 @@
-/* The shell's wayfinding in the Ma look (ADR 0014): the top line's aside, the session name, the dock, the menus and the welcome. */
+/* The shell's wayfinding in Tide (ADR 0024) with Ma's material (ADR 0014): the top line's aside, the session name, the dock, the menus and the welcome. */
 
 /* The top line */
 .who { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--color-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-rule); cursor: pointer; border: 0; padding: 0; font-size: var(--text-sm); }
@@ -13,14 +13,12 @@
 .session-name .session-count { margin-left: var(--space-xs); }
 .session-name .jp { font-size: 26px; color: var(--color-accent); }
 
-/* The dock */
-.dock-scroll { max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; padding-top: 28px; }
-/* A solid bar with a hairline: no frosted glass, no floating halo */
-.app-dock-bar { background: var(--color-card); border: 1px solid var(--color-rule); box-shadow: 0 1px 0 oklch(0% 0 0 / 0.05); backdrop-filter: none; }
-.dock-link { position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; color: var(--color-ink); text-decoration: none; font: 500 20px var(--font-jp); }
-.dock-link:hover, .dock-link:focus-visible { background: var(--color-paper-2); }
-.dock-link.active::after { content: ""; position: absolute; bottom: -4px; width: 4px; height: 4px; border-radius: 50%; background: var(--color-accent); }
-.dock-tip { position: absolute; bottom: calc(100% + 10px); left: 50%; translate: -50% 4px; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--color-ink); color: var(--color-paper); font: 500 var(--text-xs) var(--font-body); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--dur-micro), translate var(--dur-micro) var(--ease-snap); }
+/* The dock, printed on the sea in the seabed (ADR 0024): glyphs in on-accent, the name above on hover and focus, a line under the current one */
+.dock { display: flex; gap: var(--space-md); overflow-x: auto; padding-top: 28px; }
+.dock-link { position: relative; display: grid; place-items: center; min-width: 32px; min-height: 40px; color: inherit; text-decoration: none; font: 500 20px var(--font-jp); opacity: 0.6; transition: opacity var(--dur-micro); }
+.dock-link:hover, .dock-link:focus-visible, .dock-link.active { opacity: 1; }
+.dock-link.active::after { content: ""; position: absolute; inset: auto 0 4px; height: 1px; background: currentColor; }
+.dock-tip { position: absolute; bottom: calc(100% + 2px); left: 50%; translate: -50% 4px; color: inherit; font: 500 var(--text-xs) var(--font-body); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--dur-micro), translate var(--dur-micro) var(--ease-snap); }
 .dock-link:hover .dock-tip, .dock-link:focus-visible .dock-tip { opacity: 1; translate: -50% 0; }
 
 /* The account menu and the command menu: a quiet card, never scaled */
@@ -89,7 +87,6 @@
 /* Motion and phones */
 .where-to, .who { transition: box-shadow var(--dur-short) var(--ease-out), background-color var(--dur-short); }
 .who:hover { box-shadow: inset 0 0 0 1px var(--color-muted); }
-.dock-link { transition: background-color var(--dur-short); }
 .inside-item { animation: ma-rise var(--dur-long) var(--ease-out) both; }
 .inside-column:nth-child(2) .inside-item { animation-delay: 60ms; }
 .inside-column:nth-child(3) .inside-item { animation-delay: 120ms; }

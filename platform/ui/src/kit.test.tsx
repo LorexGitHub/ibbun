@@ -17,36 +17,26 @@ describe("Layout", () => {
     expect(home.textContent).toBe("");
     expect(container.querySelector(".nav-links")!.textContent).toBe("Reviews");
     expect(container.querySelector(".app-kanji")).toBeNull();
+    expect(container.querySelector("header")!.getAttribute("data-tide")).toBe("sky");
     expect(screen.getByText("N4")).toBeTruthy();
     expect(screen.getByRole("main").textContent).toBe("Today");
     expect(screen.getByRole("contentinfo").textContent).toContain("Electronic Dictionary Research and Development Group");
   });
 });
 
-describe("Layout's dock", () => {
-  it("puts the dock after the screen, and leaves the middle of the top line out when there is nothing for it", () => {
+describe("Layout's seabed", () => {
+  it("prints the dock and the footer in the seabed, after the screen, and leaves the middle of the top line out when there is nothing for it", () => {
     const { container } = render(
       <Layout dock={<nav aria-label="Dock">Today</nav>}>
         <h1>Today</h1>
       </Layout>,
     );
     expect(container.querySelector(".nav-links")).toBeNull();
+    const seabed = container.querySelector(".app-dock")!;
+    expect(seabed.getAttribute("data-tide")).toBe("seabed");
+    expect(seabed.firstElementChild!.textContent).toBe("Today");
+    expect(seabed.lastElementChild!.tagName).toBe("FOOTER");
     expect(screen.getByRole("navigation", { name: "Dock" }).textContent).toBe("Today");
-  });
-});
-
-describe("Layout's background kanji", () => {
-  it("stands the screen's kanji behind it, in Japanese and hidden from a screen reader", () => {
-    const { container } = render(
-      <Layout kanji="復">
-        <h1>Reviews</h1>
-      </Layout>,
-    );
-    const kanji = container.querySelector(".app-kanji")!;
-    expect(kanji.textContent).toBe("復");
-    expect(kanji.getAttribute("lang")).toBe("ja");
-    expect(kanji.getAttribute("aria-hidden")).toBe("true");
-    expect(screen.getByRole("main").textContent).toBe("Reviews");
   });
 });
 

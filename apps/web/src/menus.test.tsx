@@ -194,22 +194,18 @@ describe("the command menu's matching", () => {
 });
 
 describe("the dock", () => {
-  it("lists every place as a named glyph link and follows the pointer without breaking", () => {
+  it("lists every place as a named glyph link, the current one marked", () => {
     render(
       <MemoryRouter initialEntries={["/reviews"]}>
         <AppDock entries={nav.filter((e) => e.place !== "supervisor")} />
       </MemoryRouter>,
     );
-    const dock = screen.getByRole("navigation", { name: "Main" });
-    fireEvent.mouseMove(dock.firstElementChild!, { pageX: 40 });
-    fireEvent.mouseLeave(dock.firstElementChild!);
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("aria-label"))).toEqual(nav.filter((e) => e.place !== "supervisor").map((e) => e.label));
     expect(screen.getByRole("link", { name: "Reviews" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Reviews" }).textContent).toContain("復");
-    expect(screen.getByRole("link", { name: "Library" }).textContent).toContain("L");
   });
 
   const glyphOf = (name: string) => screen.getByRole("link", { name }).querySelector('[lang="ja"]')!.textContent;
-  const iconWidth = (name: string) => (screen.getByRole("link", { name }).parentElement!.parentElement as HTMLElement).style.width;
   const dockAt = (path: string, entries: NavEntry[]) =>
     render(
       <MemoryRouter initialEntries={[path]}>
@@ -224,19 +220,10 @@ describe("the dock", () => {
     expect(screen.getByRole("link", { name: "Reviews" }).getAttribute("aria-current")).toBe("page");
   });
 
-  it("draws a place's glyph, or the first letter of its name when it has none", () => {
-    dockAt("/", [today, nav[1]!]);
+  it("prints each place's glyph, with its name as the tip", () => {
+    dockAt("/", [today, nav[0]!]);
     expect(glyphOf("Today")).toBe("今");
-    expect(glyphOf("Library")).toBe("L");
-  });
-
-  it("draws its glyphs smaller on a phone", () => {
-    dockAt("/", [today]);
-    expect(iconWidth("Today")).toBe("44px");
-    cleanup();
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 520px)", addEventListener() {}, removeEventListener() {} }));
-    dockAt("/", [today]);
-    expect(iconWidth("Today")).toBe("34px");
-    vi.unstubAllGlobals();
+    expect(glyphOf("Reviews")).toBe("復");
+    expect(screen.getByRole("link", { name: "Reviews" }).querySelector(".dock-tip")!.textContent).toBe("Reviews");
   });
 });
