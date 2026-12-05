@@ -32,12 +32,12 @@ const Feedback = ({ question, verdict, onNext }: { question: Question; verdict: 
 );
 
 const Prompt = ({ question, hintOpen }: { question: Question; hintOpen: boolean }) => {
-  const { before, target, after, mode } = question.sentence;
+  const { before, after } = question.sentence;
   return (
     <>
       <p lang="ja" className="jp" style={{ fontSize: "1.5rem" }}>
         {before}
-        {mode === "highlight" ? <mark>{target}</mark> : <span aria-label="blank">＿＿＿</span>}
+        <span aria-label="blank">＿＿＿</span>
         {after}
       </p>
       {question.translationEn && <p className="muted">{question.translationEn}</p>}

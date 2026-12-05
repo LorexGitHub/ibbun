@@ -1,16 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { JLPT_LEVELS, type JlptLevel } from "@ibbun/shared";
 import { Button, buttonClass, Input, Pill, useLevelFilter } from "@ibbun/ui";
-import type { CramItem, CramMastery, CramType, ItemQuery } from "../contract.ts";
+import type { CramItem, CramMastery, ItemQuery } from "../contract.ts";
 import type { CramClient } from "./client.ts";
 import "./cram.css";
-
-const TYPES: { value: CramType | ""; label: string }[] = [
-  { value: "", label: "Every type" },
-  { value: "kanji", label: "Kanji" },
-  { value: "word", label: "Words" },
-  { value: "grammar_point", label: "Grammar" },
-];
 
 const MASTERIES: { value: CramMastery | ""; label: string }[] = [
   { value: "", label: "Any Mastery" },
@@ -25,12 +18,11 @@ const masteryName = (mastery: CramMastery) => MASTERIES.find((m) => m.value === 
 
 const gloss = (item: CramItem) => [item.reading, item.meaning].filter(Boolean).join(" · ");
 
-type Filter = { level: JlptLevel; type: CramType | ""; mastery: CramMastery | ""; search: string };
+type Filter = { level: JlptLevel; mastery: CramMastery | ""; search: string };
 
 /** A search looks through every level; without one the list is the chosen level. */
-export const queryFor = ({ level, type, mastery, search }: Filter): ItemQuery => ({
+export const queryFor = ({ level, mastery, search }: Filter): ItemQuery => ({
   ...(search.trim() ? { q: search.trim() } : { level }),
-  type: type || undefined,
   mastery: mastery || undefined,
 });
 
@@ -46,7 +38,7 @@ const Chooser = <T extends string>({ name, value, options, onChange }: { name: s
 
 const LEVELS = JLPT_LEVELS.map((level) => ({ value: level, label: level }));
 
-/** Level, type, Mastery and the search in one row. A chooser lists again at once; the search waits for Enter. */
+/** Level, Mastery and the search in one row. A chooser lists again at once; the search waits for Enter. */
 const Filters = ({ filter, onChange }: { filter: Filter; onChange: (filter: Filter) => void }) => {
   const [typed, setTyped] = useState(filter.search);
   const find = (event: FormEvent) => {
@@ -56,7 +48,6 @@ const Filters = ({ filter, onChange }: { filter: Filter; onChange: (filter: Filt
   return (
     <form role="search" className="cram-filters" onSubmit={find}>
       <Chooser name="Level" value={filter.level} options={LEVELS} onChange={(level) => onChange({ ...filter, level })} />
-      <Chooser name="Type" value={filter.type} options={TYPES} onChange={(type) => onChange({ ...filter, type })} />
       <Chooser name="Mastery" value={filter.mastery} options={MASTERIES} onChange={(mastery) => onChange({ ...filter, mastery })} />
       <Input type="search" aria-label="Search" placeholder="Search every level, then Enter" value={typed} onChange={(e) => setTyped(e.target.value)} />
     </form>
@@ -100,7 +91,7 @@ const Choices = ({ shown, chosen, toggle }: { shown: CramItem[]; chosen: Choice;
 
 const NothingMatches = () => (
   <p className="muted">
-    Nothing matches. Try another level, type or search word, or look it up in the Library.{" "}
+    Nothing matches. Try another level, Mastery or search word, or look it up in the Library.{" "}
     <a className={buttonClass()} href="/browse">
       Open the Library
     </a>
@@ -160,14 +151,14 @@ const useItems = (client: CramClient, filter: Filter) => {
 /** The filter starts at the level in the address, and follows it when the header's level filter moves. */
 const useFilter = () => {
   const inAddress = useLevelFilter();
-  const [filter, setFilter] = useState<Filter>({ level: inAddress ? inAddress : "N5", type: "", mastery: "", search: "" });
+  const [filter, setFilter] = useState<Filter>({ level: inAddress ? inAddress : "N5", mastery: "", search: "" });
   useEffect(() => {
     if (inAddress) setFilter((now) => ({ ...now, level: inAddress }));
   }, [inAddress]);
   return [filter, setFilter] as const;
 };
 
-/** Choose Study Items into a basket, by level, type, Mastery or search. Locked ones are listed: Cram practises anything. */
+/** Choose Grammar Points into a basket, by level, Mastery or search. Locked ones are listed: Cram practises any Grammar Point. */
 export const Picker = ({ client, onStart }: { client: CramClient; onStart: (items: CramItem[]) => void }) => {
   const [filter, setFilter] = useFilter();
   const { shown, error } = useItems(client, filter);
@@ -177,7 +168,7 @@ export const Picker = ({ client, onStart }: { client: CramClient; onStart: (item
     <div className="cram-picker">
       <header>
         <h1>Cram</h1>
-        <p className="muted">Pick anything to practise, including what you have not unlocked. Cram never changes your Mastery or statistics.</p>
+        <p className="muted">Pick any Grammar Points to practise, including ones you have not unlocked. Cram never changes your Mastery or statistics.</p>
       </header>
       <section aria-label="Choose" className="cram-choose">
         <Filters filter={filter} onChange={setFilter} />
