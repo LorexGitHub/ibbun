@@ -3,9 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@ibbun/db";
 import { startTestPostgres, type TestPostgres } from "@ibbun/db/testing";
 import { emptyGraph, type Graph } from "../graph.ts";
-import type { Approval } from "../schema.ts";
+import type { Approval, Token } from "../schema.ts";
 import { createFakeAuthoring, migrateContentGraph, seedContentGraph } from "../testing.ts";
-import { createAuthoring, MAX_ATTEMPTS, type Authoring, type Clock } from "./index.ts";
+import { createAuthoring, MAX_ATTEMPTS, type Authoring, type Clock, type MatcherRule } from "./index.ts";
 import { memoryStore, postgresStore, type Store } from "./store.ts";
 
 const supervisor = { kind: "supervisor" } as const;
@@ -38,6 +38,44 @@ const world = (...examples: Approval[]) => {
   return { graph, item, sentence, examples: exampleIds, importRun };
 };
 
+/** 食べている。 tokenised, as Sudachi gives it. */
+const TABETEIRU: Token[] = [
+  { surface: "食べ", reading: "たべ", lemma: "食べる", partOfSpeech: ["動詞", "一般"], conjugationForm: "連用形-一般", start: 0, end: 2 },
+  { surface: "て", reading: "て", lemma: "て", partOfSpeech: ["助詞", "接続助詞"], conjugationForm: null, start: 2, end: 3 },
+  { surface: "いる", reading: "いる", lemma: "いる", partOfSpeech: ["動詞", "非自立可能"], conjugationForm: "終止形-一般", start: 3, end: 5 },
+  { surface: "。", reading: "。", lemma: "。", partOfSpeech: ["補助記号", "句点"], conjugationForm: null, start: 5, end: 6 },
+];
+const TE_IRU: MatcherRule = { pattern: [{ lemma: "て" }, { lemma: "いる" }] };
+
+/** One Grammar Point with the given Examples and Japanese Explanations, on fresh IDs. */
+const grammarWorld = ({ examples = [], explanations = [] }: { examples?: Approval[]; explanations?: Approval[] }) => {
+  const graph = emptyGraph();
+  const provenanceId = randomUUID();
+  const life = (approval: Approval = "approved") => ({ approval, retired: false, provenanceId });
+  graph.provenance.push({ id: provenanceId, source: { kind: "authored", by: "test" }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
+  const item = randomUUID();
+  graph.studyItem.push({ id: item, type: "grammar_point", ...life("draft") });
+  graph.grammarPoint.push({ studyItemId: item, title: "〜ている", forms: [{ text: "ている", register: "casual" }], formation: ["V-て", "いる"], register: "neutral", meaning: "is doing", notes: null, matcherRule: TE_IRU });
+  const sentence = (text: string, tokens: Token[] = TABETEIRU) => {
+    const id = randomUUID();
+    graph.sentence.push({ id, text, translationEn: null, tokens, audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life() });
+    return id;
+  };
+  const exampleIds = examples.map((approval) => {
+    const id = randomUUID();
+    graph.example.push({ id, sentenceId: sentence("食べている。"), studyItemId: item, spanStart: 2, spanEnd: 5, targetSenseId: null, hint: null, comprehensionQuestion: null, ...life(approval) });
+    return id;
+  });
+  const explanationIds = explanations.map((approval) => {
+    const id = randomUUID();
+    graph.japaneseExplanation.push({ id, wordSenseId: null, grammarPointId: item, text: "しているところ。", ...life(approval) });
+    return id;
+  });
+  const demonstrates = (text: string, tokens: Token[], approval: Approval = "approved") =>
+    graph.sentenceDemonstratesGrammar.push({ id: randomUUID(), sentenceId: sentence(text, tokens), grammarPointId: item, spanStart: 0, spanEnd: text.length, ...life(approval) });
+  return { graph, item, examples: exampleIds, explanations: explanationIds, demonstrates };
+};
+
 type Harness = { authoring: Authoring; seed: (graph: Graph) => Promise<void> };
 
 const contract = (make: () => Promise<Harness>) => {
@@ -47,6 +85,12 @@ const contract = (make: () => Promise<Harness>) => {
   });
   const given = async (...examples: Approval[]) => {
     const w = world(...examples);
+    await h.seed(w.graph);
+    return { ...w, a: h.authoring };
+  };
+  const givenPoint = async (spec: Parameters<typeof grammarWorld>[0], build: (w: ReturnType<typeof grammarWorld>) => void = () => {}) => {
+    const w = grammarWorld(spec);
+    build(w);
     await h.seed(w.graph);
     return { ...w, a: h.authoring };
   };
@@ -162,6 +206,69 @@ const contract = (make: () => Promise<Harness>) => {
       await a.decide({ recordTable: "example", recordId: examples[0]!, outcome: "approved", decider: reviewer });
       expect(await a.isSuspended(item)).toBe(false);
       expect(await a.checkSuspension(item)).toBe(false);
+    });
+
+    it("keeps a Grammar Point Suspended until it has an approved Example and an approved Japanese Explanation", async () => {
+      const { a, item, explanations } = await givenPoint({ examples: ["approved"], explanations: ["draft"] });
+      expect(await a.isSuspended(item)).toBe(true);
+      await a.decide({ recordTable: "japaneseExplanation", recordId: explanations[0]!, outcome: "approved", decider: reviewer });
+      expect(await a.isSuspended(item)).toBe(false);
+      const noExample = await givenPoint({ explanations: ["approved"] });
+      expect(await a.isSuspended(noExample.item)).toBe(true);
+    });
+
+    it("queues a Grammar Point missing only its Japanese Explanation as suspended, without asking for Examples", async () => {
+      const { a, item } = await givenPoint({ examples: ["approved"] });
+      expect(await a.checkSuspension(item)).toBe(true);
+      expect((await a.queue({ reason: "suspended" })).filter((e) => e.recordId === item)).toHaveLength(1);
+      expect(await a.rows("generationRequest", { targetId: item })).toEqual([]);
+    });
+
+    it("suspends a Grammar Point whose only approved Japanese Explanation is retired or rejected", async () => {
+      for (const outcome of ["retired", "rejected"] as const) {
+        const { a, item, explanations } = await givenPoint({ examples: ["approved"], explanations: ["approved"] });
+        expect(await a.isSuspended(item)).toBe(false);
+        await a.decide({ recordTable: "japaneseExplanation", recordId: explanations[0]!, outcome, decider: supervisor });
+        expect(await a.isSuspended(item)).toBe(true);
+        expect((await a.queue({ reason: "suspended" })).filter((e) => e.recordId === item)).toHaveLength(1);
+      }
+    });
+
+    it("approves a Grammar Point that has no Japanese Explanation", async () => {
+      const { a, item } = await givenPoint({});
+      await a.decide({ recordTable: "studyItem", recordId: item, outcome: "approved", decider: reviewer });
+      expect((await a.rows("studyItem", { id: item }))[0]?.approval).toBe("approved");
+    });
+  });
+
+  describe("the Matcher Rule check", () => {
+    const NOMU: Token[] = [
+      { surface: "飲む", reading: "のむ", lemma: "飲む", partOfSpeech: ["動詞", "一般"], conjugationForm: "終止形-一般", start: 0, end: 2 },
+      { surface: "。", reading: "。", lemma: "。", partOfSpeech: ["補助記号", "句点"], conjugationForm: null, start: 2, end: 3 },
+    ];
+
+    it("passes when the rule matches every approved demonstrates-link Sentence and Example", async () => {
+      const { a, item } = await givenPoint({ examples: ["approved"] }, (w) => w.demonstrates("走っている。", TABETEIRU));
+      expect(await a.checkMatcherRule(item, TE_IRU)).toEqual([]);
+    });
+
+    it("fails for each approved demonstrates-link Sentence or Example the rule misses, and ignores draft links and Examples", async () => {
+      const { a, item } = await givenPoint({ examples: ["draft"] }, (w) => {
+        w.demonstrates("飲む。", NOMU);
+        w.demonstrates("書く。", NOMU, "draft");
+      });
+      expect(await a.checkMatcherRule(item, TE_IRU)).toEqual([{ check: "matcher-rule", message: "The rule does not match the example 「飲む。」." }]);
+      const viaExample = await givenPoint({ examples: ["approved"] });
+      expect(await a.checkMatcherRule(viaExample.item, { pattern: [{ lemma: "飲む" }] })).toEqual([
+        { check: "matcher-rule", message: "The rule does not match the example 「食べている。」." },
+      ]);
+    });
+
+    it("fails when the Grammar Point has no approved Sentences to test the rule against", async () => {
+      const { a, item } = await givenPoint({ examples: ["draft"] }, (w) => w.demonstrates("書く。", NOMU, "draft"));
+      expect(await a.checkMatcherRule(item, TE_IRU)).toEqual([
+        { check: "matcher-rule", message: "The Grammar Point has no approved Sentences to test the rule against." },
+      ]);
     });
   });
 
