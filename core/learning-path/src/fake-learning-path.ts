@@ -10,8 +10,8 @@ export const createFakeLearningPath = (deps: Omit<LearningPathDeps, "store">): L
       async insert(learnerId, path) {
         if (!rows.has(learnerId)) rows.set(learnerId, structuredClone(path));
       },
-      async setActiveTracks(learnerId, tracks) {
-        rows.get(learnerId)!.activeTracks = structuredClone(tracks);
+      async setActiveLevels(learnerId, levels) {
+        rows.get(learnerId)!.activeLevels = structuredClone(levels);
       },
     },
   });
