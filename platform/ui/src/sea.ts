@@ -13,8 +13,11 @@ export const STILL: Water = { still: 0.2 };
 /** The sea between frames: its level, where its surface is drawn (null before the first frame), how high its waves are and any swell. */
 export type Sea = { readonly level: number; readonly y: number | null; readonly amp: number; readonly kick: number };
 
-/** The page this frame: the stage's top and height, the lowest bottom of the sky's content and the highest top of the seabed's (null when there is none). */
-export type Measure = { readonly top: number; readonly height: number; readonly sky: number | null; readonly floor: number | null };
+/** Short windows and phones in portrait: below 640px of height or 480px of width the sea is a fixed band at the bottom (ADR 0024). The one place the line is drawn; the CSS repeats it in a media query. */
+export const BAND_QUERY = "(max-height: 639px), (max-width: 479px)";
+
+/** The page this frame: the stage's top and height, the lowest bottom of the sky's content and the highest top of the seabed's (null when there is none), and whether the sea is a band. In a band the stage ends where the band starts. */
+export type Measure = { readonly top: number; readonly height: number; readonly sky: number | null; readonly floor: number | null; readonly band: boolean };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
@@ -26,8 +29,9 @@ const waveHeightOf = (water: Water) => ("still" in water ? 0.1 : 1);
 const SKY_ROOM = 34;
 const SEABED_ROOM = 14;
 
-/** Where the surface goes for a level: never over the sky's content, never off the seabed's. Content wins over the number; the seabed wins over the sky. */
+/** Where the surface goes for a level (in a band, the band's top edge, whatever the level): never over the sky's content, never off the seabed's. Content wins over the number; the seabed wins over the sky. */
 export const surfaceAt = (level: number, page: Measure) => {
+  if (page.band) return page.top + page.height;
   const wanted = page.top + page.height * (1 - level);
   const dry = page.sky === null ? wanted : Math.max(wanted, page.sky + SKY_ROOM);
   return page.floor === null ? dry : Math.min(dry, page.floor - SEABED_ROOM);
