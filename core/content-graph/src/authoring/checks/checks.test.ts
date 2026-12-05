@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkBatchItemsAppear,
   checkBatchText,
   checkExampleSentence,
   checkJapaneseExplanation,
@@ -293,83 +292,80 @@ describe("Matcher Rule self-match", () => {
 });
 
 describe("Batch Text checks", () => {
-  const neko: TextItem = { type: "word", id: "w-neko", lemma: "猫" };
   const desu: TextItem = { type: "grammar_point", id: "g-desu", rule: { pattern: [{ lemma: "です" }] } };
-  const nekoKanji: TextItem = { type: "kanji", id: "k-neko", literal: "猫" };
-  const base = { sentences: [sentence(cat())], level: "N5" as Level, batch: [neko, desu, nekoKanji], earlier: [], known: new Set<string>(), length: { min: 1, max: 20 } };
+  const ga: TextItem = { type: "grammar_point", id: "g-ga", rule: { pattern: [{ lemma: "が" }] } };
+  const base = { sentences: [sentence(cat())], level: "N5" as Level, batch: [desu, ga], earlier: [], known: new Set<string>(), length: { min: 1, max: 20 } };
 
-  it("counts a batch Word written in another of its spellings", () => {
-    const kana = sentence(tokens(["ねこ", "ねこ", "名詞", ["w-neko", "N5"]]));
-    expect(checkBatchItemsAppear([kana], [neko], "N5", new Set())).toHaveLength(1);
-    expect(checkBatchItemsAppear([kana], [{ ...neko, spellings: ["ねこ"] }], "N5", new Set())).toEqual([]);
-  });
-
-  it("passes when every batch item appears and everything else is within reach", () => {
+  it("passes when every batch Grammar Point appears and everything else is within reach", () => {
     expect(checkBatchText(base)).toEqual([]);
   });
 
-  it("fails each batch item that does not appear", () => {
+  it("fails each batch Grammar Point that does not appear", () => {
     const other = sentence(tokens(["犬", "犬", "名詞", ["w-inu", "N5"]], ["だ", "だ", "助動詞"]));
     expect(checkBatchText({ ...base, sentences: [other] })).toEqual([
-      { check: "batch-item", message: "The batch word 「猫」 does not appear. Use it." },
       { check: "batch-item", message: "The batch grammar point g-desu does not appear. Use it." },
-      { check: "batch-item", message: "The batch kanji 「猫」 does not appear. Use it." },
+      { check: "batch-item", message: "The batch grammar point g-ga does not appear. Use it." },
     ]);
   });
 
-  it("does not require a batch item the Learner already Knows", () => {
+  it("does not require a batch Grammar Point the Learner already Knows", () => {
     const other = sentence(tokens(["犬", "犬", "名詞", ["w-inu", "N5"]]));
-    expect(checkBatchText({ ...base, sentences: [other], known: new Set(["w-neko", "g-desu", "k-neko"]) })).toEqual([]);
+    expect(checkBatchText({ ...base, sentences: [other], known: new Set(["g-desu", "g-ga"]) })).toEqual([]);
   });
 
-  it("counts a Kanji only inside an allowed Word", () => {
-    const hard = sentence(tokens(["猫舌", "猫舌", "名詞", ["w-nekojita", "N1"]]));
-    expect(checkBatchText({ ...base, batch: [nekoKanji], sentences: [hard] }).map((f) => f.check)).toEqual(["batch-item", "out-of-reach"]);
-    expect(checkBatchText({ ...base, batch: [nekoKanji], sentences: [hard], known: new Set(["w-nekojita"]) })).toEqual([]);
-    const batchWord: TextItem = { type: "word", id: "w-nekojita", lemma: "猫舌" };
-    expect(checkBatchText({ ...base, batch: [batchWord, nekoKanji], sentences: [hard] })).toEqual([]);
+  it("fails a Word above the text's level, and the Known set never rescues it", () => {
+    const hard = sentence(tokens(["象", "象", "名詞", ["w-zou", "N3"]]));
+    const expected = [{ check: "out-of-reach", message: "「象」 is N3, above the text's level N5. Replace it." }];
+    expect(checkBatchText({ ...base, batch: [], sentences: [hard] })).toEqual(expected);
+    expect(checkBatchText({ ...base, batch: [], sentences: [hard], known: new Set(["w-zou"]) })).toEqual(expected);
   });
 
-  it("fails each Word or Grammar Point above the level and not Known, once; proper nouns and numbers don't count", () => {
+  it("allows a Word at or below the text's level", () => {
+    const s = sentence(tokens(["猫", "猫", "名詞", ["w-neko", "N5"]], ["象", "象", "名詞", ["w-zou", "N4"]]));
+    expect(checkBatchText({ ...base, level: "N4", batch: [], sentences: [s], length: { min: 0, max: 99 } })).toEqual([]);
+  });
+
+  it("fails an Unlevelled Word in a levelled text, once", () => {
+    const s = sentence(tokens(["鵺", "鵺", "名詞", ["w-nue", null]], ["鵺", "鵺", "名詞", ["w-nue", null]]));
+    expect(checkBatchText({ ...base, batch: [], sentences: [s], length: { min: 0, max: 99 } })).toEqual([
+      { check: "out-of-reach", message: "「鵺」 is Unlevelled, so it is not within the text's level N5. Replace it." },
+    ]);
+  });
+
+  it("fails each Grammar Point above the level and not Known, once; the batch's own Grammar Points are exempt", () => {
+    const s = sentence(tokens(["猫", "猫", "名詞", ["w-neko", "N5"]], ["です", "です", "助動詞"]), {
+      grammar: [{ id: "g-hard", level: "N2" }, { id: "g-hard", level: "N2" }, { id: "g-desu", level: "N1" }],
+    });
+    const options = { ...base, batch: [desu], sentences: [s], length: { min: 0, max: 99 } };
+    expect(checkBatchText(options)).toEqual([{ check: "out-of-reach", message: "「g-hard」 is N2 and not Known to the Learner. Replace it." }]);
+    expect(checkBatchText({ ...options, known: new Set(["g-hard"]) })).toEqual([]);
+  });
+
+  it("does not count particles, auxiliaries, symbols, proper nouns or numbers, even when they link to a Word above the level", () => {
     const s = sentence(
       tokens(
         ["猫", "猫", "名詞", ["w-neko", "N5"]],
-        ["鵺", "鵺", "名詞", ["w-nue", null]],
-        ["鵺", "鵺", "名詞", ["w-nue", null]],
-        ["象", "象", "名詞", ["w-zou", "N3"]],
+        ["は", "は", "助詞,係助詞", ["w-wa", "N1"]],
+        ["です", "です", "助動詞", ["w-desu", "N1"]],
+        ["。", "。", "補助記号,句点", ["w-maru", null]],
         ["東京", "東京", "名詞,固有名詞", ["w-tokyo", null]],
         ["百", "百", "名詞,数詞", ["w-hyaku", "N2"]],
       ),
-      { grammar: [{ id: "g-hard", level: "N2" }, { id: "g-desu", level: "N1" }] },
     );
-    expect(checkBatchText({ ...base, batch: [neko, desu], sentences: [s], length: { min: 0, max: 99 } })).toEqual([
-      { check: "batch-item", message: "The batch grammar point g-desu does not appear. Use it." },
-      { check: "out-of-reach", message: "「鵺」 is Unlevelled and not Known to the Learner. Replace it." },
-      { check: "out-of-reach", message: "「象」 is N3 and not Known to the Learner. Replace it." },
-      { check: "out-of-reach", message: "「g-hard」 is N2 and not Known to the Learner. Replace it." },
-    ]);
-    expect(checkBatchText({ ...base, batch: [neko], sentences: [s], known: new Set(["w-nue", "w-zou", "g-hard", "g-desu"]), length: { min: 0, max: 99 } })).toEqual([]);
+    expect(checkBatchText({ ...base, batch: [], sentences: [s], length: { min: 0, max: 99 } })).toEqual([]);
   });
 
-  it("does not count particles, auxiliaries or symbols, even when they link to an Unlevelled JMdict Word", () => {
-    const s = sentence(tokens(["猫", "猫", "名詞", ["w-neko", "N5"]], ["は", "は", "助詞,係助詞", ["w-wa", null]], ["です", "です", "助動詞", ["w-desu", null]], ["。", "。", "補助記号,句点", ["w-maru", null]]));
-    expect(checkBatchText({ ...base, batch: [neko], sentences: [s], length: { min: 0, max: 99 } })).toEqual([]);
-  });
-
-  it("for an Unlevelled batch allows anything levelled or Known", () => {
+  it("for an Unlevelled text allows any levelled Word but not an Unlevelled one", () => {
     const s = sentence(tokens(["象", "象", "名詞", ["w-zou", "N1"]], ["鵺", "鵺", "名詞", ["w-nue", null]]));
     expect(checkBatchText({ ...base, level: null, batch: [], sentences: [s], length: { min: 5, max: 20 } }).map((f) => f.message)).toEqual([
-      "「鵺」 is Unlevelled and not Known to the Learner. Replace it.",
+      "「鵺」 is Unlevelled, so it is not within the text's level. Replace it.",
       "2 characters; aim for 5–20.",
     ]);
   });
 
-  it("needs at least half of the earlier items", () => {
-    const earlier: TextItem[] = [
-      { type: "word", id: "w-watashi", lemma: "私" },
-      { type: "word", id: "w-inu", lemma: "犬" },
-      { type: "word", id: "w-tori", lemma: "鳥" },
-    ];
+  it("needs at least half of the earlier Grammar Points", () => {
+    const point = (id: string, lemma: string): TextItem => ({ type: "grammar_point", id, rule: { pattern: [{ lemma }] } });
+    const earlier = [point("g-wa", "は"), point("g-no", "の"), point("g-to", "と")];
     expect(checkBatchText({ ...base, earlier })).toEqual([{ check: "reuse", message: "Only 1 of the 3 given items appear; use at least half." }]);
     expect(checkBatchText({ ...base, earlier: earlier.slice(0, 2) })).toEqual([]);
   });
@@ -383,8 +379,8 @@ describe("Batch Text checks", () => {
 
 describe("Practice Text checks", () => {
   const weakest: TextItem[] = [
-    { type: "word", id: "w-suki", lemma: "好き" },
-    { type: "word", id: "w-inu", lemma: "犬" },
+    { type: "grammar_point", id: "g-desu", rule: { pattern: [{ lemma: "です" }] } },
+    { type: "grammar_point", id: "g-no", rule: { pattern: [{ lemma: "の" }] } },
   ];
 
   it("passes within reach, with half the weakest items, within length", () => {

@@ -23,7 +23,7 @@ const nlp = createFakeNlp(["水", "みず", "を", "飲む", "酒", "。"].map(t
 type Line = { text: string; translationEn: string; speaker?: "男" | "女" };
 const WATER: Line[] = [{ text: "水を飲む。", translationEn: "I drink water." }];
 
-/** A Learner, the Words 水 and 飲む at N5 and 酒 at N1, and one drafted passage of `lines` for a request of `kind`. */
+/** A Learner, the Words 水 and 飲む at N5 and 酒 at N1, a Grammar Point matching 飲む, and one drafted passage of `lines` for a request of `kind`. */
 const world = async (kind: "batch-text" | "practice-text", lines: Line[] = WATER, passage: { form?: "prose" | "dialogue"; questions?: { question: string; choices: string[]; answer: number }[] } = {}, opts: { episode?: 1 | 2; level?: "N5" | "N4" | "N3" | "N2" | "N1" | "unlevelled" } = {}) => {
   const graph = emptyGraph();
   const a = createFakeAuthoring(graph);
@@ -39,9 +39,12 @@ const world = async (kind: "batch-text" | "practice-text", lines: Line[] = WATER
     graph.levelCandidate.push({ id: randomUUID(), studyItemId: id, level, kind: "list", ...approved });
     return id;
   };
-  const water = word("水", "N5");
+  word("水", "N5");
   word("飲む", "N5");
   word("酒", "N1");
+  const drink = randomUUID();
+  graph.studyItem.push({ id: drink, type: "grammar_point", ...approved });
+  graph.grammarPoint.push({ studyItemId: drink, title: "〜を飲む", forms: [], formation: [], register: "neutral", meaning: "to drink something", notes: null, matcherRule: { pattern: [{ lemma: "飲む" }] } });
 
   const passageId = randomUUID();
   const at = "2026-11-15T09:00:00.000Z";
@@ -49,12 +52,12 @@ const world = async (kind: "batch-text" | "practice-text", lines: Line[] = WATER
   if (kind === "batch-text") {
     const level = opts.level ?? "N5";
     if (opts.episode === 1) {
-      await texts.record({ kind: "batch", learnerId, passageId, at, level, episode: 1, studyItemIds: [water], episodeSummary: "ゆきが店に行った。", cast: ["ゆき"] });
+      await texts.record({ kind: "batch", learnerId, passageId, at, level, episode: 1, studyItemIds: [drink], episodeSummary: "ゆきが店に行った。", cast: ["ゆき"] });
     } else {
-      await texts.record({ kind: "batch", learnerId, passageId: randomUUID(), at, level, episode: 1, studyItemIds: [water], episodeSummary: "ゆきが店に行った。", cast: ["ゆき"] });
-      await texts.record({ kind: "batch", learnerId, passageId, at, level, episode: 2, studyItemIds: [water], episodeSummary: "ゆきが水を飲んだ。", cast: ["ゆき"], passageType: "memo" });
+      await texts.record({ kind: "batch", learnerId, passageId: randomUUID(), at, level, episode: 1, studyItemIds: [drink], episodeSummary: "ゆきが店に行った。", cast: ["ゆき"] });
+      await texts.record({ kind: "batch", learnerId, passageId, at, level, episode: 2, studyItemIds: [drink], episodeSummary: "ゆきが水を飲んだ。", cast: ["ゆき"], passageType: "memo" });
     }
-    reason = `batch-text ${JSON.stringify({ learnerId, level, itemIds: [water] })}`;
+    reason = `batch-text ${JSON.stringify({ learnerId, level, itemIds: [drink] })}`;
   } else {
     const record: NewPracticeText = { kind: "practice", learnerId, passageId, at, level: "N5", form: passage.form === "dialogue" ? "dialogue" : "passage", passageType: "any", length: "short", topic: "food" };
     const recorded = await texts.record(record);
@@ -114,7 +117,7 @@ describe("reviewing a Batch Text", () => {
     expect(prompt).toContain("Passage type asked for: memo");
     expect(prompt).toContain("Episode: 2");
     expect(prompt).toContain("Cast: ゆき\nゆきが店に行った。");
-    expect(prompt).toContain("- Word 水");
+    expect(prompt).toContain("- Grammar Point 〜を飲む");
     expect(prompt).toContain("水を飲む。 (I drink water.)");
   });
 
@@ -135,12 +138,12 @@ describe("reviewing a Batch Text", () => {
   });
 
   it("rejects a passage that leaves out a batch item, or uses a Word above the level the Learner doesn't Know, without the reviewer", async () => {
-    const w = await world("batch-text", [{ text: "酒を飲む。", translationEn: "I drink sake." }]);
+    const w = await world("batch-text", [{ text: "酒。", translationEn: "Sake." }]);
     const { llm, generated } = await review(w, verdicts(BATCH));
     expect(llm.calls()).toHaveLength(0);
     expect(approvals(w).passage).toBe("rejected");
     expect(generated).toEqual([
-      { requestId: w.request.id, feedback: "batch-item: The batch word 「水」 does not appear. Use it.\nout-of-reach: 「酒」 is N1 and not Known to the Learner. Replace it." },
+      { requestId: w.request.id, feedback: "batch-item: The batch grammar point 〜を飲む does not appear. Use it.\nout-of-reach: 「酒」 is N1, above the text's level N5. Replace it." },
     ]);
   });
 
@@ -149,14 +152,6 @@ describe("reviewing a Batch Text", () => {
     const other = randomUUID();
     w.graph.studyItem.push({ id: other, type: "word", approval: "approved", retired: false, provenanceId: w.graph.provenance[0]!.id });
     w.graph.wordForm.unshift({ id: randomUUID(), wordId: other, position: 0, text: "飲む", approval: "approved", retired: false, provenanceId: w.graph.provenance[0]!.id });
-    await review(w, verdicts(BATCH));
-    expect(approvals(w).passage).toBe("approved");
-  });
-
-  it("counts a batch Word written in kana", async () => {
-    const w = await world("batch-text", [{ text: "みずを飲む。", translationEn: "I drink water." }]);
-    const water = w.graph.wordForm.find((f) => f.text === "水")!;
-    w.graph.wordReading.push({ id: randomUUID(), wordId: water.wordId, position: 0, text: "みず", pitchAccent: null, approval: "approved", retired: false, provenanceId: water.provenanceId });
     await review(w, verdicts(BATCH));
     expect(approvals(w).passage).toBe("approved");
   });

@@ -5,6 +5,7 @@ import { levels, type Levels } from "./levels.ts";
 
 export { currentLevel, derivedLevel, hardest, PROCESS, VERSION } from "./levels.ts";
 export type { Changed, Levels, RebuildResult } from "./levels.ts";
+export { showsFurigana, type FuriganaSetting, type FuriganaWord } from "./furigana.ts";
 export * from "./schema.ts";
 
 /** The derived-level process over Postgres. Pass a transaction to join a slice's own. */
