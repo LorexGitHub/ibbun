@@ -24,5 +24,5 @@ Preconditions: baseline stack, and a Learner signed up through the account slice
 ## Gotchas
 
 - Two Learners see different first items from the same band; that is the seed tie-break, not a bug.
-- Suspended items (no approved Example) are never offered and never block a Track.
+- Suspended items (no approved Example, or a Grammar Point with no approved Japanese Explanation) are never offered and never block a Track.
 - An N5 Word whose Kanji is N3 does not pull that Kanji in: dependencies are same-level only.
