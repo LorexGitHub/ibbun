@@ -1,10 +1,10 @@
 import { Hono, type Context } from "hono";
 import { createAuthGuards, type AuthEnv, type SessionResolver } from "@ibbun/auth";
-import type { ContentGraph, Example, StudyItem, StudyItemSummary } from "@ibbun/content-graph";
+import type { ContentGraph, Example, StudyItemSummary } from "@ibbun/content-graph";
 import { grade, normalise, normaliseMeaning, type AnswerData } from "@ibbun/content-graph/grade";
 import type { Progress } from "@ibbun/progress";
 import { StudyItemId, type LearnerId } from "@ibbun/shared";
-import { CramType, ItemQuery, Submission, type CramItem, type FacetName, type FacetOutcome, type SubmissionData, type Verdict } from "../contract.ts";
+import { ItemQuery, Submission, type CramItem, type FacetName, type FacetOutcome, type SubmissionData, type Verdict } from "../contract.ts";
 import { answerDataFor, questionFor } from "./question.ts";
 
 export type CramDeps = { contentGraph: ContentGraph; progress: Progress; sessions: SessionResolver; now: () => Date };
@@ -44,12 +44,9 @@ const review = (parsed: SubmissionData, results: FacetOutcome[], learnerId: Lear
     ...(parsed.timeToAnswerMs === undefined ? {} : { timeToAnswerMs: parsed.timeToAnswerMs }),
 });
 
-/** Study Items of the types Cram practises, chosen by a search or by level. Locked ones are included. */
-const summariesFor = (contentGraph: ContentGraph, { q, level, type }: ItemQuery): Promise<StudyItemSummary[]> => {
-  if (q) return contentGraph.search(q).then((found) => found.filter((i) => !type || i.type === type));
-  const types = type ? [type] : CramType.options;
-  return Promise.all(types.map((t) => contentGraph.levelList(level!, t))).then((lists) => lists.flat());
-};
+/** Grammar Points chosen by a search or by level. Locked ones are included. */
+const summariesFor = (contentGraph: ContentGraph, { q, level }: ItemQuery): Promise<StudyItemSummary[]> =>
+  q ? contentGraph.search(q).then((found) => found.filter((i) => i.type === "grammar_point")) : contentGraph.levelList(level!, "grammar_point");
 
 /** The list with the Learner's Mastery on each item, narrowed to one Mastery when the query names it. */
 const itemsFor = async ({ contentGraph, progress }: CramDeps, learnerId: LearnerId, query: ItemQuery): Promise<CramItem[]> => {
@@ -62,7 +59,7 @@ const itemsFor = async ({ contentGraph, progress }: CramDeps, learnerId: Learner
 const exampleOf = (examples: Example[], id: string) => examples.find((e) => e.id === id);
 
 /**
- * Cram: choose Study Items, locked or not, and practise them. Answers are graded by the same
+ * Cram: choose Grammar Points, locked or not, and practise them. Answers are graded by the same
  * `grade()` the web client runs, then logged as `cram` Reviews, which never feed the Scheduler or Mastery.
  */
 export const createCramApi = (deps: CramDeps) => {
@@ -87,9 +84,9 @@ export const createCramApi = (deps: CramDeps) => {
       if (!body.success) return bad(c, body.error.message);
       const submission = body.data;
       const page = await contentGraph.studyItem(submission.studyItemId);
-      const example = page && exampleOf(page.examples, submission.exampleId);
-      if (!page || !example) return missing(c, "no such Example for that Study Item");
-      const data = answerDataFor(page.item as StudyItem, example);
+      const example = page?.item.type === "grammar_point" ? exampleOf(page.examples, submission.exampleId) : undefined;
+      if (!example) return missing(c, "no such Example for that Study Item");
+      const data = answerDataFor(example);
       if (!asksSameFacets(data, submission.facets)) return bad(c, "the facets are not the ones this Example asks");
       const results = submission.revealed ? allFail(submission.facets) : graded(data, submission.facets);
       if (results.some((r) => r.outcome === "retry")) return c.json({ status: "retry", results } satisfies Verdict);
