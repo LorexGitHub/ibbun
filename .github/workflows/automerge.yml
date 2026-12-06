@@ -2,7 +2,7 @@
 # required checks in the "main requires green CI" ruleset pass.
 name: automerge
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review]
 permissions:
   contents: write
@@ -12,8 +12,6 @@ jobs:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
-      # pull_request_target so fork-less agent PRs get a write token. This job
-      # checks out nothing and runs no PR code.
       - run: gh pr merge --auto --squash "$PR_URL"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
