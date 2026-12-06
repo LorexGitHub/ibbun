@@ -100,6 +100,14 @@ jobs:
             git -C "../$name" fetch -q --depth 1 "https://github.com/unclebob/$name" "$sha"
             git -C "../$name" checkout -q FETCH_HEAD
           done
+      - name: Build the tools' virtualenvs with tree-sitter-language-pack pinned below 2
+        # Each tool asks for tree-sitter-language-pack>=0.7. 2.0.0 (2026-12-06) dropped `download`, which
+        # they import, so every run failed with ImportError. Each wrapper skips its own venv when one exists.
+        run: |
+          for name in crapper dryer mutator; do
+            python3 -m venv "../$name/.venv"
+            "../$name/.venv/bin/pip" install -q -e "../$name" 'tree-sitter-language-pack<2'
+          done
       - run: pnpm install --frozen-lockfile
       - name: Coverage per package (LCOV for crapper and mutator)
         run: pnpm test:packages --coverage
