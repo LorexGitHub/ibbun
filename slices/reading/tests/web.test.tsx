@@ -103,6 +103,21 @@ describe("TextReader", () => {
       expect(piecesOf([run("a", { grammar: { id: BATCH_POINT as never, kind: "batch" } }), run("b"), run("c", { grammar: { id: BATCH_POINT as never, kind: "batch" } })]).map((p) => p.runs.length)).toEqual([1, 1, 1]);
     });
 
+    it("joins adjacent runs of one Grammar Point wherever they start, even as the first piece", () => {
+      const batch = { grammar: { id: BATCH_POINT as never, kind: "batch" as const } };
+      const texts = (runs: Run[]) => piecesOf(runs).map((p) => p.runs.map((r) => r.text));
+      expect(texts([run("a", batch), run("b", batch)])).toEqual([["a", "b"]]);
+      expect(texts([run("x"), run("y"), run("a", batch), run("b", batch)])).toEqual([["x"], ["y"], ["a", "b"]]);
+    });
+
+    it("leaves out the formation line when the Grammar Point has none", async () => {
+      const { container } = read(text, vi.fn().mockResolvedValue({ ...grammarLookup(true), formation: [] }));
+      fireEvent.click(container.querySelector("button.grammar-batch")!);
+      await screen.findByRole("status");
+      expect(within(screen.getByRole("status")).getByText("eating something")).toBeTruthy();
+      expect(screen.getByRole("status").querySelectorAll("p")).toHaveLength(1);
+    });
+
     it("tints this batch's Grammar Points and underlines earlier ones with a dotted line", () => {
       const { container } = read();
       const batch = container.querySelector("button.grammar-batch")!;
@@ -172,6 +187,11 @@ describe("TextReader", () => {
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Done for now" }));
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes Done for now the big primary button", () => {
+    read();
+    expect(screen.getByRole("button", { name: "Done for now" }).className).toBe("btn btn--primary btn--big");
   });
 
   it("names the episode and level, and credits its sources", () => {
@@ -303,6 +323,18 @@ describe("EpisodeList", () => {
     expect(screen.queryByRole("link", { name: "Read" })).toBeNull();
     expect(screen.getByRole("region", { name: "Earlier episodes" })).toBeTruthy();
     expect(screen.queryByText(/No stories yet/)).toBeNull();
+  });
+
+  it("lists a lone Unread text with its Read button and no list below it", () => {
+    const { container } = show({ unread: [lists.unread[0]!], levels: [] });
+    expect(screen.getByRole("link", { name: "Read" })).toBeTruthy();
+    expect(container.querySelector("ul.story-list")).toBeNull();
+  });
+
+  it("lists earlier episodes even when only one level has any", () => {
+    show({ unread: [], levels: [lists.levels[0]!] });
+    const earlier = within(screen.getByRole("region", { name: "Earlier episodes" }));
+    expect(earlier.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["N5"]);
   });
 
   it("has no earlier episodes to list when nothing was read yet", () => {

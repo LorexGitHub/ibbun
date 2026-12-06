@@ -65,7 +65,7 @@ const LookupCard = ({ lookup }: { lookup: LookupView }) =>
   lookup.kind === "word" ? (
     <aside role="status" aria-label="Lookup" className="reader-lookup">
       <strong lang="ja">{lookup.label}</strong>
-      {lookup.reading && <span lang="ja"> {lookup.reading}</span>} <Pill>{lookup.level ?? "No level"}</Pill>
+      {lookup.reading && <span lang="ja"> {lookup.reading}</span>} <Pill>{lookup.level === null ? "No level" : lookup.level}</Pill>
       <p>{lookup.meanings.join("; ")}</p>
     </aside>
   ) : (
