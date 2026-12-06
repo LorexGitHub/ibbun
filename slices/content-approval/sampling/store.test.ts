@@ -31,7 +31,7 @@ const storeContract = (make: () => Promise<SamplingStore>) => {
   it("starts every kind fresh and keeps the state it is given", async () => {
     const store = await make();
     expect(await store.state("example")).toEqual(freshState("example"));
-    const next = { kind: "example" as const, version: "opus/v1", calibrationLeft: 19, paused: true, resumedAt: new Date("2026-11-07T11:00:00Z"), cursor: new Date("2026-11-07T11:30:00Z") };
+    const next = { kind: "example" as const, version: "opus/v1", calibrationLeft: 19, paused: true, resumedAt: new Date("2026-11-07T11:00:00Z") };
     await store.saveState(next);
     await store.saveState({ ...next, calibrationLeft: 3 });
     expect(await store.state("example")).toEqual({ ...next, calibrationLeft: 3 });

@@ -29,5 +29,4 @@ export const kindState = contentApproval.table("kind_state", {
   calibrationLeft: integer("calibration_left").notNull(),
   paused: boolean("paused").notNull(),
   resumedAt: timestamp("resumed_at", { withTimezone: true, mode: "date" }),
-  cursor: timestamp("cursor", { withTimezone: true, mode: "date" }),
 });
