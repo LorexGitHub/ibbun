@@ -80,6 +80,24 @@ describe("content.generate for Japanese Explanations", () => {
     expect(prompts[0]).not.toContain("べつの説明。");
   });
 
+  it.each([
+    ["has no Provenance record", async () => undefined],
+    ["has Provenance from an import run that is gone", async (t: ReturnType<typeof setup>, id: string) => {
+      await t.auth.insert("provenance", [{ id, source: { kind: "import", importRunId: randomUUID() }, licence: "cc-by-sa-4.0", author: null, sourceUrl: null, inputs: [] }]);
+    }],
+  ])("ignores an explanation whose source %s", async (_, provenance) => {
+    const prompts: string[] = [];
+    const t = setup((p) => (prompts.push(p), { text: "せつめい。" }));
+    const provenanceId = randomUUID();
+    await provenance(t, provenanceId);
+    await t.auth.insert("japaneseExplanation", [
+      { id: randomUUID(), wordSenseId: null, grammarPointId: t.grammarId, text: "きえた説明。", approval: "approved", retired: false, provenanceId },
+    ]);
+    const r = await t.run(t.grammarId);
+    expect((await t.auth.rows("generationRequest", { id: r.id }))[0]!.status).toBe("in review");
+    expect(prompts[0]).not.toContain("きえた説明。");
+  });
+
   it("passes the last rejection to the next attempt", async () => {
     const prompts: string[] = [];
     const t = setup((p) => (prompts.push(p), { text: "せつめい。" }));

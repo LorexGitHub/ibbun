@@ -50,8 +50,10 @@ describe("content.generate for Example Sentences", () => {
 
     const examples = (await t.auth.rows("example", { studyItemId: t.grammarId })).filter((e) => e.approval === "draft");
     expect(examples).toHaveLength(2);
+    expect(examples.every((e) => !e.retired)).toBe(true);
     const sentences = await t.auth.rows("sentence", { approval: "draft" });
     expect(sentences.map((s) => s.text).sort()).toEqual(["パンを食べます。", "毎日ご飯を食べます。"]);
+    expect(sentences.every((s) => !s.retired && s.unlevelledWordCount === 0 && s.tokens.length === 0)).toBe(true);
     const [first] = sentences;
     const [provenance] = await t.auth.rows("provenance", { id: first!.provenanceId });
     expect(provenance).toMatchObject({
@@ -63,10 +65,28 @@ describe("content.generate for Example Sentences", () => {
     const example = examples.find((e) => e.sentenceId === first!.id)!;
     expect(first!.text.slice(example.spanStart, example.spanEnd)).toBe("ます");
     const answers = await t.auth.rows("exampleAnswer", { exampleId: example.id });
-    expect(answers).toMatchObject([{ kind: "accepted", written: "ます", reading: "ます", approval: "draft" }]);
+    expect(answers).toMatchObject([{ kind: "accepted", written: "ます", reading: "ます", approval: "draft", retired: false }]);
 
     expect((await t.auth.rows("generationRequest", { id: r.id }))[0]!.status).toBe("in review");
     expect(t.jobs.pending()).toEqual(["content.review"]);
+  });
+
+  it.each([
+    [0, 5],
+    [2, 3],
+    [5, 1],
+    [7, 1],
+  ])("asks for the Examples a Grammar Point is missing: %i approved leaves %i to write", async (approved, asked) => {
+    const t = setup();
+    for (let i = 0; i < approved; i++) {
+      const sentenceId = randomUUID();
+      await t.auth.insert("sentence", [{ id: sentenceId, text: "x", translationEn: "x", tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...t.life }]);
+      await t.auth.insert("example", [
+        { id: randomUUID(), sentenceId, studyItemId: t.grammarId, spanStart: 0, spanEnd: 1, targetSenseId: null, hint: null, comprehensionQuestion: null, ...t.life },
+      ]);
+    }
+    await t.run(t.grammarId);
+    expect(t.llm.calls()[0]!.prompt).toContain(`Write ${asked} Example Sentences`);
   });
 
   it("enqueues content.review with the request and run", async () => {

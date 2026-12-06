@@ -19,7 +19,8 @@ export const subjectOf = async (auth: Authoring, studyItemId: string): Promise<S
   const [point] = item ? await auth.rows("grammarPoint", { studyItemId }) : [];
   if (!point) return null;
   // An unlevelled Grammar Point is written for the whole range of levels (the automatic checks allow it at N1).
-  const level = currentLevel(await auth.rows("levelCandidate", { studyItemId })) ?? "N1";
+  const current = currentLevel(await auth.rows("levelCandidate", { studyItemId }));
+  const level = current === null ? "N1" : current;
   return {
     level,
     facts: [

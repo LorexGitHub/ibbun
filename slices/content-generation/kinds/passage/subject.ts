@@ -43,6 +43,7 @@ export const subjectOf = async (auth: Authoring, studyItemId: string): Promise<S
   if (item.type === "grammar_point") return grammarSubject(auth, studyItemId);
   const found = item.type === "word" ? await wordFacts(auth, studyItemId) : item.type === "kanji" ? await kanjiFacts(auth, studyItemId) : null;
   if (!found) return null;
-  const level = currentLevel(await auth.rows("levelCandidate", { studyItemId })) ?? "N1";
+  const current = currentLevel(await auth.rows("levelCandidate", { studyItemId }));
+  const level = current === null ? "N1" : current;
   return { level, facts: found.facts, recordIds: [studyItemId, ...found.recordIds] };
 };
