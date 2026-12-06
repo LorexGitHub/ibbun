@@ -42,9 +42,9 @@ test.describe("a visitor", () => {
     await expect(page.getByText("一文ずつ。")).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
     await page.getByRole("link", { name: "Try one Review first" }).click();
-    await page.getByLabel("What does 水 mean?").fill("water");
+    await page.getByLabel("Which particle fills the gap?").fill("を");
     await page.getByRole("button", { name: "Check" }).click();
-    await expect(page.getByRole("status")).toHaveText("Correct. 水 (みず) means water.");
+    await expect(page.getByRole("status")).toContainText("Correct. 〜を marks what the verb acts on.");
     await page.getByRole("link", { name: "Sign up to keep going" }).click();
     await expect(page).toHaveURL(/\/signup$/);
     await expect(page.getByRole("link", { name: "Log in" }).last()).toBeVisible();

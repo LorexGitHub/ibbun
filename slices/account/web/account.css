@@ -46,3 +46,4 @@
   .account-side { padding: var(--space-xl) var(--space-lg); }
 }
 .try-showcase { display: grid; justify-items: start; gap: var(--space-sm); }
+.level-choices { display: flex; flex-wrap: wrap; gap: var(--space-md); }
