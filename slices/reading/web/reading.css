@@ -145,20 +145,48 @@
   line-height: 1.5;
 }
 
-.reader .word {
+.reader .word,
+.reader .grammar {
   padding: 0;
   border: 0;
-  border-bottom: 1px dotted var(--color-rule);
   background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
-.reader .word-batch {
-  border-bottom: 2px solid var(--color-accent);
-}
 .reader .word:hover {
   background: var(--color-paper-2);
+}
+/* A Grammar Point of this batch is a tinted fill; one from an earlier batch is a dotted underline. */
+.reader .grammar-batch {
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  border-radius: var(--radius-input);
+}
+.reader .grammar-earlier {
+  border-bottom: 2px dotted var(--color-accent);
+}
+.reader .translate {
+  margin-top: var(--space-2xs);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.reader-done {
+  margin-top: var(--space-lg);
+}
+.reader-lookup-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
+}
+.reading h3 {
+  margin: var(--space-md) 0 var(--space-2xs);
 }
 
 .reader-lookup {

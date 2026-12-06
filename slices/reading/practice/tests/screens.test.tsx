@@ -36,7 +36,7 @@ describe("Practice texts screen", () => {
   it("explains the unlock while no level is cleared, with no form", async () => {
     stub({ clearedLevels: [], remaining: 5 });
     open();
-    await screen.findByText(/once you know every kanji/);
+    await screen.findByText(/once you know every Grammar Point/);
     expect(screen.queryByRole("button", { name: "Generate" })).toBeNull();
   });
 
