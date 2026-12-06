@@ -149,8 +149,8 @@ export interface ContentGraph {
   listeningClips(level: JlptLevel): Promise<StudyItemId[]>;
   /** Of `ids`, the visible Study Items whose current JLPT Level is `level`, in the order given. */
   atLevel(ids: readonly StudyItemId[], level: JlptLevel): Promise<StudyItemId[]>;
-  /** By written form, reading or meaning. Exact matches first, then prefix matches, then the rest. */
-  search(query: string, options?: { limit?: number }): Promise<StudyItemSummary[]>;
+  /** By written form, reading or meaning (a Grammar Point: title, meaning or any form). Exact matches first, then prefix matches, then the rest. `type` keeps to one type, so the limit is spent on it. */
+  search(query: string, options?: { limit?: number; type?: BrowsableType }): Promise<StudyItemSummary[]>;
   /** The Credits page: every source with its licence, link and live version, then every VOICEVOX voice in use. */
   credits(): Promise<CreditsEntry[]>;
   /** The visible Study Items `learning-path` can offer or depend on: all but the Words with no level that no Listening Clip uses. */
@@ -410,7 +410,7 @@ const RECORDS: ByType<(ctx: Ctx) => string[]> = {
 const SEARCH_TEXTS: ByType<string[]> = {
   kanji: (k) => [k.literal, ...k.meanings, ...k.onReadings, ...k.kunReadings],
   word: (w) => [...w.forms.map((f) => f.text), ...w.readings.map((r) => r.text), ...w.senses.flatMap((s) => s.glosses)],
-  grammar_point: (g) => [g.title, g.meaning],
+  grammar_point: (g) => [g.title, g.meaning, ...g.forms.map((f) => f.text)],
   listening_clip: () => [],
 };
 
@@ -425,6 +425,9 @@ type Match = { tier: number; summary: StudyItemSummary };
 /** Best match first; within a tier, items on a level before the rest, then the shorter label (水 before お水). */
 export const byRank = (a: Match, b: Match) =>
   a.tier - b.tier || levelRank(a.summary.level) - levelRank(b.summary.level) || a.summary.label.length - b.summary.label.length || byId(a.summary, b.summary);
+
+/** Whether an item is of `type`; every item is when no type is asked for. */
+const ofType = (type?: BrowsableType) => (item: StudyItem) => !type || item.type === type;
 
 const distinct = (ids: string[]) => [...new Set(ids)].sort() as StudyItemId[];
 
@@ -551,9 +554,10 @@ export const reader = (graph: Graph, links: Map<string, string> = recordProvenan
       return ids.filter((id) => itemOf(ctx, id)?.level === level);
     },
 
-    search(query: string, limit = DEFAULT_SEARCH_LIMIT): StudyItemSummary[] {
+    search(query: string, limit = DEFAULT_SEARCH_LIMIT, type?: BrowsableType): StudyItemSummary[] {
       const terms = searchTerms(query);
       return visibleItems()
+        .filter(ofType(type))
         .flatMap((item): Match[] => {
           const tier = bestTier(item, terms);
           const summary = summaryOf(item);
