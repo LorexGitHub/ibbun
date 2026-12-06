@@ -29,7 +29,7 @@ afterAll(async () => {
 });
 
 describe("Cram against the real Postgres stores", () => {
-  it("practises a locked, never-learned Word and logs a `cram` Review that leaves Mastery and the schedule alone", async () => {
+  it("practises a locked, never-learned Grammar Point and logs a `cram` Review that leaves Mastery and the schedule alone", async () => {
     const sessions = createFakeSessionResolver();
     const progress = createProgress(db);
     const headers = sessions.signIn({ learnerId, role: "learner" });
@@ -37,15 +37,15 @@ describe("Cram against the real Postgres stores", () => {
     const call = (path: string, body?: object) =>
       app.request(path, { method: body ? "POST" : "GET", headers: new Headers({ ...Object.fromEntries(headers), "content-type": "application/json" }), body: body ? JSON.stringify(body) : undefined });
 
-    const words = await (await call("/items?level=N5&type=word")).json();
-    expect(words.map((w: { id: string }) => w.id)).toContain(ids.words["山"]);
+    const points = await (await call("/items?level=N5")).json();
+    expect(points.map((p: { id: string }) => p.id)).toContain(ids.grammar["〜です"]);
 
-    const q = (await (await call(`/items/${ids.words["山"]}/question`)).json()) as Question;
-    const verdict = (await (await call("/answers", { studyItemId: q.studyItemId, exampleId: q.exampleId, facets: [{ facet: "japanese", input: "やま" }] })).json()) as Verdict;
+    const q = (await (await call(`/items/${ids.grammar["〜です"]}/question`)).json()) as Question;
+    const verdict = (await (await call("/answers", { studyItemId: q.studyItemId, exampleId: q.exampleId, facets: [{ facet: "japanese", input: "です" }] })).json()) as Verdict;
     expect(verdict).toMatchObject({ status: "graded", passed: true });
 
-    expect(await progress.log(learnerId)).toMatchObject([{ kind: "cram", passed: true, studyItemId: ids.words["山"], exampleId: q.exampleId }]);
-    expect(await progress.item(learnerId, ids.words["山"]!)).toMatchObject({ mastery: "new", known: false, introduced: false, due: null });
+    expect(await progress.log(learnerId)).toMatchObject([{ kind: "cram", passed: true, studyItemId: ids.grammar["〜です"], exampleId: q.exampleId }]);
+    expect(await progress.item(learnerId, ids.grammar["〜です"]!)).toMatchObject({ mastery: "new", known: false, introduced: false, due: null });
     expect(await progress.items(learnerId)).toEqual([]);
   });
 });

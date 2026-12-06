@@ -1,4 +1,5 @@
 # Grammar Points are seeded once, then owned by ibbun
+- Status: Accepted- Date: 2026-11-05
 
 JMdict, KANJIDIC2, KanjiVG and Tatoeba are refreshed on a schedule, with Overrides re-applied on top ([import-pipeline.md](../import-pipeline.md)). hanabira, our main Grammar Point source, is still being updated, so it could be treated the same way. We don't. hanabira is imported once, merged with the Tanos lists, and from then on Grammar Points belong to ibbun.
 
