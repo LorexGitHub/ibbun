@@ -11,8 +11,6 @@ import { StudyItemId, type LearnerId } from "@ibbun/shared";
 import { BATCH_TEXT_LIMIT_24H, type Batch, type BatchTextStatus, type CompleteRequest, type QuizPrompt, type State } from "../contract.ts";
 import { createLearnApi } from "./learn-api.ts";
 
-/** The N5 fixture has no Listening Clip, so every item has a lesson and a question. */
-type TaughtBatch = Omit<Batch, "items"> & { items: Extract<Batch["items"][number], { lesson: unknown }>[] };
 import { lookupView } from "./reading.ts";
 
 const NOW = new Date("2026-11-06T09:00:00.000Z");
@@ -36,14 +34,13 @@ const setup = async (mutate: (graph: ReturnType<typeof n5Fixture>["graph"]) => v
       body: body === undefined || method === "GET" ? undefined : JSON.stringify(body),
     });
   const get = (path: string, as: Headers = headers) => api.request(path, { headers: as });
-  const batch = async () => (await (await get("/batch")).json()) as TaughtBatch;
+  const batch = async () => (await (await get("/batch")).json()) as Batch;
   const state = async () => (await (await get("/state")).json()) as State;
   const prefer = (change: object) => learners.changePreferences(learner.id, change);
   return { fixture, learner: learner.id as LearnerId, learningPath, progress, send, get, batch, state, prefer };
 };
 
 const answerFor = (facet: QuizPrompt["facets"][number]) => {
-  if (facet.answerData.facet === "meaning") return facet.answerData.meanings[0]!.text;
   const accepted = facet.answerData.accepted[0]!;
   return accepted.reading ?? accepted.written;
 };
@@ -65,7 +62,7 @@ describe("the learn API", () => {
       const moved = graph.studyItem.find((i) => i.type === "grammar_point")!.id;
       for (const c of graph.levelCandidate) if (c.studyItemId === moved) c.level = "N3";
     });
-    const idsOf = async (path: string) => ((await (await levelled.get(path)).json()) as TaughtBatch).items.map((i) => i.lesson.studyItemId);
+    const idsOf = async (path: string) => ((await (await levelled.get(path)).json()) as Batch).items.map((i) => i.lesson.studyItemId);
     const n3 = await idsOf("/batch?level=N3");
     expect(n3).toHaveLength(1);
     expect(await idsOf("/batch")).not.toContain(n3[0]);
@@ -74,28 +71,26 @@ describe("the learn API", () => {
   });
 
   it("refuses a request with no session", async () => {
-    for (const [method, path] of [["GET", "/state"], ["PUT", "/tracks"], ["GET", "/batch"], ["POST", "/skip"], ["POST", "/complete"]] as const) {
+    for (const [method, path] of [["GET", "/state"], ["PUT", "/levels"], ["GET", "/batch"], ["POST", "/skip"], ["POST", "/complete"]] as const) {
       expect((await t.send(method, path, {}, new Headers())).status, path).toBe(401);
     }
   });
 
-  describe("the Active Level grid", () => {
-    it("starts as N5, with the Learner's batch size and no daily limit", async () => {
-      expect(await t.state()).toEqual({ activeTracks: [{ level: "N5", type: "grammar_point" }], batchSize: 5 });
+  describe("the Active Levels", () => {
+    it("start as N5, with the Learner's batch size and no daily limit", async () => {
+      expect(await t.state()).toEqual({ activeLevels: ["N5"], batchSize: 5 });
     });
 
-    it("replaces the Active Levels and drops every Track that is not a Grammar Point", async () => {
-      const response = await t.send("PUT", "/tracks", { tracks: [{ level: "N3", type: "grammar_point" }, { level: "N5", type: "kanji" }, { level: "N4", type: "grammar_point" }] });
-      expect(((await response.json()) as State).activeTracks).toEqual([
-        { level: "N4", type: "grammar_point" },
-        { level: "N3", type: "grammar_point" },
-      ]);
+    it("are replaced, in level order", async () => {
+      const response = await t.send("PUT", "/levels", { levels: ["N3", "N4"] });
+      expect(((await response.json()) as State).activeLevels).toEqual(["N4", "N3"]);
       expect(await t.learningPath.activeLevels(t.learner)).toEqual(["N4", "N3"]);
     });
 
-    it("refuses a Track that does not exist, and a malformed body", async () => {
-      expect((await t.send("PUT", "/tracks", { tracks: [{ level: "N9", type: "word" }] })).status).toBe(400);
-      expect((await t.send("PUT", "/tracks", "not json")).status).toBe(400);
+    it("refuse a level that does not exist, the old Track shape, and a malformed body", async () => {
+      expect((await t.send("PUT", "/levels", { levels: ["N9"] })).status).toBe(400);
+      expect((await t.send("PUT", "/levels", { tracks: [{ level: "N5", type: "kanji" }] })).status).toBe(400);
+      expect((await t.send("PUT", "/levels", "not json")).status).toBe(400);
     });
   });
 
@@ -119,29 +114,22 @@ describe("the learn API", () => {
       expect(await t.batch()).not.toHaveProperty("remaining");
     });
 
-    it.skip("teaches a Kanji, a Word and a Grammar Point, each with an Example", async () => {
+    it("teaches Grammar Points only, each in the one lesson layout with an Example", async () => {
       await t.prefer({ batchSize: 20 });
       const { items } = await t.batch();
-      const lessonOf = (type: string) => items.find((i) => i.lesson.type === type)!.lesson;
-      expect(lessonOf("kanji").reading).toBeNull();
-      expect(lessonOf("kanji").meanings.length).toBeGreaterThan(0);
-      expect(lessonOf("kanji").details.map((d) => d.label)).toContain("Strokes");
-      expect(lessonOf("word").reading).toEqual(expect.any(String));
-      expect(lessonOf("word").details[0]!.label).toBe("Part of speech");
-      expect(lessonOf("grammar_point").details.map((d) => d.label)).toEqual(expect.arrayContaining(["Formation", "Register"]));
+      const grammar = new Set(t.fixture.graph.studyItem.filter((i) => i.type === "grammar_point").map((i) => i.id));
+      expect(items.length).toBeGreaterThan(0);
       for (const { lesson, prompt } of items) {
+        expect(grammar.has(lesson.studyItemId)).toBe(true);
+        expect(Object.keys(lesson).sort()).toEqual(["casualForms", "example", "formation", "japaneseExplanation", "meaning", "notes", "studyItemId", "title"]);
         expect(lesson.example.japanese).toBe(prompt.sentence.before + prompt.sentence.target + prompt.sentence.after);
-        expect(prompt.japaneseExplanation).not.toBeNull();
+        expect(prompt.japaneseExplanation).toBe(lesson.japaneseExplanation);
       }
     });
 
-    it("quizzes a Kanji on its reading and meaning, a Word and a Grammar Point as a cloze", async () => {
+    it("quizzes each Grammar Point as a cloze", async () => {
       await t.prefer({ batchSize: 20 });
-      const { items } = await t.batch();
-      for (const { prompt } of items) {
-        expect(prompt.facets.map((f) => f.facet)).toEqual(prompt.type === "kanji" ? ["reading", "meaning"] : ["cloze"]);
-        expect(prompt.mode).toBe(prompt.type === "kanji" ? "highlight" : "blank");
-      }
+      for (const { prompt } of (await t.batch()).items) expect(prompt.facets.map((f) => f.facet)).toEqual(["cloze"]);
     });
 
     it("leaves out Study Items that were learned or skipped", async () => {
@@ -162,7 +150,7 @@ describe("the learn API", () => {
     it("leaves out a Study Item with no approved Example", async () => {
       let bareId: StudyItemId | undefined;
       const bare = await setup((graph) => {
-        bareId = StudyItemId.parse(graph.studyItem.find((s) => s.type === "kanji")!.id);
+        bareId = StudyItemId.parse(graph.studyItem.find((s) => s.type === "grammar_point")!.id);
         graph.example = graph.example.filter((e) => e.studyItemId !== bareId);
       });
       await bare.prefer({ batchSize: 20 });
@@ -219,18 +207,6 @@ describe("the learn API", () => {
       expect((await t.send("POST", "/complete", { answers })).status).toBe(422);
     });
 
-    it.skip("passes a Kanji only when both facets are right, and refuses an answer that leaves one out", async () => {
-      await t.prefer({ batchSize: 20 });
-      const kanji = (await t.batch()).items.find((i) => i.prompt.type === "kanji")!.prompt;
-      const wrong = correct(kanji);
-      wrong.facets[1]!.input = "zzzzzz";
-      expect((await t.send("POST", "/complete", { answers: [wrong] })).status).toBe(422);
-      const partial = correct(kanji);
-      partial.facets = partial.facets.slice(0, 1);
-      expect((await t.send("POST", "/complete", { answers: [partial] })).status).toBe(422);
-      expect((await t.send("POST", "/complete", { answers: [correct(kanji)] })).status).toBe(200);
-    });
-
     it("refuses an Example that is not the Study Item's, and a malformed body", async () => {
       const [prompt] = await quiz();
       expect((await t.send("POST", "/complete", { answers: [{ ...correct(prompt!), exampleId: "nope" }] })).status).toBe(404);
@@ -255,10 +231,10 @@ describe("the learn API", () => {
       expect((await t.send("POST", "/skip", { studyItemId: "nope" })).status).toBe(400);
     });
 
-    it("refuses a malformed quiz answer with a 400 and says why", async () => {
-      const res = await t.send("POST", "/clip/answer", { nonsense: true });
-      expect(res.status).toBe(400);
-      expect(await res.json()).toEqual({ message: "not a valid answer" });
+    it("refuses a Word or a Kanji, which Learn does not teach", async () => {
+      const other = StudyItemId.parse(t.fixture.graph.studyItem.find((i) => i.type !== "grammar_point")!.id);
+      expect((await t.send("POST", "/skip", { studyItemId: other })).status).toBe(404);
+      expect(await t.progress.log(t.learner, other)).toEqual([]);
     });
   });
 });
@@ -391,10 +367,11 @@ describe("the Batch Text hand-off", () => {
     });
 
     it("returns the approved text, batch Words and earlier Words highlighted differently", async () => {
-      await t.record([TABERU]);
+      const recorded = await t.record([TABERU]);
       await t.progress.record({ learnerId: t.learner.id, studyItemId: StudyItemId.parse(MIRU), kind: "learn", passed: true, at: "2026-02-01T10:00:00Z" });
       const status = await t.status([TABERU]);
       if (status.status !== "ready") throw new Error("not ready");
+      expect(status.textId).toBe(recorded.id);
       expect(status.text.title).toBe("朝ごはん");
       expect(status.text.sentences[0]!.translation).toBe("I eat and see.");
       expect(status.text.sentences[0]!.runs.map((r) => [r.text, r.highlight])).toEqual([
@@ -407,6 +384,28 @@ describe("the Batch Text hand-off", () => {
       const status = await t.status([TABERU]);
       if (status.status !== "ready") throw new Error("not ready");
       expect(status.text.sentences[0]!.runs[0]!.reading).toBe("たべて");
+    });
+  });
+
+  describe("reading the text", () => {
+    const read = (textId: unknown) => t.post("/batch-text/read", { textId });
+
+    it("leaves a text Unread when the Learner skips it, and marks it read when they finish it", async () => {
+      const text = await t.record([TABERU]);
+      expect((await t.texts.unreadBatchTexts(t.learner.id)).map((x) => x.id)).toEqual([text.id]);
+      expect((await read(text.id)).status).toBe(200);
+      expect(await t.texts.unreadBatchTexts(t.learner.id)).toEqual([]);
+      expect(await t.texts.readAt(t.learner.id, text.id)).toBe(TEXT_NOW.toISOString());
+    });
+
+    it("never writes a Review: a text is read, not reviewed", async () => {
+      await read((await t.record([TABERU])).id);
+      expect(await t.progress.log(t.learner.id)).toEqual([]);
+    });
+
+    it("refuses a text that is not the Learner's Batch Text, and a body that is not a text", async () => {
+      expect((await read(ID(999))).status).toBe(404);
+      expect((await read("nope")).status).toBe(400);
     });
   });
 

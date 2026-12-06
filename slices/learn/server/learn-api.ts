@@ -10,16 +10,13 @@ import { isShowcase, JlptLevel, type LearnerId, type StudyItemId } from "@ibbun/
 import {
   BATCH_TEXT_LIMIT_24H,
   BatchTextRequest,
+  LevelChange,
   LookupRequest,
-  TrackChange,
+  ReadRequest,
   type Batch,
-  type BatchItem,
   type BatchTextStatus,
   type State,
 } from "../contract.ts";
-import { ClipAnswer } from "../listening/contract.ts";
-import { answerClip } from "../listening/server/answer.ts";
-import { createClipTeacher } from "../listening/server/clip-teach.ts";
 import { createNowIds } from "../learn-now/now.ts";
 import { createActions, type Refusal } from "./actions.ts";
 import { batchLevel, lookupView, sameItems, textView } from "./reading.ts";
@@ -34,27 +31,20 @@ export type LearnDeps = {
   jobs: Pick<Jobs, "enqueue">;
   texts: Texts;
   now: () => Date;
-  /** [0, 1), for shuffling a comprehension question's options. */
-  random?: () => number;
 };
 
-export const createLearnApi = ({ sessions, contentGraph, progress, learners, learningPath, jobs, texts, now, random }: LearnDeps) => {
+export const createLearnApi = ({ sessions, contentGraph, progress, learners, learningPath, jobs, texts, now }: LearnDeps) => {
   const { requireLearner } = createAuthGuards(sessions);
   const teacher = createTeacher(contentGraph);
-  const clips = createClipTeacher(contentGraph, random);
 
   const state = async (learnerId: LearnerId): Promise<State> => {
-    const [levels, { batchSize }] = await Promise.all([learningPath.activeLevels(learnerId), learners.preferences(learnerId)]);
-    return { activeTracks: levels.map((level) => ({ level, type: "grammar_point" as const })), batchSize };
+    const [activeLevels, { batchSize }] = await Promise.all([learningPath.activeLevels(learnerId), learners.preferences(learnerId)]);
+    return { activeLevels, batchSize };
   };
 
   const batchOf = async (learnerId: LearnerId, ids: StudyItemId[]): Promise<Batch> => {
-    const { convertRomaji, explanations, examMode, slowAudio } = await learners.preferences(learnerId);
-    const teach = async (id: StudyItemId): Promise<BatchItem | null> => {
-      const clip = await clips.teach(id, { examMode, slowAudio });
-      return clip ? { clip } : teacher.teach(id);
-    };
-    const taught = await Promise.all(ids.map(teach));
+    const { convertRomaji, explanations } = await learners.preferences(learnerId);
+    const taught = await Promise.all(ids.map((id) => teacher.teach(id)));
     return { preferences: { convertRomaji, explanations }, items: taught.flatMap((t) => (t ? [t] : [])) };
   };
 
@@ -62,7 +52,7 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
   const textOf = async (learnerId: LearnerId, ids: readonly string[]) =>
     (await texts.batchTexts(learnerId)).find((t) => sameItems(t.studyItemIds, ids));
 
-  /** The next batch from the active Tracks, or from one level when the door was opened for it. */
+  /** The next batch from the active levels, or from one level when the door was opened for it. */
   const batch = async (learnerId: LearnerId, level?: JlptLevel): Promise<Batch> => {
     const { batchSize } = await learners.preferences(learnerId);
     return batchOf(learnerId, await (level ? learningPath.nextAt(learnerId, level, batchSize) : learningPath.next(learnerId, batchSize)));
@@ -79,11 +69,11 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
   return new Hono<AuthEnv>()
     .use(requireLearner())
     .get("/state", async (c) => c.json(await state(c.get("learner").learnerId)))
-    .put("/tracks", async (c) => {
+    .put("/levels", async (c) => {
       const { learnerId } = c.get("learner");
-      const change = TrackChange.safeParse(await c.req.json().catch(() => null));
-      if (!change.success) return c.json({ message: "not a valid list of Tracks" }, 400);
-      await learningPath.setActiveLevels(learnerId, change.data.tracks.filter((t) => t.type === "grammar_point").map((t) => t.level));
+      const change = LevelChange.safeParse(await c.req.json().catch(() => null));
+      if (!change.success) return c.json({ message: "not a valid list of levels" }, 400);
+      await learningPath.setActiveLevels(learnerId, change.data.levels);
       return c.json(await state(learnerId));
     })
     .get("/batch", async (c) => c.json(await batch(c.get("learner").learnerId, JlptLevel.safeParse(c.req.query("level")).data)))
@@ -106,7 +96,15 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
       const [{ furigana }, items] = await Promise.all([learners.preferences(learnerId), progress.items(learnerId)]);
       const byId = new Map(items.map((p) => [p.studyItemId, p.mastery]));
       const reader = { furigana, mastery: (id: StudyItemId) => byId.get(id) ?? "new", batch: new Set(text.studyItemIds) };
-      return c.json<BatchTextStatus>({ status: "ready", text: textView(passage, reader) });
+      return c.json<BatchTextStatus>({ status: "ready", textId: text.id, text: textView(passage, reader) });
+    })
+    .post("/batch-text/read", async (c) => {
+      const request = ReadRequest.safeParse(await c.req.json().catch(() => null));
+      if (!request.success) return c.json({ message: "not a Batch Text" }, 400);
+      const { learnerId } = c.get("learner");
+      if (!(await texts.batchTexts(learnerId)).some((t) => t.id === request.data.textId)) return c.json({ message: "no such Batch Text" }, 404);
+      await texts.markRead(learnerId, request.data.textId, now());
+      return c.json({ read: true });
     })
     .post("/lookups", async (c) => {
       const request = LookupRequest.safeParse(await c.req.json().catch(() => null));
@@ -123,14 +121,6 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
     .post("/skip", async (c) => {
       const done = await skip(c.get("learner").learnerId, await c.req.json().catch(() => null));
       return "refusal" in done ? c.json({ message: done.refusal.message }, done.refusal.status) : c.json(done);
-    })
-    .post("/clip/answer", async (c) => {
-      const request = ClipAnswer.safeParse(await c.req.json().catch(() => null));
-      if (!request.success) return c.json({ message: "not a valid answer" }, 400);
-      const { learnerId } = c.get("learner");
-      const { examMode } = await learners.preferences(learnerId);
-      const verdict = await answerClip({ clips, progress, examMode, now: now() }, learnerId, request.data);
-      return verdict ? c.json(verdict) : c.json({ message: "no such quiz question" }, 404);
     })
     .post("/complete", async (c) => {
       const done = await complete(c.get("learner").learnerId, await c.req.json().catch(() => null));

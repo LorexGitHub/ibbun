@@ -12,7 +12,7 @@ const HIGHLIGHT = {
   none: {},
 } satisfies Record<string, React.CSSProperties>;
 
-type Waited = { state: "waiting" } | { state: "ready"; text: TextView } | { state: "late" };
+type Waited = { state: "waiting" } | { state: "ready"; textId: string; text: TextView } | { state: "late" };
 
 /** Asks for the text of the batch every second until it is approved or `waitMs` has gone by. */
 const useBatchText = (api: LearnApi, ids: string[], waitMs: number, pollMs: number): Waited => {
@@ -24,7 +24,7 @@ const useBatchText = (api: LearnApi, ids: string[], waitMs: number, pollMs: numb
       api.text(ids).then(
         (status: BatchTextStatus) => {
           if (!live) return;
-          if (status.status === "ready") return setWaited({ state: "ready", text: status.text });
+          if (status.status === "ready") return setWaited({ state: "ready", textId: status.textId, text: status.text });
           if (Date.now() >= deadline) return setWaited({ state: "late" });
           setTimeout(ask, pollMs);
         },
@@ -43,8 +43,9 @@ const RunView = ({ run, onTap }: { run: Run; onTap: (wordId: NonNullable<Run["wo
   const text = <Furigana segments={[{ text: run.text, ...(run.reading && { reading: run.reading }) }]} />;
   if (!run.wordId) return text;
   const wordId = run.wordId;
+  const highlight = run.highlight === null ? "none" : run.highlight;
   return (
-    <button type="button" style={HIGHLIGHT[run.highlight ?? "none"]} data-highlight={run.highlight ?? "none"} onClick={() => onTap(wordId)}>
+    <button type="button" style={HIGHLIGHT[highlight]} data-highlight={highlight} onClick={() => onTap(wordId)}>
       {text}
     </button>
   );
@@ -81,7 +82,8 @@ const Lookup = ({ lookup }: { lookup: LookupView }) => (
 );
 
 /**
- * The reading screen at the end of Learn (batch-text.md#reading-screen): skippable, never blocks Reviews.
+ * The reading screen that opens after the quiz (batch-text.md#reading-screen): skippable, never blocks Reviews.
+ * **Done** marks the text read. **Skip reading** and a late text leave it Unread, to finish later from Today or Reading.
  * Batch Words and earlier Words are highlighted in two styles; a tap on a Word is a lookup.
  */
 export const ReadingStep = ({
@@ -105,7 +107,7 @@ export const ReadingStep = ({
       {waited.state === "waiting" && <p role="status">Preparing your story…</p>}
       {waited.state === "late" && (
         <p role="status">
-          Your story is still being prepared. Read it later from <a href="/reading">Reading</a>.
+          Your story is still being prepared. It waits for you on Today and in <a href="/reading">Reading</a>.
         </p>
       )}
       {waited.state === "ready" && (
@@ -119,8 +121,13 @@ export const ReadingStep = ({
           {lookup && <Lookup lookup={lookup} />}
         </>
       )}
-      <Button variant={waited.state === "ready" ? "primary" : "secondary"} onClick={onDone}>
-        {waited.state === "ready" ? "Done" : "Skip reading"}
+      {waited.state === "ready" && (
+        <Button variant="primary" onClick={() => void api.markRead(waited.textId).then(onDone, () => onDone())}>
+          Done
+        </Button>
+      )}
+      <Button variant="secondary" onClick={onDone}>
+        Skip reading
       </Button>
     </Card>
   );
