@@ -1,4 +1,5 @@
 # Feature slices over a small core; slices meet only through core
+- Status: Accepted- Date: 2026-11-05
 
 Many AI agents build ibbun in parallel, and the supervisor doesn't read their code. The architecture has to let one agent change one folder without breaking anyone else, and has to catch violations in CI. Pure vertical slices don't fit, because almost every feature reads the Content Graph and the Review log, and copies of "is this visible" or "is this Known" would drift apart. Classic layers don't fit, because every feature touches every layer. So ibbun is a modular monolith: 13 feature slices on top of four core modules (`content-graph`, `progress`, `learning-path`, `learner`), each behind an `exports`-limited interface, with dependency-cruiser enforcing the rules (see `docs/architecture.md`).
 

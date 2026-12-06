@@ -1,4 +1,5 @@
 # Owned IDs inside a Word; derived links are a rebuildable cache
+- Status: Accepted- Date: 2026-11-05
 
 > **Changed 2026-11-30** by [ADR 0019](0019-grammar-points-are-the-only-study-item.md): Words are dictionary data, not Study Items, and Kanji a slim fact table. The Word contains Kanji and Listening Clip voices Sentence derived links are gone, and so are pitch accent and Japanese Explanations per sense. Owned IDs inside a Word stay, for Sentence uses Word links and overrides.
 

@@ -1,4 +1,5 @@
 # JLPT Levels are computed from ranked Level Candidates
+- Status: Accepted- Date: 2026-11-05
 
 > **Changed 2026-11-30** by [ADR 0019](0019-grammar-points-are-the-only-study-item.md) and [ADR 0023](0023-text-vocabulary-bounded-by-word-level.md): Words and Kanji are no longer Study Items, but they keep their Level Candidates as facts. Word levels now bound a text's vocabulary, so a wrong Word level is fixed with an Editorial candidate. KANJIDIC2's pre-2010 level is no longer cross-checked.
 
