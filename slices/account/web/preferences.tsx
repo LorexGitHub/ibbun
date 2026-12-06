@@ -5,8 +5,8 @@ import { Field, Notice, useOutcome } from "./form.tsx";
 import { shows, switchLanguage, type Language } from "./explanations.ts";
 
 const FURIGANA: { value: Preferences["furigana"]; label: string }[] = [
-  { value: "mixed", label: "Only on Words still New to me" },
-  { value: "on", label: "On every Word with kanji" },
+  { value: "mixed", label: "Only on words still new to me" },
+  { value: "on", label: "On every word with kanji" },
   { value: "off", label: "Off" },
 ];
 
@@ -65,9 +65,7 @@ export const PreferencesSection = () => {
       <Explanation prefs={prefs} language="english" label="Show the English translation" save={(c) => void save(c)} />
       <Explanation prefs={prefs} language="japanese" label="Show the Japanese Explanation" save={(c) => void save(c)} />
       <Check label="Turn romaji into kana as I type" checked={prefs.convertRomaji} onChange={(convertRomaji) => void save({ convertRomaji })} />
-      <Check label="Listening in exam mode" checked={prefs.examMode} onChange={(examMode) => void save({ examMode })} />
-      <Check label="Play Listening audio slowly" checked={prefs.slowAudio} onChange={(slowAudio) => void save({ slowAudio })} />
-      <Count label="Study Items per Learn batch" value={prefs.batchSize} min={1} max={20} save={(batchSize) => void save({ batchSize })} />
+      <Count label="Grammar Points per Learn batch" value={prefs.batchSize} min={1} max={20} save={(batchSize) => void save({ batchSize })} />
       <Notice outcome={outcome} />
     </fieldset>
   );

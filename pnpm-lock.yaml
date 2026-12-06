@@ -622,9 +622,21 @@ importers:
 
   slices/account:
     dependencies:
+      '@ibbun/auth':
+        specifier: workspace:*
+        version: link:../../platform/auth
+      '@ibbun/content-graph':
+        specifier: workspace:*
+        version: link:../../core/content-graph
       '@ibbun/learner':
         specifier: workspace:*
         version: link:../../core/learner
+      '@ibbun/learning-path':
+        specifier: workspace:*
+        version: link:../../core/learning-path
+      '@ibbun/progress':
+        specifier: workspace:*
+        version: link:../../core/progress
       '@ibbun/shared':
         specifier: workspace:*
         version: link:../../platform/shared
@@ -634,19 +646,31 @@ importers:
       '@ibbun/ui':
         specifier: workspace:*
         version: link:../../platform/ui
+      hono:
+        specifier: ^4.9.0
+        version: 4.13.16
       react:
         specifier: ^19.1.0
         version: 19.3.1
       react-router:
         specifier: ^7.9.0
         version: 7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
     devDependencies:
+      '@ibbun/db':
+        specifier: workspace:*
+        version: link:../../platform/db
       '@playwright/test':
         specifier: ^1.64.1
         version: 1.64.1
       '@testing-library/react':
         specifier: ^16.3.0
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.2
       '@types/react':
         specifier: ^19.1.0
         version: 19.3.0
