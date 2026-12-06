@@ -108,6 +108,7 @@ describe("practice.generate for a passage", () => {
       [null, "わたしは毎日ほんをよむ。", "I read books every day.", "draft"],
       [null, "つくえの上にパンがある。", "There is bread on the desk.", "draft"],
     ]);
+    expect((await t.lines(text.passageId)).map((l) => l.unlevelledWordCount)).toEqual([0, 0]);
 
     const [run] = await t.auth.rows("generationRun", { requestId: request!.id });
     const [provenance] = await t.auth.rows("provenance", { id: draft!.provenanceId });

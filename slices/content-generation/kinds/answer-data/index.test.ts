@@ -34,7 +34,7 @@ const setup = ({ answer = (): unknown => good, approval = "draft", hint = null }
   const life = { approval: "draft" as const, retired: false, provenanceId: tatoeba };
   w.graph.provenance.push({ id: tatoeba, source: { kind: "authored", by: "tatoeba" }, licence: "cc-by-2.0-fr", author: "someone", sourceUrl: null, inputs: [] });
   w.graph.sentence.push({ id: sentenceId, text: "毎日ご飯を食べる。", translationEn: "I eat rice every day.", tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life });
-  w.graph.example.push({ id: exampleId, sentenceId, studyItemId: w.wordId, spanStart: 5, spanEnd: 8, targetSenseId: null, hint, comprehensionQuestion: null, ...life, approval });
+  w.graph.example.push({ id: exampleId, sentenceId, studyItemId: w.grammarId, spanStart: 5, spanEnd: 8, targetSenseId: null, hint, comprehensionQuestion: null, ...life, approval });
   w.graph.exampleAnswer.push({ id: randomUUID(), exampleId, kind: "accepted", written: "食べる", reading: "たべる", message: null, ...life });
   const ready = jobs.work(generation.handlers);
   const run = async (targetId = exampleId, feedback?: string) => {
@@ -63,7 +63,7 @@ describe("content.generate for answer data", () => {
     const [provenance] = await t.auth.rows("provenance", { id: answers[0]!.provenanceId });
     expect(provenance).toMatchObject({ source: { kind: "generated", generationRunId: genRun!.id }, licence: "ibbun" });
     expect(provenance!.inputs).toContain(t.exampleId);
-    expect(provenance!.inputs).toContain(t.wordId);
+    expect(provenance!.inputs).toContain(t.grammarId);
     expect((await t.auth.rows("example", { id: t.exampleId }))[0]).toMatchObject({ hint: "to eat", approval: "draft" });
     expect((await t.auth.rows("generationRequest", { id: r.id }))[0]!.status).toBe("in review");
   });
