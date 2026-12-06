@@ -6,5 +6,5 @@ const learningPath = pgSchema("learning_path");
 export const learnerPath = learningPath.table("learner_path", {
   learnerId: uuid("learner_id").primaryKey(),
   seed: text("seed").notNull(),
-  activeTracks: text("active_tracks").array().notNull(),
+  activeLevels: text("active_levels").array().notNull(),
 });
