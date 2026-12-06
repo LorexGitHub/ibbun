@@ -18,6 +18,10 @@ describe("creditsOf", () => {
   it("falls back to the licence name, and leaves out the link when there is none", () => {
     expect(creditsOf([credit({ dataset: null, author: null, url: null })])).toEqual([{ text: "CC BY 2.0 FR" }]);
   });
+
+  it("treats an empty dataset as given, not as missing", () => {
+    expect(creditsOf([credit({ dataset: "" })])).toEqual([{ text: "CK", href: "https://tatoeba.org/sentences/show/1" }]);
+  });
 });
 
 const summary = (over: Partial<StudyItemSummary> = {}): StudyItemSummary => ({ id: id(1), type: "grammar_point", level: "N5", label: "〜は", reading: null, meaning: "topic marker", ...over });

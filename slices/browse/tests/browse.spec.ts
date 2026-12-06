@@ -16,5 +16,5 @@ test("a Learner browses the Grammar Points of a level, searches them, and opens 
   await expect(page.getByRole("heading", { level: 1, name: "〜は" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Learn now" })).toHaveAttribute("href", /^\/learn\?now=/);
   await expect(page.getByRole("link", { name: "Cram this" })).toHaveAttribute("href", /^\/cram\?items=/);
-  await expect(page.getByText("N5", { exact: true })).toBeVisible();
+  await expect(page.getByRole("article").getByText("N5", { exact: true })).toBeVisible();
 });
