@@ -469,3 +469,46 @@ describe("Cram by keyboard", () => {
     expect(document.activeElement).toBe(first);
   });
 });
+
+describe("the question card", () => {
+  it("shows no translation, no hint and no status line before anything is answered", async () => {
+    const bare = question(ID_A, { translationEn: null, hint: null });
+    render(<CramScreen client={fakeClient({ question: async () => ({ ok: true, data: bare }) })} />);
+    await choose("山");
+    await screen.findByText("1 of 1");
+    expect(screen.getByLabelText("blank").closest("p")!.parentElement!.querySelector("p.muted")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hint" })).toBeNull();
+  });
+
+  it("marks a right answer with a tick alone, and a wrong one with a cross and the answer", async () => {
+    render(<CramScreen client={fakeClient()} />);
+    await choose("山");
+    await screen.findByText("1 of 1");
+    answer("かわ");
+    expect((await screen.findByRole("status")).textContent).toContain("✗ Answer: 山");
+    cleanup();
+    render(<CramScreen client={fakeClient()} />);
+    await choose("山");
+    await screen.findByText("1 of 1");
+    answer("やま");
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toContain("✓");
+    expect(status.textContent).not.toContain("Answer");
+  });
+
+  it("shows the API's message in place of the answer, and sends a sane time to answer", async () => {
+    const client = fakeClient({
+      submit: vi.fn(async () => ({ ok: true as const, data: { status: "graded" as const, passed: false, results: [{ facet: "japanese" as const, outcome: "fail" as const, message: "That is the river." }] } })),
+    });
+    render(<CramScreen client={client} />);
+    await choose("山");
+    await screen.findByText("1 of 1");
+    answer("かわ");
+    expect(await screen.findByText(/That is the river\./)).toBeTruthy();
+    expect(screen.queryByText(/Answer:/)).toBeNull();
+    const sent = vi.mocked(client.submit).mock.calls[0]![0];
+    expect(sent.timeToAnswerMs).toBeGreaterThanOrEqual(0);
+    expect(sent.timeToAnswerMs).toBeLessThan(60_000);
+  });
+});

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Button, Card, Input, KanaInput } from "@ibbun/ui";
+import { Button, Card, KanaInput } from "@ibbun/ui";
 import type { FacetName, Question, Verdict } from "../contract.ts";
 import { checkLocally, retryMessage, revealedAnswer, type Inputs } from "./check.ts";
 import type { CramClient } from "./client.ts";
@@ -7,11 +7,15 @@ import type { CramClient } from "./client.ts";
 type Attempt = { facet: FacetName; input: string };
 type Graded = Extract<Verdict, { status: "graded" }>;
 
-type FacetInputProps = { facet: FacetName; label: string; value: string; disabled: boolean; autoFocus: boolean; onChange: (value: string) => void };
+type FacetInputProps = { label: string; value: string; disabled: boolean; autoFocus: boolean; onChange: (value: string) => void };
 
-const FacetInput = ({ facet, label, value, disabled, autoFocus, onChange }: FacetInputProps) => {
+const FacetInput = ({ label, value, disabled, autoFocus, onChange }: FacetInputProps) => {
   const props = { "aria-label": label, value, disabled, autoFocus, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
-  return <p>{facet === "meaning" ? <Input {...props} /> : <KanaInput ime="hiragana" {...props} />}</p>;
+  return (
+    <p>
+      <KanaInput ime="hiragana" {...props} />
+    </p>
+  );
 };
 
 const Feedback = ({ question, verdict, onNext }: { question: Question; verdict: Graded; onNext: () => void }) => (
@@ -21,7 +25,7 @@ const Feedback = ({ question, verdict, onNext }: { question: Question; verdict: 
       const facet = question.facets.find((f) => f.facet === r.facet)!;
       return (
         <p key={r.facet}>
-          {r.outcome === "pass" ? "✓" : "✗"} {r.message ?? (r.outcome === "fail" ? `Answer: ${revealedAnswer(facet.answerData)}` : "")}
+          {r.outcome === "pass" ? "✓" : "✗"} {r.message || (r.outcome === "fail" ? `Answer: ${revealedAnswer(facet.answerData)}` : "")}
         </p>
       );
     })}
@@ -66,7 +70,7 @@ const useAnswering = (question: Question, client: CramClient) => {
   const [verdict, setVerdict] = useState<Graded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const startedAt = useRef(Date.now());
-  const typed = question.facets.map(({ facet }) => ({ facet, input: inputs[facet] ?? "" }));
+  const typed = question.facets.map(({ facet }) => ({ facet, input: inputs[facet] || "" }));
 
   const send = async (revealed: boolean) => {
     const result = await client.submit({
@@ -109,7 +113,7 @@ export const QuestionCard = ({ question, client, onNext }: { question: Question;
     <Card>
       <Prompt question={question} hintOpen={a.hintOpen} />
       {question.facets.map(({ facet, label }, i) => (
-        <FacetInput key={facet} autoFocus={i === 0} facet={facet} label={label} value={a.inputs[facet] ?? ""} disabled={a.verdict !== null} onChange={(value) => a.type(facet, value)} />
+        <FacetInput key={facet} autoFocus={i === 0} label={label} value={a.inputs[facet] || ""} disabled={a.verdict !== null} onChange={(value) => a.type(facet, value)} />
       ))}
       {a.error && <p role="alert">{a.error}</p>}
       {a.verdict ? (
