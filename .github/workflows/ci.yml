@@ -116,7 +116,7 @@ jobs:
         # crapper and mutator read --changed from `git status`. A soft reset to
         # the base leaves every file the PR adds or edits staged.
         run: |
-          base=${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          base=${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.before }}
           git reset -q --soft "$(git merge-base "$base" HEAD)"
           git status --short
       - name: crapper --changed (fails at CRAP 10 or above)
