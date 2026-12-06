@@ -64,6 +64,11 @@ describe("TodayHero", () => {
     expect(screen.getByText("+2 more")).toBeTruthy();
   });
 
+  it("counts a single further Unread text as one more", () => {
+    render(<TodayHero today={{ ...today, unread: { next: { id: "t-4", episode: 4, title: "Morning tea" }, more: 1 } }} hour={9} />);
+    expect(screen.getByText("+1 more")).toBeTruthy();
+  });
+
   it("leaves the title out when an Unread text has none", () => {
     render(<TodayHero today={{ ...today, unread: { next: { id: "t-9", episode: 9, title: "" }, more: 0 } }} hour={9} />);
     expect(screen.getByRole("link", { name: "Episode 9 waits →" }).getAttribute("href")).toBe("/reading/texts/t-9");
