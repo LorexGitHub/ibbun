@@ -226,6 +226,16 @@ const contract = (make: () => Promise<ContentGraph>) => {
       expect(await labels("〜てしま")).toEqual(["〜てしまう"]);
     });
 
+    it("finds a Grammar Point by any of its forms, not only its title", async () => {
+      expect(await labels("ちまいます")).toEqual(["〜てしまう"]);
+    });
+
+    it("searches one type only when asked, so the limit is spent on it", async () => {
+      expect((await cg.search("to", { type: "grammar_point" })).map((s) => s.label)).toEqual(["〜てしまう"]);
+      expect((await cg.search("to", { type: "grammar_point", limit: 0 }))).toEqual([]);
+      expect((await cg.search("food", { type: "grammar_point" }))).toEqual([]);
+    });
+
     it("puts exact matches before prefix matches before the rest", async () => {
       expect(await labels("eat")).toEqual(["食", "食べる"]);
       expect(await labels("食")).toEqual(["食", "食べる"]);

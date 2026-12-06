@@ -1,47 +1,51 @@
 # browse
 
-Where a logged-in Learner reads about Study Items without studying them. `/browse` is the Library: a Mastery wall that shows one JLPT Level and one Track at a time, every Study Item a tile shaded by the Learner's Mastery of it. A tile opens the item as a sheet over the wall; each Kanji, Word or Grammar Point also has its own page at `/browse/items/<study item id>`. Sheet and page show the same thing: the item's level (a plain "N5", or "Unlevelled"), its details, its Examples with inline credit, and links to related items. An item the Learning Path has not reached shows a **Locked** badge, and an item not yet introduced shows a **Learn now** button that links to Learn. No position numbers appear anywhere. A Retired Word's page sends the Learner to its successor. Locked items can always be read here.
+Where a logged-in Learner reads about Grammar Points without studying them. `/browse` is the Library: a list of one JLPT Level's Grammar Points, each with the Learner's Mastery, or the results of a search. A point opens at its own page, `/browse/items/<study item id>`. The Library holds Grammar Points only ([ADR 0019](../../../../docs/adr/0019-grammar-points-are-the-only-study-item.md)): Kanji and Words are dictionary data, so there are no Kanji or Word pages, no Track tabs and no Words dictionary. Both screens use the normal Tide zones at one fixed low tide ([ADR 0024](../../../../docs/adr/0024-tide-visual-design.md)): the list, the search and the item page are read in the sky; the item's actions and the dock are in the seabed. A point the Learning Path has not reached shows a **Locked** badge, and one not yet introduced offers **Learn now**, a link to Learn. No position numbers appear anywhere. Locked points can always be read here.
 
 ## Sub-features
 
-- `browse-wall` shows two tab rows, **JLPT Level** (N5 to N1) and **Track** (Kanji, Words, Grammar), over the list `<level> <Track>` of tiles (`.wall`). The level starts at the one in the address (`/browse?level=n3`), else N5, and follows the header's level filter. A tile carries `data-mastery` (`new`, `learning`, `relearning`, `young`, `mature`) and is named "written form, meaning, Mastery". A line above counts the wall ("10 Kanji at N5. 2 Learning, 1 Mature.") and a legend below names the five shades.
-- `browse-search` dims the tiles on the wall that do not match what is typed, by written form, reading or meaning. It asks the server nothing and never leaves the wall. The count line adds "n match."
-- `browse-sheet` opens the pressed tile's Study Item as the dialog "Study Item" on the right. **Close**, Esc or a click beside it puts it away. The sheet lies above the dock. It shows the headword large, the level and type as pills, then the details, each group of related items and the Examples as parts under their own rule and small-caps heading.
-- `browse-pages` opens a Kanji, Word or Grammar Point page from the related links in a sheet or on a page.
-- `browse-cram-this` shows **Cram this**, a link to `/cram?items=<id>`, on every sheet and page.
-- `browse-locked` shows the **Locked** badge on a page when `learning-path` says the item is locked for this Learner.
-- `browse-learn-now` shows **Learn now**, a link to `/learn?now=<id>`, on every page whose item the Learner has not introduced.
-- `browse-redirect` sends a Retired Word's page to its successor Word (`/browse/items/<retired id>` becomes `/browse/items/<successor id>`).
+- `browse-list` shows the tab row **JLPT Level** (N5 to N1) over the list `<level> Grammar Points`. Each row is a link to the point's page and shows its pattern, its meaning and the Learner's Mastery (`New`, `Learning`, `Relearning`, `Young`, `Mature`; the `.point-mastery` element carries `data-mastery`). A line above counts the list ("10 Grammar Points at N5. 2 Learning, 1 Mature."; "None started yet" when all are New). The level starts at the one in the address (`/browse?level=n3`), else N5, and follows the header's level filter. A level with no points reads "No Grammar Points at N1 yet. Pick another level above."
+- `browse-search` searches on the server across every level as soon as something is typed, by pattern, form or meaning. The level tabs go away, the list becomes `Search results`, each row also shows its level (a plain "N5" or "Unlevelled"), and the count line reads `3 Grammar Points match "marker".` Nothing found reads `No Grammar Point matches "zzzz".` with the button **Clear the search**, which returns to the level's list. A blank search is no search.
+- `browse-page` shows the pattern as the heading, the level and the Learner's Mastery as pills, then the meaning, **Forms** (each with its register), **Formation**, **Register**, the Japanese Explanation and notes when they exist, **Related grammar** (links to other Grammar Points, with how they compare) and **Examples** with their translation and inline credit. A part with nothing to show is left out.
+- `browse-learn-now` shows **Learn now**, a link to `/learn?now=<id>`, as the primary action in the seabed on every page whose point the Learner has not introduced. Once it is introduced the button is gone.
+- `browse-cram-this` shows **Cram this**, a link to `/cram?items=<id>`, on every page: next to Learn now, or as the primary action once the point is introduced.
+- `browse-locked` shows the **Locked** badge on a page when `learning-path` says the point is locked for this Learner.
+- `browse-still-water` holds the sea still at one fixed tide on both screens.
 - `browse-level-labels` prints the level as plain `N5`..`N1` or `Unlevelled`, with no estimate marker.
-- `browse-api` answers `GET /api/browse/levels/:level`, `/search?q=` and `/items/:id` for a logged-in Learner only: 401 without a session, 404 for an unknown level or Study Item. Each item of a level list carries the Learner's `mastery`, `new` for anything not yet taught. The screen no longer calls `/search`.
+- `browse-api` answers `GET /api/browse/levels/:level`, `/search?q=` and `/items/:id` for a logged-in Learner only: 401 without a session, 404 for an unknown level, a malformed id, or any id that is not a Grammar Point. Each item of a level list or a search carries the Learner's `mastery`, `new` for anything not yet taught.
 
 ## How to get to it (user POV)
 
 - Log in, then click **Library** in the nav (`http://localhost:5173/browse`).
-- Pick a level and a Track, or type in **Search**, then press a tile.
+- Pick a level, or type in **Search**, then press a row.
 
 ## Driving it with Playwright
 
 Preconditions:
 
 - Baseline, plus a verified Learner logged in (account slice) and the N5 fixture graph loaded: `DATABASE_URL=<verify db url> pnpm --filter @ibbun/content-graph seed:fixture`.
-- For the redirect journey, a Retired Word with a superseded-by link: in `psql`, mark one fixture Word's `content_graph.study_item` row `retired = true` and insert a `content_graph.word_superseded_by` row from it to another approved Word. Say so in the evidence.
+- The database has the `20261206120000_content_graph_search_grammar_forms` migration (`pnpm db:migrate`), which lets search find a point by its forms.
 
-- **Wall.** Open `/browse`. `verify.sh shot /browse browse/wall`. The heading reads "Library", the tabs N5 and Kanji are selected, and the list "N5 Kanji" holds 10 tiles under "10 Kanji at N5. None started yet." for a new Learner. **Words** and **Grammar** show 10 tiles each. Click **N1**: the page reads "No Kanji at N1 yet. Pick another level or Track above."
-- **Mastery.** After placement marks an item Known, or a Batch is learned, reload: that tile's `data-mastery` is no longer `new`, it is shaded, and the count line names it. Cross-check with `curl -s -b <cookie> http://localhost:5173/api/browse/levels/N5`.
-- **Search.** Type `moon` in **Search**. Every tile but 月 goes dim (`data-dim`) and the line ends "1 match." Type `zzzz`: 'Nothing on this wall matches "zzzz".' with the button **Clear the search**, and every tile is dim. Click it: the box empties and the wall is lit again.
-- **Sheet.** Press a tile. The dialog "Study Item" slides over the right of the wall with focus on **Close**. `verify.sh shot` it as `browse/sheet`. Esc closes it; so does a click on the dimmed wall. **Cram this** goes to `/cram?items=<id>` and starts a Cram of that one item.
-- **Page, locked.** Open a tile's sheet, or its page, then read the badge. `verify.sh shot /browse/items/<id> browse/page-locked`. Cross-check with `psql`/the API: `curl -s -b <cookie> http://localhost:5173/api/browse/items/<id>` has `"locked": true` exactly when the page shows **Locked**. In the fixture with a new Learner, one item per Track is not locked and the rest are.
-- **Learn now.** On any page the Learner has not introduced, the **Learn now** link's `href` is `/learn?now=<that id>`. After placement marks the item Known (placement slice), reload: **Learn now** is gone and the badge is gone.
+- **List.** Open `/browse`. `verify.sh shot /browse browse/list`. The heading reads "Library", the tab N5 is selected, and the list "N5 Grammar Points" holds 10 rows under "10 Grammar Points at N5. None started yet." for a new Learner. There is no Kanji, Words or Grammar tab. Click **N1**: the page reads "No Grammar Points at N1 yet. Pick another level above."
+- **Mastery.** After placement marks a point Known, or a batch is learned, reload: that row's Mastery is no longer `New` and the count line names it. Cross-check with `curl -s -b <cookie> http://localhost:5173/api/browse/levels/N5`.
+- **Search by meaning and pattern.** Type `topic marker` in **Search**. The tabs go, the list "Search results" holds 〜は with its level, and the line reads `1 Grammar Point match "topic marker".` Type `〜を`: 〜を is listed. Type `zzzz`: `No Grammar Point matches "zzzz".` with **Clear the search**; click it and the N5 list returns with the box empty.
+- **Search by form.** In `psql`, `select title, forms from content_graph.grammar_point where title like '〜て%'` picks a point whose form text differs from its title (the fixture has none, so add one with an `update` and say so in the evidence). Type that form: the point is listed.
+- **Words and Kanji stay out.** Search `moon` and `日`: nothing is listed. `curl -s -o /dev/null -w '%{http_code}' -b <cookie> http://localhost:5173/api/browse/items/<a Word id>` prints `404`, and so does a Kanji id.
+- **Page.** Press a row. `verify.sh shot /browse/items/<id> browse/page`. The heading is the pattern, the pills read the level and the Mastery, and the page lists Forms, Formation, Register, the Japanese Explanation, Related grammar when the point has links, and Examples. Learn now is a primary action at the bottom, in the seabed.
+- **Page, locked.** `curl -s -b <cookie> http://localhost:5173/api/browse/items/<id>` has `"locked": true` exactly when the page shows **Locked**. In the fixture with a new Learner, some points are not locked and the rest are.
+- **Learn now.** On any page the Learner has not introduced, the **Learn now** link's `href` is `/learn?now=<that id>`. After placement marks the point Known (placement slice), reload: **Learn now** is gone, the badge is gone, and **Cram this** is the primary action.
+- **Cram this.** **Cram this** goes to `/cram?items=<id>` and starts a Cram of that one point.
+- **Still water.** `document.querySelectorAll("svg.tide-sea").length` is 1 on `/browse` and on a page, the `.tide-screen` carries `--tide-low` and `--tide-high` of `0.2`, and the `.tide-front` path sits at the same level as on `/cram` and `/settings`.
 - **No position numbers.** Read the text and ARIA snapshot of a locked page: no rank, order or "#N" appears.
-- **Redirect.** Open `/browse/items/<retired id>`. The address bar ends in the successor's id and the page shows the successor.
 - **Logged out.** In a fresh context open `/browse`. The page reads "Log in to open the Library." and `curl -s -o /dev/null -w '%{http_code}' http://localhost:5173/api/browse/levels/N5` prints `401`.
 - **Spec.** `pnpm exec playwright test --project=learner slices/browse/tests` passes.
 
 ## Gotchas
 
-- Levels shown on a page are the current JLPT Level from core `content-graph/levels` (Editorial > List > Derived, else Unlevelled). To check a page's level against the store: `psql "$DATABASE_URL" -c "select level from content_graph.computed_level where record_id = '<study item id>'"`. Sentence, Reading Passage and Listening Clip levels sit in the same table, keyed by their own id.
+- Levels shown on a page are the current JLPT Level from core `content-graph/levels` (Editorial > List > Derived, else Unlevelled). To check a page's level against the store: `psql "$DATABASE_URL" -c "select level from content_graph.computed_level where record_id = '<study item id>'"`.
+- A Retired Word no longer redirects: Words have no pages here, so its old address is a 404.
 - Listening Clips are not browsable: `/browse/items/<clip id>` is a 404.
 - The Learn slice reads `?now=`; until it is merged **Learn now** lands on `/learn` without starting the item.
-- `/api/browse/search` returns at most 50 results, exact matches first. Within a tier, items on a JLPT Level come first (easiest first), then the shorter label: `q=water` starts with 水. A romaji query is also searched as hiragana: `q=taberu` finds 食べる. The wall's own search is not capped: it only dims.
-- A level list holds every Study Item of the level. With the real import that is thousands of Words at N1; the wall draws them all as tiles.
+- `/api/browse/search` returns at most 50 results, exact matches first. Within a tier, points on a JLPT Level come first (easiest first), then the shorter label. The search is limited to Grammar Points in the store, so Word and Kanji matches never use up the 50. A romaji query is also searched as hiragana.
+- A level list holds every Grammar Point of the level, drawn all at once.
+- Unlevelled Grammar Points are not on any level's list; they appear in a search with the level "Unlevelled".
