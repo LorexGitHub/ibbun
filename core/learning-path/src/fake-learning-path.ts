@@ -6,7 +6,7 @@ export const createFakeLearningPath = (deps: Omit<LearningPathDeps, "store">): L
   return createLearningPathOver({
     ...deps,
     store: {
-      get: async (learnerId) => structuredClone(rows.get(learnerId) ?? null),
+      get: async (learnerId) => structuredClone(rows.get(learnerId) || null),
       async insert(learnerId, path) {
         if (!rows.has(learnerId)) rows.set(learnerId, structuredClone(path));
       },

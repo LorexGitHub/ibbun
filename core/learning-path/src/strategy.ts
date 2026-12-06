@@ -36,18 +36,18 @@ const pendingByLevel = (points: Map<string, PathItem>, { seed, introduced }: Pat
     .sort((a, b) => a.demand - b.demand || a.tie.localeCompare(b.tie))
     .forEach(({ item }) => {
       const level = levelOfItem(item);
-      levels.set(level, [...(levels.get(level) ?? []), item]);
+      levels.set(level, [...(levels.get(level) || []), item]);
     });
   return levels;
 };
 
 /** Rounds over the level queues, one item each, until `n` items are offered or every queue is empty. */
-const roundRobin = (queues: PathItem[][], n: number): StudyItemId[] => {
-  const rounds = Math.max(0, ...queues.map((q) => q.length));
-  return Array.from({ length: rounds }, (_, i) => queues.flatMap((q) => (q[i] ? [q[i].id] : [])))
-    .flat()
+const roundRobin = (queues: PathItem[][], n: number): StudyItemId[] =>
+  queues
+    .flatMap((queue) => queue.map((item, round) => ({ id: item.id, round })))
+    .sort((a, b) => a.round - b.round)
+    .map(({ id }) => id)
     .slice(0, n);
-};
 
 /**
  * `grammar-v2` (docs/learning-path.md): Grammar Points by how much other same-level grammar their Examples need, then
@@ -58,12 +58,12 @@ export const grammarV2: Strategy = (input) => {
   const known = new Set(input.items.map((i) => i.id as string));
   const pending = pendingByLevel(points, input);
   return {
-    next: (active, n) => roundRobin(normaliseLevels(active).map((level) => pending.get(level) ?? []), n),
+    next: (active, n) => roundRobin(normaliseLevels(active).map((level) => pending.get(level) || []), n),
     forItem: (id) => (points.has(id) ? [points.get(id)!.id] : []),
     isLocked(id) {
       if (!known.has(id)) return true;
       const item = points.get(id);
-      return !input.introduced.has(id) && (!item || pending.get(levelOfItem(item))?.[0]?.id !== id);
+      return !input.introduced.has(id) && (!item || pending.get(levelOfItem(item))![0]!.id !== id);
     },
   };
 };

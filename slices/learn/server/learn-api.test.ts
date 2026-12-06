@@ -254,6 +254,12 @@ describe("the learn API", () => {
       expect((await t.send("POST", "/skip", { studyItemId: missing })).status).toBe(404);
       expect((await t.send("POST", "/skip", { studyItemId: "nope" })).status).toBe(400);
     });
+
+    it("refuses a malformed quiz answer with a 400 and says why", async () => {
+      const res = await t.send("POST", "/clip/answer", { nonsense: true });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ message: "not a valid answer" });
+    });
   });
 });
 

@@ -7,7 +7,7 @@ export const ActiveLevel = z.enum(ACTIVE_LEVELS);
 /** A JLPT Level a Learner studies, or Unlevelled. Grammar Points are the only Study Item, so a level is the whole path. */
 export type ActiveLevel = z.infer<typeof ActiveLevel>;
 
-export const levelOfItem = (item: PathItem): ActiveLevel => item.level ?? "unlevelled";
+export const levelOfItem = (item: PathItem): ActiveLevel => item.level || "unlevelled";
 
 /** In ACTIVE_LEVELS order, without duplicates. */
 export const normaliseLevels = (levels: ActiveLevel[]): ActiveLevel[] => {
