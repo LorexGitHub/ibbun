@@ -72,6 +72,12 @@ const pathFixture = () => {
   demonstrates(teSentence, masu);
   demonstrates(teSentence, gone);
   demonstrates(teSentence, masu, "draft");
+  const explanation = (grammarPointId: string, approval?: Approval) =>
+    graph.japaneseExplanation.push({ id: next(), wordSenseId: null, grammarPointId, text: "説明", ...life(approval) });
+  explanation(te);
+  const unexplained = item("grammar_point", "N5");
+  example(unexplained, sentence());
+  explanation(unexplained, "draft");
 
   const clip = item("listening_clip", null);
   const clipSentence = sentence();
@@ -96,6 +102,7 @@ const pathFixture = () => {
     { ...facts, id: rowless, type: "word", level: "N5", suspended: true },
     { ...facts, id: te, type: "grammar_point", level: "N5", suspended: false, demonstrates: [masu] },
     { ...facts, id: masu, type: "grammar_point", level: "N5", suspended: true },
+    { ...facts, id: unexplained, type: "grammar_point", level: "N5", suspended: true },
     { ...facts, id: clip, type: "listening_clip", level: null, suspended: false, dependsOn: [taberu, masu, heard].sort() },
     { ...facts, id: heard, type: "word", level: null, suspended: true },
   ] as unknown as PathItem[];

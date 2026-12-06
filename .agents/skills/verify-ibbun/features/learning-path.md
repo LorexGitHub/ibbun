@@ -24,5 +24,5 @@ Preconditions: baseline stack, and a Learner signed up through the account slice
 ## Gotchas
 
 - Two Learners see different first Grammar Points from the same demand tier; that is the seed tie-break, not a bug.
-- Suspended Grammar Points (no approved Example) are never offered and never block a level.
+- Suspended Grammar Points (no approved Example, or no approved Japanese Explanation) are never offered and never block a level.
 - Kanji, Words and Listening Clips are not on the path: `forItem` returns nothing and `isLocked` is true for them.

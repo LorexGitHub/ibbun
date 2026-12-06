@@ -101,7 +101,7 @@ const PATH_WORDS = sql`(SELECT study_item_id FROM content_graph.level_candidate 
  * the dictionary is twenty times the path. Every override comes along, since the path has more records than one query can name.
  */
 const loadPath = async (db: DbOrTx): Promise<Graph> => {
-  const [studyItem, levelCandidate, wordForm, example, sentence, wordContainsKanji, sentenceUsesWord, sentenceDemonstratesGrammar, clipVoicesSentence, kanji, word, override] =
+  const [studyItem, levelCandidate, wordForm, example, sentence, wordContainsKanji, sentenceUsesWord, sentenceDemonstratesGrammar, clipVoicesSentence, kanji, word, override, japaneseExplanation] =
     await Promise.all([
       db.select().from(t.studyItem).where(and(visible(t.studyItem), or(ne(t.studyItem.type, "word"), sql`${t.studyItem.id} IN ${PATH_WORDS}`))),
       db.select().from(t.levelCandidate).where(visible(t.levelCandidate)),
@@ -115,8 +115,9 @@ const loadPath = async (db: DbOrTx): Promise<Graph> => {
       db.select().from(t.kanji),
       db.select().from(t.word).where(sql`${t.word.studyItemId} IN ${PATH_WORDS}`),
       db.select().from(t.override),
+      db.select().from(t.japaneseExplanation).where(and(visible(t.japaneseExplanation), isNotNull(t.japaneseExplanation.grammarPointId))),
     ]);
-  return { ...emptyGraph(), studyItem, levelCandidate, wordForm, example, sentence, wordContainsKanji, sentenceUsesWord, sentenceDemonstratesGrammar, clipVoicesSentence, kanji, word, override };
+  return { ...emptyGraph(), studyItem, levelCandidate, wordForm, example, sentence, wordContainsKanji, sentenceUsesWord, sentenceDemonstratesGrammar, clipVoicesSentence, kanji, word, override, japaneseExplanation };
 };
 
 const visible = (table: { approval: PgColumn; retired: PgColumn }) =>
