@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { StudyItemId } from "@ibbun/shared";
 
-/** What a Review asks for: a blanked span, a Kanji's reading in its Word, or a Kanji's meaning. */
-export const Facet = z.enum(["cloze", "reading", "meaning"]);
+/** What a Review asks for: the Japanese that fills the blank in the Example's sentence. */
+export const Facet = z.literal("cloze");
 export type Facet = z.infer<typeof Facet>;
 
 const Answer = z.object({
@@ -13,26 +13,16 @@ const Answer = z.object({
 });
 
 /** The answer data `grade()` takes, so the web client can grade as the Learner types. */
-export const AnswerData = z.discriminatedUnion("facet", [
-  z.object({ facet: z.literal("japanese"), accepted: z.array(Answer), alternates: z.array(Answer), knownWrong: z.array(Answer) }),
-  z.object({
-    facet: z.literal("meaning"),
-    meanings: z.array(z.object({ id: z.string(), text: z.string() })),
-    knownWrong: z.array(z.object({ id: z.string(), answer: z.string(), explanation: z.string() })),
-  }),
-]);
+export const AnswerData = z.object({ facet: z.literal("japanese"), accepted: z.array(Answer), alternates: z.array(Answer), knownWrong: z.array(Answer) });
 
 export type AnswerData = z.infer<typeof AnswerData>;
 
-export const Hint =z.enum(["hint", "translation", "explanation"]);
+export const Hint = z.enum(["hint", "translation", "explanation"]);
 export type Hint = z.infer<typeof Hint>;
 
 export const ReviewPrompt = z.object({
   studyItemId: StudyItemId,
-  type: z.enum(["word", "grammar_point", "kanji"]),
   exampleId: z.string(),
-  /** Cloze blanks `target`; Kanji highlights it. */
-  mode: z.enum(["blank", "highlight"]),
   sentence: z.object({ before: z.string(), target: z.string(), after: z.string() }),
   translationEn: z.string().nullable(),
   japaneseExplanation: z.string().nullable(),

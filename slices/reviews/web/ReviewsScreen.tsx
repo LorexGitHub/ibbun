@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { levelQuery, Loading, useLevelFilter } from "@ibbun/ui";
 import { StudyItemId, type JlptLevel } from "@ibbun/shared";
 import { DueResponse, SubmitResponse, type AnswerKind, type ReviewPrompt, type SubmitRequest } from "../contract.ts";
-import { loadDueClips, type LoadClips } from "../listening/web/clip-reviews-client.ts";
-import { ListeningReviews } from "../listening/web/ListeningReviews.tsx";
 import { WrapUp, type LoadWrapUp, type Miss } from "../wrap-up/WrapUp.tsx";
 import { clearUntil, doorsAfter, tallied, type Tally } from "./ending.ts";
 import { call, postJson, useLoaded } from "./http.ts";
@@ -24,7 +22,7 @@ export const submitAnswer: Submit = async (request: SubmitRequest) =>
 /** The same submit, recording every answer as this kind of Review. */
 const asKind = (submit: Submit, kind: AnswerKind): Submit => (request) => submit({ ...request, kind });
 
-type Phase = "reviews" | "listening" | "wrap-up" | "ghosts" | "done";
+type Phase = "reviews" | "wrap-up" | "ghosts" | "done";
 
 /** Ghosts: the exact Examples missed in an earlier session, asked once more. They never change Mastery. */
 const Ghosts = ({ load, submit, onFinish }: { load: () => Promise<DueResponse>; submit: Submit; onFinish: () => void }) => {
@@ -69,10 +67,9 @@ type Loaders = {
   submit?: Submit;
   wrapUp?: LoadWrapUp;
   ghosts?: () => Promise<DueResponse>;
-  clips?: LoadClips;
 };
 
-const LIVE = { load: loadDue, submit: submitAnswer, wrapUp: loadWrapUp, ghosts: loadGhosts, clips: loadDueClips };
+const LIVE = { load: loadDue, submit: submitAnswer, wrapUp: loadWrapUp, ghosts: loadGhosts };
 
 const missOf = (prompt: ReviewPrompt): Miss => ({ studyItemId: StudyItemId.parse(prompt.studyItemId), asked: [prompt.exampleId] });
 
@@ -82,11 +79,10 @@ export const ReviewsScreen = (props: Loaders) => {
   return <Session key={level ?? "all"} level={level} {...props} />;
 };
 
-/** Due Reviews, then the due Listening Clips, then a Wrap-Up of every miss, then any Ghosts. */
+/** Due Reviews, then a Wrap-Up of every miss, then any Ghosts. */
 const Session = ({ level, ...props }: Loaders & { level: JlptLevel | undefined }) => {
   const loaders = { ...LIVE, ...props };
   const load = useCallback(() => loaders.load(level), [loaders.load, level]);
-  const clips = useCallback(() => loaders.clips(level), [loaders.clips, level]);
   const { data: due, failed } = useLoaded(load);
   const [phase, setPhase] = useState<Phase>("reviews");
   const [misses, setMisses] = useState<Miss[]>([]);
@@ -95,8 +91,7 @@ const Session = ({ level, ...props }: Loaders & { level: JlptLevel | undefined }
   if (failed) return <p role="alert">{failed}</p>;
   if (!due) return <Loading />;
   const next = (to: Phase) => () => setPhase(to);
-  const none = due.reviews.length === 0;
-  const at = phase === "reviews" && none ? "listening" : phase;
+  const at = phase === "reviews" && due.reviews.length === 0 ? "wrap-up" : phase;
   const steps: Record<Phase, ReactNode> = {
     reviews: (
       <Run
@@ -107,10 +102,9 @@ const Session = ({ level, ...props }: Loaders & { level: JlptLevel | undefined }
           setTally((now) => tallied(now, result.passed));
           if (!result.passed) setMisses((now) => [...now, missOf(prompt)]);
         }}
-        onFinish={next("listening")}
+        onFinish={next("wrap-up")}
       />
     ),
-    listening: <ListeningReviews load={clips} onFinish={next("wrap-up")} />,
     "wrap-up": <WrapUp misses={misses} load={loaders.wrapUp} submit={asKind(loaders.submit, "wrap-up")} onFinish={next("ghosts")} />,
     ghosts: <Ghosts load={loaders.ghosts} submit={loaders.submit} onFinish={next("done")} />,
     done: <Ending tally={tally} lapses={misses.map((m) => m.studyItemId)} nextDue={due.nextDue} />,
