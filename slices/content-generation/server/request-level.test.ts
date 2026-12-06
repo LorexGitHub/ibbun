@@ -49,6 +49,7 @@ describe("requestLevel", () => {
     const counts = await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
 
     expect(counts["grammar-fields"]).toBe(1);
+    expect(counts).not.toHaveProperty("dialogue");
     expect(await t.targets("grammar-fields")).toEqual([draft]);
   });
 
@@ -85,18 +86,6 @@ describe("requestLevel", () => {
     expect(await t.targets("grammar-fields")).toEqual(chosen.filter((id) => !approved.has(id)));
     expect(await t.targets("examples")).toEqual(chosen.filter((id) => approved.has(id)));
     expect(await t.targets("explanation")).toEqual(chosen.filter((id) => approved.has(id)));
-  });
-
-  it("opens dialogues for approved levelled Grammar Points at the level, up to the cap, counting earlier ones", async () => {
-    const t = setup();
-    const points = [t.addGrammar("N5", "approved"), t.addGrammar("N5", "approved"), t.addGrammar("N5", "approved")];
-    t.addGrammar("N4", "approved");
-
-    expect((await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5", clips: 2 })).dialogue).toBe(2);
-    expect((await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5", clips: 3 })).dialogue).toBe(1);
-    expect((await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5", clips: 10 })).dialogue).toBe(1);
-
-    expect(await t.targets("dialogue")).toEqual([t.grammarId, ...points].sort());
   });
 
   it("opens Batch Texts for the Learner at the level from approved Words, ten per batch, up to the cap", async () => {
@@ -163,11 +152,11 @@ describe("requestLevel", () => {
 
 describe("optionsOf", () => {
   it("reads the level, the Learner and the counts from the command line", () => {
-    expect(optionsOf({ level: "N4", learner: learnerId, points: "20", clips: "3", texts: "7" })).toEqual({ level: "N4", learnerId, points: 20, clips: 3, texts: 7 });
+    expect(optionsOf({ level: "N4", learner: learnerId, points: "20", texts: "7" })).toEqual({ level: "N4", learnerId, points: 20, texts: 7 });
   });
 
   it("leaves out what was not given, and refuses a missing level", () => {
-    expect(optionsOf({ level: "N5" })).toEqual({ level: "N5", learnerId: undefined, points: undefined, clips: undefined, texts: undefined });
+    expect(optionsOf({ level: "N5" })).toEqual({ level: "N5", learnerId: undefined, points: undefined, texts: undefined });
     expect(() => optionsOf({})).toThrow();
   });
 });

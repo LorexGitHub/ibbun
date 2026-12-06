@@ -6,9 +6,7 @@ import { subjectOf } from "./subject.ts";
 
 export const TEMPLATE_VERSION = "example-sentence/1";
 /** A Grammar Point is topped up to this many approved Examples (grammar-points.md). */
-const GRAMMAR_POINT_TARGET = 5;
-/** A Word or Kanji with none is Suspended; a few give the reviewer a choice. */
-const OTHER_TARGET = 3;
+const TARGET = 5;
 
 const Sentence = z
   .object({
@@ -22,15 +20,14 @@ const Sentence = z
   })
   .refine((s) => s.text.split(s.target).length === 2, { error: "target must appear in text exactly once" });
 
-export const ExampleSentences = z.object({ sentences: z.array(Sentence).min(1).max(GRAMMAR_POINT_TARGET) });
+export const ExampleSentences = z.object({ sentences: z.array(Sentence).min(1).max(TARGET) });
 type ExampleSentences = z.output<typeof ExampleSentences>;
 
 const SYSTEM = `You write natural Japanese example sentences for JLPT learners. Use only vocabulary and grammar at or below the stated JLPT level. Each sentence uses the target exactly once and has an accurate English translation. Answer only in the requested JSON shape.`;
 
-const howMany = async (auth: Authoring, studyItemId: string, type: string): Promise<number> => {
-  if (type !== "grammar_point") return OTHER_TARGET;
+const howMany = async (auth: Authoring, studyItemId: string): Promise<number> => {
   const have = await auth.rows("example", { studyItemId, approval: "approved", retired: false });
-  return Math.max(1, GRAMMAR_POINT_TARGET - have.length);
+  return Math.max(1, TARGET - have.length);
 };
 
 const write = async (auth: Authoring, studyItemId: string, inputRecordIds: string[], { sentences }: ExampleSentences, run: GenerationRun) => {
@@ -62,13 +59,13 @@ const write = async (auth: Authoring, studyItemId: string, inputRecordIds: strin
   }
 };
 
-/** Example Sentences for a Word, a levelled Kanji or a Grammar Point (content-approval.md#what-is-generated). */
+/** Example Sentences for a Grammar Point (content-approval.md#what-is-generated). */
 export const exampleSentence: Kind = {
   name: "examples",
   async plan(auth, request, feedback) {
     const subject = await subjectOf(auth, request.targetId);
     if (!subject) return null;
-    const count = await howMany(auth, request.targetId, subject.type);
+    const count = await howMany(auth, request.targetId);
     return definePlan({
       templateVersion: TEMPLATE_VERSION,
       system: SYSTEM,

@@ -5,7 +5,6 @@
   "type": "module",
   "exports": {},
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1167.0",
     "@ibbun/content-graph": "workspace:*",
     "@ibbun/db": "workspace:*",
     "@ibbun/jobs": "workspace:*",
@@ -13,7 +12,6 @@
     "@ibbun/progress": "workspace:*",
     "@ibbun/shared": "workspace:*",
     "@ibbun/slice": "workspace:*",
-    "@ibbun/tts": "workspace:*",
     "zod": "^4.1.0"
   },
   "devDependencies": {
