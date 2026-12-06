@@ -44,6 +44,7 @@ describe("flagging from a Review", () => {
   it("lets the Learner try again when sending fails", async () => {
     const flag = mount(WRONG, vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(undefined));
     await answer();
+    expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "My answer was right" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Could not send");
     fireEvent.click(screen.getByRole("button", { name: "My answer was right" }));

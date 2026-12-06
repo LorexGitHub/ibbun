@@ -20,10 +20,16 @@ export const tryFacet = (facet: PromptFacet, input: string, convertRomaji: boole
   return result.outcome === "retry" ? { result, note: retryNote(input, result, convertRomaji) } : { result };
 };
 
+/** What the Learner has typed for a facet: nothing until they type. */
+export const typedFor = (inputs: Record<string, string>, facet: string): string => {
+  const { [facet]: typed = "" } = inputs;
+  return typed;
+};
+
 /** The facets whose try was not an answer. When none is, the whole Review can be submitted. */
 export const notAnswers = (facets: PromptFacet[], inputs: Record<string, string>, convertRomaji: boolean) =>
   facets.flatMap((facet) => {
-    const input = inputs[facet.facet] ?? "";
+    const input = typedFor(inputs, facet.facet);
     const { note } = tryFacet(facet, input, convertRomaji);
     return note === undefined ? [] : [{ facet: facet.facet, input, note }];
   });

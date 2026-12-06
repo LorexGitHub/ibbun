@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Button, Card, Input, KanaInput, Pill } from "@ibbun/ui";
 import type { DueResponse, Facet, Hint, ReviewPrompt, SubmitRequest, SubmitResponse } from "../contract.ts";
 import { FlagButton, flagAnswer, flaggableFacet, type Flag } from "../flags/FlagButton.tsx";
-import { notAnswers, shownByDefault, type PromptFacet } from "./check.ts";
+import { notAnswers, shownByDefault, typedFor, type PromptFacet } from "./check.ts";
 
 export type Submit = (request: SubmitRequest) => Promise<SubmitResponse>;
 type Preferences = DueResponse["preferences"];
@@ -60,6 +60,12 @@ const Info = ({ result }: { result: SubmitResponse }) => (
   </div>
 );
 
+/** The tries kept for a facet: none until one is refused. */
+const triedOf = (attempts: Partial<Record<Facet, string[]>>, facet: Facet): string[] => {
+  const { [facet]: tried = [] } = attempts;
+  return tried;
+};
+
 /** The state of one Review: what is typed, what was tried before, what was opened, and the result. */
 const useAnswering = (prompt: ReviewPrompt, preferences: Preferences, submit: Submit) => {
   const started = useRef(Date.now());
@@ -67,21 +73,20 @@ const useAnswering = (prompt: ReviewPrompt, preferences: Preferences, submit: Su
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Notes>({});
   const [opened, setOpened] = useState<Hint[]>([]);
-  const [result, setResult] = useState<SubmitResponse | null>(null);
+  const [answered, setAnswered] = useState<{ response: SubmitResponse; revealed: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [revealed, setRevealed] = useState(false);
 
   const send = async (reveal: boolean) => {
     setBusy(true);
-    setRevealed(reveal);
-    const facets = prompt.facets.map((f) => ({ facet: f.facet, input: inputs[f.facet] ?? "", attempts: attempts.current[f.facet] ?? [] }));
-    setResult(await submit({ studyItemId: prompt.studyItemId, exampleId: prompt.exampleId, facets, hintsOpened: opened, revealed: reveal, timeToAnswerMs: Date.now() - started.current }));
+    const facets = prompt.facets.map((f) => ({ facet: f.facet, input: typedFor(inputs, f.facet), attempts: triedOf(attempts.current, f.facet) }));
+    const response = await submit({ studyItemId: prompt.studyItemId, exampleId: prompt.exampleId, facets, hintsOpened: opened, revealed: reveal, timeToAnswerMs: Date.now() - started.current });
+    setAnswered({ response, revealed: reveal });
   };
 
   /** Not an answer, or an alternate's nudge: the try is kept in attempts[], never graded, and the field is cleared to try again. */
   const refuse = (refused: ReturnType<typeof notAnswers>) => {
     setNotes(Object.fromEntries(refused.map((r) => [r.facet, r.note])));
-    for (const r of refused) attempts.current[r.facet] = [...(attempts.current[r.facet] ?? []), r.input];
+    for (const r of refused) attempts.current[r.facet] = [...triedOf(attempts.current, r.facet), r.input];
     setInputs((now) => ({ ...now, ...Object.fromEntries(refused.map((r) => [r.facet, ""])) }));
   };
 
@@ -96,8 +101,8 @@ const useAnswering = (prompt: ReviewPrompt, preferences: Preferences, submit: Su
     inputs,
     notes,
     opened,
-    result,
-    revealed,
+    result: answered === null ? null : answered.response,
+    revealed: answered !== null && answered.revealed,
     busy,
     check,
     reveal: () => void send(true),
@@ -161,7 +166,7 @@ export const ReviewCard = (props: { prompt: ReviewPrompt; preferences: Preferenc
             key={facet.facet}
             autoFocus={i === 0}
             facet={facet}
-            value={a.inputs[facet.facet] ?? ""}
+            value={typedFor(a.inputs, facet.facet)}
             note={a.notes[facet.facet]}
             convertRomaji={preferences.convertRomaji}
             disabled={a.result !== null}

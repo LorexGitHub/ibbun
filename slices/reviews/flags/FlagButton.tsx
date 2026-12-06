@@ -6,8 +6,10 @@ import type { FlagRequest } from "./contract.ts";
 export type Flag = (request: FlagRequest) => Promise<void>;
 
 /** The facet of a wrong, typed answer the Learner may say was right, or null when there is none. */
-export const flaggableFacet = (result: SubmitResponse, revealed: boolean): Facet | null =>
-  revealed ? null : (result.facets.find((f) => f.outcome === "fail")?.facet ?? null);
+export const flaggableFacet = (result: SubmitResponse, revealed: boolean): Facet | null => {
+  const wrong = revealed ? undefined : result.facets.find((f) => f.outcome === "fail");
+  return wrong === undefined ? null : wrong.facet;
+};
 
 /** Sends the flag to the reviews API. */
 export const flagAnswer: Flag = async (request) => {

@@ -117,6 +117,53 @@ describe("a cloze Review", () => {
     expect(lastRequest(submit).hintsOpened).toEqual(["hint", "explanation"]);
   });
 
+  it("says how the facet went, with the message when there is one", async () => {
+    mount();
+    type("Answer", "みず");
+    press("Check");
+    expect((await screen.findByRole("status")).textContent).toBe("CorrectAnswer: correct");
+    cleanup();
+    mount(cloze, prefs(), { passed: false, facets: [{ facet: "cloze", outcome: "fail", message: "close, but no" }] });
+    type("Answer", "みず");
+    press("Check");
+    expect((await screen.findByRole("status")).textContent).toBe("Not quiteAnswer: wrong — close, but no");
+  });
+
+  it("sets the Japanese lines in the Japanese face and the English lines plainly", () => {
+    mount(cloze, prefs({ explanations: "both" }));
+    expect(screen.getByText("I drink water.").getAttribute("class")).toBeNull();
+    expect(screen.getByText(/のむことができる/).className).toBe("jp");
+  });
+
+  it("locks Check and Show answer while the answer is on its way", async () => {
+    let release!: (result: SubmitResponse) => void;
+    const submit = vi.fn(() => new Promise<SubmitResponse>((resolve) => (release = resolve)));
+    render(<ReviewCard prompt={cloze} preferences={prefs()} submit={submit} onDone={() => undefined} />);
+    expect((screen.getByRole("button", { name: "Check" }) as HTMLButtonElement).disabled).toBe(false);
+    type("Answer", "みず");
+    press("Check");
+    await waitFor(() => expect(submit).toHaveBeenCalledOnce());
+    expect((screen.getByRole("button", { name: "Check" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Show answer" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => release(PASS));
+    await screen.findByRole("status");
+  });
+
+  it("measures the time to answer from when the card opened", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(1_000);
+      const { submit } = mount();
+      vi.setSystemTime(1_750);
+      type("Answer", "みず");
+      press("Check");
+      await waitFor(() => expect(submit).toHaveBeenCalledOnce());
+      expect(lastRequest(submit).timeToAnswerMs).toBe(750);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("Show answer submits as revealed and shows the accepted answer", async () => {
     const { submit } = mount(cloze, prefs(), { passed: false, facets: [{ facet: "cloze", outcome: "fail" }] });
     press("Show answer");
