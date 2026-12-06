@@ -44,8 +44,8 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
   const clips = createClipTeacher(contentGraph, random);
 
   const state = async (learnerId: LearnerId): Promise<State> => {
-    const [tracks, { batchSize }] = await Promise.all([learningPath.activeTracks(learnerId), learners.preferences(learnerId)]);
-    return { activeTracks: tracks.flatMap((t) => (t.type === "listening_clip" ? [] : [{ ...t, type: t.type }])), batchSize };
+    const [levels, { batchSize }] = await Promise.all([learningPath.activeLevels(learnerId), learners.preferences(learnerId)]);
+    return { activeTracks: levels.map((level) => ({ level, type: "grammar_point" as const })), batchSize };
   };
 
   const batchOf = async (learnerId: LearnerId, ids: StudyItemId[]): Promise<Batch> => {
@@ -83,8 +83,7 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
       const { learnerId } = c.get("learner");
       const change = TrackChange.safeParse(await c.req.json().catch(() => null));
       if (!change.success) return c.json({ message: "not a valid list of Tracks" }, 400);
-      const kept = (await learningPath.activeTracks(learnerId)).filter((t) => t.type === "listening_clip");
-      await learningPath.setActiveTracks(learnerId, [...kept, ...change.data.tracks]);
+      await learningPath.setActiveLevels(learnerId, change.data.tracks.filter((t) => t.type === "grammar_point").map((t) => t.level));
       return c.json(await state(learnerId));
     })
     .get("/batch", async (c) => c.json(await batch(c.get("learner").learnerId, JlptLevel.safeParse(c.req.query("level")).data)))

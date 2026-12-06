@@ -38,7 +38,7 @@ The passwords come from `.env`.
 
 ## The real content
 
-The fixture has only a few items. To study the real content, skip `seed:fixture` and import every upstream dataset (JMdict, KANJIDIC2, KanjiVG, Tatoeba, the pitch and frequency dictionaries and the JLPT lists):
+The fixture has only a few items. To study the real content, skip `seed:fixture` and import every upstream dataset (JMdict, KANJIDIC2, Tatoeba and the JLPT lists):
 
 ```sh
 pnpm content:import

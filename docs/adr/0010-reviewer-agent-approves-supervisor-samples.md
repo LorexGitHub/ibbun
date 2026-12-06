@@ -1,4 +1,5 @@
 # The reviewer agent approves; the supervisor samples afterwards
+- Status: Accepted- Date: 2026-11-05
 
 > **Changed 2026-11-30** by [ADR 0019](0019-grammar-points-are-the-only-study-item.md) and [ADR 0022](0022-grammar-points-made-studyable-level-by-level.md): with Grammar Points the only Study Item, there are no Word or Kanji Examples to approve. The volume is the Grammar Point content (fields, Examples from hanabira's own Sentences first, Japanese Explanations), made studyable one level at a time, plus Batch Texts and Practice Texts.
 
