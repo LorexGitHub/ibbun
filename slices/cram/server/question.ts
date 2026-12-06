@@ -1,6 +1,6 @@
-import type { AnswerData, JapaneseAnswerData, MeaningAnswerData } from "@ibbun/content-graph/grade";
-import type { Example, Kanji, StudyItem, StudyItemPage } from "@ibbun/content-graph";
-import { CramType, type FacetName, type Question, type QuestionFacet } from "../contract.ts";
+import type { AnswerData, JapaneseAnswerData } from "@ibbun/content-graph/grade";
+import type { Example, StudyItemPage } from "@ibbun/content-graph";
+import type { FacetName, Question, QuestionFacet } from "../contract.ts";
 
 const japanese = (example: Example): JapaneseAnswerData => ({
   facet: "japanese",
@@ -9,24 +9,12 @@ const japanese = (example: Example): JapaneseAnswerData => ({
   knownWrong: example.knownWrong,
 });
 
-const meaning = (kanji: Kanji): MeaningAnswerData => ({
-  facet: "meaning",
-  meanings: kanji.meanings.map((text, i) => ({ id: `meaning-${i}`, text })),
-  knownWrong: kanji.knownWrongMeanings.map((wrong, i) => ({ id: `known-wrong-${i}`, ...wrong })),
-});
-
-/** What an Example asks of a Study Item (docs/review-answer-model.md#examples-for-every-study-item-type). */
-export const facetsFor = (item: StudyItem, example: Example): QuestionFacet[] => {
-  if (item.type === "kanji") {
-    const reading: QuestionFacet = { facet: "japanese", label: "Reading in this Sentence", answerData: japanese(example) };
-    return item.meanings.length ? [reading, { facet: "meaning", label: "Meaning", answerData: meaning(item) }] : [reading];
-  }
-  return [{ facet: "japanese", label: "The missing Japanese", answerData: japanese(example) }];
-};
+/** A Grammar Point's Example asks for the Japanese missing from its Sentence (docs/review-answer-model.md#examples-for-every-study-item-type). */
+export const facetsFor = (example: Example): QuestionFacet[] => [{ facet: "japanese", label: "The missing Japanese", answerData: japanese(example) }];
 
 /** The answer data for each facet an Example asks, keyed by facet name. The API grades against this. */
-export const answerDataFor = (item: StudyItem, example: Example): Map<FacetName, AnswerData> =>
-  new Map(facetsFor(item, example).map((f) => [f.facet, f.answerData]));
+export const answerDataFor = (example: Example): Map<FacetName, AnswerData> =>
+  new Map(facetsFor(example).map((f) => [f.facet, f.answerData]));
 
 /** The Example after `after` in the page's order, wrapping round; the first when `after` is not on the page. */
 const nextExample = (examples: Example[], after?: string): Example | undefined =>
@@ -34,21 +22,19 @@ const nextExample = (examples: Example[], after?: string): Example | undefined =
 
 /**
  * One question about a Study Item, from the Example after `after`. Null when the item cannot be
- * practised here: it is a Listening Clip, or it has no approved Example.
+ * practised here: it is not a Grammar Point, or it has no approved Example.
  */
 export const questionFor = ({ item, examples }: StudyItemPage, after?: string): Question | null => {
-  const type = CramType.safeParse(item.type);
   const example = nextExample(examples, after);
-  if (!type.success || !example) return null;
+  if (item.type !== "grammar_point" || !example) return null;
   const { text, translationEn } = example.sentence;
   const { start, end } = example.target;
   return {
     studyItemId: item.id,
     exampleId: example.id,
-    itemType: type.data,
-    sentence: { before: text.slice(0, start), target: text.slice(start, end), after: text.slice(end), mode: item.type === "kanji" ? "highlight" : "blank" },
+    sentence: { before: text.slice(0, start), target: text.slice(start, end), after: text.slice(end) },
     translationEn,
     hint: example.hint,
-    facets: facetsFor(item, example),
+    facets: facetsFor(example),
   };
 };

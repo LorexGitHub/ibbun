@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToString } from "react-dom/server";
 import { Layout, Screen, useSwell, type Water } from "./index.ts";
-import { seaPath, step, waves } from "./sea.ts";
+import { BAND_QUERY, seaPath, step, waves } from "./sea.ts";
+import { useBand } from "./tide.tsx";
 
 /** Frames run only when the test says so. */
 let frames: FrameRequestCallback[] = [];
@@ -17,11 +19,15 @@ const frame = (now = 1000) =>
 let boxes: [string, Partial<DOMRect>][] = [];
 const place = (selector: string, box: Partial<DOMRect>) => (boxes = [...boxes.filter(([s]) => s !== selector), [selector, box]]);
 
-const motion = (reduced: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: reduced, addEventListener: () => {}, removeEventListener: () => {} }));
+/** Which media the window matches: reduced motion by default, the band when asked. */
+let band = false;
+const motion = (reduced: boolean) =>
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === BAND_QUERY ? band : reduced, addEventListener: () => {}, removeEventListener: () => {} }));
 
 beforeEach(() => {
   frames = [];
   boxes = [];
+  band = false;
   vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => frames.push(f));
   vi.stubGlobal("cancelAnimationFrame", () => (frames = []));
   vi.stubGlobal("innerWidth", 320);
@@ -119,7 +125,7 @@ describe("motion", () => {
     const water = { low: 0.2, high: 0.6, at: 1 };
     const { container } = render(page(water));
     frame(2500);
-    const sea = step({ level: 0, y: null, amp: 0, kick: 0 }, { water, measure: { top: 0, height: 1000, sky: null, floor: null }, reduced: false });
+    const sea = step({ level: 0, y: null, amp: 0, kick: 0 }, { water, measure: { top: 0, height: 1000, sky: null, floor: null, band: false }, reduced: false });
     expect(front(container)).toBe(seaPath(waves(sea.y!, sea.amp, 2.5, 320).front, 320, 1000));
   });
 
@@ -194,5 +200,75 @@ describe("Screen", () => {
       </Layout>,
     );
     expect(container.querySelector(".tide-surface")).toBeNull();
+  });
+});
+
+describe("the band", () => {
+  const phone = (extra?: React.ReactNode) => (
+    <Layout>
+      <Screen water={{ low: 0.2, high: 0.6, at: 1 }} sky={<h1>Reviews</h1>} surface={<b>18</b>} seabed={<button>Start</button>} secondary={<button>Skip</button>} />
+      {extra}
+    </Layout>
+  );
+
+  it("prints the number once, as plain ink type in the sky, and leaves the sea no copy to clip", () => {
+    band = true;
+    const { container } = render(phone());
+    expect(container.querySelector(".tide-sky .tide-number")!.textContent).toBe("18");
+    expect(container.querySelector(".tide-surface")).toBeNull();
+    expect(container.querySelector(".tide-wet")).toBeNull();
+    expect(screen.getAllByText("18")).toHaveLength(1);
+  });
+
+  it("keeps one primary action in the band and moves the rest into the sky", () => {
+    band = true;
+    const { container } = render(phone());
+    expect(container.querySelector(".tide-seabed")!.textContent).toBe("Start");
+    expect(container.querySelector(".tide-sky")!.textContent).toContain("Skip");
+  });
+
+  it("keeps the rest of the actions in the seabed when the window is roomy", () => {
+    const { container } = render(phone());
+    expect(container.querySelector(".tide-seabed")!.textContent).toBe("StartSkip");
+    expect(container.querySelector(".tide-sky")!.textContent).toBe("Reviews");
+    expect(container.querySelectorAll(".tide-surface")).toHaveLength(2);
+  });
+
+  it("draws the surface on the band's top edge, the stage's bottom, whatever the number says", () => {
+    band = true;
+    place(".app-main", { top: 0, height: 700 });
+    const { container } = render(phone());
+    frame();
+    expect(surface(container)).toBe(700);
+  });
+
+  it("follows the window across the line, in either direction", () => {
+    let listen: () => void = () => {};
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      get matches() {
+        return query === BAND_QUERY ? band : true;
+      },
+      addEventListener: (_: string, f: () => void) => (listen = f),
+      removeEventListener: () => {},
+    }));
+    const { container } = render(phone());
+    expect(container.querySelectorAll(".tide-surface")).toHaveLength(2);
+    band = true;
+    act(() => listen());
+    expect(container.querySelectorAll(".tide-surface")).toHaveLength(0);
+    expect(container.querySelector(".tide-number")).not.toBeNull();
+    band = false;
+    act(() => listen());
+    expect(container.querySelector(".tide-number")).toBeNull();
+  });
+});
+
+describe("the band on the server", () => {
+  it("is off in the first render, whatever the window will turn out to be, and on once the browser answers", () => {
+    band = true;
+    const Probe = () => <p>{String(useBand())}</p>;
+    expect(renderToString(<Probe />)).toContain("false");
+    render(<Probe />);
+    expect(screen.getByText("true")).toBeTruthy();
   });
 });

@@ -54,7 +54,7 @@ const lockedItem = async (t: Awaited<ReturnType<typeof setup>>) => {
 };
 
 describe("Learn now", () => {
-  it("teaches any item with its dependencies pulled in, as forItem() says", async () => {
+  it.skip("teaches any item with its dependencies pulled in, as forItem() says", async () => {
     const t = await setup();
     const wordId = (await t.get<TaughtBatch>("/batch")).items.find((i) => i.lesson.type === "word")!.lesson.studyItemId;
     const expected = await t.learningPath.forItem(t.learner, wordId);

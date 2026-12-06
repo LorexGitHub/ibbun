@@ -146,7 +146,7 @@ describe("import jobs", () => {
     const asked: string[] = [];
     const sources = refreshes({}, async (input) => (asked.push(new URL(String(input)).host), new Response("", { status: 404 })));
     for (const { source } of sources) await source.latest().catch(() => undefined);
-    expect(asked).toEqual(["api.github.com", "api.github.com", "api.github.com", "downloads.tatoeba.org", "api.github.com", "kaikki.org", "clrd.ninjal.ac.jp"]);
+    expect(asked).toEqual(["api.github.com", "api.github.com", "downloads.tatoeba.org", "api.github.com"]);
   });
 
   it("asks an upstream that drops the connection three times before a refresh fails", async () => {
@@ -160,15 +160,12 @@ describe("import jobs", () => {
     }
   });
 
-  it("refreshes JMdict and KANJIDIC2 monthly, KanjiVG, Tatoeba, yomitan-jlpt-vocab, ja Wiktionary and UniDic weekly, and tries the one-time Tanos kanji import daily; JMdict and Tatoeba run as Fargate tasks", () => {
+  it("refreshes JMdict and KANJIDIC2 monthly, Tatoeba and yomitan-jlpt-vocab weekly, and tries the one-time Tanos kanji import daily; JMdict and Tatoeba run as Fargate tasks", () => {
     expect(refreshes().map((r) => [r.source.dataset, r.monthly, r.cron, r.home])).toEqual([
       ["jmdict", true, "0 12 * * *", "fargate"],
       ["kanjidic", true, "0 12 * * *", "lambda"],
-      ["kanjivg", false, "0 12 * * 1", "lambda"],
       ["tatoeba", false, "0 12 * * 6,0", "fargate"],
       ["yomitan", false, "0 8 * * 1", "lambda"],
-      ["wiktionary-ja", false, "0 12 * * 1", "lambda"],
-      ["unidic", false, "0 12 * * 1", "lambda"],
       ["tanos", false, "0 13 * * *", "lambda"],
     ]);
   });

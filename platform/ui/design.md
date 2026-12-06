@@ -12,7 +12,7 @@ The locked system. Every screen shares it; change it on purpose. The reasoning i
 - The engine clamps the surface between sky content and seabed content: content wins over the number.
 - Colour: `--p-bg` sky, `--p-accent` sea, `--p-on-accent` wet type, `--p-ink` dry type. No new tokens.
 - Dock in the seabed, order 今 復 新 読 測 詰 辞 設; session screens hide it.
-- Below 640px of height or 480px of width the sea is a fixed bottom band holding the seabed; the number moves into the sky (not built yet, #349).
+- Below 640px of height or 480px of width the sea is a fixed bottom band holding the seabed; the number moves into the sky as plain ink type, the sky scrolls on its own, and a session screen keeps one primary action in the band (`Screen`'s `secondary` moves into the sky; `useBand()` says which layout is on).
 - No browser scrollbars: hide them and fade the edges.
 - Prototype: `apps/web/src/tide.prototype.html` on `prototype/tide`.
 

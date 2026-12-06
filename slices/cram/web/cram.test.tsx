@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
+import { STILL, useWater } from "@ibbun/ui";
 import type { CramItem, Question } from "../contract.ts";
 import type { CramClient } from "./client.ts";
 import { askedFor, CramScreen } from "./CramScreen.tsx";
@@ -9,19 +10,23 @@ import { Practice } from "./Practice.tsx";
 import { queryFor } from "./Picker.tsx";
 import { createCramClient } from "./client.ts";
 
+vi.mock("@ibbun/ui", async (original) => {
+  const ui = await original<typeof import("@ibbun/ui")>();
+  return { ...ui, useWater: vi.fn(ui.useWater) };
+});
+
 afterEach(cleanup);
 
 const ID_A = StudyItemId.parse("00000000-0000-4000-8000-0000000000a1");
 const ID_B = StudyItemId.parse("00000000-0000-4000-8000-0000000000a2");
-const summary = (id: typeof ID_A, label: string, meaning: string): CramItem => ({ id, type: "word", level: "N5", label, reading: null, meaning, mastery: "new" });
+const summary = (id: typeof ID_A, label: string, meaning: string): CramItem => ({ id, type: "grammar_point", level: "N5", label, reading: null, meaning, mastery: "new" });
 const YAMA = summary(ID_A, "山", "mountain");
 const KAWA = summary(ID_B, "川", "river");
 
 const question = (studyItemId: string, over: Partial<Question> = {}): Question => ({
   studyItemId,
   exampleId: `example-${studyItemId}`,
-  itemType: "word",
-  sentence: { before: "", target: "山", after: "に登りました。", mode: "blank" },
+  sentence: { before: "", target: "山", after: "に登りました。" },
   translationEn: "I climbed a mountain.",
   hint: "mountain",
   facets: [
@@ -99,7 +104,7 @@ describe("choosing items", () => {
     render(<CramScreen client={client} />);
     const rows = within(await screen.findByRole("list", { name: "Study Items" })).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual(["山mountainNew", "川かわ · riverYoung"]);
-    expect(client.items).toHaveBeenCalledWith({ level: "N5", type: undefined, mastery: undefined });
+    expect(client.items).toHaveBeenCalledWith({ level: "N5", mastery: undefined });
     expect(screen.getByText("2 shown")).toBeTruthy();
   });
 
@@ -107,23 +112,22 @@ describe("choosing items", () => {
     window.history.replaceState({}, "", "/cram?level=n3");
     const client = fakeClient();
     render(<CramScreen client={client} />);
-    await waitFor(() => expect(client.items).toHaveBeenLastCalledWith({ level: "N3", type: undefined, mastery: undefined }));
+    await waitFor(() => expect(client.items).toHaveBeenLastCalledWith({ level: "N3", mastery: undefined }));
     expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("N3");
     act(() => {
       window.history.pushState({}, "", "/cram?level=n2");
       window.dispatchEvent(new PopStateEvent("popstate"));
     });
-    await waitFor(() => expect(client.items).toHaveBeenLastCalledWith({ level: "N2", type: undefined, mastery: undefined }));
+    await waitFor(() => expect(client.items).toHaveBeenLastCalledWith({ level: "N2", mastery: undefined }));
   });
 
-  it("re-lists at once when the level, type or Mastery changes", async () => {
+  it("re-lists at once when the level or Mastery changes", async () => {
     const client = fakeClient();
     render(<CramScreen client={client} />);
     await screen.findByRole("checkbox", { name: /山/ });
     fireEvent.change(screen.getByLabelText("Level"), { target: { value: "N3" } });
-    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "kanji" } });
     fireEvent.change(screen.getByLabelText("Mastery"), { target: { value: "relearning" } });
-    await waitFor(() => expect(client.items).toHaveBeenLastCalledWith({ level: "N3", type: "kanji", mastery: "relearning" }));
+    await waitFor(() => expect(client.items).toHaveBeenLastCalledWith({ level: "N3", mastery: "relearning" }));
   });
 
   it("searches every level on Enter, and lists the level again when the search is cleared", async () => {
@@ -133,9 +137,9 @@ describe("choosing items", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), { target: { value: "mountain" } });
     expect(client.items).toHaveBeenCalledTimes(1);
     find(" mountain ");
-    await waitFor(() => expect(client.items).toHaveBeenLastCalledWith({ q: "mountain", type: undefined, mastery: undefined }));
+    await waitFor(() => expect(client.items).toHaveBeenLastCalledWith({ q: "mountain", mastery: undefined }));
     find(" ");
-    await waitFor(() => expect(client.items).toHaveBeenLastCalledWith({ level: "N5", type: undefined, mastery: undefined }));
+    await waitFor(() => expect(client.items).toHaveBeenLastCalledWith({ level: "N5", mastery: undefined }));
   });
 
   it("keeps the basket across lists, and Practise starts disabled", async () => {
@@ -196,7 +200,7 @@ describe("choosing items", () => {
     expect((screen.getByRole("button", { name: "Choose all shown" }) as HTMLButtonElement).disabled).toBe(true);
     cleanup();
     render(<CramScreen client={fakeClient({ items: async () => ({ ok: true, data: [] }) })} />);
-    expect(await screen.findByText("Nothing matches. Try another level, type or search word, or look it up in the Library.")).toBeTruthy();
+    expect(await screen.findByText("Nothing matches. Try another level, Mastery or search word, or look it up in the Library.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open the Library" }).getAttribute("href")).toBe("/browse");
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -212,10 +216,32 @@ describe("choosing items", () => {
   });
 });
 
+describe("the picker", () => {
+  it("has no Type chooser: Grammar Points are all there is", async () => {
+    render(<CramScreen client={fakeClient()} />);
+    await screen.findByRole("checkbox", { name: /山/ });
+    expect(screen.queryByLabelText("Type")).toBeNull();
+    expect(screen.getByLabelText("Level")).toBeTruthy();
+    expect(screen.getByLabelText("Mastery")).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Search" })).toBeTruthy();
+  });
+});
+
+describe("the sea", () => {
+  it("holds still water in the picker and while practising", async () => {
+    vi.mocked(useWater).mockClear();
+    render(<CramScreen client={fakeClient()} />);
+    await choose("山");
+    await screen.findByText("1 of 1");
+    expect(vi.mocked(useWater).mock.calls.length).toBeGreaterThan(0);
+    for (const [water] of vi.mocked(useWater).mock.calls) expect(water).toBe(STILL);
+  });
+});
+
 describe("the query for a filter", () => {
-  it("is the level, or the search across every level, with the type and Mastery when chosen", () => {
-    expect(queryFor({ level: "N4", type: "", mastery: "", search: "" })).toEqual({ level: "N4", type: undefined, mastery: undefined });
-    expect(queryFor({ level: "N4", type: "word", mastery: "young", search: " 山 " })).toEqual({ q: "山", type: "word", mastery: "young" });
+  it("is the level, or the search across every level, with the Mastery when chosen", () => {
+    expect(queryFor({ level: "N4", mastery: "", search: "" })).toEqual({ level: "N4", mastery: undefined });
+    expect(queryFor({ level: "N4", mastery: "young", search: " 山 " })).toEqual({ q: "山", mastery: "young" });
   });
 });
 
@@ -241,21 +267,6 @@ describe("practising", () => {
     expect(screen.queryByText(/No Example/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Choose more" }));
     expect(await screen.findByRole("heading", { name: "Cram" })).toBeTruthy();
-  });
-
-  it("highlights a Kanji's target and asks for both facets", async () => {
-    const kanji = question(ID_A, {
-      itemType: "kanji",
-      sentence: { before: "", target: "山", after: "に登りました。", mode: "highlight" },
-      facets: [
-        ...question(ID_A).facets,
-        { facet: "meaning", label: "Meaning", answerData: { facet: "meaning", meanings: [{ id: "m0", text: "mountain" }], knownWrong: [] } },
-      ],
-    });
-    render(<CramScreen client={fakeClient({ question: async () => ({ ok: true, data: kanji }) })} />);
-    await choose("山");
-    expect((await screen.findByText("山", { selector: "mark" })).tagName).toBe("MARK");
-    expect(screen.getByRole("textbox", { name: "Meaning" })).toBeTruthy();
   });
 
   it("nudges on an alternate or a non-answer without sending anything, then sends the attempts with the graded try", async () => {
@@ -388,7 +399,7 @@ describe("the HTTP client", () => {
 
   it("lists items by the query it is given, leaving out what is empty", async () => {
     const fetcher = respond([YAMA]);
-    const result = await createCramClient(fetcher as never).items({ level: "N5", type: undefined });
+    const result = await createCramClient(fetcher as never).items({ level: "N5" });
     expect(result).toEqual({ ok: true, data: [YAMA] });
     await createCramClient(fetcher as never).items({ q: "山", mastery: "young" });
     expect(fetcher).toHaveBeenLastCalledWith("/api/cram/items?q=%E5%B1%B1&mastery=young", expect.anything());
@@ -445,9 +456,8 @@ describe("Cram by keyboard", () => {
     expect(await screen.findByRole("heading", { name: "Cram" })).toBeTruthy();
   });
 
-  it("starts a Kanji in its first field only", async () => {
+  it("starts in the first field only when a question asks for more than one", async () => {
     const kanji = question(ID_A, {
-      itemType: "kanji",
       facets: [
         { facet: "japanese", label: "Reading", answerData: { facet: "japanese", accepted: [{ id: "a", written: "山", reading: "やま" }], alternates: [], knownWrong: [] } },
         { facet: "meaning", label: "Meaning", answerData: { facet: "meaning", meanings: [{ id: "m", text: "mountain" }], knownWrong: [] } },
@@ -457,5 +467,58 @@ describe("Cram by keyboard", () => {
     await choose("山");
     const first = await screen.findByRole("textbox", { name: "Reading" });
     expect(document.activeElement).toBe(first);
+  });
+});
+
+describe("the question card", () => {
+  it("shows no translation, no hint and no status line before anything is answered", async () => {
+    const bare = question(ID_A, { translationEn: null, hint: null });
+    render(<CramScreen client={fakeClient({ question: async () => ({ ok: true, data: bare }) })} />);
+    await choose("山");
+    await screen.findByText("1 of 1");
+    expect(screen.getByLabelText("blank").closest("p")!.parentElement!.querySelector("p.muted")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hint" })).toBeNull();
+  });
+
+  it("marks a right answer with a tick alone, and a wrong one with a cross and the answer", async () => {
+    render(<CramScreen client={fakeClient()} />);
+    await choose("山");
+    await screen.findByText("1 of 1");
+    answer("かわ");
+    expect((await screen.findByRole("status")).textContent).toContain("✗ Answer: 山");
+    cleanup();
+    render(<CramScreen client={fakeClient()} />);
+    await choose("山");
+    await screen.findByText("1 of 1");
+    answer("やま");
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toContain("✓");
+    expect(status.textContent).not.toContain("Answer");
+  });
+
+  it("shows the API's message in place of the answer, and sends a sane time to answer", async () => {
+    const client = fakeClient({
+      submit: vi.fn(async () => ({ ok: true as const, data: { status: "graded" as const, passed: false, results: [{ facet: "japanese" as const, outcome: "fail" as const, message: "That is the river." }] } })),
+    });
+    render(<CramScreen client={client} />);
+    await choose("山");
+    await screen.findByText("1 of 1");
+    answer("かわ");
+    expect(await screen.findByText(/That is the river\./)).toBeTruthy();
+    expect(screen.queryByText(/Answer:/)).toBeNull();
+    const sent = vi.mocked(client.submit).mock.calls[0]![0];
+    expect(sent.timeToAnswerMs).toBeGreaterThanOrEqual(0);
+    expect(sent.timeToAnswerMs).toBeLessThan(60_000);
+  });
+
+  it("shows what the Learner types in the field, which starts empty", async () => {
+    render(<CramScreen client={fakeClient()} />);
+    await choose("山");
+    await screen.findByText("1 of 1");
+    const field = screen.getByRole("textbox", { name: "The missing Japanese" }) as HTMLInputElement;
+    expect(field.value).toBe("");
+    fireEvent.change(field, { target: { value: "やま" } });
+    expect(field.value).toBe("やま");
   });
 });

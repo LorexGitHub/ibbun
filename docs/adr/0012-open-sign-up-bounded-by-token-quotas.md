@@ -1,4 +1,5 @@
 # Open sign-up, bounded by token quotas
+- Status: Accepted- Date: 2026-11-05
 
 ibbun is a showcase with one supervisor, and every Learner costs LLM tokens: each Learn batch asks for a Batch Text generated for that Learner ([ADR 0008](0008-batch-texts-generated-per-learner.md)). Those tokens come out of the same daily budget that content generation and the reviewer agent use ([ADR 0010](0010-reviewer-agent-approves-supervisor-samples.md)). If that budget runs out, Content Approval stops for everyone.
 
