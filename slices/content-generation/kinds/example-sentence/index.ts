@@ -6,7 +6,7 @@ import { subjectOf } from "./subject.ts";
 
 export const TEMPLATE_VERSION = "example-sentence/1";
 /** A Grammar Point is topped up to this many approved Examples (grammar-points.md). */
-const TARGET = 5;
+export const TARGET = 5;
 
 const Sentence = z
   .object({
@@ -26,7 +26,7 @@ type ExampleSentences = z.output<typeof ExampleSentences>;
 const SYSTEM = `You write natural Japanese example sentences for JLPT learners. Use only vocabulary and grammar at or below the stated JLPT level. Each sentence uses the target exactly once and has an accurate English translation. Answer only in the requested JSON shape.`;
 
 const howMany = async (auth: Authoring, studyItemId: string): Promise<number> => {
-  const have = await auth.rows("example", { studyItemId, approval: "approved", retired: false });
+  const have = (await auth.rows("example", { studyItemId, retired: false })).filter((e) => e.approval !== "rejected");
   return Math.max(1, TARGET - have.length);
 };
 

@@ -3,6 +3,9 @@ import { ContentGenerate } from "@ibbun/content-graph/jobs";
 import { currentLevel } from "@ibbun/content-graph/levels";
 import type { Jobs } from "@ibbun/jobs";
 import { JlptLevel, LearnerId, StudyItemId } from "@ibbun/shared";
+import { TARGET } from "../kinds/example-sentence/index.ts";
+import { linkExamples } from "./link-examples.ts";
+import { heldForMerge } from "./merge-hold.ts";
 import { passageIdOf } from "../kinds/reading-passage/index.ts";
 import { contextOf, reasonOf, type BatchContext } from "../kinds/reading-passage/context.ts";
 
@@ -35,12 +38,23 @@ const without = async (ids: string[], has: (id: string) => Promise<boolean>) => 
 
 /** The stages that need only the seed; the examples and explanation kinds generate only for an approved Grammar Point. */
 const STAGES: Stage[] = [
-  { kind: "grammar-fields", reason: "seeded grammar point", targets: (auth, scope) => pointsAt(auth, scope, "draft") },
+  {
+    kind: "grammar-fields",
+    reason: "seeded grammar point",
+    // A Tanos point waits while its merge proposal is open, so the fields are written once, on the point it merges into.
+    targets: async (auth, scope) => {
+      const held = await heldForMerge(auth);
+      return (await pointsAt(auth, scope, "draft")).filter((id) => !held.has(id));
+    },
+  },
   {
     kind: "examples",
-    reason: "grammar point without examples",
+    reason: "grammar point below the example target",
     targets: async (auth, scope) =>
-      without(await pointsAt(auth, scope, "approved"), async (studyItemId) => notRejected(await auth.rows("example", { studyItemId, ...live }))),
+      without(
+        await pointsAt(auth, scope, "approved"),
+        async (studyItemId) => (await auth.rows("example", { studyItemId, ...live })).filter((e) => e.approval !== "rejected").length >= TARGET,
+      ),
   },
   {
     kind: "explanation",
@@ -100,7 +114,11 @@ const requestBatchTexts = async ({ auth, jobs }: Deps, learnerId: LearnerId, lev
  */
 export const requestLevel = async (deps: Deps, { level, learnerId, points = Infinity, texts = 10 }: Options): Promise<Record<string, number>> => {
   const counts: Record<string, number> = {};
-  for (const stage of STAGES) counts[stage.kind] = await openMissing(deps, stage, { level, points });
+  for (const stage of STAGES) {
+    // Approved hanabira Sentences become Examples before generation tops up the rest.
+    if (stage.kind === "examples") counts["linked-examples"] = await linkExamples(deps, await pointsAt(deps.auth, { level, points }, "approved"));
+    counts[stage.kind] = await openMissing(deps, stage, { level, points });
+  }
   counts["batch-text"] = learnerId ? await requestBatchTexts(deps, learnerId, level, texts) : 0;
   return counts;
 };
