@@ -18,7 +18,7 @@ const appears = (item: TextItem, sentences: readonly CheckedSentence[]): boolean
 export const checkBatchItemsAppear = (sentences: readonly CheckedSentence[], batch: readonly TextItem[], known: KnownSet): Failure[] =>
   batch
     .filter((item) => !known.has(item.id) && !appears(item, sentences))
-    .map((item) => fail("batch-item", `The batch grammar point ${item.title ?? item.id} does not appear. Use it.`));
+    .map((item) => fail("batch-item", `The batch grammar point ${item.title || item.id} does not appear. Use it.`));
 
 const levelName = (level: Level): string => (level === null ? "Unlevelled" : level);
 

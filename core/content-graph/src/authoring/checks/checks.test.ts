@@ -308,6 +308,15 @@ describe("Batch Text checks", () => {
     ]);
   });
 
+  it("names a batch Grammar Point by its title when it has one, and by its id when the title is empty", () => {
+    const other = sentence(tokens(["犬", "犬", "名詞", ["w-inu", "N5"]]));
+    const batch = [{ ...desu, title: "〜です" }, { ...ga, title: "" }];
+    expect(checkBatchText({ ...base, sentences: [other], batch }).map((f) => f.message)).toEqual([
+      "The batch grammar point 〜です does not appear. Use it.",
+      "The batch grammar point g-ga does not appear. Use it.",
+    ]);
+  });
+
   it("does not require a batch Grammar Point the Learner already Knows", () => {
     const other = sentence(tokens(["犬", "犬", "名詞", ["w-inu", "N5"]]));
     expect(checkBatchText({ ...base, sentences: [other], known: new Set(["g-desu", "g-ga"]) })).toEqual([]);
