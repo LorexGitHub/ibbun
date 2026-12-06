@@ -78,12 +78,6 @@ describe("buildToday", () => {
     expect((await today()).streakDays).toBe(0);
   });
 
-  it("ignores lookups, which are not practice", async () => {
-    const { progress, today } = setup();
-    await progress.record({ learnerId: me, studyItemId: StudyItemId.parse(kanji[0]!), kind: "lookup", passed: true, at: earlierToday() });
-    expect((await today()).streakDays).toBe(0);
-  });
-
   it("does not show another Learner's progress", async () => {
     const { pass, progress } = setup();
     await pass(kanji[0]!, daysAgo(30));

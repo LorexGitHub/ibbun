@@ -24,7 +24,6 @@ const practice = (learnerId: LearnerId, at: string): NewPracticeText => ({
   kind: "practice",
   learnerId,
   level: "N5",
-  form: "dialogue",
   passageType: "any",
   length: "short",
   topic: "旅行",
@@ -52,7 +51,7 @@ export const textsContract = (make: () => Promise<Texts>) => {
       const l = learner();
       const p = await texts.record(practice(l, hour(0)));
       const { topic: _, ...noTopic } = practice(l, hour(1));
-      const q = await texts.record({ ...noTopic, form: "passage", length: "exam" });
+      const q = await texts.record({ ...noTopic, length: "exam" });
       expect(await texts.practiceTexts(l)).toEqual([p, q]);
       expect(await texts.batchTexts(l)).toEqual([]);
     });
@@ -63,6 +62,42 @@ export const textsContract = (make: () => Promise<Texts>) => {
       await expect(texts.record({ ...batch(l, hour(0)), episode: 0 })).rejects.toThrow();
       await expect(texts.record({ ...practice(l, hour(0)), level: "unlevelled" } as never)).rejects.toThrow();
       expect(await texts.batchTexts(l)).toEqual([]);
+    });
+  });
+
+  describe("Unread Batch Texts", () => {
+    it("lists a Batch Text as Unread until it is marked read, oldest first, for that Learner only", async () => {
+      const texts = await make();
+      const l = learner();
+      const second = await texts.record(batch(l, hour(5), 2));
+      const first = await texts.record(batch(l, hour(0)));
+      await texts.record(batch(learner(), hour(1)));
+      expect(await texts.unreadBatchTexts(l)).toEqual([first, second]);
+      await texts.markRead(l, first.id, new Date(hour(6)));
+      expect(await texts.unreadBatchTexts(l)).toEqual([second]);
+      await texts.markRead(l, second.id, new Date(hour(7)));
+      expect(await texts.unreadBatchTexts(l)).toEqual([]);
+    });
+
+    it("marks a text read once: reading it again changes nothing", async () => {
+      const texts = await make();
+      const l = learner();
+      const text = await texts.record(batch(l, hour(0)));
+      await texts.markRead(l, text.id, new Date(hour(1)));
+      await texts.markRead(l, text.id, new Date(hour(2)));
+      expect(await texts.readAt(l, text.id)).toBe(hour(1));
+      expect(await texts.readAt(l, (await texts.record(batch(l, hour(3)))).id)).toBeNull();
+    });
+
+    it("refuses to mark a text read that is not the Learner's Batch Text", async () => {
+      const texts = await make();
+      const [l, other] = [learner(), learner()];
+      const mine = await texts.record(batch(l, hour(0)));
+      const practiced = await texts.record(practice(l, hour(0)));
+      await expect(texts.markRead(other, mine.id, new Date(hour(1)))).rejects.toThrow();
+      await expect(texts.markRead(l, practiced.id, new Date(hour(1)))).rejects.toThrow();
+      await expect(texts.markRead(l, randomUUID(), new Date(hour(1)))).rejects.toThrow();
+      expect(await texts.unreadBatchTexts(l)).toEqual([mine]);
     });
   });
 

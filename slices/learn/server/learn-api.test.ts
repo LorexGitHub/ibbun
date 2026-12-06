@@ -411,10 +411,10 @@ describe("the Batch Text hand-off", () => {
   });
 
   describe("lookups", () => {
-    it("shows the Word and logs a lookup Review", async () => {
+    it("shows the Word and logs no Review, since a Lookup is not a Review", async () => {
       const body = await (await t.post("/lookups", { wordId: TABERU })).json();
       expect(body).toEqual({ label: "食べる", reading: "食べる", meanings: ["to 食べる"] });
-      expect((await t.progress.log(t.learner.id)).map((r) => r.kind)).toEqual(["lookup"]);
+      expect(await t.progress.log(t.learner.id)).toEqual([]);
     });
 
     it("refuses what is not a Word", async () => {

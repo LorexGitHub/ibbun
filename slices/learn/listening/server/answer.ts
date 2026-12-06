@@ -13,7 +13,7 @@ type Checked = z.output<typeof ClipAnswer>;
  * Returns null when no such quiz question exists.
  */
 export const answerClip = async (
-  deps: { clips: ClipTeacher; progress: Progress; examMode: boolean; now: Date },
+  deps: { clips: Pick<ClipTeacher, "locate">; progress: Progress; examMode: boolean; now: Date },
   learnerId: LearnerId,
   answer: Checked,
 ): Promise<ClipVerdict | null> => {
@@ -33,8 +33,6 @@ export const answerClip = async (
     facets: [{ facet, rawInput: answer.input, normalisedInput: normalise(answer.input), outcome: "pass" }],
     attempts: answer.attempts.map((input) => ({ facet, input })),
     timeToAnswerMs: answer.timeToAnswerMs,
-    // The quiz plays once in Exam Mode: no replay and no slow speed.
-    listening: { replays: deps.examMode ? 0 : answer.replays, slow: !deps.examMode && answer.slow, examMode: deps.examMode },
   });
   return { outcome };
 };

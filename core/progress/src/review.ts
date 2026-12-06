@@ -3,9 +3,9 @@ import { LearnerId, StudyItemId, Timestamp } from "@ibbun/shared";
 
 /**
  * Every Review `kind` (ADR 0001). Only `srs` and `manual` feed the Scheduler;
- * the rest are logged so nothing a Learner did is lost.
+ * the rest are logged so nothing a Learner did is lost. A Lookup is not a Review (ADR 0019); see `Lookups`.
  */
-export const ReviewKind = z.enum(["srs", "manual", "learn", "wrap-up", "ghost", "cram", "lookup"]);
+export const ReviewKind = z.enum(["srs", "manual", "learn", "wrap-up", "ghost", "cram"]);
 export type ReviewKind = z.infer<typeof ReviewKind>;
 
 /** One graded facet of an answer (review-answer-model.md#what-a-review-records). */
@@ -17,13 +17,6 @@ export const FacetResult = z.object({
   matchedAnswerId: z.string().optional(),
 });
 export type FacetResult = z.infer<typeof FacetResult>;
-
-/** What a Listening Review adds (listening.md#what-a-listening-review-records). */
-export const ListeningDetail = z.object({
-  replays: z.number().int().nonnegative(),
-  slow: z.boolean(),
-  examMode: z.boolean(),
-});
 
 /**
  * Who made a Review that needs saying. `placement` and `learn-skip` mark a `manual` Review (Placement, or "I know this"
@@ -38,7 +31,6 @@ export const ReviewDetail = z.object({
   hintsOpened: z.array(z.string()).default([]),
   revealed: z.boolean().default(false),
   timeToAnswerMs: z.number().int().nonnegative().optional(),
-  listening: ListeningDetail.optional(),
   source: ManualSource.optional(),
 });
 export type ReviewDetail = z.infer<typeof ReviewDetail>;

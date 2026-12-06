@@ -29,7 +29,7 @@ export const progressContract = (make: () => Promise<Progress>) => {
       const progress = await make();
       const l = learner();
       const i = item();
-      const listening: NewReview = {
+      const detailed: NewReview = {
         ...rev(l, i, "srs", true, "2026-11-02T09:00:00+09:00"),
         exampleId: "ex-1",
         facets: [{ facet: "dictation", rawInput: "ねこ", normalisedInput: "ねこ", outcome: "pass", matchedAnswerId: "a1" }],
@@ -37,9 +37,8 @@ export const progressContract = (make: () => Promise<Progress>) => {
         hintsOpened: ["reading"],
         revealed: false,
         timeToAnswerMs: 4200,
-        listening: { replays: 2, slow: true, examMode: false },
       };
-      const second = await progress.record(listening);
+      const second = await progress.record(detailed);
       const first = await progress.record(rev(l, i, "learn", true, day(0)));
       expect(second.at).toBe("2026-11-02T00:00:00.000Z");
       expect(await progress.log(l)).toEqual([first, second]);
@@ -57,6 +56,11 @@ export const progressContract = (make: () => Promise<Progress>) => {
       expect((await progress.log(l)).map((r) => r.id)).toEqual([a.id, b.id]);
     });
 
+    it("refuses a Lookup logged as a Review", async () => {
+      const progress = await make();
+      await expect(progress.record({ ...rev(learner(), item(), "srs", true, day(0)), kind: "lookup" as Kind })).rejects.toThrow();
+    });
+
     it("refuses a Review that does not parse", async () => {
       const progress = await make();
       await expect(progress.record({ ...rev(learner(), item(), "srs", true, day(0)), kind: "quiz" as Kind })).rejects.toThrow();
@@ -66,7 +70,7 @@ export const progressContract = (make: () => Promise<Progress>) => {
 
   describe("Mastery", () => {
     it("is New with nothing due before Learn is passed", async () => {
-      const { now, i } = await setup(["learn", false, 0], ["cram", true, 0], ["lookup", true, 0]);
+      const { now, i } = await setup(["learn", false, 0], ["cram", true, 0]);
       expect(await now()).toEqual({ studyItemId: i, mastery: "new", known: false, introduced: false, due: null });
     });
 
@@ -111,7 +115,7 @@ export const progressContract = (make: () => Promise<Progress>) => {
       const plain = await setup(["learn", true, 0], ["srs", true, 0]);
       const noisy = await setup(
         ["learn", true, 0], ["srs", true, 0], ["wrap-up", false, 0], ["ghost", false, 0],
-        ["cram", false, 0], ["lookup", true, 0], ["learn", false, 0],
+        ["cram", false, 0], ["learn", false, 0],
       );
       expect({ ...(await noisy.now()), studyItemId: null }).toEqual({ ...(await plain.now()), studyItemId: null });
     });
@@ -121,12 +125,11 @@ export const progressContract = (make: () => Promise<Progress>) => {
     it("lists due, Known and Introduced items for one Learner only", async () => {
       const progress = await make();
       const l = learner();
-      const [learnt, reviewed, claimed, met] = [item(), item(), item(), item()];
+      const [learnt, reviewed, claimed] = [item(), item(), item()];
       await progress.record(rev(l, learnt, "learn", true, day(2)));
       await progress.record(rev(l, reviewed, "learn", true, day(0)));
       await progress.record(rev(l, reviewed, "srs", true, day(0)));
       await progress.record({ ...rev(l, claimed, "manual", true, day(0)), source: "placement" });
-      await progress.record(rev(l, met, "lookup", true, day(0)));
       await progress.record(rev(learner(), item(), "learn", true, day(0)));
 
       expect(await progress.due(l, new Date(day(1)))).toEqual([]);

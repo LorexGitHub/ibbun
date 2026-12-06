@@ -55,7 +55,6 @@ export const createClipReviewsApi = ({ contentGraph, progress, learners, guards,
       attempts: answer.attempts.map((input) => ({ facet: graded.facet, input })),
       revealed: answer.revealed,
       timeToAnswerMs: answer.timeToAnswerMs,
-      listening: { replays: examMode ? 0 : answer.replays, slow: !examMode && answer.slow, examMode },
     });
   };
 

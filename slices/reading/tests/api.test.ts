@@ -168,12 +168,10 @@ describe("reading API", () => {
   });
 
   describe("lookups", () => {
-    it("answers with the Word and logs a `lookup` Review that does not introduce it", async () => {
+    it("answers with the Word and logs no Review, since a Lookup is not a Review", async () => {
       const res = await t.post("/lookups", { wordId: TABERU });
       expect(await res.json()).toEqual({ label: "食べる", reading: "たべる", meanings: ["to eat", "to devour"] });
-      const log = await t.progress.log(t.learner.id);
-      expect(log).toHaveLength(1);
-      expect(log[0]).toMatchObject({ kind: "lookup", studyItemId: TABERU, at: "2026-03-01T10:00:00.000Z" });
+      expect(await t.progress.log(t.learner.id)).toEqual([]);
       expect(await t.progress.introduced(t.learner.id)).toEqual([]);
     });
 

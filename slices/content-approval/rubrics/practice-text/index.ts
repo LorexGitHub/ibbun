@@ -30,7 +30,7 @@ export const checkPracticeText = async (a: Authoring, nlp: Nlp, progress: Progre
 
 /** The values the rubric template needs. */
 export const practiceTextValues = ({ record, passage, lines }: PracticeTextDraft): Record<string, string> => ({
-  kind: record.form,
+  kind: "passage",
   level: record.level,
   textType: record.passageType,
   length: record.length,
