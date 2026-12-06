@@ -339,6 +339,29 @@ describe("the grammar lesson", () => {
     expect(api.complete).not.toHaveBeenCalled();
   });
 
+  it("ends on the Tally when every item of a longer batch was marked as Known", async () => {
+    const api = await open(apiOf());
+    await lessons();
+    press("Not yet");
+    press("Mark as Known");
+    await screen.findByText("2 / 2");
+    press("Not yet");
+    press("Mark as Known");
+    await learned(0);
+    expect(api.skip).toHaveBeenCalledTimes(2);
+    expect(api.complete).not.toHaveBeenCalled();
+  });
+
+  it("leaves out the formation a Grammar Point does not have", async () => {
+    const bare = { lesson: lessonOf(gaIru, "〜がいる", { formation: [] }), prompt: gaIru };
+    await open(apiOf({ batch: vi.fn(async () => batchOf([bare])) }));
+    press("Start");
+    await screen.findByText("1 / 1");
+    press("Not yet");
+    expect(screen.getByText("there is (a living thing)")).toBeTruthy();
+    expect(screen.queryByText("Formation")).toBeNull();
+  });
+
   it("shows a failure to mark an item as Known", async () => {
     await open(apiOf({ skip: vi.fn(async () => Promise.reject(new Error("try again"))) }));
     await lessons();
@@ -721,20 +744,78 @@ describe("the reading screen", () => {
     const text = vi.fn<LearnApi["text"]>().mockResolvedValueOnce({ status: "preparing" }).mockResolvedValue({ status: "ready", textId: TEXT_ID, text: story });
     render(<ReadingStep api={apiOf({ text })} ids={[idOf(1)]} onDone={() => undefined} pollMs={1} />);
     expect(screen.getByText("Preparing your story…")).toBeTruthy();
+    expect(screen.queryByText(/still being prepared/)).toBeNull();
     await screen.findByText("朝ごはん");
     expect(text).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Preparing your story…")).toBeNull();
+    expect(screen.queryByText(/still being prepared/)).toBeNull();
   });
 
   it("says a late text waits on Today and in Reading, and skipping it marks nothing read", async () => {
     const api = apiOf();
     const onDone = vi.fn();
     render(<ReadingStep api={api} ids={[idOf(1)]} onDone={onDone} waitMs={5} pollMs={1} />);
+    expect(screen.queryByText(/still being prepared/)).toBeNull();
     expect((await screen.findByText(/still being prepared/)).textContent).toContain("Today");
+    expect(screen.queryByText("Preparing your story…")).toBeNull();
     expect(screen.getByRole("link", { name: "Reading" }).getAttribute("href")).toBe("/reading");
     expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
     press("Skip reading");
     expect(onDone).toHaveBeenCalledOnce();
     expect(api.markRead).not.toHaveBeenCalled();
+  });
+
+  it("gives up the moment the wait is over, not a moment after", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
+    try {
+      render(<ReadingStep api={apiOf()} ids={[idOf(1)]} onDone={() => undefined} waitMs={0} pollMs={1} />);
+      await screen.findByText(/still being prepared/);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("says the text is late when asking for it fails", async () => {
+    const text = vi.fn<LearnApi["text"]>().mockRejectedValue(new Error("offline"));
+    render(<ReadingStep api={apiOf({ text })} ids={[idOf(1)]} onDone={() => undefined} />);
+    await screen.findByText(/still being prepared/);
+    expect(screen.queryByText("Preparing your story…")).toBeNull();
+  });
+
+  it("stops asking once the Learner has left the screen", async () => {
+    const text = vi.fn<LearnApi["text"]>().mockResolvedValue({ status: "preparing" });
+    const { unmount } = render(<ReadingStep api={apiOf({ text })} ids={[idOf(1)]} onDone={() => undefined} pollMs={1} />);
+    await waitFor(() => expect(text.mock.calls.length).toBeGreaterThan(1));
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const settled = text.mock.calls.length;
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(text).toHaveBeenCalledTimes(settled);
+  });
+
+  it("sets a Word's reading over it, and nothing over a Word that has none", async () => {
+    render(<ReadingStep api={ready()} ids={[idOf(1)]} onDone={() => undefined} />);
+    expect((await screen.findByRole("button", { name: /水/ })).querySelector("rt")?.textContent).toBe("みず");
+    expect(screen.getByRole("button", { name: /茶/ }).querySelector("rt")).toBeNull();
+  });
+
+  it("leaves a Word that is in no batch plain", async () => {
+    const plain: TextView = { ...story, sentences: [{ ...story.sentences[0]!, runs: [{ text: "水", reading: null, wordId: idOf(1), highlight: null }] }] };
+    render(<ReadingStep api={withText({ text: vi.fn(async () => ({ status: "ready" as const, textId: TEXT_ID, text: plain })) })} ids={[idOf(1)]} onDone={() => undefined} />);
+    const word = await screen.findByRole("button", { name: /水/ });
+    expect(word.getAttribute("data-highlight")).toBe("none");
+    expect(word.getAttribute("style")).toBeNull();
+  });
+
+  it("shows a looked-up Word's reading beside it, and no gap when it has none", async () => {
+    render(<ReadingStep api={ready()} ids={[idOf(1)]} onDone={() => undefined} />);
+    fireEvent.click(await screen.findByRole("button", { name: /水/ }));
+    expect((await screen.findByRole("status", { name: "Lookup" })).querySelector("span")?.textContent).toBe(" みず");
+    cleanup();
+    const bare = withText({ lookUp: vi.fn(async () => ({ label: "水", reading: null, meanings: ["water"] })) });
+    render(<ReadingStep api={bare} ids={[idOf(1)]} onDone={() => undefined} />);
+    fireEvent.click(await screen.findByRole("button", { name: /水/ }));
+    expect((await screen.findByRole("status", { name: "Lookup" })).querySelector("span")).toBeNull();
   });
 });
 

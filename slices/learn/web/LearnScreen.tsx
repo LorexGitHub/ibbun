@@ -47,7 +47,7 @@ const NothingToTeach = () => (
 type Asked = { ids: string[]; enqueued: boolean } | null;
 
 /** The batch to read about once a quiz is passed: only a passed batch whose text was requested. */
-const readingFor = (learned: number, asked: Asked): Story | null => (learned > 0 && asked?.enqueued ? { ids: asked.ids } : null);
+const readingFor = (learned: number, asked: Asked): Story | null => (learned > 0 && asked !== null && asked.enqueued ? { ids: asked.ids } : null);
 
 /** The Learn screen: choose where to draw from, take a batch, learn it, pass the quiz, read its text and go on from the Tally. */
 export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: LearnApi; nowId?: string | null }) => {
