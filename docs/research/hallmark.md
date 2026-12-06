@@ -1,5 +1,7 @@
 # Hallmark: setup, theme catalogue, Vantage, and Hum
 
+> **Note, 2026-12-06:** the Hum theme this research prepared was dropped. [ADR 0014](../adr/0014-ma-visual-design.md) replaced it with Ma, and [ADR 0024](../adr/0024-tide-visual-design.md) moved layout, navigation and motion to Tide. The mock built on Hum, `docs/design/ibbun-mock.html`, was removed (see git history). The rest of this file is kept as research.
+
 Researched 2026-11-05 from primary sources only: the site https://www.usehallmark.com and the repo https://github.com/Nutlope/hallmark at commit `de4999e` (2026-11-04, plugin version 2.0.0). "Repo" means that commit. Repo paths link as `https://github.com/Nutlope/hallmark/blob/main/<path>`. The live theme pages are served straight from the repo's `site/` folder (`vercel.json` sets `"outputDirectory": "site"`), and the live Hum page matched `site/themes/hum/index.html` byte for byte when fetched.
 
 ## Summary

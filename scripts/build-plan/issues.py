@@ -196,7 +196,7 @@ ISSUES = [
     dict(key="ui", type=W0, milestone=M1, folder="platform/ui",
          title="Wave 0: Hum UI kit from the mock",
          blocked_by=["skeleton", "gates"],
-         spec=["adr/0011-hum-visual-design.md", "design/ibbun-mock.html", "licensing.md#where-attribution-appears"],
+         spec=["adr/0011-hum-visual-design.md", "licensing.md#where-attribution-appears"],
          criteria=[
              "Committed `design.md` and theme tokens seeded from the mock's tokens; Chillax plus Zen Maru Gothic",
              "Base components the slices share: layout and nav, buttons, cards, inputs with wanakana bind, furigana rendering, audio player",
@@ -248,7 +248,7 @@ ISSUES = [
     dict(key="dashboard", type=SLICE, milestone=M1, folder="slices/dashboard",
          title="Slice: dashboard",
          blocked_by=SLICE_BASE + ["progress-log", "fixture"],
-         spec=["architecture.md#slices", "design/ibbun-mock.html"],
+         spec=["architecture.md#slices"],
          criteria=[
              "Due counts and Mastery by JLPT Level, matching the mock's Today screen",
              "Screens that show other slices' data are assembled from registered widgets",
