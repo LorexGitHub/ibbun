@@ -3,7 +3,8 @@ import { JlptLevel, StudyItemId } from "@ibbun/shared";
 
 export { JlptLevel };
 
-export const BrowseType = z.enum(["kanji", "word", "grammar_point"]);
+/** The Library holds Grammar Points only (ADR 0019): Words and Kanji are dictionary data, never browsed. */
+export const BrowseType = z.enum(["grammar_point"]);
 export type BrowseType = z.infer<typeof BrowseType>;
 
 /** One line of a level list or a search result. `level` null means Unlevelled. */
@@ -21,43 +22,24 @@ export type Summary = z.infer<typeof Summary>;
 export const Mastery = z.enum(["new", "learning", "young", "mature", "relearning"]);
 export type Mastery = z.infer<typeof Mastery>;
 
-/** One tile of the Mastery wall. */
+/** One row of a level list or a search result. */
 export const Tile = Summary.extend({ mastery: Mastery });
 export type Tile = z.infer<typeof Tile>;
 
-/** `GET /api/browse/levels/:level`: every visible Study Item at the level, with the Learner's Mastery of each. */
+/** `GET /api/browse/levels/:level`: every visible Grammar Point at the level, with the Learner's Mastery of each. */
 export const LevelList = z.object({ level: JlptLevel, items: z.array(Tile) });
 export type LevelList = z.infer<typeof LevelList>;
 
-/** `GET /api/browse/search?q=` */
-export const SearchResults = z.object({ query: z.string(), items: z.array(Summary) });
+/** `GET /api/browse/search?q=`: Grammar Points found by pattern, form or meaning, each with the Learner's Mastery. */
+export const SearchResults = z.object({ query: z.string(), items: z.array(Tile) });
 export type SearchResults = z.infer<typeof SearchResults>;
 
 /** A credit already computed from Provenance and ready to print (docs/licensing.md). */
 export const Credit = z.object({ text: z.string(), href: z.string().optional() });
 export type Credit = z.infer<typeof Credit>;
 
-const Kanji = z.object({
-  type: z.literal("kanji"),
-  literal: z.string(),
-  meanings: z.array(z.string()),
-  onReadings: z.array(z.string()),
-  kunReadings: z.array(z.string()),
-  grade: z.number().int().nullable(),
-  strokeCount: z.number().int(),
-  components: z.array(z.string()),
-});
-
-const Word = z.object({
-  type: z.literal("word"),
-  forms: z.array(z.string()),
-  usuallyKana: z.boolean(),
-  readings: z.array(z.object({ text: z.string(), pitchAccent: z.array(z.number().int()).nullable() })),
-  senses: z.array(z.object({ partsOfSpeech: z.array(z.string()), glosses: z.array(z.string()), japaneseExplanation: z.string().nullable() })),
-});
-
-const GrammarPoint = z.object({
-  type: z.literal("grammar_point"),
+/** What a Grammar Point page shows: `title` is the pattern, `forms` its other shapes. */
+export const Detail = z.object({
   title: z.string(),
   forms: z.array(z.object({ text: z.string(), register: z.enum(["casual", "polite"]) })),
   formation: z.array(z.string()),
@@ -66,8 +48,6 @@ const GrammarPoint = z.object({
   japaneseExplanation: z.string().nullable(),
   notes: z.string().nullable(),
 });
-
-export const Detail = z.discriminatedUnion("type", [Kanji, Word, GrammarPoint]);
 export type Detail = z.infer<typeof Detail>;
 
 export const Example = z.object({
@@ -78,11 +58,8 @@ export const Example = z.object({
 });
 export type Example = z.infer<typeof Example>;
 
-/** Study Items a page links to, under a heading such as "Kanji in this word". `note` explains the link. */
-export const Related = z.object({
-  heading: z.string(),
-  items: z.array(z.object({ summary: Summary, note: z.string().nullable() })),
-});
+/** A Grammar Point a page links to. `note` says how they differ or compare. */
+export const Related = z.object({ summary: Summary, note: z.string().nullable() });
 export type Related = z.infer<typeof Related>;
 
 export const ItemPage = z.object({
@@ -92,6 +69,7 @@ export const ItemPage = z.object({
   locked: z.boolean(),
   /** Already introduced (by Learn or placement), so Learn now has nothing to offer. */
   introduced: z.boolean(),
+  mastery: Mastery,
   detail: Detail,
   examples: z.array(Example),
   related: z.array(Related),
@@ -99,10 +77,3 @@ export const ItemPage = z.object({
 });
 export type ItemPage = z.infer<typeof ItemPage>;
 
-/** A Retired Word with a successor answers with this instead of a page; the screen navigates to it. */
-export const Redirect = z.object({ redirectTo: StudyItemId });
-export type Redirect = z.infer<typeof Redirect>;
-
-/** `GET /api/browse/items/:id` */
-export const ItemResponse = z.union([ItemPage, Redirect]);
-export type ItemResponse = z.infer<typeof ItemResponse>;

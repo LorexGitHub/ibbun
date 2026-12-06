@@ -47,7 +47,7 @@ export const createContentGraph = (db: DbOrTx): ContentGraph => ({
     return (await readerOver(db, await loadItems(db, [...ids]))).atLevel(ids, level);
   },
 
-  async search(query, { limit = DEFAULT_SEARCH_LIMIT } = {}) {
+  async search(query, { limit = DEFAULT_SEARCH_LIMIT, type } = {}) {
     const terms = searchTerms(query);
     if (!terms.length) return [];
     const likes = terms.map((term) => term.replace(/[\\%_]/g, (c) => `\\${c}`));
@@ -61,10 +61,11 @@ export const createContentGraph = (db: DbOrTx): ContentGraph => ({
                          WHERE lc.study_item_id = search_text.study_item_id AND lc.approval = 'approved' AND NOT lc.retired) AS unlevelled
       FROM content_graph.search_text
       WHERE ${any((like) => sql`lower(text) LIKE '%' || ${like} || '%'`)}
+        ${type ? sql`AND study_item_id IN (SELECT id FROM content_graph.study_item WHERE type = ${type})` : sql``}
       GROUP BY study_item_id
       ORDER BY tier, unlevelled, study_item_id
       LIMIT ${limit}`);
-    return (await readerOver(db, await loadItems(db, rows.map((r) => r.study_item_id)))).search(query, limit);
+    return (await readerOver(db, await loadItems(db, rows.map((r) => r.study_item_id)))).search(query, limit, type);
   },
 
   async credits() {
