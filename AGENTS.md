@@ -16,3 +16,15 @@ Many agents build ibbun in parallel. The supervisor does not review code; CI gat
 - Prefer copying small logic over coupling packages. Domain rules always go in core.
 - Before opening a PR, update your slice's file in `.agents/skills/verify-ibbun/features/` (`/maintain-verification-skill`, pstack). A different agent verifies the PR.
 - Push a branch and open a PR. Never push to the main line.
+
+## Strict input and minimal comments
+
+Full rules, reference pattern and alternatives: [ADR 0025](docs/adr/0025-strict-input-and-minimal-comments.md).
+
+1. Parse every value crossing a boundary once, at that boundary, with a strict schema (`z.strictObject`). Never `.passthrough()`, `.loose()`, `.strip()`, `.catch()` or a silent `.default()` on request data.
+2. Invalid input is an error, never absence: no `safeParse(x).data`, no `?? fallback` or `|| ""` on input, no silent `trim()` or `toUpperCase()`. A failed parse returns 400.
+3. Reject unknown keys, empty or whitespace-only strings, duplicate query keys, wrong content type (415) and oversized bodies (413).
+4. Bound every string, array and number. Use the branded ids from `@ibbun/shared`, including path params.
+5. No `as`, `!` or `as unknown as` on external data. Types come from `z.infer`.
+6. Errors are `{ message }`: 400 for a bad shape, 404 for a well-formed id that does not exist.
+7. Comments are rare: a one-line `// why:` for an invariant, external quirk, unit or safety warning, plus licence headers and reasoned tool directives. Never restating JSDoc, links, dividers, dead code, TODO/FIXME, history or design names. No comments in tests. At most 5 per file. CSS and shell follow the same rules.

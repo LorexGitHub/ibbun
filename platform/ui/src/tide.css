@@ -5,7 +5,8 @@
 /* No browser scrollbars anywhere: a scrolling area hides its bar and fades at its edges (.tide-scroll). */
 * { scrollbar-width: none; }
 ::-webkit-scrollbar { display: none; }
-.tide-scroll { overflow-y: auto; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1.6rem, #000 calc(100% - 2.6rem), transparent); mask-image: linear-gradient(to bottom, transparent, #000 1.6rem, #000 calc(100% - 2.6rem), transparent); }
+:root { --tide-fade: linear-gradient(to bottom, transparent, #000 1.6rem, #000 calc(100% - 2.6rem), transparent); }
+.tide-scroll { overflow-y: auto; -webkit-mask-image: var(--tide-fade); mask-image: var(--tide-fade); }
 
 .tide-sea { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 .tide-front { fill: var(--color-accent); }
@@ -28,3 +29,20 @@
 .tide-seabed .btn--primary { background: var(--color-accent-ink); color: var(--color-accent); box-shadow: none; }
 .tide-seabed .btn--primary:hover { background: var(--color-paper); color: var(--color-ink); box-shadow: none; }
 .tide-seabed :focus-visible, .app-dock :focus-visible { outline-color: currentColor; }
+
+/* Short windows and phones: below 640px of height or 480px of width the sea is a fixed band at the bottom (BAND_QUERY in sea.ts says the same).
+   The band is the seabed at a fixed height: the screen's primary action over the dock and the footer. The stage ends where the band starts, so no content sits behind it.
+   The number moves into the sky as plain type, and the sky scrolls on its own, fading at its edges. */
+@media (max-height: 639px), (max-width: 479px) {
+  .app { --tide-band: 10rem; --tide-bed: var(--tide-band); }
+  .app .app-main, .app .app-main:has(> .tide-screen) { margin-bottom: var(--tide-band); }
+  .tide-sky { inset: 0; height: auto; overflow-y: auto; padding-bottom: var(--space-xl); -webkit-mask-image: var(--tide-fade); mask-image: var(--tide-fade); }
+  .tide-seabed { position: fixed; inset: auto 0 0; z-index: 39; height: var(--tide-band); min-height: 0; padding-bottom: var(--tide-dock, 6rem); }
+  .tide-number { font: 600 var(--text-display) / 1.1 var(--font-display); }
+  .tide-more { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); }
+}
+
+/* In a short window the top line gives the sky its height back. */
+@media (max-height: 639px) {
+  .app-nav { padding-block: var(--space-sm); }
+}

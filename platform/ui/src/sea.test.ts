@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { clipPolygon, inDockOrder, levelOf, seaPath, STILL, step, surfaceAt, swell, waves, type Measure, type Sea } from "./sea.ts";
+import { BAND_QUERY, clipPolygon, inDockOrder, levelOf, seaPath, STILL, step, surfaceAt, swell, waves, type Measure, type Sea } from "./sea.ts";
 
 // A stage 1000px tall from the top of the window, with nothing on it yet.
-const bare: Measure = { top: 0, height: 1000, sky: null, floor: null };
+const bare: Measure = { top: 0, height: 1000, sky: null, floor: null, band: false };
 const fresh: Sea = { level: 0, y: null, amp: 0, kick: 0 };
 const run = (frames: number, sea: Sea, input: Parameters<typeof step>[1]) => {
   for (let i = 0; i < frames; i++) sea = step(sea, input);
@@ -174,5 +174,25 @@ describe("inDockOrder", () => {
 
   it("leaves out every place that has no glyph in the dock", () => {
     expect(inDockOrder([place("聞"), place(), place("復")]).map((p) => p.glyph)).toEqual(["復"]);
+  });
+});
+
+describe("the band", () => {
+  it("asks for the band below 640px of height or 480px of width", () => {
+    expect(BAND_QUERY).toBe("(max-height: 639px), (max-width: 479px)");
+  });
+
+  it("holds the surface at the stage's bottom, the band's top edge, whatever the number says", () => {
+    const band: Measure = { ...bare, height: 700, band: true };
+    expect(surfaceAt(0.1, band)).toBe(700);
+    expect(surfaceAt(0.9, band)).toBe(700);
+    expect(surfaceAt(0.9, { ...band, sky: 690, floor: 300 })).toBe(700);
+  });
+
+  it("still animates the waves along the band's top edge, but never moves its level", () => {
+    const band: Measure = { ...bare, height: 700, band: true };
+    const sea = run(400, fresh, { water: { low: 0.2, high: 0.6, at: 1 }, measure: band, reduced: false });
+    expect(sea.y).toBeCloseTo(700, 0);
+    expect(sea.amp).toBeGreaterThan(0.9);
   });
 });

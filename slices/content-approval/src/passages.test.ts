@@ -33,26 +33,15 @@ const world = () => {
 };
 
 describe("textItems", () => {
-  it("reads a Word as its first spelling plus the rest, forms before readings, deduplicated", async () => {
-    const w = world();
-    const id = w.word(["呑む", "飲む"], ["のむ", "のむ"]);
-    expect(await textItems(w.a, [id])).toEqual([{ type: "word", id, lemma: "呑む", spellings: ["飲む", "のむ"] }]);
-  });
-
-  it("leaves out a Word with no spelling at all", async () => {
-    const w = world();
-    expect(await textItems(w.a, [w.word([])])).toEqual([]);
-  });
-
-  it("reads a Kanji by its literal, and leaves one without a kanji row out", async () => {
-    const w = world();
-    expect(await textItems(w.a, [w.kanji("水"), w.kanji(null)])).toEqual([{ type: "kanji", id: expect.any(String), literal: "水" }]);
-  });
-
   it("reads a Grammar Point by its Matcher Rule, and leaves one without a rule out", async () => {
     const w = world();
     const rule: MatcherRule = { pattern: [{ lemma: "飲む" }] };
-    expect(await textItems(w.a, [w.point(rule), w.point(null)])).toEqual([{ type: "grammar_point", id: expect.any(String), rule }]);
+    expect(await textItems(w.a, [w.point(rule), w.point(null)])).toEqual([{ type: "grammar_point", id: expect.any(String), rule, title: "〜を飲む" }]);
+  });
+
+  it("leaves out a Word or a Kanji: only Grammar Points are required items", async () => {
+    const w = world();
+    expect(await textItems(w.a, [w.word(["水"]), w.kanji("水")])).toEqual([]);
   });
 
   it("skips Study Items it does not know", async () => {
@@ -60,15 +49,9 @@ describe("textItems", () => {
     expect(await textItems(w.a, [randomUUID()])).toEqual([]);
   });
 
-  it("names a Word, a Kanji and a Grammar Point for the reviewer", async () => {
+  it("names a Grammar Point for the reviewer", async () => {
     const w = world();
-    const wordId = w.word(["水"]);
-    const kanjiId = w.kanji("水");
-    const rule: MatcherRule = { pattern: [{ lemma: "飲む" }] };
-    const pointId = w.point(rule);
-    const items = await textItems(w.a, [wordId, kanjiId, pointId]);
-    expect(await itemLabel(w.a, items[0]!)).toBe("Word 水");
-    expect(await itemLabel(w.a, items[1]!)).toBe("Kanji 水");
-    expect(await itemLabel(w.a, items[2]!)).toBe("Grammar Point 〜を飲む");
+    const [item] = await textItems(w.a, [w.point({ pattern: [{ lemma: "飲む" }] })]);
+    expect(itemLabel(item!)).toBe("Grammar Point 〜を飲む");
   });
 });

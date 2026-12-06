@@ -1,5 +1,8 @@
 # Serverless on AWS, with Aurora Serverless v2
 
+- Status: Partly superseded by [ADR 0018](0018-terraform-for-the-aws-stack.md). Alchemy v2 and Effect are replaced by Terraform, and the region is eu-north-1, not eu-central-1. The serverless shape, Aurora Serverless v2 and SQS stay accepted.
+- Date: 2026-11-13
+
 > **Changed 2026-11-30** by [ADR 0019](0019-grammar-points-are-the-only-study-item.md) and [ADR 0020](0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md): Listening and Sentence Audio are gone, so VOICEVOX, the audio bucket and the `/audio/*` route leave the stack. The stack itself is now Terraform ([ADR 0018](0018-terraform-for-the-aws-stack.md)).
 
 ibbun runs only on a laptop today: a Hono API and a pg-boss worker as long-running Node processes, Postgres, and the Sudachi and VOICEVOX containers. Hosted in that shape, it would be RDS plus Fargate, which bills every hour whether anyone studies or not. ibbun is a showcase that will be idle most of the time, so it should cost little when idle and grow with use.

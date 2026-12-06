@@ -38,8 +38,8 @@ export const checkBatchText = async (a: Authoring, nlp: Nlp, progress: Progress,
   const sentences = await tokenise(a, nlp, draft.lines);
   const known = new Set<string>(await progress.known(draft.learnerId as BatchText["learnerId"]));
   const level = draft.level as Parameters<typeof checkWithinReach>[2];
-  const failures = [...checkBatchItemsAppear(sentences, draft.items, level, known), ...checkWithinReach(sentences, draft.items, level, known)];
-  return { failures, items: await Promise.all(draft.items.map((item) => itemLabel(a, item))) };
+  const failures = [...checkBatchItemsAppear(sentences, draft.items, known), ...checkWithinReach(sentences, draft.items, level, known)];
+  return { failures, items: draft.items.map(itemLabel) };
 };
 
 /** The values the rubric template needs. */
