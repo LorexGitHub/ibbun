@@ -49,6 +49,27 @@ const Tray = ({ items, ticked }: { items: PlacementItem[]; ticked: ReadonlySet<s
   </p>
 );
 
+/** The Grammar Points of the level: still loading, none yet, or one row each. */
+const Ledger = ({ level, list, ticked, onToggle }: Pick<PlacementViewProps, "level" | "list" | "ticked" | "onToggle">) => {
+  if (list === null) return <Loading>Loading {level}…</Loading>;
+  if (list.items.length === 0) return <p>No {level} Grammar Points yet.</p>;
+  return (
+    <ul className="placement-ledger tide-scroll" aria-label={`${level} Grammar Points`}>
+      {list.items.map((item) => <Row key={item.id} item={item} ticked={ticked.has(item.id)} onToggle={onToggle} />)}
+    </ul>
+  );
+};
+
+/** The seabed: what is ticked, and the button that saves it. */
+const Bed = ({ items, ticked, saving, onSubmit }: { items: PlacementItem[]; ticked: ReadonlySet<string>; saving?: boolean; onSubmit: () => void }) => (
+  <div className="placement-bed">
+    <Tray items={items} ticked={ticked} />
+    <Button variant="primary" big hotkey="Enter" disabled={ticked.size === 0 || saving} aria-busy={saving} onClick={onSubmit}>
+      {saving ? "Saving…" : "Mark as Known"}
+    </Button>
+  </div>
+);
+
 /** The ledger of a level: tick the Grammar Points you know, or take the whole level at once, then Mark as Known. The water rises with each tick. */
 export const PlacementView = ({ level, list, ticked, message, saving, onLevel, onToggle, onAll, onSubmit }: PlacementViewProps) => {
   const items = list?.items ?? [];
@@ -72,15 +93,7 @@ export const PlacementView = ({ level, list, ticked, message, saving, onLevel, o
           ))}
         </div>
       )}
-      {list === null ? (
-        <Loading>Loading {level}…</Loading>
-      ) : items.length === 0 ? (
-        <p>No {level} Grammar Points yet.</p>
-      ) : (
-        <ul className="placement-ledger tide-scroll" aria-label={`${level} Grammar Points`}>
-          {items.map((item) => <Row key={item.id} item={item} ticked={ticked.has(item.id)} onToggle={onToggle} />)}
-        </ul>
-      )}
+      <Ledger level={level} list={list} ticked={ticked} onToggle={onToggle} />
       {message && <p role="status">{message}</p>}
     </section>
   );
@@ -89,14 +102,7 @@ export const PlacementView = ({ level, list, ticked, message, saving, onLevel, o
       water={{ low: 0.24, high: 0.36, at: open.length ? ticked.size / open.length : 0 }}
       sky={sky}
       surface={<span className="placement-count">{ticked.size}</span>}
-      seabed={
-        <div className="placement-bed">
-          <Tray items={items} ticked={ticked} />
-          <Button variant="primary" big hotkey="Enter" disabled={ticked.size === 0 || saving} aria-busy={saving} onClick={onSubmit}>
-            {saving ? "Saving…" : "Mark as Known"}
-          </Button>
-        </div>
-      }
+      seabed={<Bed items={items} ticked={ticked} saving={saving} onSubmit={onSubmit} />}
       secondary={bulk}
     />
   );
