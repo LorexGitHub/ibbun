@@ -21,5 +21,6 @@ export const nextLevel = async (auth: Authoring): Promise<JlptLevel | null> => {
     const level = currentLevel(candidates.map((c) => ({ ...c, approval: "approved" })));
     if (level && !(await studyable(auth, id, approval))) unfinished.add(level);
   }
-  return ORDER.find((level) => unfinished.has(level)) ?? null;
+  const [first = null] = ORDER.filter((level) => unfinished.has(level));
+  return first;
 };

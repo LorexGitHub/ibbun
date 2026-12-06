@@ -41,7 +41,7 @@ const setup = () => {
   const addLinked = (grammarPointId: string, approval: "draft" | "approved" = "approved") => {
     const sentenceId = randomUUID();
     w.graph.sentence.push({
-      id: sentenceId, text: "食べます", translationEn: "I eat", tokens: [{ surface: "ます", reading: "マス", lemma: "ます", partOfSpeech: [], conjugationForm: null, start: 2, end: 4 }],
+      id: sentenceId, text: "食べます", translationEn: "I eat", tokens: [{ surface: "食べ", reading: "タベ", lemma: "食べる", partOfSpeech: [], conjugationForm: null, start: 0, end: 2 }, { surface: "ます", reading: "マス", lemma: "ます", partOfSpeech: [], conjugationForm: null, start: 2, end: 4 }],
       audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life(approval),
     });
     w.graph.sentenceDemonstratesGrammar.push({ id: randomUUID(), sentenceId, grammarPointId, spanStart: 2, spanEnd: 4, ...life(approval) });
@@ -171,6 +171,7 @@ describe("a Tanos point with an open merge proposal", () => {
     const free = t.addGrammar("N5");
     const entry = await t.openMerge(randomUUID(), tanos);
     await t.openMerge(randomUUID(), null);
+    await t.auth.enqueue({ reason: "merge proposal", recordId: randomUUID(), detail: "not a proposal" });
 
     await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
     expect(await t.targets("grammar-fields")).toEqual([free].sort());
@@ -188,8 +189,9 @@ describe("approved hanabira Sentences", () => {
     const sentenceId = t.addLinked(point);
     t.addLinked(point, "draft");
 
+    const first = await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
     await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
-    await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
+    expect(first["linked-examples"]).toBe(1);
 
     const examples = await t.auth.rows("example", { studyItemId: point });
     expect(examples).toHaveLength(1);
@@ -211,6 +213,17 @@ describe("approved hanabira Sentences", () => {
     expect((await t.auth.rows("example", { studyItemId: point })).filter((e) => e.approval !== "rejected")).toHaveLength(2);
   });
 
+  it("count the Examples the point already has toward the target", async () => {
+    const t = setup();
+    const point = t.addGrammar("N5", "approved");
+    for (let i = 0; i < 3; i++) t.addExample(point, "draft");
+    for (let i = 0; i < 4; i++) t.addLinked(point);
+
+    await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
+
+    expect(await t.auth.rows("example", { studyItemId: point })).toHaveLength(5);
+  });
+
   it("are not made for a Grammar Point that is still a Draft", async () => {
     const t = setup();
     const point = t.addGrammar("N5");
@@ -229,6 +242,22 @@ describe("nextLevel", () => {
     t.addExplanation(t.grammarId, "draft");
     for (const row of [...t.graph.example, ...t.graph.japaneseExplanation]) row.approval = "approved";
     expect(await nextLevel(t.auth)).toBe("N4");
+  });
+
+  it("does not count a point as studyable with only an approved Example or only an approved Explanation", async () => {
+    const t = setup();
+    const onlyExample = t.addGrammar("N4", "approved");
+    const onlyExplanation = t.addGrammar("N3", "approved");
+    t.addExample(onlyExample, "draft");
+    t.addExplanation(onlyExplanation, "draft");
+    t.addExample(t.grammarId, "draft");
+    t.addExplanation(t.grammarId, "draft");
+    for (const row of [...t.graph.example, ...t.graph.japaneseExplanation]) row.approval = "approved";
+
+    expect(await nextLevel(t.auth)).toBe("N4");
+    t.addExplanation(onlyExample, "draft");
+    t.graph.japaneseExplanation.at(-1)!.approval = "approved";
+    expect(await nextLevel(t.auth)).toBe("N3");
   });
 
   it("is null once every level is studyable", async () => {
