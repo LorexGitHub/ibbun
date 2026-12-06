@@ -100,6 +100,12 @@ jobs:
             git -C "../$name" fetch -q --depth 1 "https://github.com/unclebob/$name" "$sha"
             git -C "../$name" checkout -q FETCH_HEAD
           done
+      - name: Build crapper's virtualenv with tree-sitter-language-pack pinned below 2
+        # crapper asks for >=0.7. 2.0.0 (2026-12-06) dropped `download`, which crapper imports,
+        # so every run failed with ImportError. The crapper wrapper skips its own venv when this one exists.
+        run: |
+          python3 -m venv ../crapper/.venv
+          ../crapper/.venv/bin/pip install -q -e ../crapper 'tree-sitter-language-pack<2'
       - run: pnpm install --frozen-lockfile
       - name: Coverage per package (LCOV for crapper and mutator)
         run: pnpm test:packages --coverage
