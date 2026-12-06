@@ -1,7 +1,7 @@
 import type { JlptLevel } from "@ibbun/shared";
 import { PASSAGE_TYPES } from "../reading-passage/config.ts";
 import { earlierItemCount, targetLength } from "../reading-passage/plan-numbers.ts";
-import { LINES, taskTypes } from "../dialogue/config.ts";
+import { LINES, taskTypes } from "./task-types.ts";
 import { DIALOGUE_LINE_SHARE, LENGTH_SHARE, type Length } from "./config.ts";
 
 /** What the prompt asks for: the size and type of the text, and how many weakest Known items to give. */

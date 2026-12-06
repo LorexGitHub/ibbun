@@ -8,7 +8,7 @@ import { definePlan, type Kind, type Services } from "../kind.ts";
 import { factsOf, subjects, writePassageDraft, type PassageDraft } from "../passage/draft.ts";
 import { reasonCodec } from "../passage/reason.ts";
 import { earlierItems, levelsByItem } from "../reading-passage/earlier.ts";
-import { taskTypes } from "../dialogue/config.ts";
+import { taskTypes } from "./task-types.ts";
 import { dialogueShape, passageShape, type Shape } from "./plan-numbers.ts";
 
 export const TEMPLATE_VERSION = "practice-text/1";
