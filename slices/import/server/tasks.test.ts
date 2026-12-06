@@ -50,13 +50,13 @@ describe("Fargate import tasks", () => {
 
   it("fails the job when ECS reports a failure, so SQS delivers it again", async () => {
     const { client } = ecs({ failures: [{ reason: "RESOURCE:MEMORY" }] });
-    await expect(ecsImportTasks(client, config).start({ dataset: "unidic", release: false })).rejects.toThrow("import.unidic: ECS did not start the task: task RESOURCE:MEMORY");
+    await expect(ecsImportTasks(client, config).start({ dataset: "yomitan", release: false })).rejects.toThrow("import.yomitan: ECS did not start the task: task RESOURCE:MEMORY");
   });
 
   it("reads the task's request from its environment, and refuses a dataset it does not refresh", () => {
     expect(taskRequestFromEnv({ IMPORT_DATASET: "tatoeba" }, ["jmdict", "tatoeba"])).toEqual({ dataset: "tatoeba", release: false });
     expect(taskRequestFromEnv({ IMPORT_DATASET: "jmdict", IMPORT_RELEASE: "true" }, ["jmdict", "tatoeba"])).toEqual({ dataset: "jmdict", release: true });
-    expect(() => taskRequestFromEnv({ IMPORT_DATASET: "unidic" }, ["jmdict", "tatoeba"])).toThrow();
+    expect(() => taskRequestFromEnv({ IMPORT_DATASET: "yomitan" }, ["jmdict", "tatoeba"])).toThrow();
     expect(() => taskRequestFromEnv({}, ["jmdict"])).toThrow();
   });
 
