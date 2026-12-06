@@ -11,6 +11,7 @@ export type {
   ListeningClip,
   PathItem,
   ReadingPassage,
+  SentenceGrammarPoint,
   SentenceWord,
   Sentence,
   StudyItem,

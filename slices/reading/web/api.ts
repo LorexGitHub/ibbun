@@ -1,6 +1,6 @@
 import type { JlptLevel } from "@ibbun/shared";
 import { levelQuery } from "@ibbun/ui";
-import { EpisodeLists, LookupView, TextView, type LookupRequest } from "../contract.ts";
+import { EpisodeLists, LookupView, ReadResult, TextView, type LookupRequest } from "../contract.ts";
 
 const BASE = "/api/reading";
 
@@ -21,3 +21,6 @@ export const postJson = (path: string, body: unknown) =>
   fetchJson(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 export const lookUp = async (request: LookupRequest) => LookupView.parse(await postJson("/lookups", request));
+
+/** Marks the Batch Text read; the answer is the next Unread text, if any. */
+export const markRead = async (id: string) => ReadResult.parse(await postJson(`/batch-texts/${id}/read`, {}));
