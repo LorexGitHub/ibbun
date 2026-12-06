@@ -234,6 +234,17 @@ const contract = (make: () => Promise<Harness>) => {
       }
     });
 
+    it("asks for no top-up when a Japanese Explanation is approved, even while the point still lacks an Example", async () => {
+      const { a, item, explanations } = await givenPoint({ examples: [], explanations: ["draft"] });
+      await a.decide({ recordTable: "japaneseExplanation", recordId: explanations[0]!, outcome: "approved", decider: reviewer });
+      expect(await a.rows("generationRequest", { targetId: item })).toEqual([]);
+    });
+
+    it("decides on a Japanese Explanation that is not there without failing", async () => {
+      const { a } = await givenPoint({});
+      await expect(a.decide({ recordTable: "japaneseExplanation", recordId: randomUUID(), outcome: "rejected", decider: supervisor })).resolves.toBeDefined();
+    });
+
     it("approves a Grammar Point that has no Japanese Explanation", async () => {
       const { a, item } = await givenPoint({});
       await a.decide({ recordTable: "studyItem", recordId: item, outcome: "approved", decider: reviewer });
