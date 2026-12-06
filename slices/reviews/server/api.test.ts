@@ -28,8 +28,9 @@ const setup = async (mutate: (f: N5Fixture) => void = () => undefined) => {
   return { fixture, learner: learner.id as LearnerId, learners, progress, learn, get, post, due, headers };
 };
 
+const grammarOf = (ids: N5Fixture["ids"]) => Object.values(ids.grammar)[0]!;
+
 const answerFor = (prompt: ReviewPrompt, facet: ReviewPrompt["facets"][number]) => {
-  if (facet.answerData.facet === "meaning") return facet.answerData.meanings[0]!.text;
   const accepted = facet.answerData.accepted[0]!;
   return accepted.reading ?? accepted.written;
 };
@@ -57,15 +58,12 @@ describe("the reviews API", () => {
       expect((await t.due()).reviews).toEqual([]);
     });
 
-    it("lists the Study Items due from progress, a Word and a Grammar Point as a cloze", async () => {
-      const word = t.fixture.ids.words["水"]!;
-      const grammar = Object.values(t.fixture.ids.grammar)[0]!;
-      await t.learn(word);
+    it("lists the Grammar Points due from progress, each as a cloze", async () => {
+      const grammar = grammarOf(t.fixture.ids);
       await t.learn(grammar);
       const { reviews } = await t.due();
-      expect(reviews.map((r) => r.studyItemId).sort()).toEqual([word, grammar].sort());
+      expect(reviews.map((r) => r.studyItemId)).toEqual([grammar]);
       for (const review of reviews) {
-        expect(review.mode).toBe("blank");
         expect(review.facets.map((f) => f.facet)).toEqual(["cloze"]);
         const { before, target, after } = review.sentence;
         expect(before + target + after).toContain(target);
@@ -74,26 +72,26 @@ describe("the reviews API", () => {
     });
 
     it("keeps to one JLPT Level when asked, and to every level when the level is not one", async () => {
-      const word = t.fixture.ids.words["水"]!;
-      await t.learn(word);
+      const grammar = grammarOf(t.fixture.ids);
+      await t.learn(grammar);
       const at = async (level: string) => ((await (await t.get(`/due?level=${level}`)).json()) as DueResponse).reviews.map((r) => r.studyItemId);
-      expect(await at("N5")).toEqual([word]);
+      expect(await at("N5")).toEqual([grammar]);
       expect(await at("N4")).toEqual([]);
-      expect(await at("N9")).toEqual([word]);
+      expect(await at("N9")).toEqual([grammar]);
     });
 
     it("leaves out Study Items that are not due yet", async () => {
-      const word = t.fixture.ids.words["水"]!;
-      await t.progress.record({ learnerId: t.learner, studyItemId: word, kind: "learn", passed: true, at: NOW.toISOString() });
-      await t.progress.record({ learnerId: t.learner, studyItemId: word, kind: "srs", passed: true, at: NOW.toISOString() });
+      const grammar = grammarOf(t.fixture.ids);
+      await t.progress.record({ learnerId: t.learner, studyItemId: grammar, kind: "learn", passed: true, at: NOW.toISOString() });
+      await t.progress.record({ learnerId: t.learner, studyItemId: grammar, kind: "srs", passed: true, at: NOW.toISOString() });
       expect((await t.due()).reviews).toEqual([]);
     });
 
     it("says when the next Review falls due, and null when none is scheduled later", async () => {
       expect((await t.due()).nextDue).toBeNull();
-      const word = t.fixture.ids.words["水"]!;
-      await t.progress.record({ learnerId: t.learner, studyItemId: word, kind: "learn", passed: true, at: NOW.toISOString() });
-      await t.progress.record({ learnerId: t.learner, studyItemId: word, kind: "srs", passed: true, at: NOW.toISOString() });
+      const grammar = grammarOf(t.fixture.ids);
+      await t.progress.record({ learnerId: t.learner, studyItemId: grammar, kind: "learn", passed: true, at: NOW.toISOString() });
+      await t.progress.record({ learnerId: t.learner, studyItemId: grammar, kind: "srs", passed: true, at: NOW.toISOString() });
       const [item] = await t.progress.items(t.learner);
       expect(item!.due!.getTime()).toBeGreaterThan(NOW.getTime());
       expect((await t.due()).nextDue).toBe(item!.due!.toISOString());
@@ -101,31 +99,29 @@ describe("the reviews API", () => {
 
     it("leaves out a Study Item with no approved Example (Suspended)", async () => {
       const t2 = await setup((f) => {
-        const id = f.ids.words["水"]!;
+        const id = grammarOf(f.ids);
         const exampleIds = new Set(f.graph.example.filter((e) => e.studyItemId === id).map((e) => e.id));
         f.graph.example = f.graph.example.filter((e) => !exampleIds.has(e.id));
       });
-      await t2.learn(t2.fixture.ids.words["水"]!);
+      await t2.learn(grammarOf(t2.fixture.ids));
       expect((await t2.due()).reviews).toEqual([]);
     });
 
-    it("reviews a Kanji in context: the Word highlighted, with a reading facet and a meaning facet", async () => {
+    it("never asks a Word or a Kanji, even when one is due", async () => {
+      await t.learn(t.fixture.ids.words["水"]!);
       await t.learn(t.fixture.ids.kanji["水"]!);
-      const [review] = (await t.due()).reviews;
-      expect(review!.mode).toBe("highlight");
-      expect(review!.facets.map((f) => f.facet)).toEqual(["reading", "meaning"]);
-      expect(review!.facets[1]!.answerData.facet).toBe("meaning");
+      expect((await t.due()).reviews).toEqual([]);
     });
 
     it("rotates to a different approved Example each Review", async () => {
-      const word = t.fixture.ids.words["水"]!;
-      await t.learn(word);
+      const grammar = grammarOf(t.fixture.ids);
+      await t.learn(grammar);
       const seen: string[] = [];
       for (let i = 0; i < 2; i++) {
         const [prompt] = (await t.due()).reviews;
         seen.push(prompt!.exampleId);
         const at = new Date(Date.parse(LEARNED) + (i + 1) * 3_600_000).toISOString();
-        await t.progress.record({ learnerId: t.learner, studyItemId: word, kind: "srs", passed: false, at, exampleId: prompt!.exampleId });
+        await t.progress.record({ learnerId: t.learner, studyItemId: grammar, kind: "srs", passed: false, at, exampleId: prompt!.exampleId });
       }
       expect(seen[0]).not.toBe(seen[1]);
     });
@@ -135,11 +131,10 @@ describe("the reviews API", () => {
       expect((await t.due()).preferences).toEqual({ convertRomaji: false, explanations: "both" });
     });
 
-    it("carries the Japanese Explanation of the target Word sense for a Kanji and of the Grammar Point", async () => {
-      await t.learn(t.fixture.ids.kanji["水"]!);
-      await t.learn(Object.values(t.fixture.ids.grammar)[0]!);
+    it("carries the Japanese Explanation of the Grammar Point", async () => {
+      await t.learn(grammarOf(t.fixture.ids));
       const { reviews } = await t.due();
-      expect(reviews.every((r) => r.japaneseExplanation)).toBe(true);
+      expect(reviews.map((r) => r.japaneseExplanation)).toEqual([expect.any(String)]);
     });
   });
 
@@ -150,7 +145,7 @@ describe("the reviews API", () => {
     };
 
     it("re-grades, records a pass with every Review field, and returns the result", async () => {
-      const prompt = await first(t.fixture.ids.words["水"]!);
+      const prompt = await first(grammarOf(t.fixture.ids));
       const response = await t.post("/answer", submit(prompt, { hintsOpened: ["hint"], timeToAnswerMs: 4200, facets: [{ facet: "cloze", input: answerFor(prompt, prompt.facets[0]!), attempts: ["", "taberu"] }] }));
       const body = (await response.json()) as { passed: boolean };
       expect(body.passed).toBe(true);
@@ -170,34 +165,34 @@ describe("the reviews API", () => {
     });
 
     it("records a fail for a wrong answer", async () => {
-      const prompt = await first(t.fixture.ids.words["水"]!);
+      const prompt = await first(grammarOf(t.fixture.ids));
       const response = await t.post("/answer", submit(prompt, { facets: [{ facet: "cloze", input: "ちがう", attempts: [] }] }));
       expect(await response.json()).toMatchObject({ passed: false, facets: [{ facet: "cloze", outcome: "fail" }] });
       expect((await t.progress.log(t.learner, prompt.studyItemId)).at(-1)).toMatchObject({ passed: false });
     });
 
     it("never lets hints, the translation or the explanation change the grade", async () => {
-      const prompt = await first(t.fixture.ids.words["水"]!);
+      const prompt = await first(grammarOf(t.fixture.ids));
       const response = await t.post("/answer", submit(prompt, { hintsOpened: ["hint", "translation", "explanation"] }));
       expect(await response.json()).toMatchObject({ passed: true });
     });
 
     it("counts Show answer as a fail, even with the right input", async () => {
-      const prompt = await first(t.fixture.ids.words["水"]!);
+      const prompt = await first(grammarOf(t.fixture.ids));
       const response = await t.post("/answer", submit(prompt, { revealed: true }));
       expect(await response.json()).toMatchObject({ passed: false, facets: [{ outcome: "fail" }] });
       expect((await t.progress.log(t.learner, prompt.studyItemId)).at(-1)).toMatchObject({ revealed: true, passed: false });
     });
 
     it("records a revealed Review that has no input at all as a fail", async () => {
-      const prompt = await first(t.fixture.ids.words["水"]!);
+      const prompt = await first(grammarOf(t.fixture.ids));
       const response = await t.post("/answer", submit(prompt, { revealed: true, facets: [{ facet: "cloze", input: "", attempts: [] }] }));
       expect(response.status).toBe(200);
       expect(await response.json()).toMatchObject({ passed: false });
     });
 
     it("refuses to store an input that is not an answer, so there is nothing to undo or forge", async () => {
-      const prompt = await first(t.fixture.ids.words["水"]!);
+      const prompt = await first(grammarOf(t.fixture.ids));
       for (const input of ["", "taberu"]) {
         const response = await t.post("/answer", submit(prompt, { facets: [{ facet: "cloze", input, attempts: [] }] }));
         expect(response.status).toBe(422);
@@ -205,33 +200,29 @@ describe("the reviews API", () => {
       expect(await t.progress.log(t.learner, prompt.studyItemId)).toHaveLength(1);
     });
 
-    it("passes a Kanji only when both facets pass", async () => {
-      const prompt = await first(t.fixture.ids.kanji["水"]!);
-      const [reading, meaning] = prompt.facets;
-      const wrongMeaning = submit(prompt, { facets: [{ facet: "reading", input: answerFor(prompt, reading!), attempts: [] }, { facet: "meaning", input: "zzzzzz", attempts: [] }] });
-      expect(await (await t.post("/answer", wrongMeaning)).json()).toMatchObject({ passed: false, facets: [{ outcome: "pass" }, { outcome: "fail" }] });
-      expect(answerFor(prompt, meaning!)).toBeTruthy();
-      const fresh = await setup();
-      await fresh.learn(fresh.fixture.ids.kanji["水"]!);
-      const again = (await fresh.due()).reviews[0]!;
-      expect(await (await fresh.post("/answer", submit(again))).json()).toMatchObject({ passed: true });
+    it("refuses an answer for a Word or a Kanji: only Grammar Points are reviewed", async () => {
+      const prompt = await first(grammarOf(t.fixture.ids));
+      for (const id of [t.fixture.ids.words["水"]!, t.fixture.ids.kanji["水"]!]) {
+        await t.learn(id);
+        expect((await t.post("/answer", submit(prompt, { studyItemId: id }))).status).toBe(404);
+      }
     });
 
-    it("refuses an answer that leaves out a facet", async () => {
-      const prompt = await first(t.fixture.ids.kanji["水"]!);
-      const response = await t.post("/answer", submit(prompt, { facets: [{ facet: "reading", input: "しょく", attempts: [] }] }));
-      expect(response.status).toBe(422);
+    it("refuses an answer that grades a facet the Review does not ask", async () => {
+      const prompt = await first(grammarOf(t.fixture.ids));
+      const response = await t.post("/answer", { ...submit(prompt), facets: [{ facet: "reading", input: "しょく", attempts: [] }] });
+      expect(response.status).toBe(400);
     });
 
     it("refuses an Example that is not the Study Item's, and a malformed body", async () => {
-      const prompt = await first(t.fixture.ids.words["水"]!);
+      const prompt = await first(grammarOf(t.fixture.ids));
       expect((await t.post("/answer", submit(prompt, { exampleId: "nope" }))).status).toBe(404);
       expect((await t.post("/answer", { nonsense: true })).status).toBe(400);
       expect((await t.post("/answer", "not json at all")).status).toBe(400);
     });
 
     it("counts only the first answer of a session: a second scheduled answer is refused and stores nothing", async () => {
-      const prompt = await first(t.fixture.ids.words["水"]!);
+      const prompt = await first(grammarOf(t.fixture.ids));
       const wrong = submit(prompt, { facets: [{ facet: "cloze", input: "ちがう", attempts: [] }] });
       expect((await t.post("/answer", wrong)).status).toBe(200);
       expect((await t.post("/answer", submit(prompt))).status).toBe(409);
@@ -240,24 +231,24 @@ describe("the reviews API", () => {
   });
 
   describe("Wrap-Up", () => {
-    const word = () => t.fixture.ids.words["水"]!;
+    const grammar = () => grammarOf(t.fixture.ids);
     const wrapUp = async (asked: string[]) => {
       const query = new URLSearchParams(asked.map((a) => ["asked", a]));
-      return t.get(`/wrap-up/${word()}?${query}`);
+      return t.get(`/wrap-up/${grammar()}?${query}`);
     };
 
     it("asks a miss again through a different Example than the one missed", async () => {
-      await t.learn(word());
+      await t.learn(grammar());
       const missed = (await t.due()).reviews[0]!;
       const body = (await (await wrapUp([missed.exampleId])).json()) as DueResponse;
       expect(body.reviews).toHaveLength(1);
-      expect(body.reviews[0]!.studyItemId).toBe(word());
+      expect(body.reviews[0]!.studyItemId).toBe(grammar());
       expect(body.reviews[0]!.exampleId).not.toBe(missed.exampleId);
       expect(body.preferences).toEqual({ convertRomaji: true, explanations: "english" });
     });
 
     it("moves on to an Example not asked yet, and when all were asked to any but the latest", async () => {
-      const [first, second] = t.fixture.graph.example.filter((e) => e.studyItemId === word()).map((e) => e.id);
+      const [first, second] = t.fixture.graph.example.filter((e) => e.studyItemId === grammar()).map((e) => e.id);
       const exampleOf = async (asked: string[]) => ((await (await wrapUp(asked)).json()) as DueResponse).reviews[0]!.exampleId;
       expect(await exampleOf([])).toBe(first);
       expect(await exampleOf([first!])).toBe(second);
@@ -266,25 +257,25 @@ describe("the reviews API", () => {
 
     it("asks the same Example again when the Study Item has only one", async () => {
       const t2 = await setup((f) => {
-        const id = f.ids.words["水"]!;
+        const id = grammarOf(f.ids);
         const [keep] = f.graph.example.filter((e) => e.studyItemId === id);
         f.graph.example = f.graph.example.filter((e) => e.studyItemId !== id || e.id === keep!.id);
       });
-      const only = t2.fixture.graph.example.find((e) => e.studyItemId === t2.fixture.ids.words["水"]!)!.id;
-      const response = await t2.get(`/wrap-up/${t2.fixture.ids.words["水"]!}?asked=${only}`);
+      const only = t2.fixture.graph.example.find((e) => e.studyItemId === grammarOf(t2.fixture.ids))!.id;
+      const response = await t2.get(`/wrap-up/${grammarOf(t2.fixture.ids)}?asked=${only}`);
       expect(((await response.json()) as DueResponse).reviews[0]!.exampleId).toBe(only);
     });
 
     it("records the re-ask as a wrap-up Review that neither changes the schedule nor Mastery", async () => {
-      await t.learn(word());
+      await t.learn(grammar());
       const missed = (await t.due()).reviews[0]!;
       await t.post("/answer", submit(missed, { facets: [{ facet: "cloze", input: "ちがう", attempts: [] }] }));
-      const before = await t.progress.item(t.learner, word());
+      const before = await t.progress.item(t.learner, grammar());
       const again = ((await (await wrapUp([missed.exampleId])).json()) as DueResponse).reviews[0]!;
       const response = await t.post("/answer", submit(again, { kind: "wrap-up" }));
       expect(await response.json()).toMatchObject({ passed: true });
-      expect((await t.progress.log(t.learner, word())).at(-1)).toMatchObject({ kind: "wrap-up", passed: true, exampleId: again.exampleId });
-      expect(await t.progress.item(t.learner, word())).toEqual(before);
+      expect((await t.progress.log(t.learner, grammar())).at(-1)).toMatchObject({ kind: "wrap-up", passed: true, exampleId: again.exampleId });
+      expect(await t.progress.item(t.learner, grammar())).toEqual(before);
     });
 
     it("does not need the Study Item to be due, and refuses an unknown Study Item", async () => {
@@ -292,15 +283,20 @@ describe("the reviews API", () => {
       expect((await t.get("/wrap-up/not-an-id")).status).toBe(404);
       expect((await t.get("/wrap-up/00000000-0000-4000-8000-000000000000")).status).toBe(404);
     });
+
+    it("refuses a Word and a Kanji, which are never asked", async () => {
+      expect((await t.get(`/wrap-up/${t.fixture.ids.words["水"]!}`)).status).toBe(404);
+      expect((await t.get(`/wrap-up/${t.fixture.ids.kanji["水"]!}`)).status).toBe(404);
+    });
   });
 
   describe("Ghosts", () => {
     const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000).toISOString();
-    const word = () => t.fixture.ids.words["水"]!;
+    const grammar = () => grammarOf(t.fixture.ids);
     const miss = async (hours: number, passed = false) => {
-      await t.learn(word());
+      await t.learn(grammar());
       const exampleId = (await t.due()).reviews[0]!.exampleId;
-      await t.progress.record({ learnerId: t.learner, studyItemId: word(), kind: "srs", passed, at: hoursAgo(hours), exampleId });
+      await t.progress.record({ learnerId: t.learner, studyItemId: grammar(), kind: "srs", passed, at: hoursAgo(hours), exampleId });
       return exampleId;
     };
     const ghosts = async () => ((await (await t.get("/ghosts")).json()) as DueResponse).reviews;
@@ -308,15 +304,15 @@ describe("the reviews API", () => {
     it("re-tests the exact Example that was missed, in a later session", async () => {
       const exampleId = await miss(2);
       const [ghost] = await ghosts();
-      expect(ghost).toMatchObject({ studyItemId: word(), exampleId });
+      expect(ghost).toMatchObject({ studyItemId: grammar(), exampleId });
     });
 
     it("waits until the session that missed it is over, and is short-lived", async () => {
       await miss(0.5);
       expect(await ghosts()).toEqual([]);
       const t2 = await setup();
-      await t2.learn(word());
-      await t2.progress.record({ learnerId: t2.learner, studyItemId: word(), kind: "srs", passed: false, at: hoursAgo(72), exampleId: "x" });
+      await t2.learn(grammar());
+      await t2.progress.record({ learnerId: t2.learner, studyItemId: grammar(), kind: "srs", passed: false, at: hoursAgo(72), exampleId: "x" });
       expect(((await (await t2.get("/ghosts")).json()) as DueResponse).reviews).toEqual([]);
     });
 
@@ -326,30 +322,30 @@ describe("the reviews API", () => {
       const t2 = await setup();
       t = t2;
       const exampleId = await miss(3);
-      await t.progress.record({ learnerId: t.learner, studyItemId: word(), kind: "ghost", passed: false, at: hoursAgo(1), exampleId });
+      await t.progress.record({ learnerId: t.learner, studyItemId: grammar(), kind: "ghost", passed: false, at: hoursAgo(1), exampleId });
       expect(await ghosts()).toEqual([]);
     });
 
     it("records an answer as a ghost Review that leaves the schedule and Mastery alone", async () => {
       await miss(2);
-      const before = await t.progress.item(t.learner, word());
+      const before = await t.progress.item(t.learner, grammar());
       const [ghost] = await ghosts();
       const response = await t.post("/answer", submit(ghost!, { kind: "ghost" }));
       expect(await response.json()).toMatchObject({ passed: true });
-      expect((await t.progress.log(t.learner, word())).at(-1)).toMatchObject({ kind: "ghost", passed: true, exampleId: ghost!.exampleId });
-      expect(await t.progress.item(t.learner, word())).toEqual(before);
+      expect((await t.progress.log(t.learner, grammar())).at(-1)).toMatchObject({ kind: "ghost", passed: true, exampleId: ghost!.exampleId });
+      expect(await t.progress.item(t.learner, grammar())).toEqual(before);
       expect(await ghosts()).toEqual([]);
     });
 
     it("leaves out a Ghost whose Example is no longer approved", async () => {
       await miss(2);
-      t.fixture.graph.example = t.fixture.graph.example.filter((e) => e.studyItemId !== word());
+      t.fixture.graph.example = t.fixture.graph.example.filter((e) => e.studyItemId !== grammar());
       expect(await ghosts()).toEqual([]);
     });
 
     it("refuses a request with no session", async () => {
       expect((await t.get("/ghosts", new Headers())).status).toBe(401);
-      expect((await t.get(`/wrap-up/${word()}`, new Headers())).status).toBe(401);
+      expect((await t.get(`/wrap-up/${grammar()}`, new Headers())).status).toBe(401);
     });
   });
 });
