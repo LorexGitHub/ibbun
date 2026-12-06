@@ -52,7 +52,7 @@ export const buildToday = async ({ progress, contentGraph, batchSize, learnerId,
   ]);
   const known = new Set(knownIds);
   const byId = new Map(lists.flatMap((l) => l.items).map((item) => [item.id, item]));
-  const practised = new Set(log.filter((r) => r.kind !== "lookup").map((r) => dayOf(r.at)));
+  const practised = new Set(log.map((r) => dayOf(r.at)));
   return {
     due: await countByType(contentGraph, byId, dueIds),
     streakDays: streakDays(practised, dayOf(now)),

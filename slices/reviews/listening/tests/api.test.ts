@@ -140,7 +140,6 @@ describe("scheduled Listening Clip Reviews", () => {
       exampleId: SENTENCE_EXAMPLE,
       at: NOW.toISOString(),
       facets: [{ facet: "dictation", rawInput: "ぱんをたべる", outcome: "pass" }],
-      listening: { replays: 2, slow: true, examMode: false },
     });
   });
 
@@ -185,12 +184,6 @@ describe("scheduled Listening Clip Reviews", () => {
     const before = (await t.log(SENTENCE_CLIP)).length;
     expect(await (await t.answer(SENTENCE_CLIP, { exampleId: SENTENCE_EXAMPLE, input: "" })).json()).toEqual({ outcome: "retry" });
     expect((await t.log(SENTENCE_CLIP)).length).toBe(before);
-  });
-
-  it("logs Exam Mode and never a replay or slow speed under it", async () => {
-    await t.learners.changePreferences(t.learner.id, { examMode: true });
-    await t.answer(SENTENCE_CLIP, { exampleId: SENTENCE_EXAMPLE, input: "パンを食べる", replays: 3, slow: true });
-    expect((await t.log(SENTENCE_CLIP)).at(-1)).toMatchObject({ listening: { replays: 0, slow: false, examMode: true } });
   });
 
   it("rejects a malformed answer and an unknown clip or Example", async () => {

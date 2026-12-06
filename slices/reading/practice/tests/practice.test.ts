@@ -95,7 +95,7 @@ describe("Practice Texts of Reading Passages", () => {
       const body = await (await t.generate({ level: "N5", passageType: "email", length: "medium", topic: "旅行" })).json();
       const [record] = await t.texts.practiceTexts(t.learner.id);
       expect(body).toEqual({ status: "ready", id: record!.id });
-      expect(record).toMatchObject({ level: "N5", form: "passage", passageType: "email", length: "medium", topic: "旅行", passageId: NEW_ID });
+      expect(record).toMatchObject({ level: "N5", passageType: "email", length: "medium", topic: "旅行", passageId: NEW_ID });
       expect(t.jobs.pending()).toEqual([PracticeGenerate.name]);
       expect(t.slept).toEqual([]);
     });

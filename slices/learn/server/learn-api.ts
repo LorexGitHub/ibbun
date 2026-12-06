@@ -114,7 +114,6 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
       const page = await contentGraph.studyItem(request.data.wordId);
       if (page?.item.type !== "word") return c.json({ message: "no such Word" }, 404);
       const { learnerId } = c.get("learner");
-      await progress.record({ learnerId, studyItemId: request.data.wordId, kind: "lookup", passed: false, at: now().toISOString() });
       return c.json(lookupView(page.item));
     })
     .get("/now/:id", async (c) => {

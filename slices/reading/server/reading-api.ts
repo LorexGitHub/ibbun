@@ -72,7 +72,6 @@ export const createReadingApi = ({ contentGraph, progress, texts, learners, guar
       if (!body.success) return c.json({ message: "not a lookup" }, 400);
       const page = await contentGraph.studyItem(body.data.wordId);
       if (page?.item.type !== "word") return c.json({ message: "no such Word" }, 404);
-      await progress.record({ learnerId: LearnerId.parse(c.get("learner").learnerId), studyItemId: body.data.wordId, kind: "lookup", passed: false, at: now().toISOString() });
       return c.json(lookupView(page.item));
     });
 };

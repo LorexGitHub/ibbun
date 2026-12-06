@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
 import { createFakeAuthoring } from "@ibbun/content-graph/testing";
 import { ContentGenerate, PracticeGenerate } from "@ibbun/content-graph/jobs";
 import { createFakeJobs } from "@ibbun/jobs";
@@ -10,7 +9,6 @@ import type { NewPracticeText } from "@ibbun/progress";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { contentGeneration } from "../../server/generate.ts";
 import { world } from "../../server/world.ts";
-import { Dialogue } from "./index.ts";
 
 const learnerId = LearnerId.parse(randomUUID());
 
@@ -22,17 +20,7 @@ const passage = {
   ],
 };
 
-const question = (q: string) => ({ question: q, choices: ["ほん", "パン", "みず", "いす"], answer: 0 });
-const dialogue = {
-  title: "としょかんで",
-  lines: [
-    { speaker: "男", text: "なにをよみますか。", translationEn: "What will you read?" },
-    { speaker: "女", text: "ほんをよみます。", translationEn: "I will read a book." },
-  ],
-  questions: [question("女の人はなにをよみますか。"), question("二人はどこにいますか。")],
-};
-
-type Choices = Pick<NewPracticeText, "level" | "form" | "passageType" | "length" | "topic">;
+type Choices = Pick<NewPracticeText, "level" | "passageType" | "length" | "topic">;
 
 const setup = ({ dailyTokenBudget = 1_000_000 }: { dailyTokenBudget?: number } = {}) => {
   const w = world();
@@ -47,14 +35,14 @@ const setup = ({ dailyTokenBudget = 1_000_000 }: { dailyTokenBudget?: number } =
     config: loadLlmConfig({}),
     answer: ({ prompt }) => {
       prompts.push(prompt);
-      return prompt.includes("dialogue") ? dialogue : passage;
+      return passage;
     },
   });
   const generation = contentGeneration({ auth, llm, jobs, progress, texts, config: { dailyTokenBudget, batchTextShare: 0.5 }, now: clock.now });
   const ready = jobs.work(generation.handlers);
 
   /** What `reading` or `listening` does: records the Practice Text, then enqueues the job. */
-  const generate = async ({ level = "N5", form = "passage", passageType = "memo", length = "short", topic }: Partial<Choices> = {}) => {
+  const generate = async ({ level = "N5", passageType = "memo", length = "short", topic }: Partial<Choices> = {}) => {
     await ready;
     const text = await texts.record({
       kind: "practice",
@@ -62,12 +50,11 @@ const setup = ({ dailyTokenBudget = 1_000_000 }: { dailyTokenBudget?: number } =
       passageId: randomUUID(),
       at: clock.now().toISOString(),
       level,
-      form,
       passageType,
       length,
       ...(topic ? { topic } : {}),
     });
-    await jobs.enqueue(PracticeGenerate, { learnerId, practiceTextId: text.id, level, kind: form });
+    await jobs.enqueue(PracticeGenerate, { learnerId, practiceTextId: text.id, level, kind: "passage" });
     await jobs.drain();
     return text;
   };
@@ -177,40 +164,6 @@ describe("practice.generate for a passage", () => {
   });
 });
 
-describe("practice.generate for a dialogue", () => {
-  it("writes a dialogue passage with a speaker per line and two comprehension questions", async () => {
-    const t = setup();
-    const text = await t.generate({ form: "dialogue", passageType: "課題理解", length: "exam" });
-
-    const [draft] = await t.auth.rows("readingPassage", { id: text.passageId });
-    expect(draft).toMatchObject({ title: "としょかんで", form: "dialogue", comprehensionQuestions: dialogue.questions, approval: "draft" });
-    expect((await t.lines(text.passageId)).map((l) => [l.speaker, l.text, l.translationEn])).toEqual([
-      ["男", "なにをよみますか。", "What will you read?"],
-      ["女", "ほんをよみます。", "I will read a book."],
-    ]);
-    expect(t.prompts[0]).toContain("Write a dialogue of about 4 lines between 男 and 女, at JLPT level N5 or easier, for a 課題理解 task.");
-    expect(t.prompts[0]).toContain("two comprehension questions of two different task types out of 課題理解, ポイント理解.");
-  });
-
-  it("grows from about 4 lines at N5 to about 12 at N1, fewer when shorter, and never under 4", async () => {
-    const t = setup();
-    await t.generate({ form: "dialogue", level: "N1", length: "exam" });
-    await t.generate({ form: "dialogue", level: "N1", length: "medium" });
-    await t.generate({ form: "dialogue", level: "N1", length: "short" });
-    await t.generate({ form: "dialogue", level: "N5", length: "short" });
-    expect(t.prompts.map((p) => p.match(/about (\d+) lines/)![1])).toEqual(["12", "9", "6", "4"]);
-  });
-
-  it("offers the level's task types when the Learner chose any, 概要理解 only from N3", async () => {
-    const t = setup();
-    await t.generate({ form: "dialogue", passageType: "any" });
-    await t.generate({ form: "dialogue", passageType: "any", level: "N3" });
-    expect(t.prompts[0]).toContain("for a 課題理解 or ポイント理解 task.");
-    expect(t.prompts[0]).toContain("two comprehension questions of two different task types out of 課題理解, ポイント理解.");
-    expect(t.prompts[1]).toContain("for a 課題理解 or ポイント理解 or 概要理解 task.");
-  });
-});
-
 describe("practice.generate", () => {
   it("does nothing more when the same Practice Text is asked for again", async () => {
     const t = setup();
@@ -255,11 +208,5 @@ describe("practice.generate", () => {
     await t.generate();
     expect(t.prompts).toHaveLength(1);
     expect(await t.auth.queue({ reason: "budget exhausted" })).toMatchObject([{ detail: { pool: "learner" } }]);
-  });
-});
-
-describe("Practice Text dialogue schema", () => {
-  it("has no tuple keywords, which Ollama and claude --json-schema reject", () => {
-    expect(JSON.stringify(z.toJSONSchema(Dialogue))).not.toMatch(/prefixItems|"items":false/);
   });
 });

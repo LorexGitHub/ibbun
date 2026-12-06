@@ -33,8 +33,6 @@ export const answerClip = async (
     facets: [{ facet, rawInput: answer.input, normalisedInput: normalise(answer.input), outcome: "pass" }],
     attempts: answer.attempts.map((input) => ({ facet, input })),
     timeToAnswerMs: answer.timeToAnswerMs,
-    // The quiz plays once in Exam Mode: no replay and no slow speed.
-    listening: { replays: deps.examMode ? 0 : answer.replays, slow: !deps.examMode && answer.slow, examMode: deps.examMode },
   });
   return { outcome };
 };

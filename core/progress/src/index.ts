@@ -1,5 +1,7 @@
-export { isLevelCleared } from "./cleared-level.ts";
-export { showsFurigana, type FuriganaSetting, type FuriganaWord } from "./furigana.ts";
+export { createClearedLevels } from "./cleared-levels-postgres.ts";
+export { isLevelCleared, type ClearedLevel, type ClearedLevels } from "./cleared-levels.ts";
+export { createLookups } from "./lookups-postgres.ts";
+export { NewLookup, type Lookup, type Lookups } from "./lookups.ts";
 export { createProgress } from "./progress-postgres.ts";
 export { MATURE_STABILITY_DAYS, type ItemProgress, type Mastery } from "./projection.ts";
 export type { MetTarget, Progress } from "./progress.ts";

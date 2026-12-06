@@ -144,14 +144,6 @@ describe.skip("answering a Listening Clip quiz", () => {
     expect(await t.progress.log(t.learner)).toEqual([]);
   });
 
-  it("ignores replays and slow speed in Exam Mode, which plays once", async () => {
-    await t.learners.changePreferences(t.learner, { examMode: true });
-    const clip = await find(SENTENCE_CLIP);
-    await t.answer(clip, "パンをたべる", { replays: 3, slow: true });
-    const [review] = await t.progress.log(t.learner, SENTENCE_CLIP as never);
-    expect(review!.listening).toEqual({ replays: 0, slow: false, examMode: true });
-  });
-
   it("refuses an unknown clip, a wrong Example and a malformed answer", async () => {
     const clip = await find(SENTENCE_CLIP);
     expect((await t.answer({ ...clip, exampleId: ID(99) }, "x")).status).toBe(404);

@@ -1,5 +1,6 @@
 import type { ReadingPassage, Token } from "@ibbun/content-graph";
-import { showsFurigana, type FuriganaSetting, type Mastery } from "@ibbun/progress";
+import type { FuriganaSetting } from "@ibbun/content-graph/levels";
+import type { Mastery } from "@ibbun/progress";
 import type { StudyItemId } from "@ibbun/shared";
 import type { Run, SentenceView, TextView } from "../contract.ts";
 
@@ -22,7 +23,7 @@ const wordAt = (sentence: Sentence, token: Token) => sentence.words.find((w) => 
 const runOf = (reader: Reader, sentence: Sentence, token: Token): Run => {
   const wordId = wordAt(sentence, token);
   const mastery = wordId ? reader.mastery(wordId) : "new";
-  const furigana = HAS_KANJI.test(token.surface) && showsFurigana(reader.furigana, { mastery });
+  const furigana = HAS_KANJI.test(token.surface) && (reader.furigana === "on" || (reader.furigana === "mixed" && mastery === "new"));
   return { text: token.surface, reading: furigana ? hiragana(token.reading) : null, wordId, inBatch: wordId !== null && reader.batch.has(wordId) };
 };
 

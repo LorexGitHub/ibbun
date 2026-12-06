@@ -76,14 +76,14 @@ export const createPracticeApi = ({ contentGraph, progress, texts, jobs, now, ne
 
       const { level, passageType, length, topic } = request.data;
       const passageId = newId();
-      const text = await texts.record({ kind: "practice", learnerId, passageId, at: now().toISOString(), level, form: "passage", passageType, length, ...(topic && { topic }) });
+      const text = await texts.record({ kind: "practice", learnerId, passageId, at: now().toISOString(), level, passageType, length, ...(topic && { topic }) });
       await jobs.enqueue(PracticeGenerate, { learnerId, practiceTextId: text.id, level, kind: "passage" });
       const body: PracticeResult = (await awaitPassage(passageId)) ? { status: "ready", id: text.id } : { status: "waiting" };
       return c.json(body);
     })
 
     .get("/texts", async (c) => {
-      const mine = (await texts.practiceTexts(LearnerId.parse(c.get("learner").learnerId))).filter((t) => t.form === "passage");
+      const mine = (await texts.practiceTexts(LearnerId.parse(c.get("learner").learnerId)));
       const entries = await Promise.all(
         mine.map(async ({ id, level, passageType, length, topic, at, passageId }) => ({
           id, level, passageType, length, topic: topic ?? null, at, title: (await contentGraph.readingPassage(passageId))?.title ?? null,
@@ -95,7 +95,7 @@ export const createPracticeApi = ({ contentGraph, progress, texts, jobs, now, ne
 
     .get("/texts/:id", async (c) => {
       const learnerId = LearnerId.parse(c.get("learner").learnerId);
-      const text = (await texts.practiceTexts(learnerId)).find((t) => t.id === c.req.param("id") && t.form === "passage");
+      const text = (await texts.practiceTexts(learnerId)).find((t) => t.id === c.req.param("id"));
       const passage = text && (await contentGraph.readingPassage(text.passageId));
       if (!passage) return c.json(notFound, 404);
       return c.json(textView(passage, await readerFor(learnerId), null));

@@ -59,7 +59,7 @@ const world = async (kind: "batch-text" | "practice-text", lines: Line[] = WATER
     }
     reason = `batch-text ${JSON.stringify({ learnerId, level, itemIds: [drink] })}`;
   } else {
-    const record: NewPracticeText = { kind: "practice", learnerId, passageId, at, level: "N5", form: passage.form === "dialogue" ? "dialogue" : "passage", passageType: "any", length: "short", topic: "food" };
+    const record: NewPracticeText = { kind: "practice", learnerId, passageId, at, level: "N5", passageType: "any", length: "short", topic: "food" };
     const recorded = await texts.record(record);
     reason = `practice-text ${JSON.stringify({ learnerId, practiceTextId: recorded.id })}`;
   }
@@ -165,33 +165,11 @@ describe("reviewing a Batch Text", () => {
 });
 
 describe("reviewing a Practice Text", () => {
-  const QUESTIONS = [
-    { question: "なにを飲みますか。", choices: ["水", "酒", "茶", "牛乳"], answer: 0 },
-    { question: "だれが飲みますか。", choices: ["男", "女", "子ども", "先生"], answer: 1 },
-  ];
-  const DIALOGUE: Line[] = [{ ...WATER[0]!, speaker: "男" }, { text: "水を飲む。", translationEn: "Me too.", speaker: "女" }];
-
-  it("shows the reviewer the Learner's choices, every line with its speaker and both questions", async () => {
-    const { llm } = await review(await world("practice-text", DIALOGUE, { form: "dialogue", questions: QUESTIONS }), verdicts(PRACTICE));
-    const prompt = llm.calls()[0]!.prompt;
-    expect(prompt).toContain("Kind: dialogue");
-    expect(prompt).toContain("Topic chosen: food");
-    expect(prompt).toContain("男: 水を飲む。 (I drink water.)\n女: 水を飲む。 (Me too.)");
-    expect(prompt).toContain("2. だれが飲みますか。\n   correct: 女\n   wrong: 男 / 子ども / 先生");
-  });
-
   it("approves a passage, and says it has no questions", async () => {
     const w = await world("practice-text");
     const { llm } = await review(w, verdicts(PRACTICE));
     expect(llm.calls()[0]!.prompt).toContain("none: this is a passage");
     expect(approvals(w)).toEqual({ passage: "approved", sentences: ["approved"], links: ["approved"] });
-  });
-
-  it("rejects a dialogue whose question repeats a choice, without the reviewer", async () => {
-    const w = await world("practice-text", DIALOGUE, { form: "dialogue", questions: [QUESTIONS[0]!, { ...QUESTIONS[1]!, choices: ["男", "男", "女", "先生"] }] });
-    const { llm, generated } = await review(w, verdicts(PRACTICE));
-    expect(llm.calls()).toHaveLength(0);
-    expect(generated).toEqual([{ requestId: w.request.id, feedback: "questions: Question 2 needs four different choices." }]);
   });
 });
 
