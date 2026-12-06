@@ -41,4 +41,18 @@ describe("applyEditorialLevels", () => {
     expect(new Set(EDITORIAL_LEVELS.map((e) => e.jmdict)).size).toBe(EDITORIAL_LEVELS.length);
     for (const e of EDITORIAL_LEVELS) expect(e.why.length).toBeGreaterThan(0);
   });
+
+  it("only corrects Words to N5 or N4, the levels whose texts they fail", () => {
+    for (const e of EDITORIAL_LEVELS) expect(["N5", "N4"], e.word).toContain(e.level);
+  });
+
+  it.each([
+    ["おはよう", "1612820", "N5"],
+    ["ない", "1529520", "N5"],
+    ["いけない", "1000730", "N5"],
+    ["ただいま", "1538960", "N5"],
+    ["かもしれない", "1420490", "N4"],
+  ])("levels %s (JMdict %s) at %s", (_word, jmdict, level) => {
+    expect(EDITORIAL_LEVELS.find((e) => e.jmdict === jmdict)?.level).toBe(level);
+  });
 });
