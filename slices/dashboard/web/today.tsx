@@ -5,23 +5,12 @@ import { buttonClass, Loading, openGoTo } from "@ibbun/ui";
 import { Today } from "../contract.ts";
 import { levelHref } from "./doors.ts";
 import { levelNote, pathRows } from "./path.ts";
+import { comesDueIn, nextSteps } from "./steps.ts";
 import "./today.css";
 
 const greeting = (hour: number) => (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-/** "11 kanji, 5 words and 2 grammar points", leaving out the types with none due. */
-const dueBreakdown = ({ kanji, word, grammarPoint }: Today["due"]): string => {
-  const parts = [kanji ? `${kanji} kanji` : "", word ? plural(word, "word") : "", grammarPoint ? plural(grammarPoint, "grammar point") : ""].filter(Boolean);
-  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts.join("");
-};
-
-const nextSteps = (dueTotal: number, batchSize: number) => {
-  const reviews = { href: "/reviews", label: "Start Reviews" };
-  const learn = { href: "/learn", label: `Learn ${batchSize} new` };
-  return dueTotal === 0 ? [learn, reviews] : [reviews, learn];
-};
 
 /** The count shown: 0 on the first paint, then the real number, so it rolls up once as the screen arrives. Where
  * NumberFlow can't animate, or the Learner asked for less motion, it is the real number from the start. */
@@ -34,11 +23,35 @@ export const useRollUp = (value: number) => {
   return shown;
 };
 
-export const TodayHero = ({ today, hour }: { today: Today; hour: number }) => {
-  const { due, streakDays, batchSize } = today;
-  const count = useRollUp(due.total);
-  // The accent button is the one next step: Reviews while any are due, new items once they're done
-  const [primary, secondary] = nextSteps(due.total, batchSize);
+/** The line under the number, and, while nothing is due, when the next Reviews come. */
+const DueLines = ({ today, now }: { today: Today; now: Date }) =>
+  today.due > 0 ? (
+    <p className="today-line">{today.due === 1 ? "review waits for you." : "reviews wait for you."}</p>
+  ) : (
+    <>
+      <p className="today-line">No Reviews are due.</p>
+      <p className="today-breakdown">
+        {today.nextDue ? `Your next Reviews come due ${comesDueIn(today.nextDue, now)}.` : "Learn a batch and its Reviews will come due here."}
+      </p>
+    </>
+  );
+
+/** "Episode 4 waits: Morning tea →" and "+2 more". Unread texts wait here; they never count toward the number. */
+const UnreadLine = ({ unread }: { unread: Today["unread"] }) =>
+  unread.next && (
+    <p className="today-unread">
+      <a href={`/reading/texts/${unread.next.id}`}>
+        Episode {unread.next.episode} waits{unread.next.title && `: ${unread.next.title}`} →
+      </a>
+      {unread.more > 0 && <span> +{unread.more} more</span>}
+    </p>
+  );
+
+export const TodayHero = ({ today, hour, now = new Date() }: { today: Today; hour: number; now?: Date }) => {
+  const { due, streakDays } = today;
+  const count = useRollUp(due);
+  // The accent button is the first step that applies
+  const [primary, secondary] = nextSteps(today);
   return (
     <section className="today" aria-labelledby="today-count">
       <p className="caps">
@@ -47,17 +60,19 @@ export const TodayHero = ({ today, hour }: { today: Today; hour: number }) => {
       </p>
       <h1 id="today-count" className="today-count">
         <NumberFlow value={count} spinTiming={{ duration: 1100, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }} />
-        <span className="visually-hidden"> {due.total === 1 ? "review" : "reviews"} due</span>
+        <span className="visually-hidden"> {due === 1 ? "review" : "reviews"} due</span>
       </h1>
-      <p className="today-line">{due.total === 0 ? "Nothing waits for you today." : due.total === 1 ? "review waits for you." : "reviews wait for you."}</p>
-      <p className="today-breakdown">{due.total === 0 ? "You're all caught up." : `${dueBreakdown(due)}.`}</p>
+      <DueLines today={today} now={now} />
+      <UnreadLine unread={today.unread} />
       <div className="today-actions">
         <a className={buttonClass({ variant: "primary", big: true })} href={primary!.href}>
           {primary!.label} <span aria-hidden>→</span>
         </a>
-        <a className={buttonClass({ big: true })} href={secondary!.href}>
-          {secondary!.label}
-        </a>
+        {secondary && (
+          <a className={buttonClass({ big: true })} href={secondary.href}>
+            {secondary.label}
+          </a>
+        )}
       </div>
       <button type="button" className="today-search" onClick={openGoTo}>
         <span lang="ja" aria-hidden>探</span>
@@ -105,7 +120,7 @@ const loadToday = async (): Promise<Load> => {
   return { state: "ready", today: Today.parse(await response.json()) };
 };
 
-/** The dashboard's widget for the home screen: due counts, the streak and Mastery by JLPT Level. */
+/** The dashboard's widget for the home screen: Reviews due, Unread texts, the streak and Mastery by JLPT Level. */
 export const TodayWidget = () => {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   useEffect(() => {
