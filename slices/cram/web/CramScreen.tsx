@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { StudyItemId } from "@ibbun/shared";
+import { STILL, useWater } from "@ibbun/ui";
 import { createCramClient, type CramClient } from "./client.ts";
 import { Picker } from "./Picker.tsx";
 import { Practice, type PracticeItem } from "./Practice.tsx";
@@ -16,7 +17,9 @@ export const askedFor = (search: string): PracticeItem[] =>
       return parsed.success ? [{ id: parsed.data, label: "a Study Item from your Reviews" }] : [];
     });
 
+/** Cram runs on still water: nothing here changes Mastery, so no number sets the tide (ADR 0024). */
 export const CramScreen = ({ client = defaultClient }: { client?: CramClient }) => {
+  useWater(STILL);
   const [items, setItems] = useState<PracticeItem[] | null>(() => {
     const linked = askedFor(window.location.search);
     return linked.length ? linked : null;

@@ -1,4 +1,5 @@
 # Batch Texts are generated per Learner and approved like any other content
+- Status: Accepted- Date: 2026-11-05
 
 > **Built on 2026-11-30** by [ADR 0020](0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md): the Batch Text is the main-flow text, opened after every Learn batch, read and never reviewed. Its batch holds Grammar Points only ([ADR 0019](0019-grammar-points-are-the-only-study-item.md)).
 

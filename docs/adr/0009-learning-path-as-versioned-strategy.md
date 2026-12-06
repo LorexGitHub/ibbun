@@ -1,4 +1,5 @@
 # The Learning Path is a versioned strategy over a per-Learner seed, with no stored order
+- Status: Accepted- Date: 2026-11-05
 
 > **Changed 2026-11-30** by [ADR 0019](0019-grammar-points-are-the-only-study-item.md): Tracks become Active Levels. A Learner picks JLPT Levels (or Unlevelled), each level's Grammar Points are strictly ordered, and no dependencies are pulled into a batch. The strategy is still versioned code over a per-Learner seed.
 
