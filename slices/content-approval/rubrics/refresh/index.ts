@@ -6,8 +6,8 @@ import { exampleDraft, type Rec } from "../../src/drafts.ts";
 import { judge, ReviewerAnswer, type Judgement } from "../../src/reviewer.ts";
 import { fill, rubricFor } from "../../src/rubrics.ts";
 
-/** Flags a refresh (or the Kanji level cross-check) puts in the queue that the reviewer agent handles (docs/content-approval.md#what-it-handles). */
-export const REFRESH_REASONS = ["stale override", "orphaned override", "example redrafted", "superseded", "unmatched sense", "level disagreement"] as const satisfies readonly QueueReason[];
+/** Flags a refresh puts in the queue that the reviewer agent handles (docs/content-approval.md#what-it-handles). */
+export const REFRESH_REASONS = ["stale override", "orphaned override", "example redrafted", "superseded", "unmatched sense"] as const satisfies readonly QueueReason[];
 export type RefreshReason = (typeof REFRESH_REASONS)[number];
 
 const isRefreshReason = (reason: QueueReason): reason is RefreshReason => (REFRESH_REASONS as readonly QueueReason[]).includes(reason);
@@ -72,8 +72,7 @@ const exampleFacts = async (a: Authoring, example: Row<"example">, entry: QueueE
 /** What approving or rejecting does, and what the reviewer is told. The record is the one thing a decision applies to. */
 type Subject =
   | { kind: "override"; override: Row<"override"> }
-  | { kind: "unit"; records: Rec[]; primary: Rec }
-  | { kind: "kanji" };
+  | { kind: "unit"; records: Rec[]; primary: Rec };
 
 type Prepared = { subject: Subject; values: Record<string, string> };
 
@@ -87,12 +86,6 @@ const unmatchedSenseFacts = async (a: Authoring, entry: QueueEntry): Promise<Pre
   if (!explanation) throw new Error(`unmatched sense entry ${entry.id} names no Example or Japanese Explanation`);
   const primary: Rec = { table: "japaneseExplanation", id: explanation.id };
   return { subject: { kind: "unit", records: [primary], primary }, values: { record: `Japanese Explanation ${explanation.id}`, text: explanation.text, detail: show(entry.detail) } };
-};
-
-const levelFlagFacts = async (a: Authoring, entry: QueueEntry): Promise<Prepared> => {
-  const [kanji] = await a.rows("kanji", { studyItemId: entry.recordId! });
-  const level = await levelOf(a, entry.recordId!);
-  return { subject: { kind: "kanji" }, values: { target: kanji!.literal, level: level === null ? "Unlevelled" : level, detail: show(entry.detail) } };
 };
 
 const overrideFlagFacts = async (a: Authoring, entry: QueueEntry): Promise<Prepared> => {
@@ -114,19 +107,17 @@ const PREPARE: Record<RefreshReason, (a: Authoring, entry: QueueEntry) => Promis
   "example redrafted": exampleFlagFacts,
   superseded: exampleFlagFacts,
   "unmatched sense": unmatchedSenseFacts,
-  "level disagreement": levelFlagFacts,
 };
 
 /** Overrides are never deleted: rejecting one retires it. */
 const retireOverride = (a: Authoring, override: Row<"override">) => a.update("override", { id: override.id }, { retired: true });
 
 /**
- * The reviewer never moves an override to another record and never writes a Level Candidate: those are the
- * supervisor's calls (import-pipeline.md#overrides, content-approval.md#when-it-escalates). They escalate whatever the verdict.
+ * The reviewer never moves an override to another record: that is the
+ * supervisor's call (import-pipeline.md#overrides, content-approval.md#when-it-escalates). They escalate whatever the verdict.
  */
 const settle = (reason: RefreshReason, judgement: Judgement): Judgement => {
   if (judgement.outcome === "approved" && reason === "orphaned override") return { outcome: "escalated", reason: "moving an override to a new target is the supervisor's call" };
-  if (judgement.outcome === "rejected" && reason === "level disagreement") return { outcome: "escalated", reason: "a new Editorial Level Candidate is the supervisor's call" };
   return judgement;
 };
 

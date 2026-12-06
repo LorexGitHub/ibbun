@@ -22,7 +22,7 @@ const setup = async () => {
   graph.provenance.push({ id: provenanceId, source: { kind: "generated", model: "sonnet", promptTemplateVersion: "p1", generationRunId: randomUUID() }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
   const life = { approval: "approved" as const, retired: false, provenanceId };
   const [sentenceId, exampleId] = [randomUUID(), randomUUID()];
-  graph.sentence.push({ id: sentenceId, text: "水を飲む。", translationEn: "I drink water.", tokens: [], audioKey: "audio/1.mp3", audioVoice: null, unlevelledWordCount: 0, ...life });
+  graph.sentence.push({ id: sentenceId, text: "水を飲む。", translationEn: "I drink water.", tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life });
   graph.example.push({ id: exampleId, sentenceId, studyItemId: randomUUID(), spanStart: 0, spanEnd: 1, targetSenseId: null, hint: null, comprehensionQuestion: null, ...life });
   const explanationId = randomUUID();
   graph.japaneseExplanation.push({ id: explanationId, wordSenseId: null, grammarPointId: randomUUID(), text: "水を口にいれる。", ...life });
@@ -44,21 +44,19 @@ describe("the spot-check API", () => {
     expect((await call("GET", "/spot-checks", as("supervisor"))).status).toBe(200);
   });
 
-  it("lists pending samples with what to read or listen to, and the state of every kind", async () => {
+  it("lists pending samples with what to read, and the state of every kind", async () => {
     const { call, as } = await setup();
     const body = (await (await call("GET", "/spot-checks", as("supervisor"))).json()) as { kinds: Record<string, unknown>[]; samples: Record<string, unknown>[] };
     expect(body.samples).toMatchObject([
-      { kind: "example", reason: "calibration", text: "水を飲む。", translation: "I drink water.", audioKey: "audio/1.mp3", model: "opus", rubricVersion: "v1" },
+      { kind: "example", reason: "calibration", text: "水を飲む。", translation: "I drink water.", model: "opus", rubricVersion: "v1" },
       { kind: "japanese-explanation", text: "水を口にいれる。" },
     ]);
     expect(body.kinds).toMatchObject([
       { kind: "example", paused: false, calibrationLeft: 4, sampled: 0, errorRate: 0 },
       { kind: "japanese-explanation", paused: false },
       { kind: "grammar-fields", paused: false },
-      { kind: "dialogue", paused: false },
       { kind: "reading-passage", paused: false },
       { kind: "practice-text", paused: false },
-      { kind: "listening-clip", paused: false },
     ]);
   });
 
@@ -92,14 +90,14 @@ describe("the spot-check API", () => {
     expect((await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { verdict: "confirm" })).status).toBe(409);
   });
 
-  it("shows a Listening Clip by its Sentence and says so when a record is gone", async () => {
+  it("shows a record by its Sentence and says so when a record is gone", async () => {
     const { call, as, sampling, sentenceId } = await setup();
     const clip = { table: "sentence" as const, id: sentenceId };
     await sampling.admit({ kind: "example", model: "opus", rubricVersion: "v2", primary: clip, unit: [clip], requestId: randomUUID() });
     const gone = { table: "sentence" as const, id: randomUUID() };
     await sampling.admit({ kind: "example", model: "opus", rubricVersion: "v2", primary: gone, unit: [gone], requestId: randomUUID() });
     const body = (await (await call("GET", "/spot-checks", as("supervisor"))).json()) as { samples: Record<string, unknown>[] };
-    expect(body.samples.slice(-2)).toMatchObject([{ text: "水を飲む。", audioKey: "audio/1.mp3" }, { text: `sentence ${gone.id}` }]);
+    expect(body.samples.slice(-2)).toMatchObject([{ text: "水を飲む。" }, { text: `sentence ${gone.id}` }]);
   });
 
   it("resumes a paused kind", async () => {

@@ -13,11 +13,11 @@ const ReReview = z
   .refine((f) => Object.keys(f).length > 0, "name a Generation Run, a rubric version or a model");
 const Status = z.enum(["pending", "confirmed", "rejected"]);
 
-type Preview = { text: string; translation?: string; audioKey?: string };
+type Preview = { text: string; translation?: string };
 
-const ofSentence = (s: Row<"sentence">): Preview => ({ text: s.text, translation: s.translationEn ?? undefined, audioKey: s.audioKey ?? undefined });
+const ofSentence = (s: Row<"sentence">): Preview => ({ text: s.text, translation: s.translationEn ?? undefined });
 
-/** What the supervisor reads or listens to for a record: its text, and the audio key when it has one. */
+/** What the supervisor reads or listens to for a record: its text and translation. */
 const preview = async (authoring: Authoring, { table, id }: Rec): Promise<Preview> => {
   if (table === "japaneseExplanation") return { text: (await authoring.rows("japaneseExplanation", { id }))[0]?.text ?? "" };
   const [example] = table === "example" ? await authoring.rows("example", { id }) : [];
@@ -45,7 +45,6 @@ export const createSamplingApi = ({ authoring, sampling, sessions }: { authoring
     .get("/spot-checks", async (c) => {
       const status = Status.safeParse(c.req.query("status") ?? "pending");
       if (!status.success) return c.json({ message: "unknown status" }, 400);
-      await sampling.sweepClips();
       const samples = await sampling.samples({ status: status.data });
       return c.json({ kinds: await sampling.reports(), samples: await Promise.all(samples.map((s) => present(authoring, s))) });
     })

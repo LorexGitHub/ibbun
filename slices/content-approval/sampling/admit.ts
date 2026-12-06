@@ -1,10 +1,11 @@
 import type { Rec } from "../src/drafts.ts";
 import { newSample, openFor, type Context } from "./context.ts";
 import { draw } from "./rules.ts";
+import type { SampleKind } from "./types.ts";
 
 /** One approval the reviewer wants to make, as the sampler sees it. */
 export type Approval = {
-  kind: "example" | "japanese-explanation" | "grammar-fields" | "dialogue" | "reading-passage" | "practice-text";
+  kind: SampleKind;
   /** The reviewer's model and rubric version: a change in either starts a calibration run. */
   model: string;
   rubricVersion: string;

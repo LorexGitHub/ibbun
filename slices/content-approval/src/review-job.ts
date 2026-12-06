@@ -6,11 +6,11 @@ import type { Progress, Texts } from "@ibbun/progress";
 import { checkExample, checkExplanation, type ExampleCheck, type ExplanationCheck } from "./checks.ts";
 import type { ApprovalConfig } from "./config.ts";
 import { draftsOfRun, type Draft } from "./drafts.ts";
-import { checkDialogue, type DialogueCheck } from "../rubrics/dialogue/index.ts";
 import { checkGrammarFields, type GrammarFieldsCheck } from "../rubrics/grammar-fields/index.ts";
 import { checkPracticeText, type PracticeTextCheck } from "../rubrics/practice-text/index.ts";
 import { checkBatchText, type BatchTextCheck } from "../rubrics/reading-passage/index.ts";
 import { retry } from "./retry.ts";
+import { escalateWords, outOfReachWords, wordsWithWrongLevel } from "./word-levels.ts";
 import type { Sampling } from "../sampling/sampler.ts";
 import { review, type Judgement, type Review } from "./reviewer.ts";
 
@@ -29,9 +29,8 @@ const decideUnit = async (a: Authoring, draft: Draft, outcome: DecisionOutcome, 
   for (const { table, id } of records) await a.decide({ recordTable: table, recordId: id, outcome, decider, reason, verdicts });
 };
 
-const automatic = (a: Authoring, d: ReviewDeps, draft: Draft): Promise<ExampleCheck | ExplanationCheck | GrammarFieldsCheck | DialogueCheck | BatchTextCheck | PracticeTextCheck> => {
+const automatic = (a: Authoring, d: ReviewDeps, draft: Draft): Promise<ExampleCheck | ExplanationCheck | GrammarFieldsCheck | BatchTextCheck | PracticeTextCheck> => {
   if (draft.kind === "example") return checkExample(a, d.nlp, d.config, draft);
-  if (draft.kind === "dialogue") return checkDialogue(a, d.nlp, draft);
   if (draft.kind === "reading-passage") return checkBatchText(a, d.nlp, d.progress, draft);
   if (draft.kind === "practice-text") return checkPracticeText(a, d.nlp, d.progress, draft);
   return draft.kind === "grammar-fields" ? checkGrammarFields(a, draft) : checkExplanation(a, draft);
@@ -46,12 +45,30 @@ const approve = async (d: ReviewDeps, draft: Draft, requestId: string, decider: 
   return { outcome: "approved" };
 };
 
+/**
+ * A text that fails only because a Word is above its level may have a wrongly levelled Word, not a wrong text
+ * (ADR 0023). When the reviewer says so of every such Word, the Words go to the supervisor and the text waits as a draft.
+ */
+const escalateWordLevels = async (d: ReviewDeps, draft: Draft, check: PracticeTextCheck | BatchTextCheck): Promise<Judgement | undefined> => {
+  if (draft.kind !== "reading-passage" && draft.kind !== "practice-text") return undefined;
+  const words = outOfReachWords(check.sentences, check.failures);
+  const level = draft.kind === "reading-passage" ? (draft.level ?? "Unlevelled") : draft.record.level;
+  const found = words && (await wordsWithWrongLevel(d.llm, d.config.minConfidence, level, words, check.sentences));
+  if (!found) return undefined;
+  await escalateWords(d.authoring, draft.primary.id, level, found);
+  const reason = `${found.words.map((w) => `${w.surface} (${w.level})`).join("、")}: the JLPT Level looks wrong`;
+  await decideUnit(d.authoring, draft, "escalated", { kind: "reviewer", model: found.model, rubricVersion: found.rubricVersion }, reason);
+  return { outcome: "escalated", reason };
+};
+
 /** Checks one draft, then (only if it passed) asks the reviewer, and records the decision. */
 const decideDraft = async (d: ReviewDeps, draft: Draft, requestId: string): Promise<Result> => {
   const a = d.authoring;
   const check = await automatic(a, d, draft);
   if (draft.kind === "example") await a.update("sentence", { id: draft.sentence.id }, { tokens: (check as ExampleCheck).tokens });
   if (check.failures.length) {
+    const escalated = await escalateWordLevels(d, draft, check as PracticeTextCheck | BatchTextCheck);
+    if (escalated) return escalated;
     const reason = check.failures.map((f) => `${f.check}: ${f.message}`).join("\n");
     await decideUnit(a, draft, "rejected", CHECKS, reason);
     return { outcome: "rejected", reason };

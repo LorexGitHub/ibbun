@@ -1,7 +1,7 @@
 import type { Rec } from "../src/drafts.ts";
 
 /** The content kinds that are sampled; each has its own sample rate, calibration and error rate. */
-export const SAMPLE_KINDS = ["example", "japanese-explanation", "grammar-fields", "dialogue", "reading-passage", "practice-text", "listening-clip"] as const;
+export const SAMPLE_KINDS = ["example", "japanese-explanation", "grammar-fields", "reading-passage", "practice-text"] as const;
 export type SampleKind = (typeof SAMPLE_KINDS)[number];
 
 /**
@@ -21,7 +21,7 @@ export type Sample = {
   primary: Rec;
   /** Every record the unit's decision applies to (docs/content-approval.md#units-of-approval). */
   unit: Rec[];
-  /** The Approval Decision being sampled, when it was already recorded (clips). */
+  /** The Approval Decision being sampled, when it was already recorded (a re-review). */
   decisionId: string | null;
   /** The Generation Request a held draft belongs to. */
   requestId: string | null;
@@ -40,11 +40,9 @@ export type KindState = {
   paused: boolean;
   /** Verdicts before this do not count towards the error rate; set when the supervisor resumes a kind. */
   resumedAt: Date | null;
-  /** Listening Clip approvals are drawn after the fact; those up to this time have been. */
-  cursor: Date | null;
 };
 
-export const freshState = (kind: SampleKind): KindState => ({ kind, version: null, calibrationLeft: 0, paused: false, resumedAt: null, cursor: null });
+export const freshState = (kind: SampleKind): KindState => ({ kind, version: null, calibrationLeft: 0, paused: false, resumedAt: null });
 
 /** Where the slice keeps its sampling state. The real one is Postgres; the fake is memory. */
 export type SamplingStore = {
