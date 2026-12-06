@@ -13,9 +13,7 @@ const answer = (id: string, written: string, extra: object = {}) => ({ id, writt
 
 const cloze: ReviewPrompt = {
   studyItemId: StudyItemId.parse("00000000-0000-4000-8000-000000000001"),
-  type: "word",
   exampleId: "ex-1",
-  mode: "blank",
   sentence: { before: "私は", target: "水", after: "を飲む。" },
   translationEn: "I drink water.",
   japaneseExplanation: "のむことができる、色のないもの。",
@@ -33,17 +31,6 @@ const cloze: ReviewPrompt = {
   ],
 };
 
-const kanji: ReviewPrompt = {
-  ...cloze,
-  type: "kanji",
-  mode: "highlight",
-  facets: [
-    { facet: "reading", answerData: { facet: "japanese", accepted: [answer("r1", "水", { reading: "みず" })], alternates: [], knownWrong: [] } },
-    { facet: "meaning", answerData: { facet: "meaning", meanings: [{ id: "m0", text: "water" }], knownWrong: [] } },
-  ],
-};
-
-const noClips = async () => ({ clips: [] });
 const PASS: SubmitResponse = { passed: true, facets: [{ facet: "cloze", outcome: "pass" }] };
 const prefs = (over: Partial<DueResponse["preferences"]> = {}): DueResponse["preferences"] => ({ convertRomaji: true, explanations: "english", ...over });
 
@@ -187,47 +174,6 @@ describe("a cloze Review", () => {
   });
 });
 
-describe("a Kanji Review", () => {
-  it("highlights the Word and asks both facets", async () => {
-    const { submit } = mount(kanji, prefs(), { passed: true, facets: [{ facet: "reading", outcome: "pass" }, { facet: "meaning", outcome: "pass" }] });
-    expect(screen.getByText("水").tagName).toBe("MARK");
-    type("Reading in this sentence", "みず");
-    type("Meaning of the kanji", "water");
-    press("Check");
-    await waitFor(() => expect(submit).toHaveBeenCalledOnce());
-    expect(lastRequest(submit).facets.map((f) => [f.facet, f.input])).toEqual([["reading", "みず"], ["meaning", "water"]]);
-  });
-
-  it("lists the accepted answers after a miss, since nothing was blanked", async () => {
-    mount(kanji, prefs(), { passed: false, facets: [{ facet: "reading", outcome: "fail" }, { facet: "meaning", outcome: "pass" }] });
-    press("Show answer");
-    const status = await screen.findByRole("status");
-    expect(status.textContent).toContain("water");
-    expect(status.textContent).toContain("水");
-  });
-
-  it("lists no answers when both facets were right", async () => {
-    mount(kanji, prefs(), { passed: true, facets: [{ facet: "reading", outcome: "pass" }, { facet: "meaning", outcome: "pass" }] });
-    type("Reading in this sentence", "みず");
-    type("Meaning of the kanji", "water");
-    press("Check");
-    expect((await screen.findByRole("status")).textContent).not.toContain("water");
-  });
-
-  it("never converts the English meaning", () => {
-    mount(kanji);
-    type("Meaning of the kanji", "water");
-    expect((screen.getByLabelText("Meaning of the kanji") as HTMLInputElement).value).toBe("water");
-  });
-
-  it("does not submit while the meaning is empty", () => {
-    const { submit } = mount(kanji);
-    type("Reading in this sentence", "みず");
-    press("Check");
-    expect(submit).not.toHaveBeenCalled();
-  });
-});
-
 describe("check helpers", () => {
   it("maps the explanation toggle to what the prompt shows", () => {
     expect(shownByDefault("english")).toEqual({ translation: true, explanation: false });
@@ -246,14 +192,12 @@ describe("Reviews opened for one level", () => {
   afterEach(() => history.replaceState(null, "", "/"));
   const due = (reviews: ReviewPrompt[]): DueResponse => ({ preferences: prefs(), reviews });
 
-  it("asks for that level's Reviews and clips, and starts again from the top when the level changes", async () => {
+  it("asks for that level's Reviews, and starts again from the top when the level changes", async () => {
     history.replaceState(null, "", "/reviews?level=n3");
     const load = vi.fn(async () => due([]));
-    const clips = vi.fn(noClips);
-    render(<ReviewsScreen load={load} clips={clips} ghosts={async () => due([])} />);
+    render(<ReviewsScreen load={load} ghosts={async () => due([])} />);
     expect(await screen.findByText(/No Reviews are due/)).toBeTruthy();
     expect(load).toHaveBeenCalledWith("N3");
-    expect(clips).toHaveBeenCalledWith("N3");
 
     load.mockImplementation(async () => due([cloze]));
     act(() => {
@@ -299,45 +243,26 @@ describe("the reviews screen", () => {
   const due = (reviews: ReviewPrompt[]): DueResponse => ({ preferences: prefs(), reviews });
 
   it("says so when nothing is due", async () => {
-    render(<ReviewsScreen load={async () => due([])} ghosts={async () => due([])} clips={noClips} />);
+    render(<ReviewsScreen load={async () => due([])} ghosts={async () => due([])} />);
     expect(await screen.findByRole("heading", { name: "No Reviews are due." })).toBeTruthy();
   });
 
-  it("still asks the due Listening Clips when no Reviews are due", async () => {
-    const clip = {
-      clipId: StudyItemId.parse("00000000-0000-4000-8000-000000000009"),
-      exampleId: "clip-ex",
-      audio: [{ src: "/audio/a.ogg", speaker: null }],
-      question: { kind: "dictation" as const },
-      examMode: false,
-      slowAudio: false,
-    };
-    render(<ReviewsScreen load={async () => due([])} ghosts={async () => due([])} clips={async () => ({ clips: [clip] })} />);
-    expect(await screen.findByRole("heading", { name: "Listening" })).toBeTruthy();
-    expect(screen.queryByText(/No Reviews are due/)).toBeNull();
-  });
-
-  it("asks the due Listening Clips after the Reviews, before the session completes", async () => {
-    const clip = {
-      clipId: StudyItemId.parse("00000000-0000-4000-8000-000000000009"),
-      exampleId: "clip-ex",
-      audio: [{ src: "/audio/a.ogg", speaker: null }],
-      question: { kind: "dictation" as const },
-      examMode: false,
-      slowAudio: false,
-    };
-    render(<ReviewsScreen load={async () => due([cloze])} submit={async () => PASS} ghosts={async () => due([])} clips={async () => ({ clips: [clip] })} />);
+  it("goes from the last Review to the end of the session without asking for Listening Clips", async () => {
+    const fetched = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetched);
+    render(<ReviewsScreen load={async () => due([cloze])} submit={async () => PASS} ghosts={async () => due([])} />);
     await screen.findByText("1 of 1");
     type("Answer", "みず");
     press("Check");
     await screen.findByRole("status");
     press("Next");
-    expect(await screen.findByRole("heading", { name: "Listening" })).toBeTruthy();
-    expect(screen.queryByText("Session complete.")).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Session complete." })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Listening" })).toBeNull();
+    expect(fetched).not.toHaveBeenCalledWith(expect.stringContaining("listening"), expect.anything());
   });
 
   it("walks through the due Reviews one by one", async () => {
-    render(<ReviewsScreen load={async () => due([cloze, { ...cloze, exampleId: "ex-2" }])} submit={async () => PASS} ghosts={async () => due([])} clips={noClips} />);
+    render(<ReviewsScreen load={async () => due([cloze, { ...cloze, exampleId: "ex-2" }])} submit={async () => PASS} ghosts={async () => due([])} />);
     expect(await screen.findByText("1 of 2")).toBeTruthy();
     type("Answer", "みず");
     press("Check");
@@ -347,7 +272,7 @@ describe("the reviews screen", () => {
   });
 
   it("shows why it could not load", async () => {
-    render(<ReviewsScreen load={async () => Promise.reject(new Error("log in first"))} clips={noClips} />);
+    render(<ReviewsScreen load={async () => Promise.reject(new Error("log in first"))} />);
     expect((await screen.findByRole("alert")).textContent).toBe("log in first");
   });
 });
@@ -370,15 +295,6 @@ describe("Reviews by keyboard", () => {
     expect(markOn("Next")).toBe("↵");
     key("Enter");
     expect(onDone).toHaveBeenCalledWith(PASS);
-  });
-
-  it("starts a Kanji in its first field and checks from the last", async () => {
-    const { submit } = mount(kanji);
-    expect(document.activeElement).toBe(screen.getByLabelText("Reading in this sentence"));
-    type("Reading in this sentence", "みず");
-    type("Meaning of the kanji", "water");
-    key("Enter", screen.getByLabelText("Meaning of the kanji"));
-    await waitFor(() => expect(submit).toHaveBeenCalledOnce());
   });
 
   it("leaves Enter on Hint to Hint, and a digit in the answer to the answer", () => {

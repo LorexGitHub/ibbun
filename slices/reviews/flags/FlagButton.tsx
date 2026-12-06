@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Button } from "@ibbun/ui";
 import type { Facet, SubmitResponse } from "../contract.ts";
-import { FLAGGABLE_FACETS, type FlagRequest } from "./contract.ts";
+import type { FlagRequest } from "./contract.ts";
 
 export type Flag = (request: FlagRequest) => Promise<void>;
 
 /** The facet of a wrong, typed answer the Learner may say was right, or null when there is none. */
 export const flaggableFacet = (result: SubmitResponse, revealed: boolean): Facet | null =>
-  revealed ? null : (result.facets.find((f) => f.outcome === "fail" && (FLAGGABLE_FACETS as readonly string[]).includes(f.facet))?.facet ?? null);
+  revealed ? null : (result.facets.find((f) => f.outcome === "fail")?.facet ?? null);
 
 /** Sends the flag to the reviews API. */
 export const flagAnswer: Flag = async (request) => {

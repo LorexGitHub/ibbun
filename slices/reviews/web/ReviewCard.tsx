@@ -2,22 +2,21 @@ import { useRef, useState, type FormEvent } from "react";
 import { Button, Card, Input, KanaInput, Pill } from "@ibbun/ui";
 import type { DueResponse, Facet, Hint, ReviewPrompt, SubmitRequest, SubmitResponse } from "../contract.ts";
 import { FlagButton, flagAnswer, flaggableFacet, type Flag } from "../flags/FlagButton.tsx";
-import { acceptedOf, isJapanese, notAnswers, shownByDefault, type PromptFacet } from "./check.ts";
+import { notAnswers, shownByDefault, type PromptFacet } from "./check.ts";
 
 export type Submit = (request: SubmitRequest) => Promise<SubmitResponse>;
 type Preferences = DueResponse["preferences"];
 type Notes = Partial<Record<Facet, string>>;
 
-const LABEL: Record<Facet, string> = { cloze: "Answer", reading: "Reading in this sentence", meaning: "Meaning of the kanji" };
+const LABEL: Record<Facet, string> = { cloze: "Answer" };
 
 /** The Example. Once answered, the gap is the right answer, coloured by how the Review went. */
 const Sentence = ({ prompt, result }: { prompt: ReviewPrompt; result: SubmitResponse | null }) => {
   const { before, target, after } = prompt.sentence;
-  const blank = result ? <strong className={result.passed ? "answer answer--right" : "answer answer--miss"}>{target}</strong> : <span aria-label="blank">＿＿＿</span>;
   return (
     <p className="jp sentence" lang="ja">
       {before}
-      {prompt.mode === "highlight" ? <mark>{target}</mark> : blank}
+      {result ? <strong className={result.passed ? "answer answer--right" : "answer answer--miss"}>{target}</strong> : <span aria-label="blank">＿＿＿</span>}
       {after}
     </p>
   );
@@ -34,7 +33,6 @@ const Line = ({ text, show, lang }: { text: string | null; show: boolean; lang: 
 const FacetInput = (props: { facet: PromptFacet; value: string; convertRomaji: boolean; disabled: boolean; autoFocus: boolean; onChange: (value: string) => void }) => {
   const { facet, value, convertRomaji, disabled, autoFocus, onChange } = props;
   const common = { "aria-label": LABEL[facet.facet], value, disabled, autoFocus, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
-  if (!isJapanese(facet)) return <Input {...common} lang="en" />;
   return convertRomaji ? <KanaInput ime="hiragana" {...common} /> : <Input {...common} lang="ja" />;
 };
 
@@ -48,7 +46,7 @@ const FacetField = (props: { facet: PromptFacet; value: string; note?: string; c
   );
 };
 
-const Info = ({ prompt, result }: { prompt: ReviewPrompt; result: SubmitResponse }) => (
+const Info = ({ result }: { result: SubmitResponse }) => (
   <div role="status">
     <p>
       <Pill ink={result.passed}>{result.passed ? "Correct" : "Not quite"}</Pill>
@@ -59,7 +57,6 @@ const Info = ({ prompt, result }: { prompt: ReviewPrompt; result: SubmitResponse
         {f.message ? ` — ${f.message}` : ""}
       </p>
     ))}
-    {!result.passed && prompt.mode === "highlight" && prompt.facets.map((f) => <p key={f.facet}>{acceptedOf(f).join(" / ")}</p>)}
   </div>
 );
 
@@ -134,7 +131,7 @@ const Answered = ({ prompt, result, revealed, flag, onNext, onExplain }: Answere
   const flagged = flaggableFacet(result, revealed);
   return (
     <>
-      <Info prompt={prompt} result={result} />
+      <Info result={result} />
       <div className="review-actions">
         <Button variant="primary" hotkey="Enter" onClick={onNext}>
           Next
