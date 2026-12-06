@@ -16,7 +16,7 @@
   font-size: var(--text-lead);
 }
 
-/* The source: one level out of six as a single ruled strip, the types as switches beside it */
+/* The source: one level out of six as a single ruled strip */
 .source {
   display: flex;
   flex-wrap: wrap;
@@ -57,27 +57,6 @@
   background: var(--color-ink);
   color: var(--color-paper);
 }
-.source-types {
-  gap: var(--space-xs);
-}
-.source-types .source-choice {
-  border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 1px var(--color-rule);
-}
-.source-types .source-choice::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px var(--color-muted);
-}
-.source-types .source-choice:has(:checked) {
-  color: var(--color-ink);
-}
-.source-types .source-choice:has(:checked)::before {
-  background: var(--color-accent);
-  box-shadow: none;
-}
 
 /* Next up: the batch as one line of print between two rules, not a row of boxes */
 .face-list,
@@ -104,9 +83,6 @@
   font-weight: 400;
   line-height: 1.2;
 }
-.face .caps {
-  font-size: var(--text-xs);
-}
 
 .session-count:empty {
   display: none;
@@ -128,42 +104,15 @@
   font-weight: 400;
   line-height: 1.2;
 }
-.lesson-card h2.in-sentence {
-  padding-block: var(--space-xs);
-  font-size: var(--text-section);
-  line-height: 2;
-}
 .lesson-card ul,
 .lesson-card dl,
 .lesson-card p {
   margin: 0;
 }
-.lesson-card mark,
-.question mark {
-  padding: 0;
-  background: none;
-  color: var(--color-accent);
-}
-.lesson-reading {
-  font-size: var(--text-title);
-  color: var(--color-ink-2);
-}
-.lesson-translation {
-  font-size: var(--text-lead);
-  color: var(--color-ink-2);
-}
-.lesson-meanings {
-  display: flex;
-  flex-wrap: wrap;
-  padding: 0;
-  list-style: none;
+.lesson-meaning {
   font-family: var(--font-display);
   font-size: var(--text-title);
   line-height: 1.3;
-}
-.lesson-meanings li:not(:last-child)::after {
-  content: ",";
-  margin-right: 0.3em;
 }
 .lesson-details {
   display: grid;
@@ -359,16 +308,13 @@
   text-align: center;
 }
 
-/* A turned lesson card is centred throughout: the meanings, the readings and strokes as a label-and-value pair in
+/* A turned lesson card is centred throughout: the meaning, the formation and casual forms as a label-and-value pair in
    the middle (labels set right against their values), the explanation and the Example. */
 .lesson-card {
   text-align: center;
 }
-.lesson-meanings {
-  justify-content: center;
-}
 .lesson-details {
-  /* The values may be long (上 has a dozen kun'yomi): their column stops at 28rem and wraps, so the pair stays centred */
+  /* The values may be long (a formation can list several patterns): their column stops at 28rem and wraps, so the pair stays centred */
   grid-template-columns: max-content fit-content(28rem);
   justify-content: center;
   text-align: start;

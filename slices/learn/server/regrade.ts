@@ -1,4 +1,4 @@
-import { grade, normalise, normaliseMeaning } from "@ibbun/content-graph/grade";
+import { grade, normalise } from "@ibbun/content-graph/grade";
 import type { Facet } from "../contract.ts";
 import type { FacetData } from "./prompt.ts";
 
@@ -11,8 +11,6 @@ export type FacetOutcome = {
   outcome: "pass" | "fail";
   matchedAnswerId?: string;
 };
-
-const normaliserOf = (facet: Facet) => (facet === "meaning" ? normaliseMeaning : normalise);
 
 /** Whether the request answers exactly the facets this question asks. */
 export const coversFacets = (expected: FacetData[], given: Given[]) =>
@@ -31,7 +29,7 @@ export const regrade = (expected: FacetData[], given: Given[]): FacetOutcome[] |
   return graded.map(({ facet, input, result }) => ({
     facet,
     rawInput: input,
-    normalisedInput: normaliserOf(facet)(input),
+    normalisedInput: normalise(input),
     outcome: result.outcome === "pass" ? "pass" : "fail",
     ...(result.matchedAnswerId && { matchedAnswerId: result.matchedAnswerId }),
   }));

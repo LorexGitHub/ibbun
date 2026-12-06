@@ -1,15 +1,15 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Button, Card, Input, KanaInput, Pill } from "@ibbun/ui";
 import type { Facet, QuizPrompt } from "../contract.ts";
-import { acceptedOf, isJapanese, notAnswers, shownByDefault, tryFacet, type PromptFacet } from "./check.ts";
+import { acceptedOf, notAnswers, shownByDefault, tryFacet, type PromptFacet } from "./check.ts";
 import type { Given } from "./queue.ts";
 
 type Preferences = { convertRomaji: boolean; explanations: "english" | "japanese" | "both" };
 type Notes = Partial<Record<Facet, string>>;
 type Marked = { facet: PromptFacet; input: string; passed: boolean; message?: string };
 
-const LABEL: Record<Facet, string> = { cloze: "Answer", reading: "Reading in this sentence", meaning: "Meaning of the kanji" };
-const perFacet = <T,>(empty: () => T): Record<Facet, T> => ({ cloze: empty(), reading: empty(), meaning: empty() });
+const LABEL = "Answer";
+const perFacet = <T,>(empty: () => T): Record<Facet, T> => ({ cloze: empty() });
 
 const Sentence = ({ prompt, answered }: { prompt: QuizPrompt; answered: boolean }) => {
   const { before, target, after } = prompt.sentence;
@@ -17,16 +17,15 @@ const Sentence = ({ prompt, answered }: { prompt: QuizPrompt; answered: boolean 
   return (
     <p className="jp sentence" lang="ja">
       {before}
-      {prompt.mode === "highlight" ? <mark>{target}</mark> : blank}
+      {blank}
       {after}
     </p>
   );
 };
 
-const FacetInput = (props: { facet: PromptFacet; value: string; convertRomaji: boolean; disabled: boolean; autoFocus: boolean; onChange: (value: string) => void }) => {
-  const { facet, value, convertRomaji, disabled, autoFocus, onChange } = props;
-  const common = { "aria-label": LABEL[facet.facet], value, disabled, autoFocus, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
-  if (!isJapanese(facet)) return <Input {...common} lang="en" />;
+const FacetInput = (props: { value: string; convertRomaji: boolean; disabled: boolean; autoFocus: boolean; onChange: (value: string) => void }) => {
+  const { value, convertRomaji, disabled, autoFocus, onChange } = props;
+  const common = { "aria-label": LABEL, value, disabled, autoFocus, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
   return convertRomaji ? <KanaInput ime="hiragana" {...common} /> : <Input {...common} lang="ja" />;
 };
 
@@ -39,7 +38,7 @@ const Feedback = ({ prompt, marked }: { prompt: QuizPrompt; marked: Marked[] }) 
       </p>
       {marked.map((m) => (
         <p key={m.facet.facet} className={m.passed ? "answer answer--right" : "answer answer--miss"}>
-          {LABEL[m.facet.facet]}: {m.passed ? "correct" : `wrong. It is ${acceptedOf(m.facet).join(" / ")}`}
+          {LABEL}: {m.passed ? "correct" : `wrong. It is ${acceptedOf(m.facet).join(" / ")}`}
           {m.message ? ` — ${m.message}` : ""}
         </p>
       ))}
@@ -125,11 +124,10 @@ export const QuestionCard = (props: { prompt: QuizPrompt; preferences: Preferenc
           {prompt.facets.map((facet, i) => (
             <div key={facet.facet} className="field">
               <span className="caps" aria-hidden="true">
-                {LABEL[facet.facet]}
+                {LABEL}
               </span>
               <FacetInput
                 autoFocus={i === 0}
-                facet={facet}
                 value={q.inputs[facet.facet]}
                 convertRomaji={preferences.convertRomaji}
                 disabled={q.marked !== null}
