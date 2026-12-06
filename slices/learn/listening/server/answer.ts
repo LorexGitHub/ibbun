@@ -13,7 +13,7 @@ type Checked = z.output<typeof ClipAnswer>;
  * Returns null when no such quiz question exists.
  */
 export const answerClip = async (
-  deps: { clips: ClipTeacher; progress: Progress; examMode: boolean; now: Date },
+  deps: { clips: Pick<ClipTeacher, "locate">; progress: Progress; examMode: boolean; now: Date },
   learnerId: LearnerId,
   answer: Checked,
 ): Promise<ClipVerdict | null> => {

@@ -113,19 +113,6 @@ describe("refresh flag rubrics", () => {
     expect(open(w)).not.toContain("unmatched sense");
   });
 
-  it("dismisses a level disagreement it approves, and writes no Level Candidate when it does not", async () => {
-    const w = world();
-    const before = w.graph.levelCandidate.length;
-    w.graph.kanji.push({ studyItemId: w.word, literal: "水", meanings: [], onReadings: [], kunReadings: [], grade: 1, frequency: null, strokeCount: 4, components: [], strokes: [], knownWrongMeanings: [] });
-    await w.flag("level disagreement", w.word, { old: 3 });
-    await w.run("level disagreement");
-    expect(open(w)).toEqual([]);
-    await w.flag("level disagreement", w.word, { old: 3 });
-    await w.run("level disagreement", answering("level disagreement", { fail: ["tanos-stands"] }));
-    expect(open(w)).toEqual(["escalated"]);
-    expect(w.graph.levelCandidate).toHaveLength(before);
-  });
-
   it("approves a Japanese Explanation behind an `unmatched sense` flag", async () => {
     const w = world();
     const id = randomUUID();

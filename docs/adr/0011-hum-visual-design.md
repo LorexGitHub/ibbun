@@ -9,7 +9,7 @@ ibbun needs one visual direction before screens are built, so each screen doesn'
 
 ## Decision
 
-[`docs/design/ibbun-mock.html`](../design/ibbun-mock.html) is the visual target for the app. Open it in a browser. When a real screen and the mock disagree, the mock wins unless this ADR is superseded.
+`docs/design/ibbun-mock.html` (removed on 2026-12-06, see git history) was the visual target for the app. When a real screen and the mock disagreed, the mock won unless this ADR was superseded.
 
 The mock uses the **Hum** theme from [nutlope/hallmark](https://github.com/nutlope/hallmark) (`skills/hallmark/references/themes/hum.md`):
 

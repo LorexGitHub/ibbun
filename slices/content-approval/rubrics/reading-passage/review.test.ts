@@ -189,7 +189,7 @@ describe("batch text drafts and values", () => {
   });
 
   it("names an Unlevelled first episode with no record and no items as all none", () => {
-    expect(batchTextValues(draft(), { failures: [], items: [] })).toEqual({
+    expect(batchTextValues(draft(), { failures: [], sentences: [], items: [] })).toEqual({
       level: "Unlevelled",
       passageType: "not recorded",
       episode: "not recorded",
@@ -213,5 +213,45 @@ describe("batch text drafts and values", () => {
     expect(await batchTextDrafts(first.a, first.texts, first.run.id)).toEqual([expect.objectContaining({ level: "N5", previous: undefined })]);
     const unlevelled = await world("batch-text", WATER, {}, { level: "unlevelled" });
     expect(await batchTextDrafts(unlevelled.a, unlevelled.texts, unlevelled.run.id)).toEqual([expect.objectContaining({ level: null, previous: expect.anything(), record: expect.anything() })]);
+  });
+});
+
+describe("a text that fails only because a Word's level looks wrong", () => {
+  const SAKE: Line[] = [{ text: "水を飲む酒。", translationEn: "Sake to drink with water." }];
+  const wordLevels = (levelLooksWrong: boolean, confidence = 0.9) => (call: FakeLlmCall) =>
+    call.prompt.includes("Words that fail the level check")
+      ? { words: [{ surface: "酒", levelLooksWrong, note: levelLooksWrong ? "酒 is everyday vocabulary" : "N1 is right" }], confidence }
+      : verdicts(BATCH)(call);
+
+  it("escalates the Word instead of rejecting the text, and leaves the text a draft", async () => {
+    const w = await world("batch-text", SAKE);
+    const sake = w.graph.wordForm.find((f) => f.text === "酒")!.wordId;
+    const { llm, generated } = await review(w, wordLevels(true));
+    expect(llm.calls().map((c) => c.role)).toEqual(["reviewer"]);
+    expect(approvals(w)).toEqual({ passage: "draft", sentences: ["draft"], links: ["draft"] });
+    expect(generated).toEqual([]);
+    expect(w.graph.queueEntry.filter((e) => !e.resolved).map((e) => [e.reason, e.recordId])).toEqual([["escalated", sake], ["escalated", w.passageId]]);
+    expect(w.graph.queueEntry.find((e) => e.recordId === sake)!.detail).toMatchObject({ from: "out-of-reach", level: "N1", textId: w.passageId });
+    expect(w.graph.generationRequest.find((r) => r.id === w.request.id)!.status).toBe("in review");
+  });
+
+  it("rejects the text as before when the Word's level is right", async () => {
+    const w = await world("batch-text", SAKE);
+    const { generated } = await review(w, wordLevels(false));
+    expect(approvals(w).passage).toBe("rejected");
+    expect(generated).toEqual([{ requestId: w.request.id, feedback: "out-of-reach: 「酒」 is N1, above the text's level N5. Replace it." }]);
+    expect(w.graph.queueEntry.filter((e) => e.reason === "escalated")).toEqual([]);
+  });
+
+  it("rejects the text when the reviewer is not sure of its answer", async () => {
+    const w = await world("batch-text", SAKE);
+    await review(w, wordLevels(true, 0.2));
+    expect(approvals(w).passage).toBe("rejected");
+  });
+
+  it("does the same for a Practice Text", async () => {
+    const w = await world("practice-text", SAKE);
+    await review(w, (call) => (call.prompt.includes("Words that fail the level check") ? { words: [{ surface: "酒", levelLooksWrong: true, note: "wrong" }], confidence: 0.9 } : verdicts(PRACTICE)(call)));
+    expect(approvals(w).passage).toBe("draft");
   });
 });

@@ -1,5 +1,4 @@
 import { admit, type Approval } from "./admit.ts";
-import { sweepClips } from "./clips.ts";
 import { contextOf, type SamplingDeps } from "./context.ts";
 import { reReview, type ReReviewFilter } from "./re-review.ts";
 import { errorRate, latestVerdicts } from "./rules.ts";
@@ -29,7 +28,6 @@ export const createSampling = (deps: SamplingDeps) => {
     verdict: (id: string, decision: "confirm" | "reject", note?: string | null) => verdict(c, id, decision, note),
     resume: (kind: SampleKind) => resume(c, kind),
     reReview: (filter: ReReviewFilter) => reReview(c, filter),
-    sweepClips: () => sweepClips(c),
     states,
     reports,
     samples: c.store.list,

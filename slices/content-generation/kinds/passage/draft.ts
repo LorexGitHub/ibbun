@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Authoring, GenerationRun } from "@ibbun/content-graph/authoring";
 import type { ComprehensionQuestion } from "@ibbun/content-graph";
-import { subjectOf, type Subject } from "../example-sentence/subject.ts";
+import type { Subject } from "../example-sentence/subject.ts";
+import { subjectOf } from "./subject.ts";
 
 /** The Study Items that exist, as the prompt describes them. */
 export const subjects = async (auth: Authoring, ids: readonly string[]): Promise<Subject[]> =>

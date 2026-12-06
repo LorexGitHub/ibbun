@@ -4,7 +4,6 @@ import type { Llm } from "@ibbun/llm";
 import { z } from "zod";
 import type { ExampleCheck, ExplanationCheck } from "./checks.ts";
 import type { ExampleDraft, ExplanationDraft } from "./drafts.ts";
-import { dialogueValues, type DialogueCheck, type DialogueDraft } from "../rubrics/dialogue/index.ts";
 import type { GrammarFieldsDraft } from "../rubrics/grammar-fields/index.ts";
 import { practiceTextValues, type PracticeTextCheck, type PracticeTextDraft } from "../rubrics/practice-text/index.ts";
 import { batchTextValues, type BatchTextCheck, type BatchTextDraft } from "../rubrics/reading-passage/index.ts";
@@ -42,8 +41,8 @@ const readings = (found: ReadingDisagreement[]): string =>
 const answerLines = (draft: ExampleDraft): string =>
   draft.answers.map((x) => `- ${x.kind}: ${x.written}${x.reading ? ` (${x.reading})` : ""}${x.message ? ` — ${x.message}` : ""}`).join("\n") || "none";
 
-type Reviewed = ExampleDraft | ExplanationDraft | GrammarFieldsDraft | DialogueDraft | BatchTextDraft | PracticeTextDraft;
-type Checked = ExampleCheck | ExplanationCheck | GrammarFieldsCheck | DialogueCheck | BatchTextCheck | PracticeTextCheck;
+type Reviewed = ExampleDraft | ExplanationDraft | GrammarFieldsDraft | BatchTextDraft | PracticeTextDraft;
+type Checked = ExampleCheck | ExplanationCheck | GrammarFieldsCheck | BatchTextCheck | PracticeTextCheck;
 
 /** The rubric for the draft and the values its template needs. */
 const promptFor = (draft: Reviewed, check: Checked) => {
@@ -54,10 +53,6 @@ const promptFor = (draft: Reviewed, check: Checked) => {
   if (draft.kind === "practice-text") {
     const rubric = rubricFor("practice-text");
     return { rubric, prompt: fill(rubric.template, practiceTextValues(draft)) };
-  }
-  if (draft.kind === "dialogue") {
-    const rubric = rubricFor("dialogue");
-    return { rubric, prompt: fill(rubric.template, dialogueValues(draft, check as DialogueCheck)) };
   }
   if (draft.kind === "grammar-fields") {
     const rubric = rubricFor("grammar-fields");
@@ -101,7 +96,7 @@ const promptFor = (draft: Reviewed, check: Checked) => {
  * Whole texts have no single target whose reading the Learner is asked for, so "two readings are both
  * acceptable" never applies to them; the reviewer still sets it, and only low confidence escalates them.
  */
-const WHOLE_TEXTS = new Set<Reviewed["kind"]>(["dialogue", "reading-passage", "practice-text"]);
+const WHOLE_TEXTS = new Set<Reviewed["kind"]>(["reading-passage", "practice-text"]);
 
 export type Review = { judgement: Judgement; verdicts: Verdict[]; model: string; rubric: Rubric };
 

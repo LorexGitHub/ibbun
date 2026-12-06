@@ -53,11 +53,10 @@ describe("spot-checks screen", () => {
     expect(render()).not.toContain("Calibrating");
   });
 
-  it("tells the supervisor to listen to a Listening Clip", () => {
-    const html = render({ kinds: [kind({ kind: "listening-clip" })], samples: [sample({ kind: "listening-clip", audioKey: "audio/1.mp3" })] });
-    expect(html).toContain("Listening Clips");
-    expect(html).toContain("Listen to this clip (audio audio/1.mp3)");
-    expect(render()).not.toContain("Listen to this clip");
+  it("names the Batch Text and Practice Text kinds", () => {
+    const html = render({ kinds: [kind({ kind: "reading-passage" }), kind({ kind: "practice-text" })] });
+    expect(html).toContain("Batch Texts");
+    expect(html).toContain("Practice Texts");
   });
 
   it("says when nothing waits, or why the spot-checks could not load", () => {

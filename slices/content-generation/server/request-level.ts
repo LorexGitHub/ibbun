@@ -3,12 +3,11 @@ import { ContentGenerate } from "@ibbun/content-graph/jobs";
 import { currentLevel } from "@ibbun/content-graph/levels";
 import type { Jobs } from "@ibbun/jobs";
 import { JlptLevel, LearnerId, StudyItemId } from "@ibbun/shared";
-import { requestDialogues } from "../kinds/dialogue/index.ts";
 import { passageIdOf } from "../kinds/reading-passage/index.ts";
 import { contextOf, reasonOf, type BatchContext } from "../kinds/reading-passage/context.ts";
 
 type Deps = { auth: Authoring; jobs: Jobs };
-type Options = { level: JlptLevel; learnerId?: LearnerId; points?: number; clips?: number; texts?: number };
+type Options = { level: JlptLevel; learnerId?: LearnerId; points?: number; texts?: number };
 type Scope = { level: JlptLevel; points: number };
 type Stage = { kind: string; reason: string; targets: (auth: Authoring, scope: Scope) => Promise<string[]> };
 
@@ -99,21 +98,19 @@ const requestBatchTexts = async ({ auth, jobs }: Deps, learnerId: LearnerId, lev
  * Opens every Generation Request one JLPT level still lacks and starts each. Rerun it after each review round:
  * a stage finds targets only once the stage before it has been approved. Returns how many it opened, by kind.
  */
-export const requestLevel = async (deps: Deps, { level, learnerId, points = Infinity, clips = 10, texts = 10 }: Options): Promise<Record<string, number>> => {
+export const requestLevel = async (deps: Deps, { level, learnerId, points = Infinity, texts = 10 }: Options): Promise<Record<string, number>> => {
   const counts: Record<string, number> = {};
   for (const stage of STAGES) counts[stage.kind] = await openMissing(deps, stage, { level, points });
-  counts.dialogue = await requestDialogues(deps.auth, deps.jobs, { level, cap: clips });
   counts["batch-text"] = learnerId ? await requestBatchTexts(deps, learnerId, level, texts) : 0;
   return counts;
 };
 
 const count = (value: string | undefined) => (value === undefined ? undefined : Number.parseInt(value, 10));
 
-/** The command line's `--level`, `--learner`, `--points`, `--clips` and `--texts`, parsed. */
-export const optionsOf = (values: { level?: string; learner?: string; points?: string; clips?: string; texts?: string }): Options => ({
+/** The command line's `--level`, `--learner`, `--points` and `--texts`, parsed. */
+export const optionsOf = (values: { level?: string; learner?: string; points?: string; texts?: string }): Options => ({
   level: JlptLevel.parse(values.level),
   learnerId: values.learner === undefined ? undefined : LearnerId.parse(values.learner),
   points: count(values.points),
-  clips: count(values.clips),
   texts: count(values.texts),
 });

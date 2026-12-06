@@ -121,7 +121,7 @@ export type PathItem = {
   id: StudyItemId;
   type: StudyItem["type"];
   level: JlptLevel | null;
-  /** No approved Example yet. Never true for a Listening Clip. */
+  /** No approved Example yet, or a Grammar Point with no approved Japanese Explanation (ADR 0022). Never true for a Listening Clip. */
   suspended: boolean;
   /** Words: JMdict priority tags. Empty for other types. */
   priorityTags: string[];
@@ -476,7 +476,7 @@ const pathItemOf = (ctx: Ctx, row: Row<"studyItem">): PathItem => ({
   id: row.id as StudyItemId,
   type: row.type,
   level: levelOf(ctx, row.id),
-  suspended: row.type !== "listening_clip" && exampleSentences(ctx, row.id).size === 0,
+  suspended: row.type !== "listening_clip" && (exampleSentences(ctx, row.id).size === 0 || (row.type === "grammar_point" && !explanationRow(ctx, (e) => e.grammarPointId === row.id))),
   ...NO_FACTS,
   ...PATH_FACTS[row.type](ctx, row.id),
 });

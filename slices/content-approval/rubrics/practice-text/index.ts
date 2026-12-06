@@ -1,4 +1,4 @@
-import { checkWithinReach, type Authoring, type Failure } from "@ibbun/content-graph/authoring";
+import { checkWithinReach, type Authoring, type CheckedSentence, type Failure } from "@ibbun/content-graph/authoring";
 import type { Nlp } from "@ibbun/nlp";
 import type { PracticeText, Progress, Texts } from "@ibbun/progress";
 import { z } from "zod";
@@ -10,7 +10,7 @@ const PracticeContext = z.object({ learnerId: z.string(), practiceTextId: z.stri
 /** A drafted Practice Text: its Reading Passage (prose or dialogue) and Sentences, with the Learner's choices. */
 export type PracticeTextDraft = PassageUnit & { kind: "practice-text"; record: PracticeText };
 
-export type PracticeTextCheck = { failures: Failure[] };
+export type PracticeTextCheck = { failures: Failure[]; sentences: CheckedSentence[] };
 
 export const practiceTextDrafts = async (a: Authoring, texts: Texts, runId: string): Promise<PracticeTextDraft[]> => {
   const request = await requestOfRun(a, runId);
@@ -25,7 +25,7 @@ export const checkPracticeText = async (a: Authoring, nlp: Nlp, progress: Progre
   const sentences = await tokenise(a, nlp, draft.lines);
   const known = new Set<string>(await progress.known(draft.record.learnerId));
   const questions = draft.passage.form === "dialogue" ? questionFailures(draft.passage.comprehensionQuestions) : [];
-  return { failures: [...checkWithinReach(sentences, [], draft.record.level, known), ...questions] };
+  return { failures: [...checkWithinReach(sentences, [], draft.record.level, known), ...questions], sentences };
 };
 
 /** The values the rubric template needs. */

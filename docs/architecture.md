@@ -49,7 +49,7 @@ Allowed dependencies between core modules: `learning-path` → `content-graph`, 
 
 ## Platform packages
 
-Plumbing with no domain logic: `db` (client, migration runner, transactions, and the `ibbun_app` role the app connects as; migrations run as the schema owner), `jobs` (queue), `auth` (`requireLearner()` and `requireRole()` middleware against `learner`'s `SessionResolver`), `mail` (templates, with Mailpit locally), `ui` (the kit: tokens, five looks, `design.md`, and Tide's sea engine and zoned screen shell, `<Screen>`, per [ADR 0024](adr/0024-tide-visual-design.md)), and shared Zod primitives.
+Plumbing with no domain logic: `db` (client, migration runner, transactions, and the `ibbun_app` role the app connects as; migrations run as the schema owner), `jobs` (queue), `auth` (`requireLearner()` and `requireRole()` middleware against `learner`'s `SessionResolver`), `mail` (templates, with Mailpit locally), `ui` (the Tide kit: tokens, type, buttons and five looks kept from [ADR 0014](adr/0014-ma-visual-design.md), `design.md`, and Tide's sea engine and zoned screen shell, `<Screen>`, per [ADR 0024](adr/0024-tide-visual-design.md)), and shared Zod primitives.
 
 Each external service has an adapter package with an interface and a fake: `nlp` (Sudachi), `tts` (VOICEVOX, going in [#364](https://github.com/LorexGitHub/ibbun/issues/364)), `llm` (generation and the reviewer agent). Only admin slices may use them.
 
