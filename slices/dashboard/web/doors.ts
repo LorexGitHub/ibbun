@@ -1,25 +1,16 @@
 import type { JlptLevel } from "@ibbun/shared";
-import type { LevelPage, Mastery } from "../contract.ts";
+import type { LevelPage } from "../contract.ts";
 
 const slug = (level: JlptLevel) => level.toLowerCase();
 
 /** A level's own page, as the shell's top line links to it. */
 export const levelHref = (level: JlptLevel) => `/level/${slug(level)}`;
 
-/** The three rows of progress on a level's page. */
-export const TRACKS: { label: string; of: (page: LevelPage) => Mastery }[] = [
-  { label: "Kanji", of: (page) => page.kanji },
-  { label: "Words", of: (page) => page.word },
-  { label: "Grammar", of: (page) => page.grammarPoint },
-];
-
 export type Door = { label: string; glyph: string; href: string; note: string };
-
-const left = (page: LevelPage) => TRACKS.map((t) => t.of(page)).reduce((sum, m) => sum + m.total - m.known, 0);
 
 /** What a Learner can open from a level's page, each for that level, with what waits behind it. */
 export const levelDoors = (page: LevelPage): Door[] => {
-  const toLearn = left(page);
+  const toLearn = page.grammarPoint.total - page.grammarPoint.known;
   const at = `?level=${slug(page.level)}`;
   return [
     { label: "Reviews", glyph: "復", href: `/reviews${at}`, note: page.due ? `${page.due} due` : "nothing due" },

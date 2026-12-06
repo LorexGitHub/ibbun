@@ -4,6 +4,9 @@
 .today-line { margin-top: var(--space-md); font: 500 var(--text-title) var(--font-display); }
 .today-breakdown { margin-top: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
 .today-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: var(--space-xl); }
+.today-unread { margin-top: var(--space-md); font-size: var(--text-sm); color: var(--color-ink-2); }
+.today-unread a { color: var(--color-accent); text-decoration: none; }
+.today-unread a:hover, .today-unread a:focus-visible { text-decoration: underline; }
 .today-search { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 440px; margin-top: var(--space-xl); padding: 12px 4px; border: 0; border-bottom: 1px solid var(--color-ink-2); background: none; color: var(--color-ink-2); font: inherit; text-align: left; cursor: pointer; transition: color var(--dur-micro), border-color var(--dur-micro); }
 .today-search:hover { color: var(--color-ink); border-color: var(--color-ink); }
 .today-search [lang="ja"] { color: var(--color-accent); }

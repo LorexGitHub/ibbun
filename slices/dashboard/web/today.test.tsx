@@ -18,8 +18,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const NOW = new Date("2026-03-10T18:00:00Z");
+
 const today: Today = {
-  due: { total: 18, kanji: 11, word: 5, grammarPoint: 2 },
+  due: 18,
+  nextDue: null,
+  unread: { next: null, more: 0 },
   streakDays: 42,
   levels: [
     { level: "N5", known: 92, total: 100 },
@@ -49,7 +53,34 @@ describe("TodayHero", () => {
     expect(screen.getByText("Good evening · 42 days in a row")).toBeTruthy();
     expect(heading()).toBe("18 reviews due");
     expect(screen.getByText("reviews wait for you.")).toBeTruthy();
-    expect(screen.getByText("11 kanji, 5 words and 2 grammar points.")).toBeTruthy();
+  });
+
+  it("leaves Unread Batch Texts out of the number and shows the oldest as a way in, with how many more wait", () => {
+    const unread = { next: { id: "t-4", episode: 4, title: "Morning tea" }, more: 2 };
+    render(<TodayHero today={{ ...today, due: 0, unread }} hour={9} />);
+    expect(heading()).toBe("0 reviews due");
+    const link = screen.getByRole("link", { name: "Episode 4 waits: Morning tea →" });
+    expect(link.getAttribute("href")).toBe("/reading/texts/t-4");
+    expect(screen.getByText("+2 more")).toBeTruthy();
+  });
+
+  it("counts a single further Unread text as one more", () => {
+    render(<TodayHero today={{ ...today, unread: { next: { id: "t-4", episode: 4, title: "Morning tea" }, more: 1 } }} hour={9} />);
+    expect(screen.getByText("+1 more")).toBeTruthy();
+  });
+
+  it("leaves the title out when an Unread text has none", () => {
+    render(<TodayHero today={{ ...today, unread: { next: { id: "t-9", episode: 9, title: "" }, more: 0 } }} hour={9} />);
+    expect(screen.getByRole("link", { name: "Episode 9 waits →" }).getAttribute("href")).toBe("/reading/texts/t-9");
+  });
+
+  it("shows no Unread line when no Batch Text waits, and no more-count when only one does", () => {
+    render(<TodayHero today={today} hour={9} />);
+    expect(screen.queryByText(/waits:/)).toBeNull();
+    cleanup();
+    render(<TodayHero today={{ ...today, unread: { next: { id: "t-1", episode: 1, title: "Tea" }, more: 0 } }} hour={9} />);
+    expect(screen.getByRole("link", { name: "Episode 1 waits: Tea →" })).toBeTruthy();
+    expect(screen.queryByText(/more$/)).toBeNull();
   });
 
   it("makes Start Reviews the accent button while anything is due, with a Learn batch beside it", () => {
@@ -59,26 +90,42 @@ describe("TodayHero", () => {
     expect(screen.getByRole("link", { name: "Learn 5 new" }).getAttribute("href")).toBe("/learn");
   });
 
-  it("makes the Learn batch the accent button once nothing is due, sized as the Learner set it", () => {
-    render(<TodayHero today={{ ...today, batchSize: 8, due: { total: 0, kanji: 0, word: 0, grammarPoint: 0 } }} hour={19} />);
+  it("makes Read episode N the accent button when no Review is due but a Batch Text is Unread", () => {
+    render(<TodayHero today={{ ...today, due: 0, unread: { next: { id: "t-4", episode: 4, title: "Morning tea" }, more: 0 } }} hour={19} />);
+    expect(accent()?.textContent).toMatch(/^Read episode 4/);
+    expect(accent()?.getAttribute("href")).toBe("/reading/texts/t-4");
+    expect(screen.getByRole("link", { name: "Learn 5 new" }).getAttribute("href")).toBe("/learn");
+  });
+
+  it("makes the Learn batch the only action once nothing is due or Unread, sized as the Learner set it", () => {
+    render(<TodayHero today={{ ...today, batchSize: 8, due: 0 }} hour={19} />);
     expect(accent()?.textContent).toMatch(/^Learn 8 new/);
     expect(accent()?.getAttribute("href")).toBe("/learn");
-    expect(screen.getByRole("link", { name: "Start Reviews" }).getAttribute("href")).toBe("/reviews");
+    expect(screen.queryByRole("link", { name: "Start Reviews" })).toBeNull();
+    expect(document.querySelectorAll(".today-actions .btn")).toHaveLength(1);
   });
 
-  it("says nothing is due when nothing is", () => {
-    render(<TodayHero today={{ ...today, due: { total: 0, kanji: 0, word: 0, grammarPoint: 0 }, streakDays: 1 }} hour={8} />);
+  it("shows 0 and when the next Reviews come due, when none is due", () => {
+    const nextDue = new Date(NOW.getTime() + 5 * 3_600_000).toISOString();
+    render(<TodayHero today={{ ...today, due: 0, nextDue, streakDays: 1 }} hour={8} now={NOW} />);
     expect(screen.getByText("Good morning · 1 day in a row")).toBeTruthy();
-    expect(screen.getByText("Nothing waits for you today.")).toBeTruthy();
-    expect(screen.getByText("You're all caught up.")).toBeTruthy();
+    expect(heading()).toBe("0 reviews due");
+    expect(screen.getByText("No Reviews are due.")).toBeTruthy();
+    expect(screen.getByText("Your next Reviews come due in 5 hours.")).toBeTruthy();
   });
 
-  it("leaves out the types with nothing due, uses the singular, and drops a zero streak", () => {
-    render(<TodayHero today={{ ...today, due: { total: 1, kanji: 0, word: 1, grammarPoint: 0 }, streakDays: 0 }} hour={13} />);
+  it("says so when nothing is scheduled at all", () => {
+    render(<TodayHero today={{ ...today, due: 0, nextDue: null }} hour={8} now={NOW} />);
+    expect(screen.getByText("No Reviews are due.")).toBeTruthy();
+    expect(screen.getByText("Learn a batch and its Reviews will come due here.")).toBeTruthy();
+  });
+
+  it("uses the singular for one Review, and drops a zero streak", () => {
+    render(<TodayHero today={{ ...today, due: 1, streakDays: 0 }} hour={13} />);
     expect(screen.getByText("Good afternoon")).toBeTruthy();
     expect(heading()).toBe("1 review due");
     expect(screen.getByText("review waits for you.")).toBeTruthy();
-    expect(screen.getByText("1 word.")).toBeTruthy();
+    expect(screen.queryByText(/come due/)).toBeNull();
   });
 
   it("opens the command menu from Where to?", () => {
@@ -101,7 +148,7 @@ describe("TodayHero's greeting and actions", () => {
     expect(caps()).toMatch(/^Good evening/);
   });
 
-  it("draws both next steps as large buttons", () => {
+  it("draws the next steps as large buttons", () => {
     render(<TodayHero today={today} hour={9} />);
     expect(document.querySelectorAll(".today-actions .btn--big")).toHaveLength(2);
   });
