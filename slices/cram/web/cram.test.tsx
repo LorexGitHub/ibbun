@@ -511,4 +511,14 @@ describe("the question card", () => {
     expect(sent.timeToAnswerMs).toBeGreaterThanOrEqual(0);
     expect(sent.timeToAnswerMs).toBeLessThan(60_000);
   });
+
+  it("shows what the Learner types in the field, which starts empty", async () => {
+    render(<CramScreen client={fakeClient()} />);
+    await choose("山");
+    await screen.findByText("1 of 1");
+    const field = screen.getByRole("textbox", { name: "The missing Japanese" }) as HTMLInputElement;
+    expect(field.value).toBe("");
+    fireEvent.change(field, { target: { value: "やま" } });
+    expect(field.value).toBe("やま");
+  });
 });
