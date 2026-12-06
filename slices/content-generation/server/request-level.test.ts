@@ -4,6 +4,7 @@ import { createFakeAuthoring } from "@ibbun/content-graph/testing";
 import { createFakeJobs } from "@ibbun/jobs";
 import type { JlptLevel, LearnerId, StudyItemId } from "@ibbun/shared";
 import { contextOf, reasonOf } from "../kinds/reading-passage/context.ts";
+import { nextLevel } from "./next-level.ts";
 import { optionsOf, requestLevel } from "./request-level.ts";
 import { world } from "./world.ts";
 
@@ -36,8 +37,21 @@ const setup = () => {
   const addExplanation = (grammarPointId: string, approval: "draft" | "rejected") =>
     w.graph.japaneseExplanation.push({ id: randomUUID(), wordSenseId: null, grammarPointId, text: "説明", ...life(approval) });
 
+  /** A hanabira Sentence linked to the point: `approval` is the link's and the Sentence's. */
+  const addLinked = (grammarPointId: string, approval: "draft" | "approved" = "approved") => {
+    const sentenceId = randomUUID();
+    w.graph.sentence.push({
+      id: sentenceId, text: "食べます", translationEn: "I eat", tokens: [{ surface: "ます", reading: "マス", lemma: "ます", partOfSpeech: [], conjugationForm: null, start: 2, end: 4 }],
+      audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life(approval),
+    });
+    w.graph.sentenceDemonstratesGrammar.push({ id: randomUUID(), sentenceId, grammarPointId, spanStart: 2, spanEnd: 4, ...life(approval) });
+    return sentenceId;
+  };
+  const openMerge = (hanabiraId: string, tanosId: string | null) =>
+    auth.enqueue({ reason: "merge proposal", recordId: hanabiraId, detail: { hanabiraId, tanosId, confidence: "high", reason: "same" } });
+
   const targets = async (kind: string) => (await auth.rows("generationRequest", { kind })).map((r) => r.targetId).sort();
-  return { ...w, auth, jobs, addGrammar, addWord, addExample, addExplanation, targets };
+  return { ...w, auth, jobs, addGrammar, addWord, addExample, addExplanation, addLinked, openMerge, targets };
 };
 
 describe("requestLevel", () => {
@@ -60,7 +74,7 @@ describe("requestLevel", () => {
     t.addExample(rejectedOnly, "rejected");
     t.addExplanation(rejectedOnly, "rejected");
     const covered = t.addGrammar("N5", "approved");
-    t.addExample(covered, "draft");
+    for (let i = 0; i < 5; i++) t.addExample(covered, "draft");
     t.addExplanation(covered, "draft");
     t.addGrammar("N5");
     t.addGrammar("N4", "approved");
@@ -147,6 +161,82 @@ describe("requestLevel", () => {
     const requests = await t.auth.rows("generationRequest");
     expect(requests.filter((r) => r.kind !== "grammar-fields").every((r) => r.targetId === n4)).toBe(true);
     expect(requests.some((r) => r.targetId === t.grammarId || r.targetId === t.wordId)).toBe(false);
+  });
+});
+
+describe("a Tanos point with an open merge proposal", () => {
+  it("is held back from grammar-fields until the proposal is resolved", async () => {
+    const t = setup();
+    const tanos = t.addGrammar("N5");
+    const free = t.addGrammar("N5");
+    const entry = await t.openMerge(randomUUID(), tanos);
+    await t.openMerge(randomUUID(), null);
+
+    await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
+    expect(await t.targets("grammar-fields")).toEqual([free].sort());
+
+    await t.auth.resolve(entry.id);
+    await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
+    expect(await t.targets("grammar-fields")).toEqual([free, tanos].sort());
+  });
+});
+
+describe("approved hanabira Sentences", () => {
+  it("become draft Examples with an accepted answer first, each with an answer-data request, and only the rest is topped up", async () => {
+    const t = setup();
+    const point = t.addGrammar("N5", "approved");
+    const sentenceId = t.addLinked(point);
+    t.addLinked(point, "draft");
+
+    await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
+    await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
+
+    const examples = await t.auth.rows("example", { studyItemId: point });
+    expect(examples).toHaveLength(1);
+    expect(examples[0]).toMatchObject({ sentenceId, spanStart: 2, spanEnd: 4, approval: "draft" });
+    expect(await t.auth.rows("exampleAnswer", { exampleId: examples[0]!.id })).toMatchObject([{ kind: "accepted", written: "ます", reading: "ます", approval: "draft" }]);
+    expect(await t.targets("answer_data")).toEqual([examples[0]!.id]);
+    expect(await t.targets("examples")).toContain(point);
+  });
+
+  it("stop at the Example target, and are not made again once an Example for them was rejected", async () => {
+    const t = setup();
+    const point = t.addGrammar("N5", "approved");
+    for (let i = 0; i < 7; i++) t.addLinked(point);
+    await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
+    expect(await t.auth.rows("example", { studyItemId: point })).toHaveLength(5);
+
+    for (const e of t.graph.example) e.approval = "rejected";
+    await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
+    expect((await t.auth.rows("example", { studyItemId: point })).filter((e) => e.approval !== "rejected")).toHaveLength(2);
+  });
+
+  it("are not made for a Grammar Point that is still a Draft", async () => {
+    const t = setup();
+    const point = t.addGrammar("N5");
+    t.addLinked(point);
+    await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
+    expect(await t.auth.rows("example", { studyItemId: point })).toEqual([]);
+  });
+});
+
+describe("nextLevel", () => {
+  it("is the first level, N5 first, with a Grammar Point that is not yet studyable", async () => {
+    const t = setup();
+    expect(await nextLevel(t.auth)).toBe("N5");
+    t.addGrammar("N4");
+    t.addExample(t.grammarId, "draft");
+    t.addExplanation(t.grammarId, "draft");
+    for (const row of [...t.graph.example, ...t.graph.japaneseExplanation]) row.approval = "approved";
+    expect(await nextLevel(t.auth)).toBe("N4");
+  });
+
+  it("is null once every level is studyable", async () => {
+    const t = setup();
+    t.addExample(t.grammarId, "draft");
+    t.addExplanation(t.grammarId, "draft");
+    for (const row of [...t.graph.example, ...t.graph.japaneseExplanation]) row.approval = "approved";
+    expect(await nextLevel(t.auth)).toBeNull();
   });
 });
 
