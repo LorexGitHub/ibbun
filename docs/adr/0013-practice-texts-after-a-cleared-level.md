@@ -1,4 +1,5 @@
 # Learners generate their own practice once a level is cleared
+- Status: Accepted- Date: 2026-11-05
 
 > **Amended 2026-11-30** by [What clears a level once Kanji are gone](https://github.com/LorexGitHub/ibbun/issues/324): Kanji are no longer Study Items ([ADR 0019](0019-grammar-points-are-the-only-study-item.md)), so a Cleared Level is now a JLPT Level whose every levelled Grammar Point is Known, leaving out Suspended and Retired ones. Listening dialogues are gone, so Practice Texts are Reading Passages only. See [Amendment: Grammar Points clear a level](#amendment-grammar-points-clear-a-level).
 

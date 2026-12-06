@@ -4,7 +4,6 @@
 - Date: 2026-11-30
 - Decided in: [How a text keeps its vocabulary at level without Words as Study Items](https://github.com/LorexGitHub/ibbun/issues/325), on [Map: grammar points and whole texts, N5–N1](https://github.com/LorexGitHub/ibbun/issues/319)
 - Builds on: [ADR 0019](0019-grammar-points-are-the-only-study-item.md), [ADR 0020](0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md)
-- Number note: if another wayfinder branch merges an ADR 0023 first, renumber this one.
 
 A Batch Text and a Practice Text must stay readable at the Learner's level. Until now the "within reach" check let a Word in if the Learner Knew it or if its JLPT Level was at or below the text's level, and Mixed furigana showed readings only on Words still New. After [ADR 0019](0019-grammar-points-are-the-only-study-item.md) a Word is dictionary data and is never Known, so neither rule has the Learner data it needs. We now bound a text's vocabulary by Word level alone:
 
