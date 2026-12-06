@@ -85,7 +85,8 @@ import { z   } from "zod";
       await store.markRead(learnerId, textId, at, tx);
     },
     async readAt(learnerId, textId, tx) {
-      return (await store.reads(learnerId, tx)).get(textId) ?? null;
+      const reads = await store.reads(learnerId, tx);
+      return reads.has(textId) ? reads.get(textId)! : null;
     },
     practiceTexts: async (learnerId, tx) => (await store.read(learnerId, "practice", tx)) as PracticeText[],
     async countLast24h(learnerId, kind, at, tx) {
