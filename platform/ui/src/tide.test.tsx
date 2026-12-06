@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToString } from "react-dom/server";
 import { Layout, Screen, useSwell, type Water } from "./index.ts";
 import { BAND_QUERY, seaPath, step, waves } from "./sea.ts";
+import { useBand } from "./tide.tsx";
 
 /** Frames run only when the test says so. */
 let frames: FrameRequestCallback[] = [];
@@ -258,5 +260,15 @@ describe("the band", () => {
     band = false;
     act(() => listen());
     expect(container.querySelector(".tide-number")).toBeNull();
+  });
+});
+
+describe("the band on the server", () => {
+  it("is off in the first render, whatever the window will turn out to be, and on once the browser answers", () => {
+    band = true;
+    const Probe = () => <p>{String(useBand())}</p>;
+    expect(renderToString(<Probe />)).toContain("false");
+    render(<Probe />);
+    expect(screen.getByText("true")).toBeTruthy();
   });
 });
