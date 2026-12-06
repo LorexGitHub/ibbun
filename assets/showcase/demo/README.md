@@ -10,7 +10,7 @@ framing per screen, no zooms.
 | `seed-demo.mjs` | A demo Learner with two weeks of history, so Today shows a streak and Reviews due. |
 | `record.mjs` | Plays that Learner through Today, Learn, the quiz, Reviews and the five looks in Playwright, at 1080p. Writes `out/raw/take.webm` and `out/raw/marks.json` (when each screen happens and where its card sits). |
 | `script.mjs` | Turns the marks into `script.json`, the product-demo-director timeline. |
-| `brand.json` | The Ma palette and Mincho type for the title card. |
+| `brand.json` | The Ai palette (the default look) and Mincho type for the title card. |
 
 ## Make it
 
