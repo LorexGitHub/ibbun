@@ -1,9 +1,10 @@
 import NumberFlow from "@number-flow/react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { buttonClass, Loading, openGoTo } from "@ibbun/ui";
+import { buttonClass, Loading, openGoTo, Screen } from "@ibbun/ui";
 import { Today } from "../contract.ts";
 import { levelHref } from "./doors.ts";
+import { waterFor } from "./gauge.ts";
 import { levelNote, pathRows } from "./path.ts";
 import { comesDueIn, nextSteps } from "./steps.ts";
 import "./today.css";
@@ -53,33 +54,47 @@ export const TodayHero = ({ today, hour, now = new Date() }: { today: Today; hou
   // The accent button is the first step that applies
   const [primary, secondary] = nextSteps(today);
   return (
-    <section className="today" aria-labelledby="today-count">
-      <p className="caps">
-        {greeting(hour)}
-        {streakDays > 0 && ` · ${plural(streakDays, "day")} in a row`}
-      </p>
-      <h1 id="today-count" className="today-count">
-        <NumberFlow value={count} spinTiming={{ duration: 1100, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }} />
-        <span className="visually-hidden"> {due === 1 ? "review" : "reviews"} due</span>
-      </h1>
-      <DueLines today={today} now={now} />
-      <UnreadLine unread={today.unread} />
-      <div className="today-actions">
-        <a className={buttonClass({ variant: "primary", big: true })} href={primary!.href}>
-          {primary!.label} <span aria-hidden>→</span>
-        </a>
-        {secondary && (
-          <a className={buttonClass({ big: true })} href={secondary.href}>
-            {secondary.label}
+    <Screen
+      water={waterFor(due)}
+      sky={
+        <div className="today-sky">
+          <p className="caps">
+            {greeting(hour)}
+            {streakDays > 0 && ` · ${plural(streakDays, "day")} in a row`}
+          </p>
+          <DueLines today={today} now={now} />
+          <button type="button" className="today-search" onClick={openGoTo}>
+            <span lang="ja" aria-hidden>探</span>
+            Where to? Reviews, reading, the Library…
+            <kbd>Ctrl K</kbd>
+          </button>
+        </div>
+      }
+      surface={
+        <h1 className="today-count">
+          <NumberFlow value={count} spinTiming={{ duration: 1100, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }} />
+          <span className="visually-hidden"> {due === 1 ? "review" : "reviews"} due</span>
+        </h1>
+      }
+      seabed={
+        <>
+          <UnreadLine unread={today.unread} />
+          <a className={buttonClass({ variant: "primary", big: true })} href={primary!.href}>
+            {primary!.label} <span aria-hidden>→</span>
           </a>
-        )}
-      </div>
-      <button type="button" className="today-search" onClick={openGoTo}>
-        <span lang="ja" aria-hidden>探</span>
-        Where to? Reviews, reading, the Library…
-        <kbd>Ctrl K</kbd>
-      </button>
-    </section>
+        </>
+      }
+      secondary={
+        <>
+          {secondary && (
+            <a className={buttonClass({ big: true })} href={secondary.href}>
+              {secondary.label}
+            </a>
+          )}
+          <MasteryByLevel levels={today.levels} />
+        </>
+      }
+    />
   );
 };
 
@@ -91,8 +106,8 @@ export const MasteryByLevel = ({ levels }: { levels: Today["levels"] }) => {
   const reached = now ? (nowIndex + now.percent / 100) / Math.max(1, rows.length - 1) : 1;
   return (
     <section className="path" aria-labelledby="path-heading">
-      <h2 id="path-heading">Your way up to {last}</h2>
-      <p>{now ? `You're ${now.percent}% through ${now.level}, and nothing is locked.` : "Every level is settled."}</p>
+      <h2 id="path-heading" className="visually-hidden">Your way up to {last}</h2>
+      <p className="visually-hidden">{now ? `You're ${now.percent}% through ${now.level}, and nothing is locked.` : "Every level is settled."}</p>
       <div className="levels-track">
         <span className="levels-line" aria-hidden />
         <span className="levels-fill" aria-hidden style={{ width: `${Math.min(1, reached) * 100}%` }} />
@@ -128,10 +143,5 @@ export const TodayWidget = () => {
   }, []);
   if (load.state === "loading") return <Loading status>Loading your day…</Loading>;
   if (load.state === "failed") return <p role="alert">{load.loggedOut ? "Log in to see your day." : "Your day didn't load. Try again in a moment."}</p>;
-  return (
-    <>
-      <TodayHero today={load.today} hour={new Date().getHours()} />
-      <MasteryByLevel levels={load.today.levels} />
-    </>
-  );
+  return <TodayHero today={load.today} hour={new Date().getHours()} />;
 };

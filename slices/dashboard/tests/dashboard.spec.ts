@@ -7,7 +7,7 @@ test("a Learner lands on Today and sees what is due and their way up the JLPT Le
   await expect(page.getByText(/^Good (morning|afternoon|evening)/)).toBeVisible();
   await expect(page.getByText(/^(No Reviews are due\.|reviews? waits? for you\.|reviews wait for you\.)$/)).toBeVisible();
   // The accent button is the first step that applies: Start Reviews, then Read episode N, then Learn N new
-  await expect(page.locator(".today-actions .btn--primary")).toHaveText(/^(Start Reviews|Read episode \d+|Learn \d+ new)/);
+  await expect(page.locator(".tide-seabed .btn--primary")).toHaveText(/^(Start Reviews|Read episode \d+|Learn \d+ new)/);
   await expect(page.getByRole("heading", { name: "Your way up to N1" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: /^N5/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Today" })).toBeVisible();
