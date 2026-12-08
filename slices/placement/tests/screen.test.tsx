@@ -1,22 +1,20 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Screen } from "@ibbun/ui";
 import { PlacementScreen } from "../web/PlacementScreen.tsx";
 
+vi.mock("@ibbun/ui", async (original) => {
+  const ui = await original<typeof import("@ibbun/ui")>();
+  return { ...ui, Screen: vi.fn(ui.Screen) };
+});
+
 const ID = (n: number) => `00000058-0000-7000-8000-${String(n).padStart(12, "0")}`;
-const DAY = ID(1);
-const MOON = ID(2);
-const FIRE = ID(3);
-const JAPAN = ID(4);
-const list = {
-  level: "N5",
-  items: [
-    { id: DAY, type: "kanji", label: "日", reading: "ニチ", meaning: "day", known: false },
-    { id: MOON, type: "kanji", label: "月", reading: "ゲツ", meaning: "moon", known: false },
-    { id: FIRE, type: "kanji", label: "火", reading: "カ", meaning: null, known: true },
-    { id: JAPAN, type: "word", label: "日本", reading: "にほん", meaning: "Japan", known: false },
-  ],
-};
+const IS = ID(1);
+const TOPIC = ID(2);
+const SUBJECT = ID(3);
+const point = (id: string, pattern: string, meaning: string, known = false, example: unknown = { text: "わたしは学生です。", target: { start: 6, end: 8 } }) => ({ id, pattern, meaning, example, known });
+const list = { level: "N5", items: [point(IS, "〜です", "to be (polite)"), point(TOPIC, "〜は", "topic marker"), point(SUBJECT, "〜が", "subject marker", true)] };
 
 /** Answers a GET with `load` and a POST with `save`: each a status and a JSON body. */
 const serve = (load: [number, unknown] = [200, list], save: [number, unknown] = [200, { recorded: 1 }]) => {
@@ -32,117 +30,90 @@ const serve = (load: [number, unknown] = [200, list], save: [number, unknown] = 
 const button = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const press = (name: string | RegExp) => fireEvent.click(button(name));
 const pressed = (name: string | RegExp) => button(name).getAttribute("aria-pressed");
-const tile = async (label: string) => (await screen.findByText(label, { selector: ".placement-tile-label" })).closest("button")!;
-const counted = () => screen.getByText(/to mark as Known/).textContent;
+const row = async (pattern: string) => (await screen.findByText(pattern, { selector: ".placement-pattern" })).closest("button")!;
+const tray = () => screen.getByLabelText("Ticked").textContent;
 const sent = (fetch: ReturnType<typeof serve>) => JSON.parse(fetch.mock.calls.find(([, init]) => init?.method === "POST")![1]!.body as string);
 
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+});
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   history.replaceState(null, "", "/");
 });
 
-describe("the Placement wall", () => {
-  it("opens on the N5 Kanji, one tile each, with what is Known pressed and locked", async () => {
+describe("the Placement ledger", () => {
+  it("opens on N5 with one row per Grammar Point: pattern, meaning and its Example, Known rows pressed and locked", async () => {
     const fetch = serve();
-    const wall = within(await screen.findByRole("list", { name: "N5 Kanji" }));
+    const ledger = within(await screen.findByRole("list", { name: "N5 Grammar Points" }));
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/placement/N5"]);
-    expect([pressed("N5"), pressed("N4"), pressed("Kanji"), pressed("Words"), pressed("Grammar")]).toEqual(["true", "false", "true", "false", "false"]);
-    expect([button("N5").className, button("Words").className]).toEqual(["pill pill--ink", "pill"]);
-    expect(wall.getAllByRole("button").map((b) => [b.textContent, b.getAttribute("aria-pressed"), (b as HTMLButtonElement).disabled, b.dataset.known])).toEqual([
-      ["日", "false", false, "false"],
-      ["月", "false", false, "false"],
-      ["火", "true", true, "true"],
+    expect([pressed("N5"), pressed("N4")]).toEqual(["true", "false"]);
+    expect(screen.queryByRole("group", { name: "Track" })).toBeNull();
+    const rows = ledger.getAllByRole("button") as HTMLButtonElement[];
+    expect(rows.map((b) => [b.getAttribute("aria-pressed"), b.disabled, b.dataset.known])).toEqual([
+      ["false", false, "false"],
+      ["false", false, "false"],
+      ["true", true, "true"],
     ]);
-    expect(wall.getAllByRole("button").map((b) => b.getAttribute("title"))).toEqual(["day", "moon", null]);
-    expect(counted()).toBe("0 to mark as Known · 1 of 4 Known");
-    expect(button("Save").disabled).toBe(true);
+    expect(rows[0]!.textContent).toBe("〜ですto be (polite)わたしは学生です。");
   });
 
-  it("shows Words and Grammar on wider tiles, with reading and meaning", async () => {
+  it("underlines the part of the Example that shows the point, and copes with a point that has no Example", async () => {
+    serve([200, { level: "N5", items: [point(IS, "〜です", "to be (polite)"), point(TOPIC, "〜は", "topic marker", false, null)] }]);
+    expect((await row("〜です")).querySelector("u")!.textContent).toBe("です");
+    expect((await row("〜は")).textContent).toBe("〜はtopic marker");
+  });
+
+  it("ticks a row on a tap, drops it into the tray, and lets it go on a second tap", async () => {
     serve();
-    await tile("日");
-    press("Words");
-    const wall = screen.getByRole("list", { name: "N5 Words" });
-    expect(wall.getAttribute("data-track")).toBe("word");
-    expect((await tile("日本")).textContent).toBe("日本にほんJapan");
-    expect(screen.queryByText("日", { selector: ".placement-tile-label" })).toBeNull();
-    press("Grammar");
-    expect(screen.getByText("No N5 Grammar yet.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^All of/ })).toBeNull();
+    const is = await row("〜です");
+    expect(tray()).toBe("Nothing ticked yet");
+    fireEvent.click(is);
+    expect(is.getAttribute("aria-pressed")).toBe("true");
+    expect(tray()).toBe("〜です");
+    expect(button("Mark as Known").disabled).toBe(false);
+    fireEvent.click(await row("〜は"));
+    expect(tray()).toBe("〜です · 〜は");
+    fireEvent.click(is);
+    expect(tray()).toBe("〜は");
   });
 
-  it("presses the whole-level button when the one open tile of a Track is ticked", async () => {
+  it("shows the number ticked on the surface", async () => {
     serve();
-    await tile("日");
-    press("Words");
-    expect(pressed("All of N5 Words")).toBe("false");
-    fireEvent.click(await tile("日本"));
-    expect(pressed("All of N5 Words")).toBe("true");
-  });
-
-  it("leaves out a reading or meaning a Word does not have", async () => {
-    serve([200, { level: "N5", items: [{ ...list.items[3], reading: null, meaning: null }] }]);
-    press("Words");
-    expect((await tile("日本")).textContent).toBe("日本");
-  });
-
-  it("presses a tile on a tap, counts it, and lets it go on a second tap", async () => {
-    serve();
-    const day = await tile("日");
-    fireEvent.click(day);
-    expect(day.getAttribute("aria-pressed")).toBe("true");
-    expect(counted()).toBe("1 to mark as Known · 1 of 4 Known");
-    expect(button("Save").disabled).toBe(false);
-    fireEvent.click(day);
-    expect(day.getAttribute("aria-pressed")).toBe("false");
-    expect(counted()).toBe("0 to mark as Known · 1 of 4 Known");
-  });
-
-  it("keeps what is tapped while the Learner looks at another Track", async () => {
-    serve();
-    fireEvent.click(await tile("日"));
-    press("Words");
-    fireEvent.click(await tile("日本"));
-    expect(counted()).toBe("2 to mark as Known · 1 of 4 Known");
-    press("Kanji");
-    expect((await tile("日")).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(await row("〜です"));
+    expect(document.querySelector(".tide-dry .placement-count")!.textContent).toBe("1");
   });
 });
 
 describe("the whole level at once", () => {
-  it("presses every tile of the Track that is not Known, and only that Track's", async () => {
+  it("ticks every point that is not Known, and lets them all go on a second press", async () => {
     const fetch = serve();
-    await tile("日");
-    expect(pressed("All of N5 Kanji")).toBe("false");
-    press("All of N5 Kanji");
-    expect(pressed("All of N5 Kanji")).toBe("true");
-    expect(counted()).toBe("2 to mark as Known · 1 of 4 Known");
-    press("Save");
+    await row("〜です");
+    expect(pressed("I know all of these")).toBe("false");
+    press("I know all of these");
+    expect(pressed("I know all of these")).toBe("true");
+    expect(tray()).toBe("〜です · 〜は");
+    press("Mark as Known");
     await screen.findByRole("status");
-    expect(sent(fetch)).toEqual({ studyItemIds: [DAY, MOON] });
+    expect(sent(fetch)).toEqual({ studyItemIds: [IS, TOPIC] });
+    press("I know all of these");
+    press("I know all of these");
+    expect(tray()).toBe("Nothing ticked yet");
   });
 
-  it("finishes a Track that was partly tapped, and lets the whole Track go on a second press", async () => {
+  it("finishes a level that was partly ticked", async () => {
     serve();
-    fireEvent.click(await tile("月"));
-    expect(pressed("All of N5 Kanji")).toBe("false");
-    press("All of N5 Kanji");
-    expect(counted()).toMatch(/^2 /);
-    press("Words");
-    press("All of N5 Words");
-    expect(counted()).toMatch(/^3 /);
-    press("Kanji");
-    press("All of N5 Kanji");
-    expect(counted()).toMatch(/^1 /);
-    expect(pressed("All of N5 Kanji")).toBe("false");
+    fireEvent.click(await row("〜は"));
+    expect(pressed("I know all of these")).toBe("false");
+    press("I know all of these");
+    expect(tray()).toBe("〜です · 〜は");
   });
 
-  it("has nothing to offer once the whole Track is Known", async () => {
+  it("has nothing to offer once the whole level is Known", async () => {
     serve([200, { level: "N5", items: [list.items[2]] }]);
-    await tile("火");
-    expect(button("All of N5 Kanji").disabled).toBe(true);
-    expect(pressed("All of N5 Kanji")).toBe("false");
+    await row("〜が");
+    expect(button("I know all of these").disabled).toBe(true);
   });
 });
 
@@ -161,65 +132,60 @@ describe("the Placement level", () => {
 
   it("is the one the Level filter names, without level buttons of its own", async () => {
     const fetch = open("/placement?level=n2");
-    await screen.findByText("No N2 Kanji yet.");
+    await screen.findByText("No N2 Grammar Points yet.");
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/placement/N2"]);
     expect(screen.queryByRole("group", { name: "JLPT Level" })).toBeNull();
-    expect(screen.getByRole("group", { name: "Track" })).toBeTruthy();
   });
 
-  it("drops what was tapped and the message when the level changes, and keeps the Track", async () => {
+  it("drops what was ticked and the message when the level changes", async () => {
     serve([200, list], [500, {}]);
-    press("Words");
-    fireEvent.click(await tile("日本"));
-    press("Save");
+    fireEvent.click(await row("〜です"));
+    press("Mark as Known");
     await screen.findByRole("status");
     press("N4");
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByText("Loading N4…")).toBeTruthy();
-    expect(screen.queryByText(/to mark as Known/)).toBeNull();
-    await tile("日本");
-    expect(counted()).toMatch(/^0 /);
-    expect(pressed("Words")).toBe("true");
+    await row("〜です");
+    expect(tray()).toBe("Nothing ticked yet");
   });
 });
 
-describe("saving a Placement", () => {
-  it("sends what was tapped, says how many became Known, and loads the level again with nothing tapped", async () => {
+describe("marking as Known", () => {
+  it("sends what was ticked, says how many became Known, and loads the level again with nothing ticked", async () => {
     const fetch = serve();
-    fireEvent.click(await tile("日"));
-    press("Save");
+    fireEvent.click(await row("〜です"));
+    press("Mark as Known");
     expect((await screen.findByRole("status")).textContent).toBe("1 marked as Known.");
-    expect(counted()).toMatch(/^0 /);
-
+    expect(tray()).toBe("Nothing ticked yet");
     const [url, init] = fetch.mock.calls[1]!;
     expect(url).toBe("/api/placement/N5");
     expect(init).toMatchObject({ method: "POST", headers: { "content-type": "application/json" } });
-    expect(sent(fetch)).toEqual({ studyItemIds: [DAY] });
+    expect(sent(fetch)).toEqual({ studyItemIds: [IS] });
     expect(fetch.mock.calls.map(([asked]) => asked)).toEqual(["/api/placement/N5", "/api/placement/N5", "/api/placement/N5"]);
   });
 
-  it("saves on Enter, and shows the key on the button", async () => {
+  it("marks on Enter, and shows the key on the button", async () => {
     const fetch = serve();
-    fireEvent.click(await tile("日"));
-    expect(button("Save").querySelector("kbd")?.textContent).toBe("↵");
+    fireEvent.click(await row("〜です"));
+    expect(button("Mark as Known").querySelector("kbd")?.textContent).toBe("↵");
     fireEvent.keyDown(document.body, { key: "Enter" });
     await screen.findByRole("status");
-    expect(sent(fetch)).toEqual({ studyItemIds: [DAY] });
+    expect(sent(fetch)).toEqual({ studyItemIds: [IS] });
   });
 
-  it("does nothing on Enter while nothing is tapped", async () => {
+  it("does nothing on Enter while nothing is ticked", async () => {
     const fetch = serve();
-    await tile("日");
+    await row("〜です");
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps what was tapped and says so when it could not be saved", async () => {
+  it("keeps what was ticked and says so when it could not be saved", async () => {
     const fetch = serve([200, list], [500, {}]);
-    fireEvent.click(await tile("日"));
-    press("Save");
+    fireEvent.click(await row("〜です"));
+    press("Mark as Known");
     expect((await screen.findByRole("status")).textContent).toBe("Placement could not save your ticks.");
-    expect(counted()).toMatch(/^1 /);
+    expect(tray()).toBe("〜です");
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
@@ -232,62 +198,94 @@ describe("saving a Placement", () => {
     serve([500, {}]);
     expect((await screen.findByRole("status")).textContent).toBe("Placement could not load this level.");
   });
+
+  it("shows Saving… and holds the button until the answer comes", async () => {
+    let finish!: (r: Response) => void;
+    vi.stubGlobal("fetch", vi.fn((_url: string, init?: RequestInit) => (init?.method === "POST" ? new Promise<Response>((r) => (finish = r)) : Promise.resolve(new Response(JSON.stringify(list))))));
+    render(<PlacementScreen />);
+    fireEvent.click(await row("〜です"));
+    press("Mark as Known");
+    expect(button("Saving…").disabled).toBe(true);
+    finish(new Response(JSON.stringify({ recorded: 1 }), { status: 200 }));
+    await screen.findByRole("status");
+    expect(button("Mark as Known").disabled).toBe(true);
+  });
 });
 
 describe("responses that arrive late", () => {
   const reply = (level: string, items: unknown[]) => new Response(JSON.stringify({ level, items }), { status: 200 });
-
-  it("never shows another level's wall when the responses resolve out of order", async () => {
+  const hold = () => {
     const waiting: Record<string, (r: Response) => void> = {};
     vi.stubGlobal("fetch", vi.fn((url: string) => new Promise<Response>((resolve) => (waiting[url.split("/").pop()!] = resolve))));
     history.replaceState(null, "", "/placement");
     render(<PlacementScreen />);
+    return waiting;
+  };
+
+  it("never shows another level's ledger when the responses resolve out of order", async () => {
+    const waiting = hold();
     press("N3");
-    waiting.N3!(reply("N3", [{ ...list.items[0], label: "三" }]));
-    await tile("三");
+    waiting.N3!(reply("N3", [point(ID(9), "〜たい", "want to")]));
+    await row("〜たい");
     press("N5");
     waiting.N5!(reply("N5", [list.items[1]]));
-    await tile("月");
-    expect(screen.queryByText("三", { selector: ".placement-tile-label" })).toBeNull();
-    expect(screen.getByRole("list", { name: "N5 Kanji" })).toBeTruthy();
+    await row("〜は");
+    expect(screen.queryByText("〜たい", { selector: ".placement-pattern" })).toBeNull();
+    expect(screen.getByRole("list", { name: "N5 Grammar Points" })).toBeTruthy();
   });
 
-  it("drops the wall of a level the Learner has left while it loads", async () => {
-    const waiting: Record<string, (r: Response) => void> = {};
-    vi.stubGlobal("fetch", vi.fn((url: string) => new Promise<Response>((resolve) => (waiting[url.split("/").pop()!] = resolve))));
-    history.replaceState(null, "", "/placement");
-    render(<PlacementScreen />);
+  it("drops the ledger of a level the Learner has left while it loads", async () => {
+    const waiting = hold();
     press("N3");
-    waiting.N3!(reply("N3", [{ ...list.items[0], label: "三" }]));
-    await tile("三");
+    waiting.N3!(reply("N3", [point(ID(9), "〜たい", "want to")]));
+    await row("〜たい");
     press("N5");
     press("N3");
     waiting.N5!(reply("N5", [list.items[1]]));
     await Promise.resolve();
-    expect(screen.queryByText("月", { selector: ".placement-tile-label" })).toBeNull();
+    expect(screen.queryByText("〜は", { selector: ".placement-pattern" })).toBeNull();
   });
 });
 
-describe("while saving", () => {
-  it("shows Saving… and holds the button until the answer comes", async () => {
-    let finish!: (r: Response) => void;
-    vi.stubGlobal("fetch", vi.fn((_url: string, init?: RequestInit) => init?.method === "POST" ? new Promise<Response>((r) => (finish = r)) : Promise.resolve(new Response(JSON.stringify(list)))));
-    render(<PlacementScreen />);
-    fireEvent.click(await tile("日"));
-    press("Save");
-    expect(button("Saving…").disabled).toBe(true);
-    finish(new Response(JSON.stringify({ recorded: 1 }), { status: 200 }));
-    await screen.findByRole("status");
-    expect(button("Save").disabled).toBe(true);
-  });
-});
+describe("the ledger's marks", () => {
+  const tick = (el: HTMLElement) => el.querySelector(".placement-tick")!.textContent;
+  const rise = () => (vi.mocked(Screen).mock.calls.at(-1)![0].water as { at: number }).at;
 
-describe("an empty Track", () => {
-  it("offers the way back to Kanji", async () => {
+  it("ticks a Known row without a tap, and an open row only once it is ticked", async () => {
     serve();
-    await tile("日");
-    press("Grammar");
-    press("Back to Kanji");
-    expect(screen.getByRole("list", { name: "N5 Kanji" })).toBeTruthy();
+    const is = await row("〜です");
+    expect([tick(is), tick(await row("〜が"))]).toEqual(["", "✓"]);
+    fireEvent.click(is);
+    expect(tick(is)).toBe("✓");
+  });
+
+  it("marks the level in view as the ink pill and the others as plain", async () => {
+    serve();
+    await row("〜です");
+    expect([button("N5").className, button("N4").className]).toEqual(["pill pill--ink", "pill"]);
+  });
+
+  it("counts the toggle as pressed when the one open point is ticked, and not pressed when none is open", async () => {
+    serve([200, { level: "N5", items: [list.items[0]!] }]);
+    fireEvent.click(await row("〜です"));
+    expect(pressed("I know all of these")).toBe("true");
+    cleanup();
+    serve([200, { level: "N5", items: [list.items[2]] }]);
+    await row("〜が");
+    expect(pressed("I know all of these")).toBe("false");
+  });
+
+  it("raises the water by the share of open points that are ticked, and not at all when none is open", async () => {
+    serve();
+    const is = await row("〜です");
+    expect(rise()).toBe(0);
+    fireEvent.click(is);
+    expect(rise()).toBe(0.5);
+    fireEvent.click(await row("〜は"));
+    expect(rise()).toBe(1);
+    cleanup();
+    serve([200, { level: "N5", items: [list.items[2]] }]);
+    await row("〜が");
+    expect(rise()).toBe(0);
   });
 });

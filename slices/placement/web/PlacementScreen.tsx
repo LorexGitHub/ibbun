@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLevelFilter } from "@ibbun/ui";
 import { PlacementList, PlacementResult, type JlptLevel } from "../contract.ts";
-import { PlacementView, type Track } from "./PlacementView.tsx";
+import { PlacementView } from "./PlacementView.tsx";
 
 /** Adds `ids` to what is tapped, or takes them all out when every one of them already is. */
 const flipped = (ticked: ReadonlySet<string>, ids: string[]): ReadonlySet<string> => {
@@ -15,7 +15,6 @@ export const PlacementScreen = () => {
   const filter = useLevelFilter();
   const [picked, setLevel] = useState<JlptLevel>("N5");
   const level = filter || picked;
-  const [track, setTrack] = useState<Track>("kanji");
   const [list, setList] = useState<PlacementList | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
@@ -41,7 +40,7 @@ export const PlacementScreen = () => {
   }, [level, load]);
 
   const toggle = (id: string) => setTicked((prev) => flipped(prev, [id]));
-  const tickAll = () => setTicked((prev) => flipped(prev, list!.items.filter((item) => item.type === track && !item.known).map((item) => item.id)));
+  const tickAll = () => setTicked((prev) => flipped(prev, list!.items.filter((item) => !item.known).map((item) => item.id)));
 
   const submit = async () => {
     const saved = level;
@@ -61,6 +60,6 @@ export const PlacementScreen = () => {
   };
 
   return (
-    <PlacementView level={level} track={track} list={list} ticked={ticked} message={message} saving={saving} onLevel={filter ? undefined : setLevel} onTrack={setTrack} onToggle={toggle} onAll={tickAll} onSubmit={submit} />
+    <PlacementView level={level} list={list} ticked={ticked} message={message} saving={saving} onLevel={filter ? undefined : setLevel} onToggle={toggle} onAll={tickAll} onSubmit={submit} />
   );
 };
