@@ -54,9 +54,7 @@ describe("the doors at the end", () => {
 describe("the end of the reviews screen", () => {
   const prompt = (studyItemId: StudyItemId, exampleId: string): ReviewPrompt => ({
     studyItemId,
-    type: "word",
     exampleId,
-    mode: "blank",
     sentence: { before: "", target: "水", after: "。" },
     translationEn: null,
     japaneseExplanation: null,
@@ -67,7 +65,6 @@ describe("the end of the reviews screen", () => {
   const due = (reviews: ReviewPrompt[], nextDue?: string | null): DueResponse => ({ preferences, reviews, nextDue });
   const verdict = (passed: boolean): SubmitResponse => ({ passed, facets: [{ facet: "cloze", outcome: passed ? "pass" : "fail" }] });
   const none = async () => due([]);
-  const noClips = async () => ({ clips: [] });
   const doors = () => [...screen.getByRole("navigation", { name: "Where next" }).querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")]);
   const answer = async (text: string) => {
     fireEvent.change(await screen.findByLabelText("Answer"), { target: { value: text } });
@@ -77,7 +74,7 @@ describe("the end of the reviews screen", () => {
 
   it("says until when it is clear and offers Learn and Reading, never Come back later", async () => {
     const later = new Date(Date.now() + 60_000);
-    render(<ReviewsScreen load={async () => due([], later.toISOString())} ghosts={none} clips={noClips} />);
+    render(<ReviewsScreen load={async () => due([], later.toISOString())} ghosts={none} />);
     expect(await screen.findByRole("heading", { name: "No Reviews are due." })).toBeTruthy();
     expect(screen.getByText(clearUntil(later.toISOString(), new Date())!)).toBeTruthy();
     expect(doors().map(([, href]) => href)).toEqual(["/learn", "/reading"]);
@@ -86,7 +83,7 @@ describe("the end of the reviews screen", () => {
   });
 
   it("shows no time when no Review is scheduled", async () => {
-    render(<ReviewsScreen load={none} ghosts={none} clips={noClips} />);
+    render(<ReviewsScreen load={none} ghosts={none} />);
     await screen.findByRole("heading", { name: "No Reviews are due." });
     expect(screen.queryByText(/Clear until/)).toBeNull();
   });
@@ -99,7 +96,7 @@ describe("the end of the reviews screen", () => {
         submit={async () => verdict(answers.shift()!)}
         wrapUp={none}
         ghosts={none}
-        clips={noClips}
+       
       />,
     );
     await answer("水");
@@ -115,7 +112,7 @@ describe("the end of the reviews screen", () => {
   });
 
   it("offers Learn and Reading after a session with no miss", async () => {
-    render(<ReviewsScreen load={async () => due([prompt(ID_A, "a")])} submit={async () => verdict(true)} wrapUp={none} ghosts={none} clips={noClips} />);
+    render(<ReviewsScreen load={async () => due([prompt(ID_A, "a")])} submit={async () => verdict(true)} wrapUp={none} ghosts={none} />);
     await answer("水");
     await screen.findByText("1 done, 1 right");
     expect(doors().map(([, href]) => href)).toEqual(["/learn", "/reading"]);

@@ -16,10 +16,6 @@
   font-size: var(--text-display);
   line-height: 1.6;
 }
-.review-card mark {
-  background: none;
-  color: var(--color-accent);
-}
 .review-actions {
   display: flex;
   flex-wrap: wrap;

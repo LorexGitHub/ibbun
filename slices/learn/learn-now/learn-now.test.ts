@@ -9,9 +9,6 @@ import { StudyItemId, type LearnerId } from "@ibbun/shared";
 import type { Batch, CompleteRequest, QuizPrompt } from "../contract.ts";
 import { createLearnApi } from "../server/learn-api.ts";
 
-/** The N5 fixture has no Listening Clip, so every item has a lesson and a question. */
-type TaughtBatch = Omit<Batch, "items"> & { items: Extract<Batch["items"][number], { lesson: unknown }>[] };
-
 const NOW = new Date("2026-11-06T09:00:00.000Z");
 
 const setup = async () => {
@@ -31,11 +28,10 @@ const setup = async () => {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   const get = async <T>(path: string) => (await api.request(path, { headers })).json() as Promise<T>;
-  return { learner: learner.id as LearnerId, learners, learningPath, progress, send, get, api, headers };
+  return { fixture, learner: learner.id as LearnerId, learners, learningPath, progress, send, get, api, headers };
 };
 
 const answerFor = (facet: QuizPrompt["facets"][number]) => {
-  if (facet.answerData.facet === "meaning") return facet.answerData.meanings[0]!.text;
   const accepted = facet.answerData.accepted[0]!;
   return accepted.reading ?? accepted.written;
 };
@@ -48,27 +44,34 @@ const correct = (prompt: QuizPrompt): CompleteRequest["answers"][number] => ({
 /** A Study Item that is locked: the Learning Path would not offer it first. */
 const lockedItem = async (t: Awaited<ReturnType<typeof setup>>) => {
   const [first] = await t.learningPath.next(t.learner, 1);
-  const pending = (await t.get<TaughtBatch>("/batch")).items.map((i) => i.lesson.studyItemId);
+  const pending = (await t.get<Batch>("/batch")).items.map((i) => i.lesson.studyItemId);
   const all = await Promise.all(pending.map(async (id) => ((await t.learningPath.isLocked(t.learner, id)) ? id : null)));
   return all.find((id) => id !== null && id !== first) ?? null;
 };
 
 describe("Learn now", () => {
-  it.skip("teaches any item with its dependencies pulled in, as forItem() says", async () => {
+  it("teaches a Grammar Point with its dependencies pulled in, as forItem() says", async () => {
     const t = await setup();
-    const wordId = (await t.get<TaughtBatch>("/batch")).items.find((i) => i.lesson.type === "word")!.lesson.studyItemId;
-    const expected = await t.learningPath.forItem(t.learner, wordId);
-    const batch = await t.get<TaughtBatch>(`/now/${wordId}`);
+    const id = (await t.get<Batch>("/batch")).items[0]!.lesson.studyItemId;
+    const expected = await t.learningPath.forItem(t.learner, id);
+    const batch = await t.get<Batch>(`/now/${id}`);
     expect(batch.items.map((i) => i.lesson.studyItemId)).toEqual(expected);
-    expect(batch.items.map((i) => i.lesson.studyItemId)).toContain(wordId);
+    expect(batch.items.map((i) => i.lesson.studyItemId)).toContain(id);
     expect(batch.items[0]).toHaveProperty("prompt");
+  });
+
+  it("refuses a Word or a Kanji: only Grammar Points are taught", async () => {
+    const t = await setup();
+    const other = t.fixture.graph.studyItem.find((i) => i.type !== "grammar_point")!.id;
+    expect((await t.send("GET", `/now/${other}`)).status).toBe(404);
+    expect((await t.send("POST", "/skip", { studyItemId: other, now: true })).status).toBe(404);
   });
 
   it("offers a locked item too", async () => {
     const t = await setup();
     const id = await lockedItem(t);
     expect(id).not.toBeNull();
-    const batch = await t.get<TaughtBatch>(`/now/${id}`);
+    const batch = await t.get<Batch>(`/now/${id}`);
     expect(batch.items.map((i) => i.lesson.studyItemId)).toContain(id);
   });
 
@@ -83,10 +86,10 @@ describe("Learn now", () => {
   it("counts a passed item as introduced, so its Track skips it", async () => {
     const t = await setup();
     const id = await lockedItem(t);
-    const batch = await t.get<TaughtBatch>(`/now/${id}`);
+    const batch = await t.get<Batch>(`/now/${id}`);
     await t.send("POST", "/complete", { now: true, answers: batch.items.map((i) => correct(i.prompt)) });
     expect(await t.progress.item(t.learner, id!)).toMatchObject({ introduced: true });
-    const offered = (await t.get<TaughtBatch>("/batch")).items.map((i) => i.lesson.studyItemId);
+    const offered = (await t.get<Batch>("/batch")).items.map((i) => i.lesson.studyItemId);
     expect(offered).not.toContain(id);
   });
 

@@ -1,29 +1,29 @@
-/* The Library: a wall of tiles shaded by Mastery, and a Study Item as a sheet over it. */
+/* The Library: Grammar Points as a list with the Learner's Mastery, and one as a page. */
 
 .library {
   display: grid;
   gap: var(--space-md);
 }
 
-.wall-bar {
+.library-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-md);
 }
-.wall-bar .input {
+.library-bar .input {
   flex: 1;
   min-width: 12rem;
   min-height: 42px;
 }
 
-.wall-tabs {
+.library-tabs {
   display: inline-flex;
   border: 1px solid var(--color-rule);
   border-radius: var(--radius-pill);
   overflow: hidden;
 }
-.wall-tabs [role="tab"] {
+.library-tabs [role="tab"] {
   min-height: 42px;
   padding: 0 var(--space-md);
   border: 0;
@@ -32,118 +32,61 @@
   font: inherit;
   cursor: pointer;
 }
-.wall-tabs [role="tab"][aria-selected="true"] {
+.library-tabs [role="tab"][aria-selected="true"] {
   background: var(--color-ink);
   color: var(--color-paper);
 }
-.wall-tabs [role="tab"]:focus-visible {
+.library-tabs [role="tab"]:focus-visible {
   outline-offset: -3px;
 }
 
-.wall-count {
+.library-count {
   margin: 0;
   color: var(--color-muted);
 }
 
-.wall {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2xs);
+.points {
+  display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.wall:empty {
-  display: none;
+.points li + li {
+  border-top: 1px solid var(--color-rule);
 }
-
-/* The shade is the accent mixed into the card: none for New, full for Mature */
-.tile,
-.wall-swatch {
-  --shade: 0%;
-  background: color-mix(in oklab, var(--color-accent) var(--shade), var(--color-card));
-  border: 1px solid color-mix(in oklab, var(--color-accent) var(--shade), var(--color-rule));
-}
-[data-mastery="learning"] { --shade: 18%; }
-[data-mastery="relearning"] { --shade: 18%; border-style: dashed; }
-[data-mastery="young"] { --shade: 48%; }
-[data-mastery="mature"] { --shade: 100%; color: var(--color-accent-ink); }
-
-.tile {
-  min-width: 2.6rem;
-  height: 2.6rem;
-  padding: 0 var(--space-xs);
-  border-radius: 6px;
-  color: var(--color-ink);
-  font: 500 var(--text-md) var(--font-jp);
-  cursor: pointer;
-  transition: opacity var(--dur-short), translate var(--dur-micro);
-}
-.tile:hover {
-  translate: 0 -1px;
-}
-.tile[data-dim] {
-  opacity: 0.16;
-}
-/* Words and Grammar are as wide as they need, up to a limit: long ones are cut with an ellipsis */
-.wall:not([data-track="kanji"]) .tile {
-  max-width: 14rem;
-  padding: 0 var(--space-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.wall-legend {
+.point {
   display: flex;
-  flex-wrap: wrap;
+  align-items: baseline;
   gap: var(--space-md);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  padding-block: var(--space-sm);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.point:hover .point-pattern {
+  color: var(--color-accent);
+}
+.point-pattern {
+  flex: none;
+  min-width: 7rem;
+  font: 500 var(--text-lead) var(--font-jp);
+}
+.point-meaning {
+  flex: 1;
+  color: var(--color-ink-2);
+}
+.point-level,
+.point-mastery {
+  flex: none;
   color: var(--color-muted);
   font-size: var(--text-sm);
 }
-.wall-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2xs);
-}
-.wall-swatch {
-  width: 1rem;
-  height: 1rem;
-  border-radius: 3px;
-}
+/* Mastery is told in words and in the weight of the type: New is plain, Mature is bold */
+.point-mastery[data-mastery="learning"],
+.point-mastery[data-mastery="relearning"] { color: var(--color-ink-2); }
+.point-mastery[data-mastery="young"] { color: var(--color-ink); }
+.point-mastery[data-mastery="mature"] { color: var(--color-ink); font-weight: 600; }
 
-.wall-sheet-back {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  justify-items: end;
-  background: color-mix(in oklab, var(--color-ink) 28%, transparent);
-}
-.wall-sheet {
-  display: grid;
-  align-content: start;
-  gap: var(--space-lg);
-  width: min(34rem, 100%);
-  height: 100%;
-  padding: var(--space-lg) var(--space-xl) var(--space-2xl);
-  overflow-y: auto;
-  background: var(--color-paper);
-  box-shadow: var(--shadow-paper);
-}
-.wall-sheet > .btn {
-  justify-self: start;
-}
-.item-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-/* A Study Item: the headword large, then each part of what is known under its own rule */
+/* A Grammar Point: the pattern large, then each part of what is known under its own rule */
 .item {
   display: grid;
   gap: var(--space-md);
@@ -202,32 +145,6 @@
 .item-facts dd[lang="ja"],
 .item-part [lang="ja"] {
   font-family: var(--font-jp);
-}
-.item-senses {
-  display: grid;
-  gap: var(--space-md);
-  padding: 0;
-  list-style: none;
-  counter-reset: sense;
-}
-.item-senses li {
-  position: relative;
-  padding-left: var(--space-lg);
-  counter-increment: sense;
-}
-.item-senses li::before {
-  content: counter(sense);
-  position: absolute;
-  left: 0;
-  color: var(--color-muted);
-  font-family: var(--font-display);
-}
-.item-senses small {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-}
-.item-senses p {
-  color: var(--color-ink-2);
 }
 .item-links,
 .item-examples {

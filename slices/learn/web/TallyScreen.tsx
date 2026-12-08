@@ -10,10 +10,10 @@ import { ReadingStep } from "./ReadingStep.tsx";
 // @ts-ignore
 const showcase = () => isShowcase(import.meta.env.VITE_SHOWCASE);
 
-type Props = { tally: Tally; onMore: (() => void) | null; onStory: (() => void) | null };
+type Props = { tally: Tally; onMore: (() => void) | null };
 
 /** How a batch ended: the count, each item with its mark, and what to do next. The next batch is one button away. */
-export const TallyScreen = ({ tally, onMore, onStory }: Props) => (
+export const TallyScreen = ({ tally, onMore }: Props) => (
   <section className="tally">
     <h1>
       <strong className="tally-count">{tally.learned}</strong> learned
@@ -24,7 +24,6 @@ export const TallyScreen = ({ tally, onMore, onStory }: Props) => (
           <span className="jp" lang="ja">
             {item.title}
           </span>
-          <span className="muted small">{item.type}</span>
           <Pill>{item.known ? "Known" : "Learned"}</Pill>
         </li>
       ))}
@@ -40,7 +39,6 @@ export const TallyScreen = ({ tally, onMore, onStory }: Props) => (
           Keep going
         </Button>
       )}
-      {onStory && <Button onClick={onStory}>Read the story</Button>}
       <a className={buttonClass()} href="/">
         Done for now
       </a>
@@ -51,14 +49,9 @@ export const TallyScreen = ({ tally, onMore, onStory }: Props) => (
 export type Story = { ids: string[] };
 type EndingProps = { tally: Tally; story: Story | null; next: Batch | null; api: LearnApi; onMore: (batch: Batch) => void };
 
-/** The Tally, with the batch's story to read from it once. `next` is the batch "Keep going" starts, when it is loaded. */
+/** The batch's text first, when it has one (skippable, never blocking Reviews), then the Tally. `next` is the batch "Keep going" starts, when it is loaded. */
 export const Ending = ({ tally, story, next, api, onMore }: EndingProps) => {
-  const [offered, setOffered] = useState(story);
-  const [reading, setReading] = useState<Story | null>(null);
-  const read = () => {
-    setReading(null);
-    setOffered(null);
-  };
-  if (reading) return <ReadingStep api={api} ids={reading.ids} onDone={read} />;
-  return <TallyScreen tally={tally} onMore={next ? () => onMore(next) : null} onStory={offered ? () => setReading(offered) : null} />;
+  const [reading, setReading] = useState(story);
+  if (reading) return <ReadingStep api={api} ids={reading.ids} onDone={() => setReading(null)} />;
+  return <TallyScreen tally={tally} onMore={next ? () => onMore(next) : null} />;
 };

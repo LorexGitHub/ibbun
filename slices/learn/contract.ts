@@ -1,38 +1,35 @@
 import { z } from "zod";
 import { JLPT_LEVELS, StudyItemId } from "@ibbun/shared";
-import { ClipLesson } from "./listening/contract.ts";
 
-/** One Study Item type at one level, as the Active Track grid shows it. Listening Clips are taught in `listening/`, not through this grid. */
-export const Track = z.object({
-  level: z.enum([...JLPT_LEVELS, "unlevelled"]),
-  type: z.enum(["kanji", "word", "grammar_point"]),
-});
-export type Track = z.infer<typeof Track>;
+/** The levels Learn draws from, N5 first and Unlevelled last: what `learning-path` keeps as Active Levels. */
+export const LEVELS = [...JLPT_LEVELS, "unlevelled"] as const;
+export const Level = z.enum(LEVELS);
+export type Level = z.infer<typeof Level>;
 
-export const TrackChange = z.object({ tracks: z.array(Track) });
+export const LevelChange = z.object({ levels: z.array(Level) });
 
-/** The Active Tracks and the size of a batch. Learn has no daily limit. */
+/** The levels Learn draws from and the size of a batch. Learn has no daily limit. */
 export const State = z.object({
-  activeTracks: z.array(Track),
+  activeLevels: z.array(Level),
   batchSize: z.number().int(),
 });
 export type State = z.infer<typeof State>;
 
-/** What a lesson teaches about one Study Item, whatever its type. */
+/** What the one lesson layout teaches about a Grammar Point: its meaning, formation and casual forms, and one Example. */
 export const Lesson = z.object({
   studyItemId: StudyItemId,
-  type: z.enum(["kanji", "word", "grammar_point"]),
   title: z.string(),
-  reading: z.string().nullable(),
-  meanings: z.array(z.string()),
-  details: z.array(z.object({ label: z.string(), value: z.string() })),
+  meaning: z.string(),
+  formation: z.array(z.string()),
+  casualForms: z.array(z.string()),
+  notes: z.string().nullable(),
   japaneseExplanation: z.string().nullable(),
   example: z.object({ japanese: z.string(), translationEn: z.string().nullable() }),
 });
 export type Lesson = z.infer<typeof Lesson>;
 
-/** What a quiz question asks for: a blanked span, a Kanji's reading in its Word, or a Kanji's meaning. */
-export const Facet = z.enum(["cloze", "reading", "meaning"]);
+/** A quiz question asks for the blanked span of the Example. */
+export const Facet = z.literal("cloze");
 export type Facet = z.infer<typeof Facet>;
 
 const Answer = z.object({
@@ -43,22 +40,17 @@ const Answer = z.object({
 });
 
 /** The answer data `grade()` takes, so the web client can grade as the Learner types. */
-export const AnswerData = z.discriminatedUnion("facet", [
-  z.object({ facet: z.literal("japanese"), accepted: z.array(Answer), alternates: z.array(Answer), knownWrong: z.array(Answer) }),
-  z.object({
-    facet: z.literal("meaning"),
-    meanings: z.array(z.object({ id: z.string(), text: z.string() })),
-    knownWrong: z.array(z.object({ id: z.string(), answer: z.string(), explanation: z.string() })),
-  }),
-]);
+export const AnswerData = z.object({
+  facet: z.literal("japanese"),
+  accepted: z.array(Answer),
+  alternates: z.array(Answer),
+  knownWrong: z.array(Answer),
+});
 export type AnswerData = z.infer<typeof AnswerData>;
 
 export const QuizPrompt = z.object({
   studyItemId: StudyItemId,
-  type: z.enum(["word", "grammar_point", "kanji"]),
   exampleId: z.string(),
-  /** Cloze blanks `target`; Kanji highlights it. */
-  mode: z.enum(["blank", "highlight"]),
   sentence: z.object({ before: z.string(), target: z.string(), after: z.string() }),
   translationEn: z.string().nullable(),
   japaneseExplanation: z.string().nullable(),
@@ -71,8 +63,7 @@ export const Batch = z.object({
     convertRomaji: z.boolean(),
     explanations: z.enum(["english", "japanese", "both"]),
   }),
-  /** A Listening Clip is taught whole, quiz included (`clip`); every other item has a lesson and a question in the batch quiz. */
-  items: z.array(z.union([z.object({ lesson: Lesson, prompt: QuizPrompt }), z.object({ clip: ClipLesson })])),
+  items: z.array(z.object({ lesson: Lesson, prompt: QuizPrompt })),
 });
 export type Batch = z.infer<typeof Batch>;
 export type BatchItem = Batch["items"][number];
@@ -126,9 +117,12 @@ export type TextView = z.infer<typeof TextView>;
 /** `GET /api/learn/batch-text`: the approved text of a batch, or that it is still being prepared. */
 export const BatchTextStatus = z.discriminatedUnion("status", [
   z.object({ status: z.literal("preparing") }),
-  z.object({ status: z.literal("ready"), text: TextView }),
+  z.object({ status: z.literal("ready"), textId: z.uuid(), text: TextView }),
 ]);
 export type BatchTextStatus = z.infer<typeof BatchTextStatus>;
+
+/** The Learner finished the Batch Text: it is read from now on. Skipping it sends nothing, so it stays Unread. */
+export const ReadRequest = z.object({ textId: z.uuid() });
 
 export const LookupRequest = z.object({ wordId: StudyItemId });
 export const LookupView = z.object({ label: z.string(), reading: z.string().nullable(), meanings: z.array(z.string()) });

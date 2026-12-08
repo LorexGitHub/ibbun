@@ -13,11 +13,9 @@ afterEach(() => {
 
 const n4: LevelPage = {
   level: "N4",
-  kanji: { total: 80, known: 12 },
-  word: { total: 600, known: 40 },
-  grammarPoint: { total: 0, known: 0 },
+  grammarPoint: { total: 80, known: 12 },
   due: 3,
-  clips: 4,
+  textsRead: 2,
 };
 
 const answer = (status: number, body?: unknown) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
@@ -36,13 +34,20 @@ const open = (path: string) =>
   );
 
 describe("LevelView", () => {
-  it("shows the level's name large, and progress for Kanji, Words and Grammar", () => {
+  it("shows the level's name large, one Grammar track and the texts read", () => {
     render(<LevelView page={n4} />, { wrapper: MemoryRouter });
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("N4");
     const rows = within(screen.getByRole("list", { name: "Progress" })).getAllByRole("listitem");
-    expect(rows.map((r) => r.textContent)).toEqual(["Kanji12 of 80 Known · 15%", "Words40 of 600 Known · 6%", "GrammarNone at N4 yet · Look in the Library"]);
-    expect(within(rows[2]!).getByRole("link", { name: "Look in the Library" }).getAttribute("href")).toBe("/browse");
-    expect(rows.map((r) => (r.querySelector(".level-bar span") as HTMLElement).style.width)).toEqual(["15%", "6%", "0%"]);
+    expect(rows.map((r) => r.textContent)).toEqual(["Grammar12 of 80 Known · 15%", "Texts2 read"]);
+    expect((rows[0]!.querySelector(".level-bar span") as HTMLElement).style.width).toBe("15%");
+    expect(rows[1]!.querySelector(".level-bar")).toBeNull();
+  });
+
+  it("says where to look when the level has no Grammar Point yet, and counts one text in the singular", () => {
+    render(<LevelView page={{ ...n4, grammarPoint: { total: 0, known: 0 }, textsRead: 1 }} />, { wrapper: MemoryRouter });
+    const rows = within(screen.getByRole("list", { name: "Progress" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["GrammarNone at N4 yet · Look in the Library", "Texts1 read"]);
+    expect(within(rows[0]!).getByRole("link", { name: "Look in the Library" }).getAttribute("href")).toBe("/browse");
   });
 
   it("lists the four doors with what waits behind each", () => {

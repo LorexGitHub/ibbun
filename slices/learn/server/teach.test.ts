@@ -1,40 +1,53 @@
 import { describe, expect, it } from "vitest";
-import { createFakeContentGraph, n5Fixture, type Graph } from "@ibbun/content-graph/testing";
-import type { ContentGraph } from "@ibbun/content-graph";
-import type { StudyItemId } from "@ibbun/shared";
+import { createFakeContentGraph, n5Fixture } from "@ibbun/content-graph/testing";
+import { StudyItemId } from "@ibbun/shared";
 import { createTeacher } from "./teach.ts";
 
-/** The fake graph, recording every page asked for. */
-const counted = (graph: Graph) => {
-  const inner = createFakeContentGraph(graph);
-  const asked: string[] = [];
-  const counting: ContentGraph = { ...inner, studyItem: (id) => (asked.push(id), inner.studyItem(id)) };
-  return { graph: counting, asked };
+const setup = () => {
+  const { graph } = n5Fixture();
+  const ofType = (type: string) => StudyItemId.parse(graph.studyItem.find((i) => i.type === type)!.id);
+  return { graph, ofType, teacher: () => createTeacher(createFakeContentGraph(graph)) };
 };
 
-describe("teaching a Kanji", () => {
-  const { graph: fixture, ids } = n5Fixture();
-  const kanjiWithSense = Object.values(ids.kanji).find((id) => fixture.example.some((e) => e.studyItemId === id && e.targetSenseId))!;
-  // A second Word that holds the Kanji but is not in the Example's Sentence
-  const link = fixture.wordContainsKanji.find((l) => l.kanjiId === kanjiWithSense)!;
-  const elsewhere = Object.values(ids.words).find((id) => id !== link.wordId)!;
-  const graph: Graph = { ...fixture, wordContainsKanji: [...fixture.wordContainsKanji, { ...link, id: "00000000-0000-7000-8000-00000000e1e1", wordId: elsewhere }] };
-
-  it("reads only the Words written in the Example's Sentence to find the target sense's explanation", async () => {
-    const { graph: g, asked } = counted(graph);
-    const taught = await createTeacher(g).teach(kanjiWithSense as StudyItemId);
-    const page = (await createFakeContentGraph(graph).studyItem(kanjiWithSense as StudyItemId))!;
-    const text = page.examples[0]!.sentence.text;
-    const inSentence = page.links.flatMap((l) => (l.kind === "contained_in_word" && text.includes(l.word.label) ? [l.word.id] : []));
-    expect(taught?.prompt.japaneseExplanation).not.toBeNull();
-    expect(asked.filter((id) => id !== kanjiWithSense).sort()).toEqual(inSentence.sort());
-    expect(page.links.filter((l) => l.kind === "contained_in_word").length).toBeGreaterThan(inSentence.length);
+describe("teaching", () => {
+  it("teaches a Grammar Point with an approved Example: its lesson and its quiz question", async () => {
+    const t = setup();
+    const id = t.ofType("grammar_point");
+    const taught = await t.teacher().teach(id);
+    expect(taught?.lesson.studyItemId).toBe(id);
+    expect(taught?.prompt.studyItemId).toBe(id);
+    expect(taught?.prompt.facets.map((f) => f.facet)).toEqual(["cloze"]);
+    expect(await t.teacher().isTaught(id)).toBe(true);
   });
 
-  it("reads no Word when the Example names no sense", async () => {
-    const noSense: Graph = { ...graph, example: graph.example.map((e) => ({ ...e, targetSenseId: null })) };
-    const { graph: g, asked } = counted(noSense);
-    await createTeacher(g).teach(kanjiWithSense as StudyItemId);
-    expect(asked).toEqual([kanjiWithSense]);
+  it("teaches nothing else: a Word and a Kanji are not Study Items to learn", async () => {
+    const t = setup();
+    for (const type of ["word", "kanji"]) {
+      const id = t.ofType(type);
+      expect(await t.teacher().teach(id), type).toBeNull();
+      expect(await t.teacher().isTaught(id), type).toBe(false);
+    }
+  });
+
+  it("teaches a Grammar Point only once it has an approved Example", async () => {
+    const t = setup();
+    const id = t.ofType("grammar_point");
+    t.graph.example = t.graph.example.filter((e) => e.studyItemId !== id);
+    expect(await t.teacher().teach(id)).toBeNull();
+  });
+
+  it("knows no Study Item that does not exist", async () => {
+    const missing = StudyItemId.parse("00000000-0000-4000-8000-000000000999");
+    expect(await setup().teacher().teach(missing)).toBeNull();
+    expect(await setup().teacher().isTaught(missing)).toBe(false);
+  });
+
+  it("finds an Example only when it is the Grammar Point's own", async () => {
+    const t = setup();
+    const id = t.ofType("grammar_point");
+    const taught = await t.teacher().teach(id);
+    expect(await t.teacher().locate(id, taught!.prompt.exampleId)).not.toBeNull();
+    expect(await t.teacher().locate(id, "nope")).toBeNull();
+    expect(await t.teacher().locate(t.ofType("word"), taught!.prompt.exampleId)).toBeNull();
   });
 });
