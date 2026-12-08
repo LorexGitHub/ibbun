@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
-import { buttonClass, Loading, State as Shown, useLevelFilter } from "@ibbun/ui";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { buttonClass, Loading, Screen, State as Shown, useLevelFilter } from "@ibbun/ui";
 import type { Batch, Level, State } from "../contract.ts";
-import type { Tally } from "./batch-view.ts";
+import { batchWater, type Tally } from "./batch-view.ts";
 import { learnApi, type LearnApi } from "./learn-client.ts";
 import { Session } from "./Session.tsx";
 import { StartPage } from "./StartPage.tsx";
@@ -27,21 +27,27 @@ const LearnNow = ({ id, api, onBegin, onFinished }: { id: string; api: LearnApi;
   }, [api, id, onBegin]);
   useEffect(load, [load]);
   if (failed) return <Failed message={failed} onRetry={load} />;
-  if (!batch) return <Loading />;
+  if (!batch) return <Waiting sky={<Loading />} />;
   if (batch.items.length === 0) return <NothingToTeach />;
   return <Session batch={batch} api={api} now onFinished={onFinished} />;
 };
 
+/** Before a batch, and when it cannot start, the sea waits at low tide, where the lessons begin. */
+const Waiting = ({ sky, seabed }: { sky: ReactNode; seabed?: ReactNode }) => <Screen water={batchWater(0)} sky={sky} seabed={seabed} />;
+
 const Failed = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
-  <Shown heading={1} mark="新" title="Learn did not load" note={message} onRetry={onRetry} />
+  <Waiting sky={<Shown heading={1} mark="新" title="Learn did not load" note={message} onRetry={onRetry} />} />
 );
 
 const NothingToTeach = () => (
-  <Shown heading={1} mark="新" title="This item cannot be taught yet" fact="Only Grammar Points are taught here, and it needs an approved Example.">
-    <a className={buttonClass({ variant: "primary" })} href="/learn">
-      Learn something else
-    </a>
-  </Shown>
+  <Waiting
+    sky={<Shown heading={1} mark="新" title="This item cannot be taught yet" fact="Only Grammar Points are taught here, and it needs an approved Example." />}
+    seabed={
+      <a className={buttonClass({ variant: "primary" })} href="/learn">
+        Learn something else
+      </a>
+    }
+  />
 );
 
 type Asked = { ids: string[]; enqueued: boolean } | null;
@@ -95,7 +101,7 @@ export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: Le
   if (now) return <LearnNow id={now} api={api} onBegin={askText} onFinished={finished} />;
   if (failed) return <Failed message={failed} onRetry={() => (setFailed(null), void load())} />;
   if (ended) return <Ending tally={ended.tally} story={ended.story} next={loaded ? loaded.batch : null} api={api} onMore={keepGoing} />;
-  if (!loaded) return <Loading />;
+  if (!loaded) return <Waiting sky={<Loading />} />;
   if (started) return <Session batch={loaded.batch} api={api} now={false} onFinished={finished} />;
   return <StartPage state={loaded.state} batch={loaded.batch} filter={level} onLevels={(l) => void saveLevels(l)} onStart={() => start(loaded.batch)} />;
 };

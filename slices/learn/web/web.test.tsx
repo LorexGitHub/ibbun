@@ -5,7 +5,7 @@ import { StudyItemId } from "@ibbun/shared";
 import type { Batch, QuizAnswer, QuizPrompt, State, TextView } from "../contract.ts";
 import { learnApi, type LearnApi } from "./learn-client.ts";
 import { notAnswers, shownByDefault, SWITCH_TO_JAPANESE } from "./check.ts";
-import { faceOf, isOver, tallyOf } from "./batch-view.ts";
+import { batchWater, faceOf, glyphSize, HIGH_WATER, isOver, metShare, tallyOf } from "./batch-view.ts";
 import { LearnScreen } from "./LearnScreen.tsx";
 import { TallyScreen } from "./TallyScreen.tsx";
 import { ReadingStep } from "./ReadingStep.tsx";
@@ -891,5 +891,46 @@ describe("showcase mode", () => {
   it("says nothing by default", () => {
     render(<TallyScreen tally={tally} onMore={null} />);
     expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+describe("Learn in Tide", () => {
+  it("gives a long pattern the smaller floating glyph and a short one the large", () => {
+    expect(glyphSize("〜てしまう")).toBe("small");
+    expect(glyphSize("〜がいる")).toBe("small");
+    expect(glyphSize("〜を")).toBe("large");
+    expect(glyphSize("が")).toBe("large");
+  });
+
+  it("raises the sea one notch per lesson and holds high tide after the last", () => {
+    expect(metShare(0, 5)).toBe(0);
+    expect(metShare(2, 5)).toBeCloseTo(0.4);
+    expect(metShare(5, 5)).toBe(1);
+    expect(metShare(9, 5)).toBe(1);
+    expect(metShare(0, 0)).toBe(0);
+    expect(batchWater(0.4)).toEqual({ low: 0.34, high: 0.62, at: 0.4 });
+    expect(HIGH_WATER).toEqual({ low: 0.34, high: 0.62, at: 1 });
+  });
+
+  it("floats the pattern on the surface as the lesson's heading, large for a short one and small for a long one", async () => {
+    await open();
+    await lessons();
+    const glyph = screen.getByRole("heading", { name: "〜がいる" });
+    expect(glyph.className).toContain("learn-glyph--small");
+    expect(glyph.closest(".tide-surface")).not.toBeNull();
+    press("Not yet");
+    press("Next");
+    expect(screen.getByRole("heading", { name: "〜を" }).className).toContain("learn-glyph--large");
+  });
+
+  it("keeps the same actions under water for the quiz and the hand-off to the text", async () => {
+    await open(withText());
+    await lessons();
+    bothLessons();
+    expect(screen.getByLabelText("Answer").closest(".tide-sky")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Check" }).closest(".tide-seabed")).not.toBeNull();
+    await passQuiz();
+    await screen.findByRole("heading", { name: "Reading" });
+    expect(screen.getByRole("button", { name: "Skip reading" }).closest(".tide-seabed")).not.toBeNull();
   });
 });
