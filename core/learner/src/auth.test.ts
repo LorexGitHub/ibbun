@@ -476,7 +476,7 @@ describe("deleting the account", () => {
     const email = newEmail();
     const b = await verifiedLearner(w, email);
     const id = (await w.auth.learners.findByEmail(email))!.id;
-    await w.auth.learners.changePreferences(id, { examMode: true });
+    await w.auth.learners.changePreferences(id, { batchSize: 8 });
 
     expect((await b.client.deleteAccount(GOOD)).ok).toBe(true);
     expect(await w.auth.learners.findByEmail(email)).toBeNull();
@@ -505,8 +505,8 @@ describe("preferences over the client", () => {
     const w = world();
     const b = await verifiedLearner(w);
     expect(await b.client.preferences()).toMatchObject({ ok: true, data: { explanations: "english", furigana: "mixed" } });
-    const changed = await b.client.changePreferences({ explanations: "both", examMode: true });
-    expect(changed).toMatchObject({ ok: true, data: { explanations: "both", examMode: true, furigana: "mixed" } });
+    const changed = await b.client.changePreferences({ explanations: "both", batchSize: 8 });
+    expect(changed).toMatchObject({ ok: true, data: { explanations: "both", batchSize: 8, furigana: "mixed" } });
     expect(await b.client.preferences()).toEqual(changed);
   });
 
@@ -521,20 +521,20 @@ describe("preferences over the client", () => {
       new Request(`${APP}/api/auth/preferences`, {
         method: "PUT",
         headers: { origin: "http://evil.test", cookie, "content-type": "application/json" },
-        body: JSON.stringify({ examMode: true }),
+        body: JSON.stringify({ batchSize: 8 }),
       }),
     );
     expect(foreign.status).toBe(403);
     const bad = await b.fetch(`${APP}/api/auth/preferences`, { method: "PUT", body: "not json" });
     expect(bad.status).toBe(400);
-    expect(await b.client.preferences()).toMatchObject({ data: { examMode: false, batchSize: 5 } });
+    expect(await b.client.preferences()).toMatchObject({ data: { convertRomaji: true, batchSize: 5 } });
   });
 
   it("needs a session, and answers only GET and PUT", async () => {
     const w = world();
     const anonymous = browser(w.auth);
     expect(await anonymous.client.preferences()).toMatchObject({ ok: false, status: 401 });
-    expect(await anonymous.client.changePreferences({ examMode: true })).toMatchObject({ ok: false, status: 401 });
+    expect(await anonymous.client.changePreferences({ batchSize: 8 })).toMatchObject({ ok: false, status: 401 });
     const b = await verifiedLearner(w);
     expect((await b.fetch(`${APP}/api/auth/preferences`, { method: "DELETE" })).status).toBe(405);
   });
