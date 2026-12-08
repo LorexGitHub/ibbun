@@ -22,7 +22,7 @@ const WRONG: SubmitResponse = { passed: false, facets: [{ facet: "cloze", outcom
 const RIGHT: SubmitResponse = { passed: true, facets: [{ facet: "cloze", outcome: "pass" }] };
 
 const mount = (result: SubmitResponse, flag = vi.fn(async () => undefined)) => {
-  render(<ReviewCard prompt={prompt} preferences={{ convertRomaji: true, explanations: "english" }} submit={async () => result} flag={flag} onDone={() => undefined} />);
+  render(<ReviewCard prompt={prompt} preferences={{ convertRomaji: true, explanations: "english" }} submit={async () => result} count={{ of: 1, left: (r) => (r ? 0 : 1) }} flag={flag} onDone={() => undefined} />);
   return flag;
 };
 const answer = async (button = "Check") => {
