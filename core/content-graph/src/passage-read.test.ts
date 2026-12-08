@@ -47,4 +47,22 @@ describe("readingPassage", () => {
       [[ID(20), 0]],
     ]);
   });
+  it("gives each Sentence the visible Grammar Points it demonstrates, with their spans, in order", async () => {
+    const graph = emptyGraph();
+    graph.readingPassage.push({ id: ID(2), title: "話", form: "prose", comprehensionQuestions: [], ...life });
+    graph.sentence.push({ id: ID(3), text: "雨なので行かない。", translationEn: null, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life });
+    graph.passageContainsSentence.push({ id: ID(13), passageId: ID(2), sentenceId: ID(3), position: 0, speaker: null, ...life });
+    graph.studyItem.push({ id: ID(20), type: "grammar_point", ...life }, { id: ID(21), type: "grammar_point", ...life }, { id: ID(22), type: "grammar_point", ...life, approval: "draft" });
+    const demonstrates = (n: number, grammarPoint: number, spanStart: number, spanEnd: number, extra: object = {}) =>
+      graph.sentenceDemonstratesGrammar.push({ id: ID(n), sentenceId: ID(3), grammarPointId: ID(grammarPoint), spanStart, spanEnd, ...life, ...extra });
+    demonstrates(30, 21, 5, 8);
+    demonstrates(31, 20, 1, 4);
+    demonstrates(32, 22, 0, 1);
+    demonstrates(33, 20, 6, 7, { retired: true });
+    const passage = await createFakeContentGraph(graph).readingPassage(ID(2));
+    expect(passage?.sentences[0]?.grammarPoints).toEqual([
+      { grammarPointId: ID(20), start: 1, end: 4 },
+      { grammarPointId: ID(21), start: 5, end: 8 },
+    ]);
+  });
 });

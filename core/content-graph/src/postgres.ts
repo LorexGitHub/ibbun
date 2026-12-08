@@ -172,19 +172,21 @@ const loadPage = async (db: DbOrTx, id: string): Promise<Graph> => {
   return loadItems(db, ends, { ...emptyGraph(), example, exampleAnswer, sentence, wordContainsKanji, grammarRelatesTo, clipVoicesSentence });
 };
 
-/** The rows a Reading Passage needs: it, its Sentence links, the Sentences, and the Words they use. */
+/** The rows a Reading Passage needs: it, its Sentence links, the Sentences, and the Words and Grammar Points they use. */
 const loadPassage = async (db: DbOrTx, id: string): Promise<Graph> => {
   const [readingPassage, passageContainsSentence] = await Promise.all([
     db.select().from(t.readingPassage).where(eq(t.readingPassage.id, id)),
     db.select().from(t.passageContainsSentence).where(eq(t.passageContainsSentence.passageId, id)),
   ]);
   const sentenceIds = passageContainsSentence.map((l) => l.sentenceId);
-  const [sentence, sentenceUsesWord] = await Promise.all([
+  const [sentence, sentenceUsesWord, sentenceDemonstratesGrammar] = await Promise.all([
     db.select().from(t.sentence).where(inArray(t.sentence.id, sentenceIds)),
     db.select().from(t.sentenceUsesWord).where(inArray(t.sentenceUsesWord.sentenceId, sentenceIds)),
+    db.select().from(t.sentenceDemonstratesGrammar).where(inArray(t.sentenceDemonstratesGrammar.sentenceId, sentenceIds)),
   ]);
-  const studyItem = await db.select().from(t.studyItem).where(inArray(t.studyItem.id, unique(sentenceUsesWord.map((u) => u.wordId))));
-  return withOverrides(db, { ...emptyGraph(), readingPassage, passageContainsSentence, sentence, sentenceUsesWord, studyItem });
+  const itemIds = unique([...sentenceUsesWord.map((u) => u.wordId), ...sentenceDemonstratesGrammar.map((d) => d.grammarPointId)]);
+  const studyItem = await db.select().from(t.studyItem).where(inArray(t.studyItem.id, itemIds));
+  return withOverrides(db, { ...emptyGraph(), readingPassage, passageContainsSentence, sentence, sentenceUsesWord, sentenceDemonstratesGrammar, studyItem });
 };
 
 const withOverrides = async (db: DbOrTx, graph: Graph): Promise<Graph> => {

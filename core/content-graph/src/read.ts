@@ -101,7 +101,10 @@ export type StudyItemPage = { item: StudyItem; examples: Example[]; links: Study
 /** A Word a Sentence uses, and where: `start` and `end` index into the Sentence text. */
 export type SentenceWord = { wordId: StudyItemId; start: number; end: number };
 
-/** A Reading Passage as read: its visible Sentences in order, each with the Words linked to it. */
+/** A Grammar Point a Sentence demonstrates, and where: `start` and `end` index into the Sentence text. */
+export type SentenceGrammarPoint = { grammarPointId: StudyItemId; start: number; end: number };
+
+/** A Reading Passage as read: its visible Sentences in order, each with the Words and Grammar Points linked to it. */
 export type ReadingPassage = {
   id: string;
   title: string;
@@ -109,7 +112,7 @@ export type ReadingPassage = {
   /** A dialogue's comprehension questions, which belong to the passage, not to an Example. */
   questions: ComprehensionQuestion[];
   /** `speaker` is who says the line in a dialogue, null in prose. */
-  sentences: (Sentence & { speaker: "男" | "女" | null; words: SentenceWord[] })[];
+  sentences: (Sentence & { speaker: "男" | "女" | null; words: SentenceWord[]; grammarPoints: SentenceGrammarPoint[] })[];
   attribution: Attribution;
 };
 
@@ -507,6 +510,10 @@ const readingPassageOf = (ctx: Ctx, id: string): ReadingPassage | null => {
       words: ctx.graph.sentenceUsesWord
         .filter((u) => u.sentenceId === sentence.id && visible(u) && ctx.items.has(u.wordId))
         .map((u) => ({ wordId: u.wordId as StudyItemId, start: u.spanStart, end: u.spanEnd }))
+        .sort((a, b) => a.start - b.start),
+      grammarPoints: ctx.graph.sentenceDemonstratesGrammar
+        .filter((d) => d.sentenceId === sentence.id && visible(d) && ctx.items.has(d.grammarPointId))
+        .map((d) => ({ grammarPointId: d.grammarPointId as StudyItemId, start: d.spanStart, end: d.spanEnd }))
         .sort((a, b) => a.start - b.start),
     }));
   return {
