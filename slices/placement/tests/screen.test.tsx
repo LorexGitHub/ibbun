@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Screen } from "@ibbun/ui";
 import { PlacementScreen } from "../web/PlacementScreen.tsx";
+
+vi.mock("@ibbun/ui", async (original) => {
+  const ui = await original<typeof import("@ibbun/ui")>();
+  return { ...ui, Screen: vi.fn(ui.Screen) };
+});
 
 const ID = (n: number) => `00000058-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const IS = ID(1);
@@ -238,5 +244,48 @@ describe("responses that arrive late", () => {
     waiting.N5!(reply("N5", [list.items[1]]));
     await Promise.resolve();
     expect(screen.queryByText("〜は", { selector: ".placement-pattern" })).toBeNull();
+  });
+});
+
+describe("the ledger's marks", () => {
+  const tick = (el: HTMLElement) => el.querySelector(".placement-tick")!.textContent;
+  const rise = () => (vi.mocked(Screen).mock.calls.at(-1)![0].water as { at: number }).at;
+
+  it("ticks a Known row without a tap, and an open row only once it is ticked", async () => {
+    serve();
+    const is = await row("〜です");
+    expect([tick(is), tick(await row("〜が"))]).toEqual(["", "✓"]);
+    fireEvent.click(is);
+    expect(tick(is)).toBe("✓");
+  });
+
+  it("marks the level in view as the ink pill and the others as plain", async () => {
+    serve();
+    await row("〜です");
+    expect([button("N5").className, button("N4").className]).toEqual(["pill pill--ink", "pill"]);
+  });
+
+  it("counts the toggle as pressed when the one open point is ticked, and not pressed when none is open", async () => {
+    serve([200, { level: "N5", items: [list.items[0]!] }]);
+    fireEvent.click(await row("〜です"));
+    expect(pressed("I know all of these")).toBe("true");
+    cleanup();
+    serve([200, { level: "N5", items: [list.items[2]] }]);
+    await row("〜が");
+    expect(pressed("I know all of these")).toBe("false");
+  });
+
+  it("raises the water by the share of open points that are ticked, and not at all when none is open", async () => {
+    serve();
+    const is = await row("〜です");
+    expect(rise()).toBe(0);
+    fireEvent.click(is);
+    expect(rise()).toBe(0.5);
+    fireEvent.click(await row("〜は"));
+    expect(rise()).toBe(1);
+    cleanup();
+    serve([200, { level: "N5", items: [list.items[2]] }]);
+    await row("〜が");
+    expect(rise()).toBe(0);
   });
 });

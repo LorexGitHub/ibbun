@@ -72,7 +72,7 @@ const Bed = ({ items, ticked, saving, onSubmit }: { items: PlacementItem[]; tick
 
 /** The ledger of a level: tick the Grammar Points you know, or take the whole level at once, then Mark as Known. The water rises with each tick. */
 export const PlacementView = ({ level, list, ticked, message, saving, onLevel, onToggle, onAll, onSubmit }: PlacementViewProps) => {
-  const items = list?.items ?? [];
+  const items = list ? list.items : [];
   const open = items.filter((item) => !item.known);
   const all = open.length > 0 && open.every((item) => ticked.has(item.id));
   const bulk = (
