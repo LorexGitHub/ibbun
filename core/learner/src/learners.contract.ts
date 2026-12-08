@@ -104,9 +104,9 @@ export const learnersContract = (make: () => Promise<LearnersHarness>) => {
       const { learners, add } = await make();
       const a = await add({ email: email() });
       const b = await add({ email: email() });
-      await learners.changePreferences(a.id, { examMode: true });
-      expect((await learners.preferences(a.id)).examMode).toBe(true);
-      expect((await learners.preferences(b.id)).examMode).toBe(false);
+      await learners.changePreferences(a.id, { convertRomaji: false });
+      expect((await learners.preferences(a.id)).convertRomaji).toBe(false);
+      expect((await learners.preferences(b.id)).convertRomaji).toBe(true);
     });
 
     it("refuses an invalid change and keeps what was there", async () => {

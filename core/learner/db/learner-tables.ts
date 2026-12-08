@@ -77,8 +77,6 @@ export const preferences = learner.table("preferences", {
   furigana: text("furigana", { enum: ["on", "off", "mixed"] }).notNull(),
   convertRomaji: boolean("convert_romaji").notNull(),
   explanations: text("explanations", { enum: ["english", "japanese", "both"] }).notNull(),
-  examMode: boolean("exam_mode").notNull(),
-  slowAudio: boolean("slow_audio").notNull(),
   batchSize: integer("batch_size").notNull(),
   updatedAt: updatedAt(),
 });

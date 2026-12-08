@@ -16,10 +16,6 @@ export const Preferences = z.object({
   /** Convert romaji to kana as the Learner types. */
   convertRomaji: z.boolean(),
   explanations: Explanations,
-  /** Ask Listening the way the JLPT does (listening.md#exam-mode). */
-  examMode: z.boolean(),
-  /** Play Listening audio at 0.75×. Sticky. */
-  slowAudio: z.boolean(),
   /** Study Items per Learn batch. */
   batchSize: z.number().int().min(1).max(20),
 });
@@ -33,8 +29,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   furigana: "mixed",
   convertRomaji: true,
   explanations: "english",
-  examMode: false,
-  slowAudio: false,
   batchSize: 5,
 };
 

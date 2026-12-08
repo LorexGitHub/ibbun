@@ -2,13 +2,11 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PREFERENCES, changePreferences, type Preferences } from "./preferences.ts";
 
 describe("DEFAULT_PREFERENCES", () => {
-  it("follows the specs: Mixed furigana, romaji converted, English only, Exam Mode and slow speed off", () => {
+  it("follows the specs: Mixed furigana, romaji converted, English only", () => {
     expect(DEFAULT_PREFERENCES).toMatchObject({
       furigana: "mixed",
       convertRomaji: true,
       explanations: "english",
-      examMode: false,
-      slowAudio: false,
     });
   });
 });
@@ -17,7 +15,7 @@ describe("changePreferences", () => {
   const current: Preferences = { ...DEFAULT_PREFERENCES, furigana: "on", batchSize: 7 };
 
   it("changes only what the change names", () => {
-    expect(changePreferences(current, { examMode: true })).toEqual({ ...current, examMode: true });
+    expect(changePreferences(current, { convertRomaji: false })).toEqual({ ...current, convertRomaji: false });
   });
 
   it("keeps the current preferences for an empty change", () => {
@@ -33,6 +31,8 @@ describe("changePreferences", () => {
     [{ dailyBudget: 15 }],
     [{ convertRomaji: "yes" }],
     [{ theme: "dark" }],
+    [{ examMode: true }],
+    [{ slowAudio: true }],
   ])("refuses %j", (change) => {
     expect(() => changePreferences(current, change)).toThrow();
   });

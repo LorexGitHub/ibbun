@@ -22,8 +22,6 @@ const PREFS: Preferences = {
   furigana: "mixed",
   convertRomaji: true,
   explanations: "english",
-  examMode: false,
-  slowAudio: false,
   batchSize: 5,
 };
 const SESSIONS: ActiveSession[] = [
@@ -407,13 +405,6 @@ describe("preferences", () => {
     fireEvent.click(screen.getByLabelText("Turn romaji into kana as I type"));
     await waitFor(() => expect(client.changePreferences).toHaveBeenCalledTimes(2));
     expect(client.changePreferences).toHaveBeenCalledWith({ convertRomaji: false });
-  });
-
-  it("offers no Listening settings, as Listening is gone from the app", async () => {
-    open("/settings");
-    await screen.findByLabelText("Only on words still new to me");
-    expect(screen.queryByLabelText(/exam mode/i)).toBeNull();
-    expect(screen.queryByLabelText(/audio slowly/i)).toBeNull();
   });
 
   it("saves the batch size, ignores an emptied field, and offers no daily limit", async () => {
