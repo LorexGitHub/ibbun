@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { levelQuery, Loading, useLevelFilter } from "@ibbun/ui";
+import { levelQuery, Loading, Screen, useLevelFilter } from "@ibbun/ui";
 import { StudyItemId, type JlptLevel } from "@ibbun/shared";
 import { DueResponse, SubmitResponse, type AnswerKind, type ReviewPrompt, type SubmitRequest } from "../contract.ts";
 import { WrapUp, type LoadWrapUp, type Miss } from "../wrap-up/WrapUp.tsx";
@@ -34,31 +34,38 @@ const Ghosts = ({ load, submit, onFinish }: { load: () => Promise<DueResponse>; 
     );
   }, [load]);
   if (!ghosts) return null;
-  return (
-    <section aria-label="Ghosts">
+  const title = (
+    <>
       <h2>Ghosts</h2>
       <p className="muted">Missed in an earlier session. These do not change your Mastery.</p>
-      <Run prompts={ghosts.reviews} preferences={ghosts.preferences} submit={asKind(submit, "ghost")} onFinish={onFinish} />
-    </section>
+    </>
   );
+  return <Run prompts={ghosts.reviews} preferences={ghosts.preferences} submit={asKind(submit, "ghost")} title={title} onFinish={onFinish} />;
 };
 
-/** The end of the screen: one line of fact, then its doors. A session that asked nothing says until when it is clear. */
+/** The end of the screen at low tide, nothing left: one line of fact in the sky, its doors in the seabed. A session that asked nothing says until when it is clear. */
 const Ending = ({ tally, lapses, nextDue }: { tally: Tally; lapses: string[]; nextDue: DueResponse["nextDue"] }) => {
   const fact = tally.done ? `${tally.done} done, ${tally.right} right` : clearUntil(nextDue, new Date());
   return (
-    <section className="ending">
-      <h2>{tally.done ? "Session complete." : "No Reviews are due."}</h2>
-      {fact && <p className="ending-fact">{fact}</p>}
-      <nav aria-label="Where next" className="doors">
-        {doorsAfter(lapses).map((door) => (
-          <a key={door.href} className="door" href={door.href}>
-            <strong>{door.label}</strong>
-            <span>{door.note}</span>
-          </a>
-        ))}
-      </nav>
-    </section>
+    <Screen
+      water={{ low: 0.36, high: 0.56, at: 0 }}
+      sky={
+        <section className="ending">
+          <h2>{tally.done ? "Session complete." : "No Reviews are due."}</h2>
+          {fact && <p className="ending-fact">{fact}</p>}
+        </section>
+      }
+      seabed={
+        <nav aria-label="Where next" className="doors">
+          {doorsAfter(lapses).map((door) => (
+            <a key={door.href} className="door" href={door.href}>
+              <strong>{door.label}</strong>
+              <span>{door.note}</span>
+            </a>
+          ))}
+        </nav>
+      }
+    />
   );
 };
 
@@ -109,10 +116,11 @@ const Session = ({ level, ...props }: Loaders & { level: JlptLevel | undefined }
     ghosts: <Ghosts load={loaders.ghosts} submit={loaders.submit} onFinish={next("done")} />,
     done: <Ending tally={tally} lapses={misses.map((m) => m.studyItemId)} nextDue={due.nextDue} />,
   };
+  // The header names the session, so the h1 is only for structure. No wrapper: kit.css lays a Screen out only as a direct child of the stage.
   return (
-    <section className="reviews">
-      <h1>Reviews</h1>
+    <>
+      <h1 className="visually-hidden">Reviews</h1>
       {steps[at]}
-    </section>
+    </>
   );
 };

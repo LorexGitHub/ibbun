@@ -1,13 +1,22 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
 import type { DueResponse, ReviewPrompt, SubmitRequest, SubmitResponse } from "../contract.ts";
 import { ReviewCard } from "./ReviewCard.tsx";
 import { loadDue, ReviewsScreen, submitAnswer } from "./ReviewsScreen.tsx";
 import { notAnswers, shownByDefault } from "./check.ts";
 
-afterEach(cleanup);
+/** Whether the window is short or narrow enough for the sea to be a band at the bottom. */
+let band = false;
+beforeEach(() => {
+  band = false;
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: band && query.includes("max-height"), addEventListener: () => {}, removeEventListener: () => {} }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const answer = (id: string, written: string, extra: object = {}) => ({ id, written, reading: null, message: null, ...extra });
 
@@ -34,10 +43,13 @@ const cloze: ReviewPrompt = {
 const PASS: SubmitResponse = { passed: true, facets: [{ facet: "cloze", outcome: "pass" }] };
 const prefs = (over: Partial<DueResponse["preferences"]> = {}): DueResponse["preferences"] => ({ convertRomaji: true, explanations: "english", ...over });
 
+/** A run of one: one Review left until it is answered. */
+const ONE = { of: 1, left: (result: SubmitResponse | null) => (result ? 0 : 1) };
+
 const mount = (prompt = cloze, preferences = prefs(), result: SubmitResponse = PASS) => {
   const submit = vi.fn(async (_: SubmitRequest) => result);
   const onDone = vi.fn();
-  render(<ReviewCard prompt={prompt} preferences={preferences} submit={submit} onDone={onDone} />);
+  render(<ReviewCard prompt={prompt} preferences={preferences} submit={submit} count={ONE} onDone={onDone} />);
   return { submit, onDone };
 };
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -138,7 +150,7 @@ describe("a cloze Review", () => {
   it("locks Check and Show answer while the answer is on its way", async () => {
     let release!: (result: SubmitResponse) => void;
     const submit = vi.fn(() => new Promise<SubmitResponse>((resolve) => (release = resolve)));
-    render(<ReviewCard prompt={cloze} preferences={prefs()} submit={submit} onDone={() => undefined} />);
+    render(<ReviewCard prompt={cloze} preferences={prefs()} submit={submit} count={ONE} onDone={() => undefined} />);
     expect((screen.getByRole("button", { name: "Check" }) as HTMLButtonElement).disabled).toBe(false);
     type("Answer", "みず");
     press("Check");
@@ -298,7 +310,7 @@ describe("the reviews screen", () => {
     const fetched = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetched);
     render(<ReviewsScreen load={async () => due([cloze])} submit={async () => PASS} ghosts={async () => due([])} />);
-    await screen.findByText("1 of 1");
+    await screen.findByText("1 / 1");
     type("Answer", "みず");
     press("Check");
     await screen.findByRole("status");
@@ -310,12 +322,12 @@ describe("the reviews screen", () => {
 
   it("walks through the due Reviews one by one", async () => {
     render(<ReviewsScreen load={async () => due([cloze, { ...cloze, exampleId: "ex-2" }])} submit={async () => PASS} ghosts={async () => due([])} />);
-    expect(await screen.findByText("1 of 2")).toBeTruthy();
+    expect(await screen.findByText("1 / 2")).toBeTruthy();
     type("Answer", "みず");
     press("Check");
     await screen.findByRole("status");
     press("Next");
-    expect(await screen.findByText("2 of 2")).toBeTruthy();
+    expect(await screen.findByText("2 / 2")).toBeTruthy();
   });
 
   it("shows why it could not load", async () => {
@@ -349,5 +361,40 @@ describe("Reviews by keyboard", () => {
     expect(key("Enter", screen.getByRole("button", { name: "Hint" }))).toBe(true);
     expect(key("1", screen.getByLabelText("Answer"))).toBe(true);
     expect(submit).not.toHaveBeenCalled();
+  });
+});
+
+describe("a Review in Tide's zones", () => {
+  const sky = () => document.querySelector("[data-tide=sky]")!;
+  const seabed = () => document.querySelector("[data-tide=seabed]")!;
+  const button = (name: string) => screen.getByRole("button", { name });
+
+  it("asks in the sky and keeps Check and the other actions in the seabed", () => {
+    mount();
+    expect(sky().contains(screen.getByLabelText("blank"))).toBe(true);
+    expect(sky().contains(screen.getByLabelText("Answer"))).toBe(true);
+    for (const name of ["Check", "Hint", "Explanation", "Show answer"]) expect(seabed().contains(button(name))).toBe(true);
+  });
+
+  it("shows how it went in the sky and puts Next and the flag in the seabed once graded", async () => {
+    mount(cloze, prefs(), { passed: false, facets: [{ facet: "cloze", outcome: "fail" }] });
+    type("Answer", "ちがう");
+    press("Check");
+    const status = await screen.findByRole("status");
+    expect(sky().contains(status)).toBe(true);
+    expect(sky().contains(screen.getByText("水"))).toBe(true);
+    for (const name of ["Next", "Explanation", "My answer was right"]) expect(seabed().contains(button(name))).toBe(true);
+  });
+
+  it("in a short window keeps only Check in the band and moves the other actions into the sky", () => {
+    band = true;
+    mount();
+    expect(seabed().contains(button("Check"))).toBe(true);
+    for (const name of ["Hint", "Show answer"]) expect(sky().contains(button(name))).toBe(true);
+  });
+
+  it("names the session with a heading even though the header shows its name", async () => {
+    render(<ReviewsScreen load={async () => ({ preferences: prefs(), reviews: [cloze] })} ghosts={async () => ({ preferences: prefs(), reviews: [] })} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Reviews" })).toBeTruthy();
   });
 });

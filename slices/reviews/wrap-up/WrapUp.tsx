@@ -33,12 +33,15 @@ export const WrapUp = ({ misses, load, submit, onFinish }: { misses: Miss[]; loa
   if (failed) return <p role="alert">{failed}</p>;
   if (!head || !asking) return null;
   const answered = ({ passed }: SubmitResponse) => setQueue((now) => afterAnswer(now, asking.prompt.exampleId, passed));
-  return (
-    <section aria-label="Wrap-Up">
+  const title = (
+    <>
       <h2>Wrap-Up</h2>
-      <p>{queue.length} to get right</p>
       <p className="muted">Missed earlier. Answer it again; only your first answer counted.</p>
-      <ReviewCard key={asking.prompt.exampleId + queue.length} prompt={asking.prompt} preferences={asking.preferences} submit={submit} onDone={answered} />
-    </section>
+    </>
+  );
+  // Only a right answer is one fewer left: a miss goes back in the queue.
+  const count = { of: misses.length, left: (result: SubmitResponse | null) => queue.length - (result?.passed ? 1 : 0) };
+  return (
+    <ReviewCard key={asking.prompt.exampleId + queue.length} prompt={asking.prompt} preferences={asking.preferences} submit={submit} count={count} title={title} onDone={answered} />
   );
 };

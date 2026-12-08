@@ -82,6 +82,15 @@ describe("the end of the reviews screen", () => {
     expect(screen.queryByText(/done,/)).toBeNull();
   });
 
+  it("reads its heading and fact in the sky and keeps its doors in the seabed", async () => {
+    render(<ReviewsScreen load={async () => due([], new Date(Date.now() + 60_000).toISOString())} ghosts={none} />);
+    const heading = await screen.findByRole("heading", { name: "No Reviews are due." });
+    const sky = document.querySelector("[data-tide=sky]")!;
+    expect(sky.contains(heading)).toBe(true);
+    expect(sky.contains(screen.getByText(/Clear until/))).toBe(true);
+    expect(document.querySelector("[data-tide=seabed]")!.contains(screen.getByRole("navigation", { name: "Where next" }))).toBe(true);
+  });
+
   it("shows no time when no Review is scheduled", async () => {
     render(<ReviewsScreen load={none} ghosts={none} />);
     await screen.findByRole("heading", { name: "No Reviews are due." });
@@ -100,7 +109,7 @@ describe("the end of the reviews screen", () => {
       />,
     );
     await answer("水");
-    await screen.findByText("2 of 2");
+    await screen.findByText("2 / 2");
     await answer("ちがう");
     expect(await screen.findByRole("heading", { name: "Session complete." })).toBeTruthy();
     expect(screen.getByText("2 done, 1 right").className).toBe("ending-fact");
