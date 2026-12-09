@@ -1,10 +1,18 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { Screen } from "@ibbun/ui";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LevelPage } from "../contract.ts";
 import { routes } from "./index.ts";
 import { LevelView } from "./level.tsx";
+
+vi.mock("@ibbun/ui", async (original) => {
+  const ui = await original<typeof import("@ibbun/ui")>();
+  return { ...ui, Screen: vi.fn(ui.Screen) };
+});
+
+const water = () => vi.mocked(Screen).mock.lastCall![0].water;
 
 afterEach(() => {
   cleanup();
@@ -55,6 +63,30 @@ describe("LevelView", () => {
     const doors = within(screen.getByRole("navigation", { name: "Doors at N4" })).getAllByRole("link");
     expect(doors.map((d) => d.getAttribute("href"))).toEqual(["/reviews?level=n4", "/learn?level=n4", "/reading?level=n4", "/placement?level=n4"]);
     expect(doors[0]?.textContent).toBe("復Reviews3 due");
+  });
+
+  it("puts the first door in the seabed as the one big button", () => {
+    render(<LevelView page={n4} />, { wrapper: MemoryRouter });
+    const seabed = render(<>{vi.mocked(Screen).mock.lastCall![0].seabed}</>, { wrapper: MemoryRouter });
+    const button = within(seabed.container).getByRole("link");
+    expect(button.getAttribute("href")).toBe("/reviews?level=n4");
+    expect(button.className).toBe("btn btn--primary btn--big");
+  });
+});
+
+describe("LevelView's sea", () => {
+  it("measures this level's Grammar Points due on the same 0 to 30 gauge as Today", () => {
+    render(<LevelView page={{ ...n4, due: 6 }} />, { wrapper: MemoryRouter });
+    expect(water()).toMatchObject({ low: 0.36, high: 0.66, at: 0.2 });
+  });
+
+  it("rests at low tide when none is due here, and stops rising above 30 while showing the real count", () => {
+    render(<LevelView page={{ ...n4, due: 0 }} />, { wrapper: MemoryRouter });
+    expect(water()).toMatchObject({ at: 0 });
+    cleanup();
+    render(<LevelView page={{ ...n4, due: 44 }} />, { wrapper: MemoryRouter });
+    expect(water()).toMatchObject({ at: 1 });
+    expect(screen.getAllByText("44").length).toBeGreaterThan(0);
   });
 });
 
