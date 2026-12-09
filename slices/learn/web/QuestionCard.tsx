@@ -1,5 +1,5 @@
-import { useRef, useState, type FormEvent } from "react";
-import { Button, Card, Input, KanaInput, Pill } from "@ibbun/ui";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Button, Input, KanaInput, Pill, Screen, useSwell, type Water } from "@ibbun/ui";
 import type { Facet, QuizPrompt } from "../contract.ts";
 import { acceptedOf, notAnswers, shownByDefault, tryFacet, type PromptFacet } from "./check.ts";
 import type { Given } from "./queue.ts";
@@ -9,6 +9,7 @@ type Notes = Partial<Record<Facet, string>>;
 type Marked = { facet: PromptFacet; input: string; passed: boolean; message?: string };
 
 const LABEL = "Answer";
+const FORM = "learn-question";
 const perFacet = <T,>(empty: () => T): Record<Facet, T> => ({ cloze: empty() });
 
 const Sentence = ({ prompt, answered }: { prompt: QuizPrompt; answered: boolean }) => {
@@ -63,6 +64,7 @@ const useQuestion = (prompt: QuizPrompt, preferences: Preferences, onDone: (give
   const [inputs, setInputs] = useState(perFacet(() => ""));
   const [notes, setNotes] = useState<Notes>({});
   const [marked, setMarked] = useState<Marked[] | null>(null);
+  const swell = useSwell();
 
   /** Not an answer, or an alternate's nudge: the try is kept in attempts[], never graded, and the field is cleared. */
   const refuse = (refused: ReturnType<typeof notAnswers>) => {
@@ -73,13 +75,14 @@ const useQuestion = (prompt: QuizPrompt, preferences: Preferences, onDone: (give
 
   const mark = () => {
     setNotes({});
-    setMarked(
-      prompt.facets.map((facet) => {
-        const input = inputs[facet.facet];
-        const { result } = tryFacet(facet, input, preferences.convertRomaji);
-        return { facet, input, passed: result.outcome === "pass", message: result.message };
-      }),
-    );
+    const results = prompt.facets.map((facet) => {
+      const input = inputs[facet.facet];
+      const { result } = tryFacet(facet, input, preferences.convertRomaji);
+      return { facet, input, passed: result.outcome === "pass", message: result.message };
+    });
+    setMarked(results);
+    // A right answer sends a swell along the surface; a miss does not (ADR 0024).
+    if (results.every((m) => m.passed)) swell();
   };
 
   return {
@@ -101,60 +104,65 @@ const useQuestion = (prompt: QuizPrompt, preferences: Preferences, onDone: (give
   };
 };
 
-/** One quiz question. A miss is shown with its answer; the quiz asks it again later. */
-export const QuestionCard = (props: { prompt: QuizPrompt; preferences: Preferences; onDone: (given: Given[], timeToAnswerMs: number) => void }) => {
-  const { prompt, preferences, onDone } = props;
+/** One quiz question: the Sentence and the answer field in the sky, the actions in the seabed. A miss is shown with its answer; the quiz asks it again later. */
+export const QuestionCard = (props: { prompt: QuizPrompt; preferences: Preferences; water: Water; head: ReactNode; onDone: (given: Given[], timeToAnswerMs: number) => void }) => {
+  const { prompt, preferences, water, head, onDone } = props;
   const q = useQuestion(prompt, preferences, onDone);
   const shown = shownByDefault(preferences.explanations);
   return (
-    <Card className="question">
-      <form onSubmit={q.check}>
-        <Sentence prompt={prompt} answered={q.marked !== null} />
-        {shown.translation && prompt.translationEn && (
-          <p lang="en" className="muted">
-            {prompt.translationEn}
-          </p>
-        )}
-        {shown.explanation && prompt.japaneseExplanation && (
-          <p lang="ja" className="jp muted">
-            {prompt.japaneseExplanation}
-          </p>
-        )}
-        <div className="fields">
-          {prompt.facets.map((facet, i) => (
-            <div key={facet.facet} className="field">
-              <span className="caps" aria-hidden="true">
-                {LABEL}
-              </span>
-              <FacetInput
-                autoFocus={i === 0}
-                value={q.inputs[facet.facet]}
-                convertRomaji={preferences.convertRomaji}
-                disabled={q.marked !== null}
-                onChange={(value) => q.type(facet.facet, value)}
-              />
-              {q.notes[facet.facet] && <p role="alert">{q.notes[facet.facet]}</p>}
-            </div>
-          ))}
-        </div>
-        {q.marked === null && (
-          <div className="lesson-actions">
-            <Button variant="primary" type="submit" hotkey="Enter">
+    <Screen
+      water={water}
+      sky={
+        <section className="quiz">
+          {head}
+          <div className="question">
+            <form id={FORM} onSubmit={q.check}>
+              <Sentence prompt={prompt} answered={q.marked !== null} />
+              {shown.translation && prompt.translationEn && (
+                <p lang="en" className="muted">
+                  {prompt.translationEn}
+                </p>
+              )}
+              {shown.explanation && prompt.japaneseExplanation && (
+                <p lang="ja" className="jp muted">
+                  {prompt.japaneseExplanation}
+                </p>
+              )}
+              <div className="fields">
+                {prompt.facets.map((facet, i) => (
+                  <div key={facet.facet} className="field">
+                    <span className="caps" aria-hidden="true">
+                      {LABEL}
+                    </span>
+                    <FacetInput
+                      autoFocus={i === 0}
+                      value={q.inputs[facet.facet]}
+                      convertRomaji={preferences.convertRomaji}
+                      disabled={q.marked !== null}
+                      onChange={(value) => q.type(facet.facet, value)}
+                    />
+                    {q.notes[facet.facet] && <p role="alert">{q.notes[facet.facet]}</p>}
+                  </div>
+                ))}
+              </div>
+            </form>
+            {q.marked && <Feedback prompt={prompt} marked={q.marked} />}
+          </div>
+        </section>
+      }
+      seabed={
+        <div className="lesson-actions">
+          {q.marked === null ? (
+            <Button variant="primary" type="submit" form={FORM} hotkey="Enter">
               Check
             </Button>
-          </div>
-        )}
-      </form>
-      {q.marked && (
-        <>
-          <Feedback prompt={prompt} marked={q.marked} />
-          <div className="lesson-actions">
+          ) : (
             <Button variant="primary" hotkey="Enter" onClick={q.next}>
               Next
             </Button>
-          </div>
-        </>
-      )}
-    </Card>
+          )}
+        </div>
+      }
+    />
   );
 };

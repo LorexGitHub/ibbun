@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Button, Card, Furigana } from "@ibbun/ui";
+import { Button, Furigana, Screen } from "@ibbun/ui";
 import { BATCH_TEXT_WAIT_MS, type BatchTextStatus, type LookupView, type Run, type SentenceView, type TextView } from "../contract.ts";
+import { HIGH_WATER } from "./batch-view.ts";
 import type { LearnApi } from "./learn-client.ts";
 
 const POLL_MS = 1_000;
@@ -102,33 +103,42 @@ export const ReadingStep = ({
   const waited = useBatchText(api, ids, waitMs, pollMs);
   const [lookup, setLookup] = useState<LookupView | null>(null);
   return (
-    <Card>
-      <h1>Reading</h1>
-      {waited.state === "waiting" && <p role="status">Preparing your story…</p>}
-      {waited.state === "late" && (
-        <p role="status">
-          Your story is still being prepared. It waits for you on Today and in <a href="/reading">Reading</a>.
-        </p>
-      )}
-      {waited.state === "ready" && (
-        <>
-          <h2 lang="ja">{waited.text.title}</h2>
-          <ol>
-            {waited.text.sentences.map((s) => (
-              <SentenceRow key={s.id} sentence={s} onTap={(id) => void api.lookUp(id).then(setLookup)} />
-            ))}
-          </ol>
-          {lookup && <Lookup lookup={lookup} />}
-        </>
-      )}
-      {waited.state === "ready" && (
-        <Button variant="primary" onClick={() => void api.markRead(waited.textId).then(onDone, () => onDone())}>
-          Done
-        </Button>
-      )}
-      <Button variant="secondary" onClick={onDone}>
-        Skip reading
-      </Button>
-    </Card>
+    <Screen
+      water={HIGH_WATER}
+      sky={
+        <section className="learn-reading">
+          <h1>Reading</h1>
+          {waited.state === "waiting" && <p role="status">Preparing your story…</p>}
+          {waited.state === "late" && (
+            <p role="status">
+              Your story is still being prepared. It waits for you on Today and in <a href="/reading">Reading</a>.
+            </p>
+          )}
+          {waited.state === "ready" && (
+            <>
+              <h2 lang="ja">{waited.text.title}</h2>
+              <ol>
+                {waited.text.sentences.map((s) => (
+                  <SentenceRow key={s.id} sentence={s} onTap={(id) => void api.lookUp(id).then(setLookup)} />
+                ))}
+              </ol>
+              {lookup && <Lookup lookup={lookup} />}
+            </>
+          )}
+        </section>
+      }
+      seabed={
+        <div className="lesson-actions">
+          {waited.state === "ready" && (
+            <Button variant="primary" onClick={() => void api.markRead(waited.textId).then(onDone, () => onDone())}>
+              Done
+            </Button>
+          )}
+          <Button variant="secondary" onClick={onDone}>
+            Skip reading
+          </Button>
+        </div>
+      }
+    />
   );
 };

@@ -329,3 +329,58 @@
 .lesson-example {
   justify-items: center;
 }
+
+/* Tide (ADR 0024): the lesson sits in the sky and the seabed, and the pattern floats on the surface as the glyph. It is printed
+   dry and wet, so it can be half under water; the surface rides --tide-y. A long pattern such as 〜てしまう gets the smaller size. */
+.learn-glyph {
+  position: absolute;
+  left: 7vw;
+  top: var(--tide-y, 50%);
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateY(-84%);
+}
+.learn-glyph--large {
+  font-size: min(34vh, 22vw);
+}
+.learn-glyph--small {
+  font-size: min(15vh, 10vw);
+}
+/* In a band the glyph is the number: plain ink type at the top of the sky, printed once */
+.tide-number .learn-glyph {
+  position: static;
+  font-size: var(--text-display);
+  font-weight: 600;
+  transform: none;
+}
+.learn-session,
+.lesson-card,
+.quiz,
+.question {
+  display: grid;
+  gap: var(--space-md);
+  justify-items: start;
+  width: min(100%, 44rem);
+  padding: 0;
+  text-align: start;
+  animation: none;
+}
+.lesson-card > * {
+  animation: none;
+}
+.lesson-example {
+  justify-items: start;
+}
+.tide-seabed .lesson-actions,
+.tide-seabed .tally-doors {
+  justify-content: flex-start;
+}
+.tide-seabed .face-list {
+  border-block-color: currentColor;
+}
+.tide-seabed .lesson-example .jp {
+  font-family: var(--font-jp);
+}

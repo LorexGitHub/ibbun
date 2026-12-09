@@ -1,3 +1,4 @@
+import type { Water } from "@ibbun/ui";
 import type { BatchItem, QuizPrompt } from "../contract.ts";
 
 /** A Grammar Point as a card shows it before it is taught: its title, nothing that gives it away. */
@@ -17,3 +18,14 @@ export const tallyOf = (items: BatchItem[], known: string[], learned: number): T
   learned,
   items: items.map(faceOf).map((face) => ({ ...face, known: known.includes(face.id) })),
 });
+
+/** Learn's tides (ADR 0024): the sea rises from low to high tide as the batch's items are met, and stays at high tide through the quiz, the Batch Text and the Tally so it never drops between them. */
+export const BATCH_TIDES = { low: 0.34, high: 0.62 } as const;
+export const batchWater = (at: number): Water => ({ ...BATCH_TIDES, at });
+export const HIGH_WATER = batchWater(1);
+
+/** How many items are met after `met` lessons: the sea's position, 0 before the first and 1 after the last. */
+export const metShare = (met: number, of: number) => (of === 0 ? 0 : Math.min(1, met / of));
+
+/** A long pattern such as 〜てしまう gets the smaller floating glyph, so it fits the surface in one line. The 〜 is a marker, not a character of the pattern. */
+export const glyphSize = (title: string): "large" | "small" => ([...title.replace(/[〜~]/g, "")].length > 2 ? "small" : "large");
