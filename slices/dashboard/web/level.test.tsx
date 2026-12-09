@@ -64,6 +64,14 @@ describe("LevelView", () => {
     expect(doors.map((d) => d.getAttribute("href"))).toEqual(["/reviews?level=n4", "/learn?level=n4", "/reading?level=n4", "/placement?level=n4"]);
     expect(doors[0]?.textContent).toBe("復Reviews3 due");
   });
+
+  it("puts the first door in the seabed as the one big button", () => {
+    render(<LevelView page={n4} />, { wrapper: MemoryRouter });
+    const seabed = render(<>{vi.mocked(Screen).mock.lastCall![0].seabed}</>, { wrapper: MemoryRouter });
+    const button = within(seabed.container).getByRole("link");
+    expect(button.getAttribute("href")).toBe("/reviews?level=n4");
+    expect(button.className).toBe("btn btn--primary btn--big");
+  });
 });
 
 describe("LevelView's sea", () => {
