@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Attribution, AudioPlayer, Button, buttonClass, Card, Footer, Furigana, Input, KanaInput, Layout, openGoTo, onGoTo, Pill, pillClass, revealTheme, Loading, SessionCount, SessionCountSlot, setTheme, Sheet, ThemePicker, useSystemModeSync } from "./index.ts";
+import { Attribution, Button, buttonClass, Card, Footer, Furigana, Input, KanaInput, Layout, openGoTo, onGoTo, Pill, pillClass, revealTheme, Loading, SessionCount, SessionCountSlot, setTheme, Sheet, ThemePicker, useSystemModeSync } from "./index.ts";
 
 afterEach(cleanup);
 
@@ -298,39 +298,6 @@ describe("KanaInput and Input", () => {
     expect(onChange).toHaveBeenLastCalledWith("man");
     expect(input.getAttribute("type")).toBe("search");
     expect(input.className).toBe("input");
-  });
-});
-
-describe("AudioPlayer", () => {
-  it("plays and pauses the clip and says which it will do next", () => {
-    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
-    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
-    const { container } = render(<AudioPlayer src="/audio/1.mp3" label="あの男の人は先生です。" />);
-    const audio = container.querySelector("audio")!;
-    expect(audio.getAttribute("src")).toBe("/audio/1.mp3");
-
-    fireEvent.click(screen.getByRole("button", { name: "Play あの男の人は先生です。" }));
-    expect(play).toHaveBeenCalledOnce();
-    act(() => void audio.dispatchEvent(new Event("play")));
-
-    fireEvent.click(screen.getByRole("button", { name: "Pause あの男の人は先生です。" }));
-    expect(pause).toHaveBeenCalledOnce();
-    act(() => void audio.dispatchEvent(new Event("pause")));
-    expect(screen.getByRole("button").textContent).toBe("Play");
-
-    act(() => void audio.dispatchEvent(new Event("play")));
-    act(() => void audio.dispatchEvent(new Event("ended")));
-    expect(screen.getByRole("button").getAttribute("aria-pressed")).toBe("false");
-  });
-});
-
-describe("AudioPlayer when the browser refuses to play", () => {
-  it("stays ready to play and raises no error", async () => {
-    vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValue(new DOMException("blocked", "NotAllowedError"));
-    render(<AudioPlayer src="/audio/1.mp3" label="clip" />);
-    fireEvent.click(screen.getByRole("button", { name: "Play clip" }));
-    await Promise.resolve();
-    expect(screen.getByRole("button").textContent).toBe("Play");
   });
 });
 

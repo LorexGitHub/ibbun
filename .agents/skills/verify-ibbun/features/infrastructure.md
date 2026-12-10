@@ -18,4 +18,4 @@ Needs a deployed showcase stage and AWS credentials. Open the output URL, check 
 ## Gotchas
 
 - There is no local emulator. Locally the app runs on `docker compose`.
-- The jobs side (queue, worker, schedules, Sudachi, VOICEVOX, imports, SES) is not in Terraform yet.
+- The jobs side (queue, worker, schedules, Sudachi, imports, SES) is not in Terraform yet.

@@ -10,9 +10,9 @@ One TypeScript monorepo (#2) with three thin entry points:
 
 - `apps/web`: the Vite + React SPA. Learner screens, plus admin screens under `/admin` behind a role check.
 - `apps/api`: the Hono HTTP API.
-- `apps/worker`: background jobs from SQS (ElasticMQ locally, [ADR 0015](adr/0015-serverless-on-aws.md)), with the schedules run in-process: re-imports, derived-link rebuilds, generation, the reviewer agent. Sentence Audio and its TTS job go with Listening ([ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md)); until [#364](https://github.com/LorexGitHub/ibbun/issues/364) removes them, audio files go to a local directory in dev and S3 on AWS, served by CloudFront under `/audio/*`. On AWS the same handlers run in the worker Lambda (`src/lambda.ts`, built by `docker/worker-lambda`), one job per invocation; `apps/worker/smoke/smoke.sh` runs a job through it locally under the Runtime Interface Emulator. Imports that may pass Lambda's 15 minutes (JMdict, Tatoeba) run as a Fargate task from the same image, which their job starts through `ECS.RunTask` (`slices/import/server/tasks.ts`).
+- `apps/worker`: background jobs from SQS (ElasticMQ locally, [ADR 0015](adr/0015-serverless-on-aws.md)), with the schedules run in-process: re-imports, derived-link rebuilds, generation, the reviewer agent. There is no Sentence Audio and no TTS job ([ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md)). On AWS the same handlers run in the worker Lambda (`src/lambda.ts`, built by `docker/worker-lambda`), one job per invocation; `apps/worker/smoke/smoke.sh` runs a job through it locally under the Runtime Interface Emulator. Imports that may pass Lambda's 15 minutes (JMdict, Tatoeba) run as a Fargate task from the same image, which their job starts through `ECS.RunTask` (`slices/import/server/tasks.ts`).
 
-Docker Compose also runs Postgres, the Sudachi sidecar, VOICEVOX (#11, going in [#364](https://github.com/LorexGitHub/ibbun/issues/364)) and Mailpit ([accounts.md](accounts.md#email)).
+Docker Compose also runs Postgres, the Sudachi sidecar and Mailpit ([accounts.md](accounts.md#email)).
 
 The apps contain no features. They discover slices and mount what each slice registers (see [Registration](#registration)).
 
@@ -21,7 +21,7 @@ The apps contain no features. They discover slices and mount what each slice reg
 ```
 apps/            web, api, worker   ← shells only
 core/            content-graph, progress, learning-path, learner
-platform/        db, jobs, auth, mail, ui, nlp, tts, llm
+platform/        db, jobs, auth, mail, ui, nlp, llm
 slices/          learn, reviews, cram, ...
   <slice>/
     contract.ts  ← Zod request/response schemas, shared by web and server
@@ -51,7 +51,7 @@ Allowed dependencies between core modules: `learning-path` → `content-graph`, 
 
 Plumbing with no domain logic: `db` (client, migration runner, transactions, and the `ibbun_app` role the app connects as; migrations run as the schema owner), `jobs` (queue), `auth` (`requireLearner()` and `requireRole()` middleware against `learner`'s `SessionResolver`), `mail` (templates, with Mailpit locally), `ui` (the Tide kit: tokens, type, buttons and five looks kept from [ADR 0014](adr/0014-ma-visual-design.md), `design.md`, and Tide's sea engine and zoned screen shell, `<Screen>`, per [ADR 0024](adr/0024-tide-visual-design.md)), and shared Zod primitives.
 
-Each external service has an adapter package with an interface and a fake: `nlp` (Sudachi), `tts` (VOICEVOX, going in [#364](https://github.com/LorexGitHub/ibbun/issues/364)), `llm` (generation and the reviewer agent). Only admin slices may use them.
+Each external service has an adapter package with an interface and a fake: `nlp` (Sudachi), `llm` (generation and the reviewer agent). Only admin slices may use them.
 
 ## Slices
 
@@ -78,7 +78,7 @@ CI fails the build when any of these is broken (package `exports` plus dependenc
 
 1. A slice imports only core interfaces, platform packages and its own files. **A slice never imports another slice.**
 2. Nothing imports another package's internals, only what its `exports` list.
-3. A Learner-facing slice never imports `content-graph/authoring`, `nlp`, `tts` or `llm`.
+3. A Learner-facing slice never imports `content-graph/authoring`, `nlp` or `llm`.
 4. Code queries only its own package's Postgres schema. Data from elsewhere comes through an interface.
 5. Core never imports a slice, and core modules follow the dependency rules between core modules above.
 

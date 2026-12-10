@@ -54,5 +54,3 @@ Preconditions: Postgres from Compose with migrations applied; an approved Gramma
 - Grammar fields have no reviewer rubric yet (`content-approval` has none for `grammar-fields`); `content.review` will throw for these requests until that slice adds one.
 - Drafts have no tokens until `content-approval` runs Sudachi, and the generator's whole-Sentence reading is not stored, so reading check 2 compares only the target's reading (kept as the accepted answer).
 - The budget counts Generation Runs, so reviewer calls count only once `content-approval` records them as runs.
-
-8. VOICEVOX Lambda image (#253): `docker build -t mojibun-voicevox-lambda docker/voicevox`, download `aws-lambda-rie` (x86_64), then `node scripts/measure-voicevox-lambda.mjs <path to aws-lambda-rie>`. Expect one row per memory size (2, 3 and 4 GB) with a cold start under 10 s and clips of a few seconds; at 3 GB about 3 s for a 3 s sentence. Signed calls: `pnpm vitest run platform/tts` (signatures pinned to the AWS SDK's signer).
