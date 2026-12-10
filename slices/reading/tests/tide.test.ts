@@ -13,6 +13,7 @@ describe("shareOf", () => {
     expect(shareOf({ top: 0, height: 1000, visible: 400 })).toBe(0);
     expect(shareOf({ top: 300, height: 1000, visible: 400 })).toBe(0.5);
     expect(shareOf({ top: 600, height: 1000, visible: 400 })).toBe(1);
+    expect(shareOf({ top: 1, height: 401, visible: 400 })).toBe(1);
   });
   it("stays within 0 and 1 when the scroller overshoots", () => {
     expect(shareOf({ top: -20, height: 1000, visible: 400 })).toBe(0);

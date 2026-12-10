@@ -262,6 +262,7 @@ describe("TextReader", () => {
     it("holds a low band of 8-15% that rises as the Learner reads", () => {
       scrolling({ height: 1000, visible: 400 });
       read();
+      expect(vi.mocked(Screen).mock.calls[0]![0].water.at).toBe(0);
       expect(water()).toEqual({ low: 0.08, high: 0.15, at: 0 });
       scrollTo(300);
       expect(water().at).toBe(0.5);
@@ -293,6 +294,11 @@ describe("TextReader", () => {
     it("scrolls a tapped word onto dry land when the water would cover it", async () => {
       const scrollBy = await tapWordAt(560, 500);
       await waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ top: 560 - (500 - DRY_ROOM), behavior: "smooth" }));
+    });
+
+    it("scrolls even a word the water would cover by a single pixel", async () => {
+      const scrollBy = await tapWordAt(500 - DRY_ROOM + 1, 500);
+      await waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ top: 1, behavior: "smooth" }));
     });
 
     it("leaves the text where it is when the tapped word stays dry", async () => {

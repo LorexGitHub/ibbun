@@ -139,18 +139,16 @@ type Marked = { state: "saving" } | { state: "failed" } | { state: "saved"; next
 /** The ending. Reaching it marks the text read, which is what decides whether a next Unread text is offered. */
 const Ending = ({ finish, reached }: { finish: Finish; reached: boolean }) => {
   const [marked, setMarked] = useState<Marked>({ state: "saving" });
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!reached) return;
-    let live = true;
+  const save = () => {
+    setMarked({ state: "saving" });
     finish.read().then(
-      (next) => live && setMarked({ state: "saved", next }),
-      () => live && setMarked({ state: "failed" }),
+      (next) => setMarked({ state: "saved", next }),
+      () => setMarked({ state: "failed" }),
     );
-    return () => {
-      live = false;
-    };
-  }, [reached, attempt]);
+  };
+  useEffect(() => {
+    if (reached) save();
+  }, [reached]);
   return (
     <footer className="reader-end">
       <p className="reader-owari" lang="ja">
@@ -160,13 +158,7 @@ const Ending = ({ finish, reached }: { finish: Finish; reached: boolean }) => {
       {marked.state === "failed" && (
         <p role="alert">
           That you read this could not be saved.{" "}
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setMarked({ state: "saving" });
-              setAttempt(attempt + 1);
-            }}
-          >
+          <Button variant="secondary" onClick={save}>
             Try again
           </Button>
         </p>
@@ -201,7 +193,7 @@ const useScrolled = (ref: RefObject<HTMLElement | null>) => {
       setRead({ share: shareOf(scrolled), end: reachedEnd(scrolled) });
     };
     measure();
-    el.addEventListener("scroll", measure, { passive: true });
+    el.addEventListener("scroll", measure);
     addEventListener("resize", measure);
     return () => {
       el.removeEventListener("scroll", measure);
@@ -214,10 +206,10 @@ const useScrolled = (ref: RefObject<HTMLElement | null>) => {
 /** Once a gloss is up, a tapped word that the water would cover scrolls back onto dry land. */
 const useDryLand = (scroller: RefObject<HTMLElement | null>, gloss: RefObject<HTMLElement | null>, tapped: RefObject<HTMLElement | null>, lookup: LookupView | null) => {
   useEffect(() => {
-    if (!lookup || !tapped.current || !gloss.current) return;
+    if (!lookup) return;
     const delta = scrollToDry({
-      wordBottom: tapped.current.getBoundingClientRect().bottom,
-      glossTop: gloss.current.getBoundingClientRect().top,
+      wordBottom: tapped.current!.getBoundingClientRect().bottom,
+      glossTop: gloss.current!.getBoundingClientRect().top,
     });
     if (delta > 0)
       scroller.current!.scrollBy({
