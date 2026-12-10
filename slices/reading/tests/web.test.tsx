@@ -1,12 +1,40 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Screen, STILL, useWater } from "@ibbun/ui";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EpisodeLists, LookupView, Run, TextView } from "../contract.ts";
 import { EpisodeList } from "../web/EpisodeList.tsx";
-import { piecesOf, TextReader, wordsOf } from "../web/TextReader.tsx";
+import { DRY_ROOM } from "../web/tide.ts";
+import { piecesOf, TextReader, wordsOf, type Finish } from "../web/TextReader.tsx";
 
-afterEach(cleanup);
+vi.mock("@ibbun/ui", async (original) => {
+  const ui = await original<typeof import("@ibbun/ui")>();
+  return { ...ui, Screen: vi.fn(ui.Screen), useWater: vi.fn(ui.useWater) };
+});
+
+const rect = Element.prototype.getBoundingClientRect;
+const metrics = Object.fromEntries(["scrollHeight", "clientHeight", "scrollBy"].map((key) => [key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key) ?? Object.getOwnPropertyDescriptor(Element.prototype, key)!]));
+afterEach(() => {
+  cleanup();
+  Element.prototype.getBoundingClientRect = rect;
+  for (const [key, descriptor] of Object.entries(metrics)) Object.defineProperty(HTMLElement.prototype, key, descriptor);
+  vi.mocked(Screen).mockClear();
+  vi.mocked(useWater).mockClear();
+});
+
+/** A text that scrolls: every element reports a height and a visible height, and scrollBy is recorded. */
+const scrolling = ({ height, visible }: { height: number; visible: number }) => {
+  const scrollBy = vi.fn();
+  for (const [key, value] of Object.entries({ scrollHeight: height, clientHeight: visible })) Object.defineProperty(HTMLElement.prototype, key, { configurable: true, get: () => value });
+  Object.defineProperty(HTMLElement.prototype, "scrollBy", { configurable: true, value: scrollBy });
+  return { scrollBy };
+};
+const scrollTo = (top: number) => {
+  const el = document.querySelector(".reader-scroll")!;
+  Object.defineProperty(el, "scrollTop", { configurable: true, value: top });
+  fireEvent.scroll(el);
+};
 
 const WORD = "00000000-0000-7000-8000-00000000000a";
 const OTHER = "00000000-0000-7000-8000-00000000000b";
@@ -45,12 +73,13 @@ const text: TextView = {
 const wordLookup: LookupView = { kind: "word", label: "食べる", reading: "たべる", meanings: ["to eat", "to devour"], level: "N5" };
 const grammarLookup = (met: boolean): LookupView => ({ kind: "grammar_point", id: BATCH_POINT as never, pattern: "〜を食べる", meaning: "eating something", formation: ["noun + を + verb"], met });
 
-const read = (value: TextView = text, onLookup = vi.fn().mockResolvedValue(wordLookup), onDone = vi.fn()) => ({
+const finishing = (next: string | null = null): Finish => ({ read: vi.fn().mockResolvedValue(next), back: { to: "/", label: "Back to Today" } });
+const read = (value: TextView = text, onLookup = vi.fn().mockResolvedValue(wordLookup), finish = finishing()) => ({
   onLookup,
-  onDone,
+  finish,
   ...render(
     <MemoryRouter>
-      <TextReader text={value} onLookup={onLookup} onDone={onDone} />
+      <TextReader text={value} onLookup={onLookup} finish={finish} />
     </MemoryRouter>,
   ),
 });
@@ -170,7 +199,7 @@ describe("TextReader", () => {
       const { onLookup } = read();
       expect(screen.queryByRole("status")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: /^食べる/ }));
-      await waitFor(() => expect(screen.getByRole("status").textContent).toBe("食べる たべる N5to eat; to devour"));
+      await waitFor(() => expect(screen.getByRole("status").textContent).toBe("食べる たべる N5to eat; to devourClose"));
       expect(onLookup).toHaveBeenCalledWith({ kind: "word", targetId: WORD, passageId: PASSAGE });
       expect(screen.queryByRole("link", { name: "Learn now" })).toBeNull();
     });
@@ -178,20 +207,104 @@ describe("TextReader", () => {
     it("leaves the reading out when the Word has none, and says when it has no level", async () => {
       read(text, vi.fn().mockResolvedValue({ ...wordLookup, reading: null, level: null }));
       fireEvent.click(screen.getByRole("button", { name: "見る" }));
-      await waitFor(() => expect(screen.getByRole("status").textContent).toBe("食べる No levelto eat; to devour"));
+      await waitFor(() => expect(screen.getByRole("status").textContent).toBe("食べる No levelto eat; to devourClose"));
     });
   });
 
-  it("ends the session on Done for now", () => {
-    const { onDone } = read();
-    expect(onDone).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Done for now" }));
-    expect(onDone).toHaveBeenCalledTimes(1);
+  describe("the ending", () => {
+    it("ends the text with おわり, that nothing here is graded, and the way back to Today", () => {
+      read();
+      expect(screen.getByText("おわり")).toBeTruthy();
+      expect(screen.getByText("Read. Nothing here is graded")).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Back to Today" }).getAttribute("href")).toBe("/");
+      expect(screen.queryByRole("button", { name: "Done for now" })).toBeNull();
+    });
+
+    it("offers Next Unread → once the text is marked read and another waits", async () => {
+      const { finish } = read(text, undefined, finishing("00000000-0000-7000-8000-0000000000a2"));
+      const next = await screen.findByRole("link", { name: "Next Unread →" });
+      expect(next.getAttribute("href")).toBe("/reading/texts/00000000-0000-7000-8000-0000000000a2");
+      expect(next.className).toBe("btn btn--primary btn--big");
+      expect(finish.read).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers no Next Unread when none waits", async () => {
+      const { finish } = read();
+      await waitFor(() => expect(finish.read).toHaveBeenCalled());
+      expect(screen.queryByRole("link", { name: /Next Unread/ })).toBeNull();
+    });
+
+    it("marks the text read only once the Learner reaches the ending", async () => {
+      scrolling({ height: 1000, visible: 400 });
+      const { finish } = read();
+      expect(finish.read).not.toHaveBeenCalled();
+      scrollTo(400);
+      expect(finish.read).not.toHaveBeenCalled();
+      scrollTo(590);
+      await waitFor(() => expect(finish.read).toHaveBeenCalledTimes(1));
+    });
+
+    it("says so when the text could not be marked read, and tries again on request", async () => {
+      const failing = { read: vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue("00000000-0000-7000-8000-0000000000a2"), back: { to: "/", label: "Back to Today" } };
+      read(text, undefined, failing);
+      expect((await screen.findByRole("alert")).textContent).toContain("could not be saved");
+      expect(screen.queryByRole("link", { name: /Next Unread/ })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await screen.findByRole("link", { name: "Next Unread →" });
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(failing.read).toHaveBeenCalledTimes(2);
+    });
   });
 
-  it("makes Done for now the big primary button", () => {
-    read();
-    expect(screen.getByRole("button", { name: "Done for now" }).className).toBe("btn btn--primary btn--big");
+  describe("the water", () => {
+    const water = () => vi.mocked(Screen).mock.calls.at(-1)![0].water as { low: number; high: number; at: number };
+
+    it("holds a low band of 8-15% that rises as the Learner reads", () => {
+      scrolling({ height: 1000, visible: 400 });
+      read();
+      expect(vi.mocked(Screen).mock.calls[0]![0].water.at).toBe(0);
+      expect(water()).toEqual({ low: 0.08, high: 0.15, at: 0 });
+      scrollTo(300);
+      expect(water().at).toBe(0.5);
+      scrollTo(600);
+      expect(water().at).toBe(1);
+    });
+
+    it("carries the gloss in the seabed, not in the text, and lets it go on Close", async () => {
+      const { container } = read();
+      fireEvent.click(screen.getByRole("button", { name: /^食べる/ }));
+      const gloss = await screen.findByRole("status");
+      expect(gloss.closest("[data-tide=seabed]")).not.toBeNull();
+      expect(container.querySelector("[data-tide=sky] [role=status]")).toBeNull();
+      fireEvent.click(within(gloss).getByRole("button", { name: "Close" }));
+      expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    const tapWordAt = async (wordBottom: number, glossTop: number) => {
+      const { scrollBy } = scrolling({ height: 1000, visible: 400 });
+      read();
+      const word = screen.getByRole("button", { name: /^食べる/ });
+      word.getBoundingClientRect = () => ({ bottom: wordBottom }) as DOMRect;
+      Element.prototype.getBoundingClientRect = () => ({ top: glossTop }) as DOMRect;
+      fireEvent.click(word);
+      await screen.findByRole("status");
+      return scrollBy;
+    };
+
+    it("scrolls a tapped word onto dry land when the water would cover it", async () => {
+      const scrollBy = await tapWordAt(560, 500);
+      await waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ top: 560 - (500 - DRY_ROOM), behavior: "smooth" }));
+    });
+
+    it("scrolls even a word the water would cover by a single pixel", async () => {
+      const scrollBy = await tapWordAt(500 - DRY_ROOM + 1, 500);
+      await waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ top: 1, behavior: "smooth" }));
+    });
+
+    it("leaves the text where it is when the tapped word stays dry", async () => {
+      const scrollBy = await tapWordAt(100, 500);
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
   });
 
   it("names the episode and level, and credits its sources", () => {
@@ -260,6 +373,16 @@ describe("the reader's word list", () => {
 });
 
 describe("EpisodeList", () => {
+  it("holds still water at a fixed low tide while the list is up", () => {
+    render(
+      <MemoryRouter>
+        <EpisodeList lists={{ unread: [], levels: [] }} />
+      </MemoryRouter>,
+    );
+    expect(vi.mocked(useWater).mock.calls.map(([water]) => water)).toEqual([STILL]);
+    expect(STILL).toEqual({ still: 0.2 });
+  });
+
   const U1 = "00000000-0000-7000-8000-0000000000a1";
   const U2 = "00000000-0000-7000-8000-0000000000a2";
   const B1 = "00000000-0000-7000-8000-0000000000b1";

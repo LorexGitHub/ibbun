@@ -57,7 +57,7 @@ export const TextView = z.object({
 });
 export type TextView = z.infer<typeof TextView>;
 
-/** `POST /api/reading/batch-texts/:id/read`: the next Unread text, or null when there is none, so Done for now goes to Today. */
+/** `POST /api/reading/batch-texts/:id/read`: the next Unread text, or null when there is none, so the ending can offer Next Unread →. */
 export const ReadResult = z.object({ next: z.uuid().nullable() });
 export type ReadResult = z.infer<typeof ReadResult>;
 

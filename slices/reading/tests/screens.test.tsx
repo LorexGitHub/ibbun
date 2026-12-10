@@ -82,38 +82,39 @@ describe("reading screens", () => {
     expect(JSON.parse(lookup?.init?.body as string)).toEqual({ kind: "word", targetId: WORD, passageId: PASSAGE });
   });
 
-  it("marks the Batch Text read on Done for now, and opens the next Unread text", async () => {
+  it("marks the Batch Text read when its ending is reached, and offers the next Unread text", async () => {
     const calls = stub({
       "/api/reading/batch-texts/t1": { body: view },
       "/api/reading/batch-texts/t1/read": { body: { next: "00000000-0000-7000-8000-0000000000a2" } },
     });
     at("/reading/texts/t1", "/reading/texts/:id", <BatchTextScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: "Done for now" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Next Unread →" }));
     expect(calls.find((c) => c.url === "/api/reading/batch-texts/t1/read")?.init?.method).toBe("POST");
     await waitFor(() => expect(calls.map((c) => c.url)).toContain("/api/reading/batch-texts/00000000-0000-7000-8000-0000000000a2"));
   });
 
-  it("goes back to Today on Done for now when no text is Unread", async () => {
-    stub({ "/api/reading/batch-texts/t1": { body: view }, "/api/reading/batch-texts/t1/read": { body: { next: null } } });
+  it("goes back to Today from the ending, with no Next Unread when no text is Unread", async () => {
+    const calls = stub({ "/api/reading/batch-texts/t1": { body: view }, "/api/reading/batch-texts/t1/read": { body: { next: null } } });
     at("/reading/texts/t1", "/reading/texts/:id", <BatchTextScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: "Done for now" }));
+    await waitFor(() => expect(calls.map((c) => c.url)).toContain("/api/reading/batch-texts/t1/read"));
+    expect(screen.queryByRole("link", { name: /Next Unread/ })).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "Back to Today" }));
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/"));
   });
 
   it("stays on the text and says so when it could not be marked read", async () => {
     stub({ "/api/reading/batch-texts/t1": { body: view } });
     at("/reading/texts/t1", "/reading/texts/:id", <BatchTextScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: "Done for now" }));
     expect((await screen.findByRole("alert")).textContent).toContain("could not be saved");
     expect(screen.getByRole("heading", { name: "朝ごはん" })).toBeTruthy();
-    expect(screen.queryByTestId("where")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Next Unread/ })).toBeNull();
   });
 
-  it("opens a Reading Passage, and Done for now goes back to the library", async () => {
+  it("opens a Reading Passage, and its ending goes back to the library", async () => {
     stub({ "/api/reading/passages/p1": { body: view } });
     at("/reading/passages/p1", "/reading/passages/:id", <PassageScreen />);
     expect(await screen.findByRole("heading", { name: "朝ごはん" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Done for now" }));
+    fireEvent.click(screen.getByRole("link", { name: "Back to Reading" }));
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/reading"));
   });
 });
