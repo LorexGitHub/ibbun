@@ -111,16 +111,11 @@ export const SOURCES: Source[] = [
   { dataset: "kanjidic2", name: "KANJIDIC2", licence: "edrdg", url: "https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" },
   { dataset: "kradfile", name: "KRADFILE", licence: "edrdg", url: "https://www.edrdg.org/krad/kradinf.html" },
   { dataset: "jmdict-furigana", name: "JmdictFurigana", licence: "edrdg", url: "https://github.com/Doublevil/JmdictFurigana" },
-  { dataset: "kanjivg", name: "KanjiVG (© Ulrich Apel)", licence: "cc-by-sa-3.0", url: "https://kanjivg.tagaini.net/" },
   { dataset: "tatoeba", name: "Tatoeba", licence: "cc-by-2.0-fr", url: "https://tatoeba.org/" },
   { dataset: "tanos", name: "Jonathan Waller's JLPT Resources (Tanos)", licence: "cc-by", url: "http://www.tanos.co.uk/jlpt/" },
   { dataset: "yomitan-jlpt-vocab", name: "yomitan-jlpt-vocab (stephenmk)", licence: "cc-by-sa-4.0", url: "https://github.com/stephenmk/yomitan-jlpt-vocab" },
   { dataset: "hanabira", name: "hanabira", licence: "cc-by-4.0", url: "https://hanabira.org/" },
-  { dataset: "unidic", name: "UniDic", licence: "bsd-3-clause", url: "https://clrd.ninjal.ac.jp/unidic/" },
-  { dataset: "wiktionary-ja", name: "Wiktionary (ja)", licence: "cc-by-sa-4.0", url: "https://ja.wiktionary.org/" },
 ];
-
-export const VOICEVOX_URL = "https://voicevox.hiroshiba.jp/";
 
 /** One line of the Credits page. `version` and `appliedAt` are the live Import Run's, or null before the first. */
 export type CreditsEntry = {
@@ -132,25 +127,15 @@ export type CreditsEntry = {
   appliedAt: Date | null;
 };
 
-/** The Credits page data: every source with its live version, then every `VOICEVOX:<character>` in use. */
-export const creditsOf = (graph: Pick<Graph, "importRun" | "provenance">): CreditsEntry[] => {
+/** The Credits page data: every source with its live version. */
+export const creditsOf = (graph: Pick<Graph, "importRun">): CreditsEntry[] => {
   const live = (dataset: string) =>
     graph.importRun
       .filter((r) => r.dataset === dataset && r.appliedAt !== null)
       .sort((a, b) => a.appliedAt!.getTime() - b.appliedAt!.getTime())
       .at(-1);
-  const sources = SOURCES.map((s) => {
+  return SOURCES.map((s) => {
     const run = live(s.dataset);
     return { name: s.name, licence: s.licence, licenceName: LICENCE_TERMS[s.licence].name, url: s.url, version: run?.upstreamVersion ?? null, appliedAt: run?.appliedAt ?? null };
   });
-  const characters = [...new Set(graph.provenance.filter((p) => p.licence === "voicevox" && p.author).map((p) => p.author!))].sort();
-  const voices = characters.map((character) => ({
-    name: `VOICEVOX:${character}`,
-    licence: "voicevox" as const,
-    licenceName: LICENCE_TERMS.voicevox.name,
-    url: VOICEVOX_URL,
-    version: null,
-    appliedAt: null,
-  }));
-  return [...sources, ...voices];
 };

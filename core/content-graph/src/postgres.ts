@@ -69,11 +69,8 @@ export const createContentGraph = (db: DbOrTx): ContentGraph => ({
   },
 
   async credits() {
-    const [importRun, provenance] = await Promise.all([
-      db.select().from(t.importRun).where(isNotNull(t.importRun.appliedAt)),
-      db.select().from(t.provenance).where(eq(t.provenance.licence, "voicevox")),
-    ]);
-    return creditsOf({ importRun, provenance });
+    const importRun = await db.select().from(t.importRun).where(isNotNull(t.importRun.appliedAt));
+    return creditsOf({ importRun });
   },
 
   async pathItems() {

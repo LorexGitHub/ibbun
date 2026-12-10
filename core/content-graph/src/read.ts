@@ -154,7 +154,7 @@ export interface ContentGraph {
   atLevel(ids: readonly StudyItemId[], level: JlptLevel): Promise<StudyItemId[]>;
   /** By written form, reading or meaning (a Grammar Point: title, meaning or any form). Exact matches first, then prefix matches, then the rest. `type` keeps to one type, so the limit is spent on it. */
   search(query: string, options?: { limit?: number; type?: BrowsableType }): Promise<StudyItemSummary[]>;
-  /** The Credits page: every source with its licence, link and live version, then every VOICEVOX voice in use. */
+  /** The Credits page: every source with its licence, link and live version. */
   credits(): Promise<CreditsEntry[]>;
   /** The visible Study Items `learning-path` can offer or depend on: all but the Words with no level that no Listening Clip uses. */
   pathItems(): Promise<PathItem[]>;

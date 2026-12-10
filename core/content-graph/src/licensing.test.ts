@@ -138,7 +138,7 @@ const contract = (make: () => Promise<ContentGraph>) => {
     expect((await cg.studyItem(g.ids.clip))?.attribution).toEqual([tatoeba, voice]);
   });
 
-  it("lists every source with its licence, link and live version, then the voices in use", async () => {
+  it("lists every source with its licence, link and live version, and no credit for a voice, KanjiVG, UniDic or ja Wiktionary", async () => {
     const credits = await cg.credits();
     expect(credits.find((c) => c.name === "JMdict")).toEqual({
       name: "JMdict",
@@ -148,10 +148,10 @@ const contract = (make: () => Promise<ContentGraph>) => {
       version: "2026-11-02",
       appliedAt: new Date("2026-11-02T00:00:00Z"),
     });
-    expect(credits.find((c) => c.name === "Wiktionary (ja)")).toMatchObject({ version: null, appliedAt: null });
+    expect(credits.find((c) => c.name === "KRADFILE")).toMatchObject({ version: null, appliedAt: null });
     expect(credits.map((c) => c.name)).toEqual([
-      "JMdict", "KANJIDIC2", "KRADFILE", "JmdictFurigana", "KanjiVG (© Ulrich Apel)", "Tatoeba",
-      "Jonathan Waller's JLPT Resources (Tanos)", "yomitan-jlpt-vocab (stephenmk)", "hanabira", "UniDic", "Wiktionary (ja)", "VOICEVOX:四国めたん",
+      "JMdict", "KANJIDIC2", "KRADFILE", "JmdictFurigana", "Tatoeba",
+      "Jonathan Waller's JLPT Resources (Tanos)", "yomitan-jlpt-vocab (stephenmk)", "hanabira",
     ]);
   });
 };
