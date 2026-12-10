@@ -49,7 +49,6 @@ module "cdn" {
   source            = "../modules/cdn"
   name              = "ibbun-showcase"
   web_bucket        = module.storage.web
-  audio_bucket      = module.storage.audio
   api_function_name = module.api.function_name
   api_function_url  = module.api.function_url
 }
@@ -73,10 +72,6 @@ output "distribution_id" {
 
 output "web_bucket" {
   value = module.storage.web.bucket
-}
-
-output "audio_bucket" {
-  value = module.storage.audio.bucket
 }
 
 output "database_url" {

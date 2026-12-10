@@ -8,8 +8,6 @@ const price = {
   lambdaGbSecondArm: 0.0000133334,
   sqsRequest: 0.4 / 1e6,
   sesRecipient: 0.0001,
-  s3StorageGbMonth: 0.0245,
-  s3Put: 0.0054 / 1e3,
   s3Get: 0.0043 / 1e4,
   cloudfrontGbOut: 0.085,
   cloudfrontRequest: 0.012 / 1e4,
@@ -45,7 +43,7 @@ const learner = {
   sessionMinutes: 20,
   apiCallsPerDay: 130, // 100 Reviews plus Learn, Today and the other screens
   batchTextsPerDay: 2, // ADR 0012 caps this at 5
-  cdnMbOut: 15, // app shell plus Listening Clip audio
+  cdnMbOut: 15, // app shell
   cdnRequests: 600,
   emails: 1,
 };
@@ -60,14 +58,10 @@ const tokenBudget = { perDay: 2_000_000, batchTextShare: 0.5 };
 
 const platform = {
   dbGb: 1.6, // measured: the local database with the real N5–N1 content, 2026-11-13
-  audioGb: 1,
-  imagesGb: 2.5, // VOICEVOX and Sudachi images in ECR
+  imagesGb: 1, // the Sudachi image in ECR (estimate, not measured)
   contentHours: 20, // hours a month the database is busy with imports and content generation
   importRuns: 4,
   importHours: 0.5, // one Fargate task, 2 vCPU and 4 GB
-  clipsSynthesised: 500,
-  clipSeconds: 4,
-  clipGb: 3,
   idleQueuePolls: 650_000, // Lambda's long polling of one empty SQS queue, per queue
   queues: 1, // the dead-letter queue is not polled
   logBytesPerInvoke: 300,
@@ -111,11 +105,10 @@ function estimate(learners, db) {
   const batchTexts = Math.min(days * learner.batchTextsPerDay, batchTextCap);
   const attempts = batchTexts * batchText.attempts;
 
-  const invokes = apiCalls + attempts * 2 + platform.clipsSynthesised;
+  const invokes = apiCalls + attempts * 2;
   const gbSeconds =
     apiCalls * (api.ms / 1000) * api.gb +
-    attempts * (batchText.lambdaSeconds * batchText.gb + sudachi.seconds * sudachi.gb) +
-    platform.clipsSynthesised * platform.clipSeconds * platform.clipGb;
+    attempts * (batchText.lambdaSeconds * batchText.gb + sudachi.seconds * sudachi.gb);
   const cdnGb = (learners * learner.cdnMbOut) / 1024;
   const cdnRequests = apiCalls + learners * learner.cdnRequests;
   const sqsRequests = platform.queues * platform.idleQueuePolls + attempts * 3;
@@ -126,7 +119,7 @@ function estimate(learners, db) {
     Lambda: over(invokes, free.lambdaRequests) * price.lambdaRequest + over(gbSeconds, free.lambdaGbSeconds) * price.lambdaGbSecondArm,
     SQS: over(sqsRequests, free.sqsRequests) * price.sqsRequest,
     CloudFront: over(cdnGb, free.cloudfrontGb) * price.cloudfrontGbOut + over(cdnRequests, free.cloudfrontRequests) * price.cloudfrontRequest,
-    S3: platform.audioGb * price.s3StorageGbMonth + platform.clipsSynthesised * price.s3Put + learners * learner.cdnRequests * price.s3Get,
+    S3: learners * learner.cdnRequests * price.s3Get,
     ECR: platform.imagesGb * price.ecrGbMonth,
     Fargate: platform.importRuns * platform.importHours * (2 * price.fargateVcpuHour + 4 * price.fargateGbHour),
     SES: learners * learner.emails * price.sesRecipient,
