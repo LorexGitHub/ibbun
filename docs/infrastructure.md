@@ -9,9 +9,9 @@ The AWS stack is Terraform, in `infra/` ([ADR 0018](adr/0018-terraform-for-the-a
 | `infra/bootstrap` | The S3 bucket for every stage's Terraform state. Applied once by hand, with local state. |
 | `infra/showcase` | The showcase stage. Its state is `showcase/terraform.tfstate` in that bucket, locked with an S3 lock file. |
 | `infra/modules/database` | Aurora Serverless v2 for PostgreSQL, in the default VPC, with IAM authentication. |
-| `infra/modules/storage` | The web bucket, and the audio bucket until [#369](https://github.com/LorexGitHub/ibbun/issues/369) removes it. |
+| `infra/modules/storage` | The web bucket. |
 | `infra/modules/api` | The API Lambda, its `AWS_IAM` function URL, its role, and the `AUTH_SECRET` SSM parameter. |
-| `infra/modules/cdn` | CloudFront: the web bucket by default, `/api/*` to the function URL (signed with origin access control), `/audio/*` to the audio bucket until [#369](https://github.com/LorexGitHub/ibbun/issues/369), and the viewer-IP and single-page functions. |
+| `infra/modules/cdn` | CloudFront: the web bucket by default, `/api/*` to the function URL (signed with origin access control), and the viewer-IP and single-page functions. |
 
 The region is eu-north-1. Terraform takes the API bundle and the web build as inputs; Node scripts in `scripts/infra/` make them.
 
