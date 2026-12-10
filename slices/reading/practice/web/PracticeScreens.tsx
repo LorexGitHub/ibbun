@@ -125,6 +125,5 @@ export const PracticeScreen = () => {
 
 export const PracticeTextScreen = () => {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
-  return <TextShown loaded={useLoaded(() => loadPracticeText(id), `practice:${id}`)} onDone={() => navigate("/reading/practice")} />;
+  return <TextShown loaded={useLoaded(() => loadPracticeText(id), `practice:${id}`)} finish={{ read: () => Promise.resolve(null), back: { to: "/reading/practice", label: "Back to Practice texts" } }} />;
 };

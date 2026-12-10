@@ -15,7 +15,8 @@ test("a Learner reads their next Unread text, or is told there are none yet", as
     await next.click();
     await expect(page.getByRole("button", { name: "Furigana" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: "Translation" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Done for now" })).toBeVisible();
+    await expect(page.getByText("Read. Nothing here is graded")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Back to Today" })).toBeVisible();
     await expect(page.getByRole("complementary", { name: "Words" })).toHaveCount(0);
     await page.getByRole("button", { name: "Words" }).click();
     await expect(page.getByRole("complementary", { name: "Words" })).toBeVisible();

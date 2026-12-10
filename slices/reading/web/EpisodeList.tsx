@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { buttonClass, Card, State } from "@ibbun/ui";
+import { buttonClass, Card, State, STILL, useWater } from "@ibbun/ui";
 import type { Episode, EpisodeLists, TextLevel } from "../contract.ts";
 import "./reading.css";
 
@@ -73,7 +73,9 @@ const NoStories = () => (
 );
 
 /** The Learner's Batch Texts: Unread ones first, then the earlier episodes of each level. */
-export const EpisodeList = ({ lists }: { lists: EpisodeLists }) => (
+export const EpisodeList = ({ lists }: { lists: EpisodeLists }) => {
+  useWater(STILL);
+  return (
   <section aria-labelledby="reading-title" className="reading">
     <h1 id="reading-title">Reading</h1>
     {lists.unread.length === 0 && lists.levels.length === 0 && <NoStories />}
@@ -83,4 +85,5 @@ export const EpisodeList = ({ lists }: { lists: EpisodeLists }) => (
       <Link to="/reading/practice">Practice Texts</Link>
     </p>
   </section>
-);
+  );
+};
