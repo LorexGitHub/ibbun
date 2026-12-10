@@ -17,10 +17,6 @@ services:
     build: docker/sudachi
     ports: ["8000:8000"]
 
-  voicevox:
-    image: voicevox/voicevox_engine:cpu-0.24.1
-    ports: ["50021:50021"]
-
   # SQS for jobs, as on AWS (ADR 0015). docker/elasticmq/elasticmq.conf creates the queues.
   elasticmq:
     image: softwaremill/elasticmq-native:1.6.14
