@@ -90,15 +90,6 @@
   "platform/mail": {
     "comment-jsdoc": 8
   },
-  "platform/nlp": {
-    "comment-count": 3,
-    "comment-jsdoc": 19,
-    "comment-not-why": 1,
-    "comment-reference": 1,
-    "parse-without-400": 1,
-    "strict-object": 2,
-    "unsafe-cast": 3
-  },
   "platform/shared": {
     "comment-jsdoc": 7,
     "parse-without-400": 2
