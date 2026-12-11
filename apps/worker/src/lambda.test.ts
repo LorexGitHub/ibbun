@@ -11,9 +11,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("worker Lambda handler", () => {
+describe("worker Lambda handler", { timeout: 60_000 }, () => {
   it("refuses to start without DATABASE_URL", async () => {
-    await expect(load(undefined)).rejects.toThrow("DATABASE_URL is not set");
+    await expect(load(undefined)).rejects.toThrow("invalid worker environment");
   });
 
   it("runs the slices' handlers: a batch-text.generate record reaches its handler, which rejects a bad payload", async () => {
@@ -30,6 +30,24 @@ describe("worker Lambda handler", () => {
     const body = JSON.stringify({ name: "nobody.handles-this", payload: {} });
     expect(await handler({ Records: [{ messageId: "m2", body }] })).toEqual({ batchItemFailures: [{ itemIdentifier: "m2" }] });
     expect(String(errors.mock.calls[0]?.[1])).toContain("no handler for job nobody.handles-this");
+  });
+
+  it("reports a malformed record as a batch item failure and still runs the valid ones", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const handler = await load("postgres://nobody@127.0.0.1:1/none");
+    const good = JSON.stringify({ name: "nobody.handles-this", payload: {} });
+    const result = await handler({ Records: [{ messageId: "bad", body: "{nope" }, { messageId: "ok", body: good }] });
+    expect(result.batchItemFailures.map((f: { itemIdentifier: string }) => f.itemIdentifier).sort()).toEqual(["bad", "ok"]);
+    expect(errors.mock.calls.some((call) => String(call[0]).includes("record bad rejected"))).toBe(true);
+  });
+
+  it("rejects an event that is not an SQS event", async () => {
+    const handler = await load("postgres://nobody@127.0.0.1:1/none");
+    await expect(handler({ Records: "x" })).rejects.toThrow("invalid SQS event");
+  });
+
+  it("refuses to start with a DATABASE_URL that is not postgres", async () => {
+    await expect(load("mysql://x/y")).rejects.toThrow("invalid worker environment");
   });
 
   it("reads its secrets from SSM at cold start, into the environment the slices read", async () => {

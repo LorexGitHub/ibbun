@@ -19,13 +19,6 @@
     "comment-not-why": 21,
     "comment-reference": 4
   },
-  "apps/worker": {
-    "comment-jsdoc": 6,
-    "comment-not-why": 7,
-    "comment-reference": 1,
-    "strict-object": 1,
-    "unsafe-cast": 2
-  },
   "assets": {
     "comment-count": 2,
     "comment-jsdoc": 1,
