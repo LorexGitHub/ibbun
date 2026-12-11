@@ -25,7 +25,8 @@ export const ssmParameters =
     let NextToken: string | undefined;
     do {
       const page = await ssm.send(new GetParametersByPathCommand({ Path: path, WithDecryption: true, NextToken }));
-      for (const parameter of page.Parameters ?? []) {
+      const { Parameters: parameters = [] } = page;
+      for (const parameter of parameters) {
         const parsed = SsmParameter.safeParse({ Name: parameter.Name, Value: parameter.Value });
         if (!parsed.success) throw new Error(z.prettifyError(parsed.error));
         found.push({ name: parsed.data.Name, value: parsed.data.Value });

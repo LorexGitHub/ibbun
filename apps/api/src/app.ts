@@ -9,7 +9,7 @@ export type AppOptions = {
   showcase?: boolean;
 };
 
-export const createApp = async (slices: Slice[], ctx: ServerContext, { authHandler, showcase = false }: AppOptions = {}): Promise<Hono> => {
+export const createApp = async (slices: Slice[], ctx: ServerContext, { authHandler, showcase }: AppOptions = {}): Promise<Hono> => {
   const app = new Hono();
   app.onError(onError);
   app.notFound(onNotFound);
