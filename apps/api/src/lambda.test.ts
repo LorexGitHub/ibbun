@@ -5,12 +5,27 @@ vi.stubEnv("AUTH_SECRET", "lambda-test-secret-0123456789abcdef");
 vi.stubEnv("APP_URL", "https://mojibun.example");
 vi.stubEnv("SSM_PARAMETER_PATH", undefined);
 
+const context = {
+  accountId: "anonymous",
+  apiId: "abc123",
+  authentication: null,
+  domainName: "abc123.lambda-url.eu-central-1.on.aws",
+  domainPrefix: "abc123",
+  http: { method: "GET", path: "/", protocol: "HTTP/1.1", sourceIp: "203.0.113.9", userAgent: "vitest" },
+  requestId: "r1",
+  routeKey: "$default",
+  stage: "$default",
+  time: "11/Dec/2026:12:00:00 +0000",
+  timeEpoch: 1796990400000,
+};
+
 const urlEvent = (rawPath: string, extra: Record<string, unknown> = {}) => ({
   version: "2.0",
   rawPath,
   rawQueryString: "",
   headers: { host: "abc123.lambda-url.eu-central-1.on.aws" },
-  requestContext: { http: { method: "GET", path: rawPath, sourceIp: "203.0.113.9" }, domainName: "abc123.lambda-url.eu-central-1.on.aws" },
+  routeKey: "$default",
+  requestContext: { ...context, http: { ...context.http, path: rawPath } },
   isBase64Encoded: false,
   ...extra,
 });
