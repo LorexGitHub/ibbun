@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** One line of the Credits page: a source (or a `VOICEVOX:<character>`) with its licence, link and live version. */
+/** One line of the Credits page: a source with its licence, link and live version. */
 export const CreditEntry = z.object({
   name: z.string(),
   licenceName: z.string(),

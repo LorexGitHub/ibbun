@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("anyone can open Credits from the footer and see the sources, the level note and the notices", async ({ page }) => {
+test("anyone can open Credits from the footer and see the sources and the level note", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Credits" }).click();
   await expect(page).toHaveURL(/\/credits$/);
@@ -9,5 +9,5 @@ test("anyone can open Credits from the footer and see the sources, the level not
   await expect(page.getByText("JLPT levels are estimates")).toBeVisible();
   await expect(page.getByRole("link", { name: "Jonathan Waller", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "stephenmk", exact: true })).toBeVisible();
-  await expect(page.getByText("National Institute for Japanese Language and Linguistics")).toBeVisible();
+  await expect(page.getByText(/KanjiVG|UniDic|Wiktionary|VOICEVOX|National Institute for Japanese Language/)).toHaveCount(0);
 });

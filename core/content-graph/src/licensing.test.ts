@@ -5,7 +5,7 @@ import { createDb, type Db } from "@ibbun/db";
 import { startTestPostgres, type TestPostgres } from "@ibbun/db/testing";
 import { createContentGraph, type ContentGraph, type Credit } from "./index.ts";
 import { createFakeAuthoring, createFakeContentGraph, emptyGraph, migrateContentGraph, seedContentGraph, type Graph, type Licence } from "./testing.ts";
-import { licensing, parseLicence } from "./licensing.ts";
+import { licensing, parseLicence, recordProvenance } from "./licensing.ts";
 
 /** A Word from JMdict, a Tatoeba Sentence, an Example of it, a Clip voicing it, and a generated Explanation built on Wiktionary text. */
 const licensedGraph = () => {
@@ -20,6 +20,9 @@ const licensedGraph = () => {
   const jmdict = run("jmdict", "2026-10-05", new Date("2026-10-05T00:00:00Z"));
   run("jmdict", "2026-11-02", new Date("2026-11-02T00:00:00Z"));
   run("jmdict", "2026-11-09", null);
+  run("kradfile", "c", new Date("2026-12-01T00:00:00Z"));
+  run("kradfile", "a", new Date("2026-10-01T00:00:00Z"));
+  run("kradfile", "b", new Date("2026-11-05T00:00:00Z"));
   const tatoeba = run("tatoeba", "2026-11-01", new Date("2026-11-01T00:00:00Z"));
 
   const prov = (licence: Licence, source: Graph["provenance"][number]["source"], inputs: string[] = [], author: string | null = null, sourceUrl: string | null = null) => {
@@ -138,7 +141,7 @@ const contract = (make: () => Promise<ContentGraph>) => {
     expect((await cg.studyItem(g.ids.clip))?.attribution).toEqual([tatoeba, voice]);
   });
 
-  it("lists every source with its licence, link and live version, then the voices in use", async () => {
+  it("lists every source with its licence, link and live version, and no credit for a voice, KanjiVG, UniDic or ja Wiktionary", async () => {
     const credits = await cg.credits();
     expect(credits.find((c) => c.name === "JMdict")).toEqual({
       name: "JMdict",
@@ -148,13 +151,23 @@ const contract = (make: () => Promise<ContentGraph>) => {
       version: "2026-11-02",
       appliedAt: new Date("2026-11-02T00:00:00Z"),
     });
-    expect(credits.find((c) => c.name === "Wiktionary (ja)")).toMatchObject({ version: null, appliedAt: null });
+    expect(credits.find((c) => c.name === "hanabira")).toMatchObject({ version: null, appliedAt: null });
+    expect(credits.find((c) => c.name === "KRADFILE")).toMatchObject({ version: "c", appliedAt: new Date("2026-12-01T00:00:00Z") });
     expect(credits.map((c) => c.name)).toEqual([
-      "JMdict", "KANJIDIC2", "KRADFILE", "JmdictFurigana", "KanjiVG (© Ulrich Apel)", "Tatoeba",
-      "Jonathan Waller's JLPT Resources (Tanos)", "yomitan-jlpt-vocab (stephenmk)", "hanabira", "UniDic", "Wiktionary (ja)", "VOICEVOX:四国めたん",
+      "JMdict", "KANJIDIC2", "KRADFILE", "JmdictFurigana", "Tatoeba",
+      "Jonathan Waller's JLPT Resources (Tanos)", "yomitan-jlpt-vocab (stephenmk)", "hanabira",
     ]);
   });
 };
+
+describe("recordProvenance", () => {
+  it("links only a record that has both an id and a Provenance", () => {
+    const links = recordProvenance(g.graph);
+    expect(links.has(g.graph.importRun[0]!.id)).toBe(false);
+    expect(links.get(g.ids.sentence)).toBeTypeOf("string");
+    expect([...links.values()].every((id) => typeof id === "string")).toBe(true);
+  });
+});
 
 describe("fake content graph", () => {
   contract(async () => createFakeContentGraph(g.graph));
