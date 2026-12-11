@@ -1,3 +1,4 @@
+// why: these tests render React, which needs a DOM; @vitest-environment happy-dom
 import type { Slice } from "@ibbun/slice";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
