@@ -44,7 +44,7 @@ const question = (studyItemId: StudyItemId, over: Partial<Question> = {}): Quest
 
 const fakeClient = (over: Partial<CramClient> = {}): CramClient => ({
   items: vi.fn(async () => ({ ok: true as const, data: [YAMA, KAWA] })),
-  question: vi.fn(async (id: string) => ({ ok: true as const, data: question(id) })),
+  question: vi.fn(async (id) => ({ ok: true as const, data: question(id) })),
   submit: vi.fn(async ({ facets }) => ({
     ok: true as const,
     data: { status: "graded" as const, passed: facets[0]!.input === "やま", results: [{ facet: "japanese" as const, outcome: facets[0]!.input === "やま" ? ("pass" as const) : ("fail" as const) }] },
