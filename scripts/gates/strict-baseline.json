@@ -15,8 +15,8 @@
   },
   "apps/web": {
     "comment-count": 3,
-    "comment-jsdoc": 31,
-    "comment-not-why": 25,
+    "comment-jsdoc": 29,
+    "comment-not-why": 21,
     "comment-reference": 4
   },
   "apps/worker": {
@@ -29,38 +29,39 @@
   "assets": {
     "comment-count": 2,
     "comment-jsdoc": 1,
-    "comment-not-why": 39,
+    "comment-not-why": 42,
     "comment-reference": 1
   },
   "core/content-graph": {
     "comment-count": 16,
-    "comment-jsdoc": 263,
+    "comment-jsdoc": 277,
     "comment-not-why": 3,
-    "strict-object": 7
+    "strict-object": 4
   },
   "core/learner": {
     "comment-count": 5,
-    "comment-jsdoc": 63,
+    "comment-jsdoc": 61,
     "comment-not-why": 16,
     "parse-without-400": 7,
     "strict-object": 2
   },
   "core/learning-path": {
     "comment-count": 2,
-    "comment-jsdoc": 37,
+    "comment-jsdoc": 32,
     "comment-not-why": 1,
-    "parse-without-400": 5,
-    "strict-object": 2
+    "parse-without-400": 7,
+    "strict-object": 1
   },
   "core/progress": {
-    "comment-count": 4,
-    "comment-jsdoc": 48,
+    "comment-count": 5,
+    "comment-jsdoc": 66,
     "comment-not-why": 1,
-    "parse-without-400": 15,
+    "parse-without-400": 22,
     "strict-object": 6
   },
   "e2e": {
-    "comment-not-why": 3
+    "comment-not-why": 7,
+    "comment-reference": 1
   },
   "platform/auth": {
     "comment-jsdoc": 10,
@@ -106,55 +107,47 @@
     "comment-count": 1,
     "comment-jsdoc": 11
   },
-  "platform/tts": {
-    "comment-count": 3,
-    "comment-jsdoc": 36,
-    "comment-not-why": 11,
-    "comment-reference": 1,
-    "parse-without-400": 3,
-    "strict-object": 1,
+  "platform/ui": {
+    "comment-count": 10,
+    "comment-jsdoc": 76,
+    "comment-not-why": 46,
+    "comment-reference": 9,
     "unsafe-cast": 2
   },
-  "platform/ui": {
-    "comment-count": 6,
-    "comment-jsdoc": 45,
-    "comment-not-why": 38,
-    "comment-reference": 7,
-    "unsafe-cast": 1
-  },
   "scripts": {
-    "comment-count": 7,
-    "comment-jsdoc": 14,
-    "comment-not-why": 85,
-    "comment-reference": 6,
+    "comment-count": 6,
+    "comment-jsdoc": 13,
+    "comment-not-why": 78,
+    "comment-reference": 5,
     "strict-object": 1
   },
   "slices/account": {
     "comment-count": 2,
-    "comment-jsdoc": 23,
-    "comment-not-why": 10
+    "comment-jsdoc": 31,
+    "comment-not-why": 10,
+    "strict-object": 1
   },
   "slices/browse": {
-    "comment-count": 2,
-    "comment-jsdoc": 31,
-    "comment-not-why": 7,
-    "parse-without-400": 20,
-    "strict-object": 15
+    "comment-count": 1,
+    "comment-jsdoc": 30,
+    "comment-not-why": 6,
+    "parse-without-400": 17,
+    "strict-object": 9
   },
   "slices/content-approval": {
-    "comment-count": 10,
-    "comment-jsdoc": 146,
+    "comment-count": 11,
+    "comment-jsdoc": 149,
     "comment-not-why": 6,
     "parse-without-400": 6,
-    "strict-object": 6,
+    "strict-object": 9,
     "unsafe-cast": 13
   },
   "slices/content-generation": {
-    "comment-count": 8,
-    "comment-jsdoc": 143,
-    "comment-not-why": 15,
-    "parse-without-400": 10,
-    "strict-object": 27
+    "comment-count": 3,
+    "comment-jsdoc": 97,
+    "comment-not-why": 10,
+    "parse-without-400": 9,
+    "strict-object": 20
   },
   "slices/cram": {
     "comment-count": 2,
@@ -171,60 +164,55 @@
     "strict-object": 2
   },
   "slices/dashboard": {
-    "comment-count": 1,
-    "comment-jsdoc": 30,
-    "comment-not-why": 10,
+    "comment-count": 2,
+    "comment-jsdoc": 45,
+    "comment-not-why": 11,
     "comment-reference": 2,
-    "parse-without-400": 18,
-    "strict-object": 4
+    "parse-without-400": 19,
+    "strict-object": 5
   },
   "slices/import": {
-    "comment-count": 15,
-    "comment-jsdoc": 219,
-    "comment-not-why": 21,
-    "comment-reference": 2,
+    "comment-count": 12,
+    "comment-jsdoc": 180,
+    "comment-not-why": 17,
+    "comment-reference": 3,
     "parse-without-400": 11,
-    "strict-object": 29,
+    "strict-object": 26,
     "unsafe-cast": 2
   },
   "slices/learn": {
-    "comment-count": 7,
-    "comment-jsdoc": 112,
-    "comment-not-why": 22,
-    "parse-without-400": 18,
+    "comment-count": 4,
+    "comment-jsdoc": 80,
+    "comment-not-why": 19,
+    "comment-reference": 2,
+    "parse-without-400": 15,
     "safe-parse-data": 1,
-    "strict-object": 39,
-    "unsafe-cast": 10
-  },
-  "slices/listening": {
-    "comment-count": 6,
-    "comment-jsdoc": 55,
-    "comment-not-why": 25,
-    "parse-without-400": 14,
-    "safe-parse-data": 1,
-    "strict-object": 13
+    "strict-object": 27,
+    "unsafe-cast": 8
   },
   "slices/placement": {
-    "comment-jsdoc": 13,
+    "comment-count": 1,
+    "comment-jsdoc": 19,
     "comment-not-why": 6,
     "parse-without-400": 5,
-    "strict-object": 4
+    "strict-object": 6
   },
   "slices/reading": {
-    "comment-count": 2,
-    "comment-jsdoc": 41,
-    "comment-not-why": 8,
-    "parse-without-400": 17,
+    "comment-count": 6,
+    "comment-jsdoc": 73,
+    "comment-not-why": 11,
+    "comment-reference": 1,
+    "parse-without-400": 19,
     "safe-parse-data": 1,
-    "strict-object": 18
+    "strict-object": 21
   },
   "slices/reviews": {
-    "comment-count": 6,
-    "comment-jsdoc": 100,
-    "comment-not-why": 14,
-    "parse-without-400": 21,
+    "comment-count": 4,
+    "comment-jsdoc": 67,
+    "comment-not-why": 19,
+    "parse-without-400": 16,
     "safe-parse-data": 1,
-    "strict-object": 25,
-    "unsafe-cast": 15
+    "strict-object": 12,
+    "unsafe-cast": 13
   }
 }

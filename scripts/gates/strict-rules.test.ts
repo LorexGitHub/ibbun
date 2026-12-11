@@ -144,3 +144,38 @@ describe("comments on the same line as code", () => {
     expect(rulesOf("const a = 1; // the answer")).toEqual(["comment-not-why"]);
   });
 });
+
+describe("css strings and chains", () => {
+  const css = (code: string) => rulesOf(code, "apps/web/a.css");
+
+  it("does not read a comment marker inside a string", () => {
+    expect(css(".a::before { content: '/* x */'; }\n.b::after { content: \"/* y */\"; }")).toEqual([]);
+  });
+
+  it("skips an escaped quote and stops a string at the end of the line", () => {
+    expect(css(".a::before { content: 'it\\'s /* x */'; }")).toEqual([]);
+    expect(css(".a { content: 'open\n} /* the box */")).toEqual(["comment-not-why"]);
+  });
+
+  it("reads an unterminated comment to the end", () => {
+    expect(css(".a {} /* the box")).toEqual(["comment-not-why"]);
+  });
+
+  it("flags a cast through an element access, a call, a parenthesis and an await", () => {
+    expect(rulesOf("const a = c.req.query()['x'] as Row;")).toEqual(["unsafe-cast"]);
+    expect(rulesOf("const a = (c.req.query()) as Row;")).toEqual(["unsafe-cast"]);
+    expect(rulesOf("const a = (await c.req.json())! as Row;")).toEqual(["unsafe-cast"]);
+    expect(rulesOf("const a = Schema.parse(x)['k'] as Row;")).toEqual(["parse-without-400"]);
+  });
+
+  it("finds the schema behind a parenthesis, a non-null, an await and an element access", () => {
+    expect(rulesOf("const a = (z).string().catch('x');")).toEqual(["schema-catch"]);
+    expect(rulesOf("const a = z!.string().catch('x');")).toEqual(["schema-catch"]);
+    expect(rulesOf("const a = (await z).string().catch('x');")).toEqual(["schema-catch"]);
+    expect(rulesOf("const a = schemas['row'].catch('x');")).toEqual([]);
+  });
+
+  it("does not take a call on a literal or a this chain for a schema", () => {
+    expect(rulesOf("'x'.catch(y);\nthis.p.catch(y);")).toEqual([]);
+  });
+});
