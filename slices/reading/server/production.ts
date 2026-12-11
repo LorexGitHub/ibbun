@@ -9,14 +9,12 @@ import { createClearedLevels, createLookups, createProgress, createTexts } from 
 import { DEFAULT_PRACTICE } from "../practice/server/practice-api.ts";
 import type { ReadingDeps } from "./reading-api.ts";
 
-/** Resolving a session never sends mail. */
 const noMail: Mail = {
   async send() {
     throw new Error("the reading slice does not send mail");
   },
 };
 
-/** The real core modules, wired from the environment (`DATABASE_URL`, `AUTH_SECRET`, `APP_URL`). */
 export const productionDeps = (env: Record<string, string | undefined>): ReadingDeps => {
   const url = env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");

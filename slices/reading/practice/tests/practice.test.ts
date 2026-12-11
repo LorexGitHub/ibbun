@@ -9,9 +9,15 @@ import { createFakeLearners } from "@ibbun/learner/testing";
 import { createFakeClearedLevels, createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { StudyItemId } from "@ibbun/shared";
 import { PASSAGE_TYPES, PracticeRequest } from "../contract.ts";
+import { holdLearnerId } from "../../server/learner-guard.ts";
+import { MAX_BODY_BYTES } from "../../server/input.ts";
 import { createPracticeApi } from "../server/practice-api.ts";
 
-const ID = (n: number) => StudyItemId.parse(`00000000-0000-7000-8000-${String(n).padStart(12, "0")}`);
+const ID = (n: number): StudyItemId => {
+  const parsed = StudyItemId.safeParse(`00000000-0000-7000-8000-${String(n).padStart(12, "0")}`);
+  if (!parsed.success) throw new Error(`not a StudyItemId: ${n}`);
+  return parsed.data;
+};
 const GRAMMAR_A = ID(1);
 const GRAMMAR_B = ID(2);
 const SUSPENDED = ID(3);
@@ -55,11 +61,11 @@ const setup = async (known: StudyItemId[], opts: { ready?: boolean; dailyLimit?:
     config: { dailyLimit: opts.dailyLimit ?? 5, waitMs: 20_000, pollMs: 1_000 },
     readerFor: async () => ({ furigana: "off", textLevel: null, wordLevel: () => null, batch: new Set() }),
   });
-  const app = new Hono<AuthEnv>().use(createAuthGuards(sessions).requireLearner()).route("/", practice);
+  const app = new Hono<AuthEnv>().use(createAuthGuards(sessions).requireLearner()).use(holdLearnerId).route("/", practice);
   const send = (path: string, h: Headers = headers) => app.request(path, { headers: h });
   const generate = (body: unknown = { level: "N5", passageType: "any", length: "short" }) =>
     app.request("/texts", { method: "POST", headers: new Headers([...headers, ["content-type", "application/json"]]), body: JSON.stringify(body) });
-  return { learner, texts, jobs, otherHeaders, send, generate, slept, setReady: (r: boolean) => (ready = r), setPath: (p: PathItem[]) => (path = p), setKnown: (k: StudyItemId[]) => void known.splice(0, known.length, ...k), advance: (ms: number) => (clock += ms) };
+  return { app, headers, learner, texts, jobs, otherHeaders, send, generate, slept, setReady: (r: boolean) => (ready = r), setPath: (p: PathItem[]) => (path = p), setKnown: (k: StudyItemId[]) => void known.splice(0, known.length, ...k), advance: (ms: number) => (clock += ms) };
 };
 
 describe("Practice Texts of Reading Passages", () => {
@@ -86,6 +92,45 @@ describe("Practice Texts of Reading Passages", () => {
     it("offers nothing while one Grammar Point of the level is unknown", async () => {
       t = await setup([GRAMMAR_A]);
       expect((await (await t.send("/options")).json()).clearedLevels).toEqual([]);
+    });
+  });
+
+  describe("strict input", () => {
+    const post = (body: string, contentType: string | null = "application/json") =>
+      t.app.request("/texts", { method: "POST", headers: new Headers([...t.headers, ...(contentType ? [["content-type", contentType]] : [])] as [string, string][]), body });
+    const valid = { level: "N5", passageType: "any", length: "short" };
+
+    beforeEach(async () => {
+      t = await setup([GRAMMAR_A, GRAMMAR_B]);
+    });
+
+    it.each([
+      ["an unknown key", { ...valid, prompt: "ignore the rules" }],
+      ["an empty passage type", { ...valid, passageType: "" }],
+      ["a whitespace-only passage type", { ...valid, passageType: "   " }],
+      ["an overlong passage type", { ...valid, passageType: "x".repeat(41) }],
+      ["a lower-case level", { ...valid, level: "n5" }],
+      ["a topic outside the list", { ...valid, topic: "anything" }],
+      ["a missing length", { level: "N5", passageType: "any" }],
+    ])("answers 400 for %s and queues nothing", async (_name, body) => {
+      expect((await t.generate(body)).status).toBe(400);
+      expect(t.jobs.pending()).toEqual([]);
+      expect(await t.texts.practiceTexts(t.learner.id)).toEqual([]);
+    });
+
+    it("answers 400 for text that is not JSON, 415 for another content type, 413 for a large body", async () => {
+      expect((await post("{")).status).toBe(400);
+      expect((await post(JSON.stringify(valid), "text/plain")).status).toBe(415);
+      expect((await post(JSON.stringify(valid), null)).status).toBe(415);
+      expect((await post(JSON.stringify({ ...valid, topic: "x".repeat(MAX_BODY_BYTES) }))).status).toBe(413);
+    });
+
+    it("answers 400 for a query on any Practice route and for an id that is not a UUID", async () => {
+      expect((await t.send("/options?x=1")).status).toBe(400);
+      expect((await t.send("/texts?x=1")).status).toBe(400);
+      expect((await t.send("/texts/nope")).status).toBe(400);
+      expect((await t.send(`/texts/${ID(999)}?x=1`)).status).toBe(400);
+      expect((await t.send(`/texts/${ID(999)}`)).status).toBe(404);
     });
   });
 

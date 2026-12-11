@@ -42,6 +42,8 @@ Steps:
 The specs are `slices/reading/tests/reading.spec.ts` (the next Unread text, earlier episodes or the empty state is accepted) and `slices/reading/tests/practice.spec.ts` (locked state or the form).
 - **One level.** Open `/reading?level=n5`: only the N5 stories are shown (`GET /api/reading/episodes?level=N5`). Click **All** in the "Level filter": every level's stories are back.
 
+- **Strict input**: every reading and practice route rejects what it does not expect with `{ message }`. 400: a `level` that is not exactly `N1`..`N5` (also lower-case, empty, repeated), any other query key, an `:id` that is not a UUID, an unknown or missing body key, bad JSON, a body on `POST /batch-texts/:id/read` other than `{}`. 415: a body that is not `application/json`. 413: a body over 4096 bytes. A well-formed unknown id is still 404. Try `curl -i '/api/reading/episodes?level=n5'` (400) and `/api/reading/passages/nope` (400).
+
 ## Gotchas
 - Furigana readings come from the stored Sudachi tokens (katakana, shown as hiragana). A Sentence without tokens renders as one plain run.
 - Only Words linked by `sentence_uses_word` are tappable; particles and unlinked Words are plain text. Only Grammar Points linked by `sentence_demonstrates_grammar` are highlighted, and a link whose Study Item is not approved shows nothing.

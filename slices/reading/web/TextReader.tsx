@@ -13,16 +13,13 @@ type Tap = (target: Target, word: HTMLElement) => void;
 
 const isWord = (run: Run): run is WordRun => run.wordId !== null;
 
-/** Each Word of the text once, in the order the Learner meets them. */
 export const wordsOf = (text: TextView): WordRun[] => {
   const runs = text.sentences.flatMap((s) => s.runs).filter(isWord);
   return runs.filter((run, i) => runs.findIndex((other) => other.wordId === run.wordId) === i);
 };
 
-/** A Grammar Point's runs together, or a single run outside any. */
 export type Piece = { grammar: GrammarMark; runs: Run[] } | { grammar: null; runs: [Run] };
 
-/** Adjacent runs of one Grammar Point become one piece, so a pattern is one tap target. */
 export const piecesOf = (runs: Run[]): Piece[] =>
   runs.reduce<Piece[]>((pieces, run) => {
     const last = pieces.at(-1);
@@ -62,7 +59,6 @@ const Switch = ({ label, on, onFlip }: { label: string; on: boolean; onFlip: (on
   </button>
 );
 
-/** The gloss rides in the seabed, so the water rises just enough to carry it (ADR 0024). */
 const Gloss = ({ lookup, glossRef, onClose }: { lookup: LookupView; glossRef: RefObject<HTMLElement | null>; onClose: () => void }) => (
   <aside ref={glossRef} role="status" aria-label="Lookup" className="reader-lookup">
     {lookup.kind === "word" ? (
@@ -106,7 +102,6 @@ const WordList = ({ words, furigana, onTap }: { words: WordRun[]; furigana: bool
   </aside>
 );
 
-/** One Sentence; its English stays hidden until the Learner asks for it. */
 const SentenceLine = ({ sentence, furigana, onTap }: { sentence: SentenceView; furigana: boolean; onTap: Tap }) => {
   const [shown, setShown] = useState(false);
   return (
@@ -128,7 +123,6 @@ const SentenceLine = ({ sentence, furigana, onTap }: { sentence: SentenceView; f
   );
 };
 
-/** What ends a text: `read` marks it read and answers with the next Unread text (null when there is none); `back` is the way out. */
 export type Finish = {
   read: () => Promise<string | null>;
   back: { to: string; label: string };
@@ -136,7 +130,6 @@ export type Finish = {
 
 type Marked = { state: "saving" } | { state: "failed" } | { state: "saved"; next: string | null };
 
-/** The ending. Reaching it marks the text read, which is what decides whether a next Unread text is offered. */
 const Ending = ({ finish, reached }: { finish: Finish; reached: boolean }) => {
   const [marked, setMarked] = useState<Marked>({ state: "saving" });
   const save = () => {
@@ -183,7 +176,6 @@ const scrolledOf = (el: HTMLElement): Scrolled => ({
   visible: el.clientHeight,
 });
 
-/** How far the Learner has read and whether the ending is in reach, kept up to date as the text scrolls or the window changes. */
 const useScrolled = (ref: RefObject<HTMLElement | null>) => {
   const [read, setRead] = useState({ share: 0, end: false });
   useEffect(() => {
@@ -203,7 +195,6 @@ const useScrolled = (ref: RefObject<HTMLElement | null>) => {
   return read;
 };
 
-/** Once a gloss is up, a tapped word that the water would cover scrolls back onto dry land. */
 const useDryLand = (scroller: RefObject<HTMLElement | null>, gloss: RefObject<HTMLElement | null>, tapped: RefObject<HTMLElement | null>, lookup: LookupView | null) => {
   useEffect(() => {
     if (!lookup) return;
@@ -219,12 +210,6 @@ const useDryLand = (scroller: RefObject<HTMLElement | null>, gloss: RefObject<HT
   }, [lookup]);
 };
 
-/**
- * A text read as a session (batch-text.md#reading-screen): a Batch Text, Practice Text or Reading Passage.
- * Nothing in it is graded. The text stays dry above a low band that rises a little as the Learner reads (ADR 0024);
- * a tap on a Grammar Point or a Word is a Lookup whose gloss rides in the seabed, and the water rises to carry it.
- * Furigana and the word list are switches in the header; each Sentence's English is its own tap.
- */
 export const TextReader = ({ text, onLookup, finish }: { text: TextView; onLookup: (request: LookupRequest) => Promise<LookupView>; finish: Finish }) => {
   const [furigana, setFurigana] = useState(true);
   const [wordList, setWordList] = useState(false);
