@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { checkSlices, defineSlice, loadServerParts, type ServerContext } from "./slice.ts";
+import { checkSlices, defineSlice, loadServerParts, parseWebPart, type ServerContext, type Slice } from "./slice.ts";
 
 const ctx = {} as ServerContext;
+const nav = { label: "Learn", path: "/learn", place: "study", blurb: "Study a lesson." } as const;
+const component = () => null;
 
 describe("slices", () => {
   it("sorts slices by name", () => {
@@ -14,7 +16,36 @@ describe("slices", () => {
   });
 
   it("rejects a name that cannot be a URL segment", () => {
-    expect(() => defineSlice({ name: "Learn Now" })).toThrow(/slice name/);
+    expect(() => defineSlice({ name: "Learn Now" })).toThrow(/lower-case/);
+  });
+
+  it("rejects a name over 64 characters", () => {
+    expect(() => defineSlice({ name: "a".repeat(65) })).toThrow(/invalid slice registration/);
+  });
+
+  it("rejects an unknown key on a slice", () => {
+    expect(() => defineSlice({ name: "learn", extra: 1 } as Slice)).toThrow(/Unrecognized key/);
+  });
+
+  it("rejects a malformed registration when slices are checked", () => {
+    expect(() => checkSlices([{ name: "learn", server: "nope" } as unknown as Slice])).toThrow(/must be a function/);
+  });
+
+  it("accepts a complete nav entry", () => {
+    expect(defineSlice({ name: "learn", nav: { ...nav, rank: 1, glyph: "学", session: true } }).nav?.rank).toBe(1);
+  });
+
+  it.each([
+    ["an unknown place", { ...nav, place: "moon" }],
+    ["an unknown key", { ...nav, icon: "x" }],
+    ["a whitespace-only label", { ...nav, label: "   " }],
+    ["a padded label", { ...nav, label: " Learn" }],
+    ["an empty blurb", { ...nav, blurb: "" }],
+    ["a relative path", { ...nav, path: "learn" }],
+    ["a fractional rank", { ...nav, rank: 1.5 }],
+    ["an oversized label", { ...nav, label: "x".repeat(41) }],
+  ])("rejects a nav entry with %s", (_, entry) => {
+    expect(() => defineSlice({ name: "learn", nav: entry } as unknown as Slice)).toThrow(/invalid slice registration/);
   });
 
   it("loads the server part, and treats a slice without one as empty", async () => {
@@ -23,5 +54,35 @@ describe("slices", () => {
       { name: "b" },
     ], ctx);
     expect(parts.map((p) => p.part)).toEqual([{ jobs: [] }, {}]);
+  });
+
+  it("rejects a server part with an unknown key or a bad job", async () => {
+    await expect(loadServerParts([{ name: "a", server: async () => ({ cron: [] }) as never }], ctx)).rejects.toThrow(/slice "a" server part/);
+    await expect(loadServerParts([{ name: "a", server: async () => ({ jobs: [{}] }) as never }], ctx)).rejects.toThrow(/job handler/);
+    await expect(loadServerParts([{ name: "a", server: async () => ({ api: {} }) as never }], ctx)).rejects.toThrow(/Hono/);
+  });
+
+  it("rejects a server part that is not an object", async () => {
+    await expect(loadServerParts([{ name: "a", server: async () => null as never }], ctx)).rejects.toThrow(/server part/);
+  });
+});
+
+describe("web parts", () => {
+  const slice = { name: "learn" };
+
+  it("accepts routes and widgets", () => {
+    const part = { routes: [{ path: "/learn/:id", component }], widgets: [{ slot: "dashboard", component }] };
+    expect(parseWebPart(slice, part)).toEqual(part);
+  });
+
+  it.each([
+    ["an unknown key", { pages: [] }],
+    ["a route without a component", { routes: [{ path: "/x", component: 1 }] }],
+    ["a relative route path", { routes: [{ path: "x", component }] }],
+    ["a route with an unknown key", { routes: [{ path: "/x", component, exact: true }] }],
+    ["a blank widget slot", { widgets: [{ slot: " ", component }] }],
+    ["too many routes", { routes: Array.from({ length: 101 }, () => ({ path: "/x", component })) }],
+  ])("rejects %s", (_, part) => {
+    expect(() => parseWebPart(slice, part)).toThrow(/slice "learn" web part/);
   });
 });

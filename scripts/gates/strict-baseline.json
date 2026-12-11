@@ -103,10 +103,6 @@
     "comment-jsdoc": 7,
     "parse-without-400": 2
   },
-  "platform/slice": {
-    "comment-count": 1,
-    "comment-jsdoc": 11
-  },
   "platform/ui": {
     "comment-count": 10,
     "comment-jsdoc": 76,

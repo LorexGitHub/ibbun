@@ -1,66 +1,80 @@
 import type { Hono } from "hono";
 import type { ComponentType } from "react";
+import { z } from "zod";
 import type { SessionResolver } from "@ibbun/auth";
 import type { Db } from "@ibbun/db";
 import type { JobHandler } from "@ibbun/jobs";
 
-/**
- * Where a destination sits on the app's map, which decides how a Learner finds it:
- * `home`, `library` and `practice` are in the top bar; `study` is reached from Today;
- * `account` and `supervisor` sit in the account menu. Every place is in the command menu.
- */
-export type Place = "home" | "study" | "practice" | "library" | "account" | "supervisor";
+const PLACES = ["home", "study", "practice", "library", "account", "supervisor"] as const;
+export type Place = (typeof PLACES)[number];
 
-export type NavEntry = {
-  label: string;
-  path: string;
-  place: Place;
-  /** One line on what the Learner does there, shown on Today and in the command menu. */
-  blurb: string;
-  /** Lower comes first within its place. Entries without one follow, by slice name. */
-  rank?: number;
-  /** A Japanese character that stands for the destination, in place of an icon. */
-  glyph?: string;
-  /** A focused session (a Review, a lesson): the bar swaps the map for a way back to Today. */
-  session?: boolean;
-};
-export type WebRoute = { path: string; component: ComponentType };
-/** A piece of UI a slice offers to a screen that another slice (or the shell) owns, such as the dashboard. */
-export type Widget = { slot: string; component: ComponentType };
+const text = (max: number) => z.string().min(1).max(max).refine((s) => s.trim() === s && s.length > 0, "must not be blank or padded");
 
-/** What the api and worker shells hand every slice's server part: the database and who is asking. */
+const NavEntrySchema = z.strictObject({
+  label: text(40),
+  path: z.string().regex(/^\/[A-Za-z0-9\-_/]{0,200}$/, "must be an absolute path"),
+  place: z.enum(PLACES),
+  blurb: text(200),
+  rank: z.number().int().min(-1000).max(1000).optional(),
+  glyph: text(4).optional(),
+  session: z.boolean().optional(),
+});
+export type NavEntry = z.infer<typeof NavEntrySchema>;
+
+const isFunction = (v: unknown) => typeof v === "function";
+const isComponent = (v: unknown) => isFunction(v) || (typeof v === "object" && v !== null && "$$typeof" in v);
+
+const WebRouteSchema = z.strictObject({
+  path: z.string().regex(/^\/[A-Za-z0-9\-_/:*]{0,200}$/, "must be an absolute path"),
+  component: z.custom<ComponentType>(isComponent, "must be a component"),
+});
+const WidgetSchema = z.strictObject({
+  slot: text(60),
+  component: z.custom<ComponentType>(isComponent, "must be a component"),
+});
+export type WebRoute = z.infer<typeof WebRouteSchema>;
+export type Widget = z.infer<typeof WidgetSchema>;
+
+const JobHandlerSchema = z.custom<JobHandler>(
+  (v) => typeof v === "object" && v !== null && "contract" in v && "handle" in v && isFunction((v as { handle: unknown }).handle),
+  "must be a job handler",
+);
+
+const ServerPartSchema = z.strictObject({
+  api: z.custom<Hono>((v) => typeof v === "object" && v !== null && isFunction((v as { fetch: unknown }).fetch), "must be a Hono app").optional(),
+  jobs: z.array(JobHandlerSchema).max(100).optional(),
+});
+const WebPartSchema = z.strictObject({
+  routes: z.array(WebRouteSchema).max(100).optional(),
+  widgets: z.array(WidgetSchema).max(100).optional(),
+});
+
 export type ServerContext = { db: Db; sessions: SessionResolver };
+export type ServerPart = z.infer<typeof ServerPartSchema>;
+export type WebPart = z.infer<typeof WebPartSchema>;
 
-export type ServerPart = {
-  /** Mounted by apps/api at `/api/<slice name>`. */
-  api?: Hono;
-  /** Run by apps/worker. */
-  jobs?: JobHandler[];
-};
-export type WebPart = { routes?: WebRoute[]; widgets?: Widget[] };
+const SliceSchema = z.strictObject({
+  name: z.string().min(1).max(64).regex(/^[a-z][a-z0-9-]*$/, "must be lower-case letters, digits and dashes"),
+  nav: NavEntrySchema.optional(),
+  server: z.custom<(ctx: ServerContext) => Promise<ServerPart>>(isFunction, "must be a function").optional(),
+  web: z.custom<() => Promise<WebPart>>(isFunction, "must be a function").optional(),
+});
+export type Slice = z.infer<typeof SliceSchema>;
 
-/**
- * What a slice's `register.ts` default-exports. It is plain data: the server and web
- * parts load lazily, so Node never loads React code and the browser never needs Hono.
- */
-export type Slice = {
-  name: string;
-  nav?: NavEntry;
-  server?: (ctx: ServerContext) => Promise<ServerPart>;
-  web?: () => Promise<WebPart>;
+const parse = <T extends z.ZodType>(schema: T, value: unknown, what: string): z.output<T> => {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new Error(`${what}: ${z.prettifyError(result.error)}`);
+  return result.data;
 };
 
-const NAME = /^[a-z][a-z0-9-]*$/;
+export const defineSlice = (slice: Slice): Slice => parse(SliceSchema, slice, "invalid slice registration");
 
-export const defineSlice = (slice: Slice): Slice => {
-  if (!NAME.test(slice.name)) throw new Error(`slice name "${slice.name}" must be lower-case letters, digits and dashes`);
-  return slice;
-};
+export const parseWebPart = (slice: Slice, part: unknown): WebPart => parse(WebPartSchema, part, `slice "${slice.name}" web part`);
 
-/** Sorts by name and rejects two slices that claim the same name. */
 export const checkSlices = (slices: Slice[]): Slice[] => {
   const names = new Set<string>();
-  for (const { name } of slices) {
+  for (const slice of slices) {
+    const { name } = defineSlice(slice);
     if (names.has(name)) throw new Error(`two slices are called "${name}"`);
     names.add(name);
   }
@@ -71,4 +85,9 @@ export const loadServerParts = async (
   slices: Slice[],
   ctx: ServerContext,
 ): Promise<{ slice: Slice; part: ServerPart }[]> =>
-  Promise.all(slices.map(async (slice) => ({ slice, part: (await slice.server?.(ctx)) ?? {} })));
+  Promise.all(
+    slices.map(async (slice) => {
+      const part = await slice.server?.(ctx);
+      return { slice, part: part === undefined ? {} : parse(ServerPartSchema, part, `slice "${slice.name}" server part`) };
+    }),
+  );
