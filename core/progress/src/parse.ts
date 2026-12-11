@@ -6,7 +6,7 @@ export const parseStrict = <S extends z.ZodType>(schema: S, value: unknown, what
   return result.data;
 };
 
-export const nonBlank = (max: number) => z.string().min(1).max(max).regex(/\S/, "must not be blank");
+export const nonBlank = (max: number) => z.string().max(max).regex(/\S/, "must not be blank");
 
 export const Instant = z.date();
 export const RowId = z.uuid();

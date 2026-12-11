@@ -32,12 +32,12 @@ export type ReviewDetail = z.infer<typeof ReviewDetail>;
 type Collections = "facets" | "attempts" | "hintsOpened" | "revealed";
 export type CompleteDetail = Omit<ReviewDetail, Collections> & Required<Pick<ReviewDetail, Collections>>;
 
-export const completeDetail = (detail: ReviewDetail): CompleteDetail => ({
-  ...detail,
-  facets: detail.facets ?? [],
-  attempts: detail.attempts ?? [],
-  hintsOpened: detail.hintsOpened ?? [],
-  revealed: detail.revealed ?? false,
+export const completeDetail = ({ facets = [], attempts = [], hintsOpened = [], revealed = false, ...rest }: ReviewDetail): CompleteDetail => ({
+  ...rest,
+  facets,
+  attempts,
+  hintsOpened,
+  revealed,
 });
 
 export const NewReview = ReviewDetail.extend({

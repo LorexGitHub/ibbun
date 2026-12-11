@@ -76,7 +76,8 @@ export const createTextsOver = (store: TextStore, newId: () => string): Texts =>
     async readAt(learnerId, textId, tx) {
       const id = parseStrict(RowId, textId, "textId");
       const reads = await store.reads(learnerId, tx);
-      return reads.get(id) ?? null;
+      const read = reads.get(id);
+      return read === undefined ? null : read;
     },
     practiceTexts: async (learnerId, tx) => (await store.read(learnerId, "practice", tx)) as PracticeText[],
     async countLast24h(learnerId, kind, at, tx) {
