@@ -8,13 +8,13 @@ export type LevelRow = LevelMastery & { percent: number; stage: Stage };
 
 export const percentKnown = ({ known, total }: Mastery): number => (total === 0 ? 0 : Math.floor((known / total) * 100));
 
-const STAGES_AFTER_NOW: Stage[] = ["next", "far", "farther"];
+const stageAhead = (distance: number): Stage => (distance === 1 ? "next" : distance === 2 ? "far" : "farther");
 
 export const pathRows = (levels: LevelMastery[]): LevelRow[] => {
   const firstUnsettled = levels.findIndex((l) => percentKnown(l) < SETTLED_PERCENT);
   return levels.map((level, i) => {
     const stage: Stage =
-      firstUnsettled < 0 || i < firstUnsettled ? "done" : i === firstUnsettled ? "now" : (STAGES_AFTER_NOW[Math.min(i - firstUnsettled - 1, 2)] ?? "farther");
+      firstUnsettled < 0 || i < firstUnsettled ? "done" : i === firstUnsettled ? "now" : stageAhead(i - firstUnsettled);
     return { ...level, percent: percentKnown(level), stage };
   });
 };
