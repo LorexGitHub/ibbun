@@ -107,13 +107,6 @@
     "comment-count": 1,
     "comment-jsdoc": 11
   },
-  "platform/ui": {
-    "comment-count": 10,
-    "comment-jsdoc": 76,
-    "comment-not-why": 46,
-    "comment-reference": 9,
-    "unsafe-cast": 2
-  },
   "scripts": {
     "comment-count": 6,
     "comment-jsdoc": 13,

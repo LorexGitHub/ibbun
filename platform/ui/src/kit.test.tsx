@@ -156,7 +156,6 @@ describe("ThemePicker", () => {
 });
 
 describe("useSystemModeSync", () => {
-  /** A device whose light or dark setting the test flips. */
   const device = () => {
     const listeners = new Set<() => void>();
     const media = {

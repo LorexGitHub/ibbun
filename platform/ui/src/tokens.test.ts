@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { pillClass } from "./paper.tsx";
 import { PALETTES, parseTheme } from "./theme.tsx";
 
-// ADR 0014: every look sets the same five roles in light and dark; tokens.css derives the rest from them. ADR 0024 dropped the glass.
 const palettes = readFileSync(new URL("./palettes.css", import.meta.url), "utf8");
 const ROLES = ["--p-bg", "--p-ink", "--p-accent", "--p-on-accent", "--p-quiet"];
 
@@ -65,9 +64,8 @@ describe("parseTheme", () => {
     expect(parseTheme('{"palette":"matcha","mode":"dark"}')).toEqual({ palette: "matcha", mode: "dark" });
   });
 
-  it("falls back to Ai following the device for anything it can't read", () => {
-    expect(parseTheme(null)).toEqual({ palette: "ai", mode: "system" });
-    expect(parseTheme("not json")).toEqual({ palette: "ai", mode: "system" });
-    expect(parseTheme('{"palette":"neon","mode":"sepia"}')).toEqual({ palette: "ai", mode: "system" });
-  });
+  it.each(["not json", "null", "[]", '{"palette":"ai"}', '{"palette":"neon","mode":"dark"}', '{"palette":"ai","mode":"sepia"}', '{"palette":"ai","mode":"dark","extra":1}'])(
+    "refuses %s",
+    (raw) => expect(() => parseTheme(raw)).toThrow(),
+  );
 });
