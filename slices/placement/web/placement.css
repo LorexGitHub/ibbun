@@ -23,7 +23,7 @@
   list-style: none;
 }
 .placement-ledger li {
-  /* A level can hold hundreds of rows: the browser skips the ones off screen. */
+  /* why: a level can hold hundreds of rows, so the browser skips the ones off screen */
   content-visibility: auto;
   contain-intrinsic-size: auto 4.5rem;
 }
@@ -52,7 +52,6 @@
 .placement-row[aria-pressed="true"] .placement-tick {
   color: var(--color-accent);
 }
-/* Known rows dim in place. */
 .placement-row[data-known="true"] {
   opacity: 0.5;
   cursor: default;
@@ -82,7 +81,7 @@
   font: 600 var(--text-display) / 1.1 var(--font-display);
 }
 
-/* The tray never wraps: a wrapped tray would grow the seabed into the list. */
+/* why: a wrapped tray would grow the seabed into the list */
 .placement-bed {
   display: flex;
   align-items: center;

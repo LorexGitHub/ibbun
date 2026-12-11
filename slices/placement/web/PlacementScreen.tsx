@@ -3,7 +3,6 @@ import { useLevelFilter } from "@ibbun/ui";
 import { PlacementList, PlacementResult, type JlptLevel } from "../contract.ts";
 import { PlacementView } from "./PlacementView.tsx";
 
-/** Adds `ids` to what is tapped, or takes them all out when every one of them already is. */
 const flipped = (ticked: ReadonlySet<string>, ids: string[]): ReadonlySet<string> => {
   const next = new Set(ticked);
   const all = ids.every((id) => next.has(id));
@@ -18,16 +17,15 @@ export const PlacementScreen = () => {
   const [list, setList] = useState<PlacementList | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
-  // The effect below sets it for each level, so it starts unset
   const [saving, setSaving] = useState<boolean>();
-  /** The level the Learner has chosen now: a response for any other level is stale and dropped. */
   const current = useRef(level);
   current.current = level;
 
   const load = useCallback(async (l: JlptLevel) => {
     const res = await fetch(`/api/placement/${l}`);
     if (l !== current.current) return;
-    if (res.ok) setList(PlacementList.parse(await res.json()));
+    const parsed = res.ok ? PlacementList.safeParse(await res.json()) : null;
+    if (parsed?.success) setList(parsed.data);
     else setMessage(res.status === 401 ? "Log in to use Placement." : "Placement could not load this level.");
   }, []);
 
@@ -52,10 +50,10 @@ export const PlacementScreen = () => {
     });
     if (saved !== current.current) return;
     setSaving(false);
-    if (!res.ok) return setMessage("Placement could not save your ticks.");
-    const { recorded } = PlacementResult.parse(await res.json());
+    const result = res.ok ? PlacementResult.safeParse(await res.json()) : null;
+    if (!result?.success) return setMessage("Placement could not save your ticks.");
     setTicked(new Set());
-    setMessage(`${recorded} marked as Known.`);
+    setMessage(`${result.data.recorded} marked as Known.`);
     await load(level);
   };
 
