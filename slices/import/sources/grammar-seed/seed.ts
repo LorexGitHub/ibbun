@@ -3,10 +3,8 @@ import type { Authoring } from "@ibbun/content-graph/authoring";
 import type { GrammarForm, Licence, Token } from "@ibbun/content-graph";
 import type { JlptLevel } from "@ibbun/shared";
 
-/** A hanabira example Sentence once Sudachi has split it. */
 export type SeedExample = { text: string; translationEn: string; tokens: Token[] };
 
-/** One Grammar Point to seed, from either list. Tanos entries have a title and a level and nothing else. */
 export type SeedPoint = {
   key: string;
   level: JlptLevel;
@@ -18,7 +16,6 @@ export type SeedPoint = {
 };
 
 export type SeedInput = {
-  /** The hanabira commit and the Tanos snapshot: the Provenance of every point seeded from them. */
   hanabira: { version: string; points: SeedPoint[] };
   tanos: { version: string; points: SeedPoint[] };
 };
@@ -26,7 +23,6 @@ export type SeedInput = {
 type List = { dataset: "hanabira" | "tanos"; runDataset: string; licence: Licence; sourceUrl: string };
 
 const HANABIRA: List = { dataset: "hanabira", runDataset: "hanabira", licence: "cc-by-4.0", sourceUrl: "https://hanabira.org" };
-/** The Import Run says `tanos-grammar` so a later Tanos kanji or vocab run keeps its own live version; the source keys say `tanos`, which the merge proposal kind reads. */
 const TANOS: List = { dataset: "tanos", runDataset: "tanos-grammar", licence: "cc-by", sourceUrl: "https://www.tanos.co.uk/jlpt/" };
 
 const POLITE = /ます|ません|です|でした/;
@@ -38,7 +34,6 @@ const seedExample = async (auth: Authoring, provenanceId: string, pointId: strin
   const id = randomUUID();
   const { text, translationEn, tokens } = example;
   await auth.insert("sentence", [{ id, text, translationEn, tokens, audioKey: null, audioVoice: null, unlevelledWordCount: 0, approval: "draft", retired: false, provenanceId }]);
-  // hanabira gives no span, so the draft link covers the whole Sentence until the reviewer agent narrows it.
   await auth.insert("sentenceDemonstratesGrammar", [
     { id: randomUUID(), sentenceId: id, grammarPointId: pointId, spanStart: 0, spanEnd: text.length, approval: "draft", retired: false, provenanceId },
   ]);
@@ -68,11 +63,6 @@ const seedList = async (auth: Authoring, list: List, source: SeedInput["hanabira
   return ids;
 };
 
-/**
- * The one-time Grammar Point seed (grammar-points.md#inventory, ADR 0006): every hanabira and Tanos point arrives `draft`, hanabira's example Sentences
- * arrive `draft` with `draft` demonstrates links. It writes no schedule and no Override. Run it inside one transaction. A second call changes nothing
- * and returns null. Returns the hanabira Grammar Point ids, which each get a merge proposal.
- */
 export const seedGrammar = async (auth: Authoring, input: SeedInput, now: Date = new Date()): Promise<string[] | null> => {
   if ((await auth.rows("importRun", { dataset: HANABIRA.runDataset })).length) return null;
   const hanabira = await seedList(auth, HANABIRA, input.hanabira, now);

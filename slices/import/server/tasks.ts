@@ -2,41 +2,33 @@ import { ECSClient, ListTasksCommand, RunTaskCommand } from "@aws-sdk/client-ecs
 import { z } from "zod";
 import type { Dataset } from "@ibbun/content-graph/authoring";
 
-/**
- * Where a refresh runs on AWS (#258). `lambda`: inside the worker Lambda, whose invocation stops at 15 minutes.
- * `fargate`: a task of its own from the worker's image, for a source that may not finish well inside that.
- * Locally, and wherever no task cluster is configured, every refresh runs in the worker.
- */
 export type Home = "lambda" | "fargate";
 
-/** One refresh handed to a task: the dataset, and whether it releases a run the circuit breaker held. */
 export type TaskRequest = { dataset: Dataset; release: boolean };
 
-/** Starts a refresh as a task of its own. While a task for that dataset is still running, it starts none, because SQS delivers a job at least once. */
 export type ImportTasks = { start(request: TaskRequest): Promise<"started" | "already running"> };
 
-/** How the task container learns what to run. The task definition sets the entry point to `slices/import/server/import-task.ts`. */
 export const TASK_ENV = { dataset: "IMPORT_DATASET", release: "IMPORT_RELEASE" } as const;
 
-/** The request a task container was started with, for one of the datasets it knows. */
+const TaskEnv = (known: readonly [Dataset, ...Dataset[]]) =>
+  z.strictObject({ [TASK_ENV.dataset]: z.enum(known), [TASK_ENV.release]: z.enum(["true", "false"]).optional() });
+
 export const taskRequestFromEnv = (env: Record<string, string | undefined>, known: readonly [Dataset, ...Dataset[]]): TaskRequest => {
-  const parsed = z.object({ [TASK_ENV.dataset]: z.enum(known), [TASK_ENV.release]: z.enum(["true", "false"]).default("false") }).parse(env);
-  return { dataset: parsed[TASK_ENV.dataset], release: parsed[TASK_ENV.release] === "true" };
+  const result = TaskEnv(known).safeParse({ [TASK_ENV.dataset]: env[TASK_ENV.dataset], [TASK_ENV.release]: env[TASK_ENV.release] });
+  if (!result.success) throw new Error(`import task environment: ${z.prettifyError(result.error)}`);
+  return { dataset: result.data[TASK_ENV.dataset], release: result.data[TASK_ENV.release] === "true" };
 };
 
 export type EcsTaskConfig = {
   readonly cluster: string;
   readonly taskDefinition: string;
-  /** The container in the task definition that runs the import. */
   readonly container: string;
-  /** Public subnets: the task downloads from the internet and the stack has no NAT gateway (ADR 0015). */
   readonly subnets: readonly string[];
   readonly securityGroups: readonly string[];
 };
 
 type Send = Pick<ECSClient, "send">["send"];
 
-/** Fargate tasks through `ECS.RunTask`, tagged `startedBy: import.<dataset>` so a running one is found again. */
 export const ecsImportTasks = (client: { send: Send }, config: EcsTaskConfig): ImportTasks => ({
   async start({ dataset, release }) {
     const { cluster } = config;
@@ -65,7 +57,6 @@ export const ecsImportTasks = (client: { send: Send }, config: EcsTaskConfig): I
 
 const list = (value: string | undefined) => (value ?? "").split(",").filter(Boolean);
 
-/** The Fargate launcher the stack configures through `IMPORT_TASK_*`, or null where there is none, so every refresh runs in the worker. */
 export const importTasksFromEnv = (env: Record<string, string | undefined>, client?: { send: Send }): ImportTasks | null => {
   const { IMPORT_TASK_CLUSTER: cluster, IMPORT_TASK_DEFINITION: taskDefinition, IMPORT_TASK_CONTAINER: container = "import" } = env;
   if (!cluster) return null;

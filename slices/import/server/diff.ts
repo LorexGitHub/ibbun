@@ -1,6 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
 
-/** Keys a run adds, changes and loses against the previous snapshot of the same dataset. */
 export type Diff = { added: string[]; changed: string[]; gone: string[] };
 
 type Keyed = { key: string };

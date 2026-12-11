@@ -9,10 +9,6 @@ import { runImport, type ImportDeps } from "./run.ts";
 
 export type Everything = { imports: ImportDeps; refreshes: Refresh[]; grammarSeed: GrammarSeedDeps; matcherRuns: MatcherRunsDeps; levels: Levels };
 
-/**
- * A dataset's first import has no content to protect, and it sets thousands of levels at once, so a circuit breaker
- * that holds it is released on the spot. Every later import stays with the breaker and the supervisor.
- */
 const firstOrLater = async (imports: ImportDeps, source: Refresh["source"], say: (line: string) => void) => {
   const first = (await imports.authoring.rows("importRun", { dataset: source.dataset, status: "applied" })).length === 0;
   const outcome = await runImport(imports, source);
@@ -21,13 +17,7 @@ const firstOrLater = async (imports: ImportDeps, source: Refresh["source"], say:
   return runImport(imports, source, { release: true });
 };
 
-/**
- * Every import now, with no schedule in between: each source in list order, which is the order their inputs need
- * (JMdict and KANJIDIC2 lead `refreshes()`), then the one-time grammar seed, then what is computed from all of them.
- * A failure stops the run. Running it again picks up where it stopped, because every step ends in the same state.
- */
 export const importEverything = async ({ imports, refreshes, grammarSeed, matcherRuns, levels }: Everything, say: (line: string) => void): Promise<void> => {
-  // The fixture's Kanji and Words are the real ones under other ids, so the two cannot share a database.
   if ((await imports.authoring.rows("provenance", { id: FIXTURE_PROVENANCE_ID })).length) {
     throw new Error("this database holds the N5 fixture; the real content needs a database without it (see the README)");
   }
@@ -48,7 +38,6 @@ export const importEverything = async ({ imports, refreshes, grammarSeed, matche
   say(`matchers: ${matched.proposed} links proposed, ${matched.requested} Generation Requests opened`);
 };
 
-/** A `say` that ends each line with the time since the previous one, which is how long that step took (#258 picks each source's home by it). */
 export const timedSay = (log: (line: string) => void, clock: () => number): ((line: string) => void) => {
   let last = clock();
   return (line) => {

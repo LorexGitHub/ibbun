@@ -3,10 +3,8 @@ import { get, release, type Fetch } from "../release.ts";
 import { untgz } from "../tgz.ts";
 import { parseJmdict } from "./parse.ts";
 
-/** The full English file. `jmdict-eng-common-…` is the common-words-only cut, which must never be imported. */
 const ASSET = /^jmdict-eng-\d.*\.json\.tgz$/;
 
-/** JMdict from the jmdict-simplified releases (import-pipeline.md#schedule). The upstream version is the release tag. */
 export const jmdictSource = (fetchImpl: Fetch = fetch): Source<"jmdict"> => ({
   dataset: "jmdict",
   latest: async () => (await release(fetchImpl)).tag_name,

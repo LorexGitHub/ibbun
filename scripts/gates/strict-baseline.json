@@ -171,15 +171,6 @@
     "parse-without-400": 19,
     "strict-object": 5
   },
-  "slices/import": {
-    "comment-count": 12,
-    "comment-jsdoc": 180,
-    "comment-not-why": 17,
-    "comment-reference": 3,
-    "parse-without-400": 11,
-    "strict-object": 26,
-    "unsafe-cast": 2
-  },
   "slices/learn": {
     "comment-count": 4,
     "comment-jsdoc": 80,

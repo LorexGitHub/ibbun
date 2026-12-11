@@ -78,6 +78,13 @@ describe("import jobs", () => {
     expect(w.downloads).toHaveLength(1);
   });
 
+  it("rejects a refresh payload with an unknown key or a wrong type", () => {
+    const payload = refreshJob("jmdict").payload;
+    expect(payload.safeParse({ release: true, force: true }).success).toBe(false);
+    expect(payload.safeParse({ release: "yes" }).success).toBe(false);
+    expect(payload.safeParse({}).success).toBe(true);
+  });
+
   it("hands a Fargate-home refresh to a task and runs none of it in the worker", async () => {
     const started: TaskRequest[] = [];
     const tasks: ImportTasks = { start: async (request) => (started.push(request), "started") };

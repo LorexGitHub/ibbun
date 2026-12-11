@@ -68,14 +68,11 @@ describe("raw files in memory", () => {
   });
 });
 
-// Runs against Compose's S3 (`docker compose up -d s3`) when TEST_S3_ENDPOINT is set, as in CI.
 const endpoint = process.env.TEST_S3_ENDPOINT;
 describe.runIf(endpoint)("raw files in S3", () => {
   const client = new S3Client({ endpoint, region: "us-east-1", forcePathStyle: true, credentials: { accessKeyId: "test", secretAccessKey: "test" } });
-  // One bucket for every run: SeaweedFS gives each bucket its own volumes and fails once they run out. Each test takes a fresh prefix.
   const bucket = "ibbun-test-raw";
   beforeAll(() => client.send(new CreateBucketCommand({ Bucket: bucket })).catch(() => {}));
-  // From the objects, not CommonPrefixes: SeaweedFS lists a prefix whose objects were all deleted.
   const versionsIn = async (prefix: string) => {
     const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: `${prefix}jmdict/` }));
     const folders = (page.Contents ?? []).map((o) => o.Key!.slice(`${prefix}jmdict/`.length).split("/")).filter((parts) => parts.length > 1);

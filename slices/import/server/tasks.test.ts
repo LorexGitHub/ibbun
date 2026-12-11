@@ -58,6 +58,8 @@ describe("Fargate import tasks", () => {
     expect(taskRequestFromEnv({ IMPORT_DATASET: "jmdict", IMPORT_RELEASE: "true" }, ["jmdict", "tatoeba"])).toEqual({ dataset: "jmdict", release: true });
     expect(() => taskRequestFromEnv({ IMPORT_DATASET: "yomitan" }, ["jmdict", "tatoeba"])).toThrow();
     expect(() => taskRequestFromEnv({}, ["jmdict"])).toThrow();
+    expect(() => taskRequestFromEnv({ IMPORT_DATASET: "jmdict", IMPORT_RELEASE: "yes" }, ["jmdict"])).toThrow(/IMPORT_RELEASE/);
+    expect(taskRequestFromEnv({ IMPORT_DATASET: "jmdict", PATH: "/bin" }, ["jmdict"])).toEqual({ dataset: "jmdict", release: false });
   });
 
   it("has no launcher without a cluster, and names the missing setting when one is half configured", async () => {

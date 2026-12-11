@@ -3,7 +3,6 @@ import { get, release, type Fetch } from "../release.ts";
 import { untgz } from "../tgz.ts";
 import { parseKanjidic } from "./parse.ts";
 
-/** The `all` cut keeps every KANJIDIC2 character; `kanjidic2-en-…` drops the ~2,700 with no English meaning. */
 const KANJIDIC = /^kanjidic2-all-\d.*\.json\.tgz$/;
 const KRADFILE = /^kradfile-\d.*\.json\.tgz$/;
 
@@ -20,10 +19,6 @@ const jsonOf = (files: RawFile[], pattern: RegExp, what: string): string => {
   return new TextDecoder().decode(json.bytes);
 };
 
-/**
- * KANJIDIC2 and KRADFILE from the jmdict-simplified releases, the same release JMdict comes from
- * (import-pipeline.md#schedule). The upstream version is the release tag, and one run holds both files.
- */
 export const kanjidicSource = (fetchImpl: Fetch = fetch): Source<"kanjidic"> => ({
   dataset: "kanjidic",
   latest: async () => (await release(fetchImpl)).tag_name,

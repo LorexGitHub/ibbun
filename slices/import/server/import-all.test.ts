@@ -10,7 +10,6 @@ import { memorySnapshots } from "./snapshots.ts";
 import type { Source } from "./source.ts";
 import { EDITORIAL_LEVELS } from "../sources/editorial-levels/levels.ts";
 
-/** The fake graph has none of the editorial Words, so every one is reported missing. */
 const EDITORIAL_LINE = `editorial levels: 0 added, not in the graph: ${EDITORIAL_LEVELS.map((e) => `${e.word} (JMdict ${e.jmdict})`).join(", ")}`;
 
 const word = { key: "1", forms: ["食べる"], readings: [{ text: "たべる", pitchAccent: null }], senses: [{ partsOfSpeech: ["v1"], glosses: ["to eat"] }], priorityTags: [] };
@@ -104,7 +103,6 @@ describe("importing everything at once", () => {
     expect(w.downloads).toEqual([]);
   });
 
-  /** Makes the circuit breaker hold every run that is not released, as a large first load of levels does. */
   const tripBreaker = (w: ReturnType<typeof world>) => {
     const { authoring } = w.everything.imports;
     const apply = authoring.applySnapshot.bind(authoring);

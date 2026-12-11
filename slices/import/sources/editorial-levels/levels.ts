@@ -1,22 +1,12 @@
 import type { JlptLevel } from "@ibbun/shared";
 
-/** One supervisor decision: the JMdict entry, the level it should have, and why the lists get it wrong. */
 export type EditorialLevel = { readonly jmdict: string; readonly word: string; readonly level: JlptLevel; readonly why: string };
 
-/** Bump when the list changes, so the decisions get a Provenance of their own. */
 export const VERSION = "2";
 
 const NOT_IN_N5 = "taught in the first lessons of every N5 course; the JLPT lists leave set phrases out of N5";
 const LEMMA = "Sudachi lemmatises the N5 form to this entry";
 
-/**
- * Levels the imported JLPT lists get wrong for words every course teaches early (#302). An Editorial candidate
- * outranks a List one (docs/jlpt-levels.md), so these win over Tanos and the yomitan lists.
- *
- * Version 2 (#356) adds every N5 and N4 Word a Batch Text fails on, not only the ones #302 found: an Unlevelled Word,
- * or one the lists rate two or more levels above where plain sentences use it, or the entry a Sudachi lemma lands on.
- * A Word that really is one level up (彼, 思う at N5) is left alone: the text generator retries it.
- */
 export const EDITORIAL_LEVELS: readonly EditorialLevel[] = [
   { jmdict: "1586820", word: "ありがとう", level: "N5", why: NOT_IN_N5 },
   { jmdict: "1289400", word: "こんにちは", level: "N5", why: NOT_IN_N5 },
@@ -36,7 +26,6 @@ export const EDITORIAL_LEVELS: readonly EditorialLevel[] = [
   { jmdict: "1628260", word: "いただける", level: "N4", why: "いただく is N4; the lists have no level for its potential" },
   { jmdict: "1217700", word: "頑張る", level: "N4", why: "the lists have no level for it" },
   { jmdict: "1002420", word: "お知らせ", level: "N4", why: "知らせる is N4; the lists have no level for the noun" },
-  // #356: the audit of N5 and N4 Words that fail Batch Texts. Each reason says what the lists have.
   { jmdict: "1612820", word: "お早う (おはよう)", level: "N5", why: "the lists rate it N2; a greeting every N5 course teaches in its first lesson" },
   { jmdict: "1289480", word: "今晩は (こんばんは)", level: "N5", why: "the lists rate it N2; a greeting every N5 course teaches in its first lessons" },
   { jmdict: "1291050", word: "左様なら (さようなら)", level: "N5", why: "the lists rate it N2; a farewell every N5 course teaches in its first lessons" },

@@ -9,19 +9,18 @@ const kanjiEntry = {
   kanji: [{ common: true, text: "食べる", tags: [] }],
   kana: [{ common: true, text: "たべる", tags: [], appliesToKanji: ["*"] }],
   sense: [
-    { partOfSpeech: ["v1", "vt"], gloss: [{ lang: "eng", text: "to eat" }, { lang: "eng", text: "to live on" }] },
-    { partOfSpeech: ["v1"], gloss: [{ lang: "ger", text: "essen" }] },
+    { misc: [], partOfSpeech: ["v1", "vt"], gloss: [{ lang: "eng", text: "to eat" }, { lang: "eng", text: "to live on" }] },
+    { misc: [], partOfSpeech: ["v1"], gloss: [{ lang: "ger", text: "essen" }] },
   ],
 };
 const kanaOnlyEntry = {
   id: "1011470",
   kanji: [],
   kana: [{ common: false, text: "べちゃんこ", tags: [], appliesToKanji: ["*"] }],
-  sense: [{ partOfSpeech: ["adj-no"], gloss: [{ lang: "eng", text: "squished flat" }] }],
+  sense: [{ misc: [], partOfSpeech: ["adj-no"], gloss: [{ lang: "eng", text: "squished flat" }] }],
 };
 const dictionary = (...words: unknown[]) => JSON.stringify({ version: "3.6.2", words });
 
-/** A one-file tar archive, gzipped, as upstream publishes them. */
 const tgz = (name: string, content: string, extra: { name: string; content: string }[] = []) => {
   const block = (n: string, body: string) => {
     const header = Buffer.alloc(512);
@@ -61,7 +60,7 @@ describe("parseJmdict", () => {
   });
 
   it("folds full-width digits and letters in forms and merges forms that then match", () => {
-    const entry = { id: "2", kanji: [{ common: true, text: "７日", tags: [] }, { common: false, text: "7日", tags: [] }, { common: false, text: "Ｙシャツ", tags: [] }], kana: [{ common: true, text: "なのか", tags: [] }], sense: [{ partOfSpeech: ["n"], gloss: [{ lang: "eng", text: "seven days" }] }] };
+    const entry = { id: "2", kanji: [{ common: true, text: "７日", tags: [] }, { common: false, text: "7日", tags: [] }, { common: false, text: "Ｙシャツ", tags: [] }], kana: [{ common: true, text: "なのか", tags: [] }], sense: [{ misc: [], partOfSpeech: ["n"], gloss: [{ lang: "eng", text: "seven days" }] }] };
     expect(parseJmdict(dictionary(entry))[0]!.forms).toEqual(["7日", "Yシャツ"]);
   });
 
@@ -135,5 +134,25 @@ describe("jmdictSource", () => {
 
   it("refuses raw files without the archive", () => {
     expect(() => jmdictSource(upstream).parse([])).toThrow(/no jmdict-eng/);
+  });
+});
+
+describe("parseJmdict unknown fields", () => {
+  it("fails the run naming a field upstream added to an entry", () => {
+    expect(() => parseJmdict(dictionary({ ...kanjiEntry, pitch: [] }))).toThrow(/entry #0.*pitch/s);
+  });
+
+  it("fails the run naming a field upstream added to a sense", () => {
+    const sense = { ...kanjiEntry.sense[0], register: "x" };
+    expect(() => parseJmdict(dictionary({ ...kanjiEntry, sense: [sense] }))).toThrow(/register/);
+  });
+
+  it("fails the run naming a field added to the file", () => {
+    expect(() => parseJmdict(JSON.stringify({ version: "1", extra: 1, words: [] }))).toThrow(/extra/);
+  });
+
+  it("fails the run on an entry with no misc list", () => {
+    const { misc: _misc, ...bare } = kanjiEntry.sense[0]!;
+    expect(() => parseJmdict(dictionary({ ...kanjiEntry, sense: [bare] }))).toThrow(/misc/);
   });
 });

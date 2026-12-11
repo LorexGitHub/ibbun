@@ -6,15 +6,11 @@ import type { Db } from "@ibbun/db";
 type Pool = Db["$client"];
 
 type Row = Record<string, unknown>;
-/** A table of the Content Graph, and the rows of it that a Learner may see. */
 type Spec = {
   table: string;
   pk: string;
-  /** Only rows whose approval is `approved` and which are not retired. */
   lifecycle: boolean;
-  /** The rows a row points at, as [table, id]. A row is copied only if each parent was copied. */
   refs: (row: Row) => [string, unknown][];
-  /** Columns holding the object key of a generated audio file. */
   audio?: string[];
 };
 
@@ -25,7 +21,6 @@ const fk =
 const own = (table: string, refs: Spec["refs"], extra: Partial<Spec> = {}): Spec => ({ table, pk: "id", lifecycle: true, refs, ...extra });
 const ofStudyItem = (table: string): Spec => ({ table, pk: "study_item_id", lifecycle: false, refs: fk(["study_item_id", "study_item"]) });
 
-/** Parents come before children, so each foreign key finds its row. Import and generation bookkeeping, queues, overrides and approval decisions stay on the Supervisor's machine. */
 export const PUBLISHED: Spec[] = [
   own("study_item", () => []),
   ofStudyItem("kanji"),
@@ -59,7 +54,6 @@ const LIVE = "approval = 'approved' AND NOT retired";
 export type TableReport = { table: string; read: number; copied: number; changed: number };
 export type DbReport = { tables: TableReport[]; audioKeys: string[] };
 
-/** Rows of `table` selected by `where`, as JSON, in primary key order, a page at a time. */
 async function* pages(source: Pool, table: string, pk: string, where: string) {
   let after: string | null = null;
   for (;;) {
@@ -73,7 +67,6 @@ async function* pages(source: Pool, table: string, pk: string, where: string) {
   }
 }
 
-/** Upserts rows in the target; returns how many were new or different. A row equal to the target's is not written at all. */
 const upsert = async (target: Pool, spec: Spec, columns: string[], rows: Row[]) => {
   const set = columns.filter((c) => c !== spec.pk).map((c) => `"${c}" = EXCLUDED."${c}"`);
   const conflict = set.length ? `DO UPDATE SET ${set.join(", ")} WHERE (t.*) IS DISTINCT FROM (EXCLUDED.*)` : "DO NOTHING";
@@ -92,12 +85,6 @@ const columnsOf = async (pool: Pool, table: string) =>
     )
   ).rows.map((r) => r.column_name);
 
-/**
- * Copies approved Content Graph records from `source` to `target` in dependency order.
- * A record is copied only if it is approved, not retired, and everything it points at was copied.
- * Writing a row that already matches changes nothing, so a second run reports `changed: 0` everywhere.
- * Nothing is deleted from the target: a record retired since the last publish stays there until the stage is rebuilt.
- */
 export const copyContent = async (source: Pool, target: Pool): Promise<DbReport> => {
   const copied = new Map<string, Set<string>>();
   const audioKeys = new Set<string>();
@@ -110,7 +97,6 @@ export const copyContent = async (source: Pool, target: Pool): Promise<DbReport>
   return { tables, audioKeys: [...audioKeys].sort() };
 };
 
-/** Provenance first, but only what live records cite; then each table with the rows a Learner may see. */
 const plan = (): [Spec, string][] => {
   const liveProvenance = PUBLISHED.filter((s) => s.lifecycle)
     .map((s) => `SELECT provenance_id FROM ${q(s.table)} WHERE ${LIVE}`)
@@ -137,9 +123,7 @@ const copyTable = async ({ source, target, spec, where, copied, ids, audioKeys }
   return report;
 };
 
-/** Where generated audio is read from, or null if the file is not there. */
 export type AudioSource = (key: string) => Promise<Uint8Array | null>;
-/** Where it is published. Keys are content hashes, so an object that exists never needs writing again. */
 export interface AudioTarget {
   has(key: string): Promise<boolean>;
   put(key: string, audio: Uint8Array): Promise<void>;
@@ -155,7 +139,6 @@ export const directoryAudioSource =
       () => null,
     );
 
-/** `s3://bucket/prefix/`: objects at `prefix + key`, as CloudFront serves them under `/audio/*`. */
 export const s3AudioTarget = (client: S3Client, location: string): AudioTarget => {
   const [bucket, ...path] = location.slice("s3://".length).split("/");
   const prefix = path.filter(Boolean).map((p) => `${p}/`).join("");

@@ -7,7 +7,6 @@ import { chunks } from "./replace.ts";
 
 type Source = Graph["provenance"][number]["source"];
 
-/** A small Content Graph the tests grow: Words, Kanji, Sentences and Listening Clips, all approved. */
 const build = () => {
   const graph = emptyGraph();
   const provenance = (source: Source) => {
@@ -45,7 +44,6 @@ const build = () => {
     return id;
   };
   const importProvenance = provenance({ kind: "derived", process: "refresh", version: "1" });
-  /** A link no rebuild wrote: what `jpn_indices` gives. The Tatoeba import writes it as derived by its refresh. */
   const importedUse = (sentenceId: string, wordId: string) => {
     graph.sentenceUsesWord.push({ id: randomUUID(), sentenceId, wordId, formId: null, readingId: null, senseId: null, spanStart: 0, spanEnd: 1, ...life, provenanceId: importProvenance });
   };

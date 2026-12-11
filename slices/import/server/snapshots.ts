@@ -8,12 +8,9 @@ export type Counted = { added: number; changed: number; gone: number };
 
 export type Changes<D extends Dataset> = { upserts: Records[D][]; deletes: string[] };
 
-/** The latest normalised snapshot per dataset, which the next run diffs against, and each run's diff counts. */
 export interface Snapshots {
-  /** The upstream version the latest snapshot of `dataset` holds, without reading its records. */
   version(dataset: Dataset): Promise<string | null>;
   latest<D extends Dataset>(dataset: D): Promise<{ upstreamVersion: string; records: Records[D][] } | null>;
-  /** Moves the latest snapshot of `dataset` to `upstreamVersion` by writing only what changed. */
   apply<D extends Dataset>(dataset: D, upstreamVersion: string, changes: Changes<D>): Promise<void>;
   saveDiff(importRunId: string, diff: Diff): Promise<void>;
   diffs(importRunIds: string[]): Promise<Map<string, Counted>>;

@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+import "./dom-globals.ts";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RunReport } from "../contract.ts";

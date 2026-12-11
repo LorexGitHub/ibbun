@@ -2,11 +2,6 @@ import { JLPT_LEVELS, type JlptLevel } from "@ibbun/shared";
 
 type RawText = { name: string; text: string };
 
-/**
- * Reads one list file per level, easiest first, and gives each key its easiest level
- * (jlpt-levels.md#collisions-and-misses-in-the-tanos-lists). A key on a second list is reported through
- * `collision` and keeps the level it already had. A missing file fails the whole run.
- */
 export const easiestLevels = <I extends { key: string }>(
   files: RawText[],
   fileOf: (level: JlptLevel) => string,

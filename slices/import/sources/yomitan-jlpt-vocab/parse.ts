@@ -3,7 +3,6 @@ import type { JlptLevel } from "@ibbun/shared";
 import { easiestLevels } from "../easiest.ts";
 import { parseCsv } from "./csv.ts";
 
-/** Easiest first: the order the lists are read in, and the order a collision is settled in. */
 export const LEVELS: readonly JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
 export const fileOf = (level: JlptLevel) => `${level.toLowerCase()}.csv`;
 
@@ -11,7 +10,6 @@ const ENT_SEQ = /^\d+$/;
 
 type Entry = { entry: string; word: string };
 
-/** The rows of one list that name exactly one JMdict entry. The others go to `report`, one line each. */
 const entries = (file: { name: string; text: string }, level: JlptLevel, report: (line: string) => void): Entry[] => {
   const [header = [], ...rows] = parseCsv(file.text);
   const column = (name: string) => header.indexOf(name);
@@ -27,12 +25,6 @@ const entries = (file: { name: string; text: string }, level: JlptLevel, report:
   });
 };
 
-/**
- * Parses yomitan-jlpt-vocab's `original_data/n5.csv` … `n1.csv` into one List level per JMdict `ent_seq`
- * (jlpt-levels.md#collisions-and-misses-in-the-tanos-lists). A Word on two lists keeps the easiest level. A row
- * whose `jmdict_seq` is blank or names several entries is skipped. Every collision and every skipped row goes to
- * `report`, one line each. A file that is missing or has no `jmdict_seq` column fails the whole run.
- */
 export const parseLevels = (files: { name: string; text: string }[], report: (line: string) => void): WordLevelRecord[] => {
   const levels = easiestLevels(
     files,

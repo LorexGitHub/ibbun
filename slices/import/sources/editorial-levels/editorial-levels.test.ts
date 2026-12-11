@@ -5,7 +5,6 @@ import { currentLevel } from "@ibbun/content-graph/levels";
 import { applyEditorialLevels } from "./index.ts";
 import { EDITORIAL_LEVELS } from "./levels.ts";
 
-/** ありがとう as JMdict entry 1586820, rated N3 by a List source. */
 const world = () => {
   const graph = emptyGraph();
   const a = createFakeAuthoring(graph);

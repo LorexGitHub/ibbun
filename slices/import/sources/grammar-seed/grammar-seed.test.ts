@@ -49,6 +49,15 @@ describe("parseHanabira", () => {
   it("rejects a file that is not a list of grammar entries", () => {
     expect(() => parseHanabira("N5", JSON.stringify([{ title: "x" }]))).toThrow();
   });
+
+  it("fails the run naming a field hanabira added to a point", () => {
+    expect(() => parseHanabira("N5", JSON.stringify([{ ...entry("a"), audio: "x.mp3" }]))).toThrow(/audio/);
+  });
+
+  it("fails the run naming a field hanabira added to an example", () => {
+    const point = entry("a");
+    expect(() => parseHanabira("N5", JSON.stringify([{ ...point, examples: [{ ...point.examples[0], audio: "x" }] }]))).toThrow(/audio/);
+  });
 });
 
 describe("parseTanos", () => {
@@ -216,7 +225,7 @@ describe("downloadGrammarSources", () => {
   });
 
   it("fails when the commit lookup has no sha", async () => {
-    await expect(downloadGrammarSources(async () => Response.json({}))).rejects.toThrow("no sha");
+    await expect(downloadGrammarSources(async () => Response.json({}))).rejects.toThrow(/sha/);
   });
 
   it("asks again when the Wayback Machine drops a request or answers 503", async () => {

@@ -1,16 +1,26 @@
 import { z } from "zod";
+import { parsed } from "./parsed.ts";
 
-const Release = z.object({
-  tag_name: z.string().min(1),
-  assets: z.array(z.object({ name: z.string(), browser_download_url: z.url() })),
+const Envelope = z.record(z.string(), z.unknown());
+const Release = z.strictObject({
+  tag_name: z.string().min(1).max(256),
+  assets: z.array(z.strictObject({ name: z.string().min(1).max(512), browser_download_url: z.url() })).max(1000),
 });
+const Tag = z.strictObject({ tag_name: z.string().min(1).max(256) });
+
+// why: the GitHub API envelope carries dozens of fields ibbun never reads and GitHub adds more; only the fields we pick are strict
+export const pickReleaseFields = (body: unknown, what: string, keys: readonly string[]): Record<string, unknown> => {
+  const envelope = parsed(Envelope, body, what);
+  return Object.fromEntries(keys.map((key) => [key, envelope[key]]));
+};
+
+export const parseTag = (body: unknown, what: string): string => parsed(Tag, pickReleaseFields(body, what, ["tag_name"]), what).tag_name;
 export type Release = z.output<typeof Release>;
 
 export type Fetch = typeof fetch;
 
 const TRIES = 3;
 
-/** A fetch that asks up to three times: upstream hosts drop connections and answer 5xx under load, and one lost request would fail the whole import. */
 export const patient = (fetchImpl: Fetch): Fetch => async (input, init) => {
   for (let left = TRIES - 1; ; left--) {
     const response = await fetchImpl(input, init).catch((failure: unknown) => {
@@ -27,11 +37,12 @@ export const get = async (fetchImpl: Fetch, url: string, accept: string) => {
   return response;
 };
 
-/** A GitHub release of `repo` (`owner/name`): the latest one, or the one with this tag. */
 export const githubRelease = async (fetchImpl: Fetch, repo: string, tag?: string): Promise<Release> => {
   const url = `https://api.github.com/repos/${repo}/releases/${tag ? `tags/${encodeURIComponent(tag)}` : "latest"}`;
-  return Release.parse(await (await get(fetchImpl, url, "application/vnd.github+json")).json());
+  const body = await (await get(fetchImpl, url, "application/vnd.github+json")).json();
+  const picked = pickReleaseFields(body, `${repo} release`, ["tag_name", "assets"]);
+  const assets = Array.isArray(picked.assets) ? picked.assets.map((a) => pickReleaseFields(a, `${repo} release asset`, ["name", "browser_download_url"])) : picked.assets;
+  return parsed(Release, { ...picked, assets }, `${repo} release`);
 };
 
-/** A jmdict-simplified release. JMdict and KANJIDIC2 both come from it. */
 export const release = (fetchImpl: Fetch, tag?: string): Promise<Release> => githubRelease(fetchImpl, "scriptin/jmdict-simplified", tag);

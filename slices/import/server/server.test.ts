@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { newLearnerId } from "./learner-id.ts";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -10,9 +10,9 @@ import { collectMigrations, createDb, migrate, transaction, type Db } from "@ibb
 import { startTestPostgres, type TestPostgres } from "@ibbun/db/testing";
 import { createFakeJobs } from "@ibbun/jobs";
 import type { Nlp } from "@ibbun/nlp";
-import { LearnerId } from "@ibbun/shared";
 import { checkSlices } from "@ibbun/slice";
 import slice from "../register.ts";
+import { RunsResponse } from "../contract.ts";
 import { createImportServer } from "./import-server.ts";
 import type { GrammarSources } from "../sources/grammar-seed/download.ts";
 import type { GrammarSeedDeps } from "../sources/grammar-seed/index.ts";
@@ -66,8 +66,9 @@ describe("the import slice, registered", () => {
     await jobs.fire("import.jmdict");
     await jobs.drain();
 
-    const supervisor = sessions.signIn({ learnerId: LearnerId.parse(randomUUID()), role: "supervisor" });
-    const { runs } = (await (await part.api!.request("/runs", { headers: supervisor })).json()) as { runs: { status: string; upstreamVersion: string; counts: { added: number } }[] };
+    const supervisor = sessions.signIn({ learnerId: newLearnerId(), role: "supervisor" });
+    const body = RunsResponse.safeParse(await (await part.api!.request("/runs", { headers: supervisor })).json());
+    const runs = body.success ? body.data.runs : [];
     expect(runs).toMatchObject([{ status: "applied", upstreamVersion: "3.6.2+1", counts: { added: 1 } }]);
   });
 

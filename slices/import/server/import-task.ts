@@ -1,5 +1,3 @@
-// The Fargate task (#258): one refresh, started by its job through `ECS.RunTask` from the worker's image, then exit.
-// Needs DATABASE_URL, IMPORT_RAW_DIR, IMPORT_DATASET and, for Tatoeba, SUDACHI_URL.
 import { createAuthoring } from "@ibbun/content-graph/authoring";
 import { createDb } from "@ibbun/db";
 import { DEFAULT_RAW_DIR } from "./import-server.ts";
