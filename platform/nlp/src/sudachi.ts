@@ -1,24 +1,79 @@
+import { fromNodeProviderChain } from "@aws-sdk/credential-providers";
+import { AwsClient } from "aws4fetch";
 import { z } from "zod";
+import { assertText, NlpError, type Nlp, type Token } from "./nlp.ts";
 
-export const EMAIL_MAX = 254;
-export const NAME_MAX = 254;
-export const PASSWORD_MIN = 12;
-export const PASSWORD_MAX = 128;
-export const URL_MAX = 2048;
+const UNSET = "*";
+const FIELD_MAX = 200;
+const TOKENS_MAX = 20_000;
 
-export const Email = z.email().max(EMAIL_MAX);
-export const RoleName = z.enum(["learner", "supervisor"]);
+const Field = z.string().min(1).max(FIELD_MAX);
 
-export const SignUpBody = z.strictObject({
-  email: Email,
-  password: z.string().min(1).max(PASSWORD_MAX),
-  name: z.string().min(1).max(NAME_MAX),
-  callbackURL: z.string().min(1).max(URL_MAX).optional(),
-});
+// why: Sudachi's six part-of-speech fields are four POS levels, then 活用型 and 活用形, "*" for unused
+const SidecarToken = z
+  .strictObject({
+    surface: Field,
+    lemma: Field,
+    reading: Field,
+    pos: z.tuple([Field, Field, Field, Field, Field, Field]),
+  })
+  .transform(
+    ({ pos, ...rest }): Token => ({
+      ...rest,
+      partOfSpeech: pos.slice(0, 4).filter((level) => level !== UNSET),
+      conjugation: pos[4] === UNSET ? null : { type: pos[4], form: pos[5] },
+    }),
+  );
 
-export const NewLearnerInput = z.strictObject({
-  email: Email,
-  role: RoleName.optional(),
-  emailVerified: z.boolean().optional(),
-  passwordHash: z.string().min(1).max(512).optional(),
-});
+const SidecarResponse = z.strictObject({ tokens: z.array(SidecarToken).max(TOKENS_MAX) });
+
+const parseResponse = (body: unknown, text: string): Token[] => {
+  const parsed = SidecarResponse.safeParse(body);
+  if (!parsed.success) throw new NlpError(`Sudachi sidecar answered an invalid body: ${z.prettifyError(parsed.error)}`);
+  if (text.trim() !== "" && parsed.data.tokens.length === 0) throw new NlpError("Sudachi sidecar answered no tokens for non-empty text");
+  return parsed.data.tokens;
+};
+
+export type AwsCredentials = { readonly accessKeyId: string; readonly secretAccessKey: string; readonly sessionToken?: string };
+
+export type SudachiOptions = {
+  readonly url: string;
+  readonly fetch?: typeof fetch;
+  readonly credentials?: () => Promise<AwsCredentials>;
+};
+
+// why: a Lambda function URL's host names its region: <id>.lambda-url.<region>.on.aws
+const FUNCTION_URL_HOST = /\.lambda-url\.([a-z0-9-]+)\.on\.aws$/;
+
+const signerFor = (url: string, credentials: () => Promise<AwsCredentials>) => {
+  const region = FUNCTION_URL_HOST.exec(new URL(url).hostname)?.[1];
+  if (!region) return null;
+  return async (endpoint: URL, init: RequestInit): Promise<RequestInit> => {
+    const { accessKeyId, secretAccessKey, sessionToken } = await credentials().catch((cause: unknown) => {
+      throw new NlpError(`Sudachi at ${url} needs AWS credentials to sign its calls`, { cause });
+    });
+    const signed = await new AwsClient({ accessKeyId, secretAccessKey, sessionToken, service: "lambda", region }).sign(String(endpoint), init);
+    return { ...init, headers: Object.fromEntries(signed.headers) };
+  };
+};
+
+export const createSudachiNlp = ({ url, fetch: send = fetch, credentials = fromNodeProviderChain() }: SudachiOptions): Nlp => {
+  const sign = signerFor(url, credentials);
+  return {
+    async tokenize(text) {
+      assertText(text);
+      const endpoint = new URL("/tokenize", url);
+      const init: RequestInit = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) };
+      const response = await send(endpoint, sign ? await sign(endpoint, init) : init);
+      if (!response.ok) throw new NlpError(`Sudachi sidecar answered ${response.status}: ${await response.text()}`);
+      const raw = await response.text();
+      let body: unknown;
+      try {
+        body = JSON.parse(raw);
+      } catch (cause) {
+        throw new NlpError("Sudachi sidecar answered a body that is not JSON", { cause });
+      }
+      return parseResponse(body, text);
+    },
+  };
+};
