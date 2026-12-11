@@ -3,10 +3,11 @@ import type { Review } from "@ibbun/progress";
 import { StudyItemId, type LearnerId } from "@ibbun/shared";
 import { GHOST_AFTER_MS, GHOST_UNTIL_MS, ghostsOf } from "./ghosts.ts";
 import { pickDifferent } from "./pick.ts";
+import { parsed } from "../parse.ts";
 
 const NOW = new Date("2026-11-06T12:00:00.000Z");
-const A = StudyItemId.parse("00000000-0000-4000-8000-00000000000a");
-const B = StudyItemId.parse("00000000-0000-4000-8000-00000000000b");
+const A = parsed(StudyItemId, "00000000-0000-4000-8000-00000000000a");
+const B = parsed(StudyItemId, "00000000-0000-4000-8000-00000000000b");
 
 let counter = 0;
 const review = (over: Partial<Review>): Review => ({

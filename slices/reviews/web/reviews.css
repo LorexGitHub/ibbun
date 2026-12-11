@@ -1,6 +1,3 @@
-/* The Reviews screens on Tide's sea: the card in the sky with the answer shown in place, the actions in the seabed,
-   the Reviews left riding the surface, and the end of a session with its doors under water. */
-
 .tide-sky:has(.review-card) [data-tide="sky"] {
   display: grid;
   justify-items: center;
@@ -40,7 +37,6 @@
   color: var(--color-error);
 }
 
-/* Check or Next, then the rest, in one row under water and centred under the card. In a band only Check or Next is here. */
 .tide-screen:has(.review-card) [data-tide="seabed"] {
   display: flex;
   flex-wrap: wrap;
@@ -59,7 +55,6 @@
   margin: 0;
 }
 
-/* The Reviews left ride the surface at the right edge, clear of the full-width card. In a band Screen prints the number in the sky instead. */
 .tide-surface .review-left {
   position: absolute;
   top: var(--tide-y);
@@ -86,7 +81,6 @@
   font-size: var(--text-lead);
 }
 
-/* The doors are printed on the sea in the seabed's on-accent, underlined like its buttons, so they read in every look. */
 .doors {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
@@ -113,7 +107,6 @@
   opacity: 0.8;
 }
 
-/* A band has room for one row of doors: their names only. */
 @media (max-height: 639px), (max-width: 479px) {
   .doors {
     display: flex;
@@ -131,7 +124,6 @@
   }
 }
 
-/* Motion: each Review arrives like a card in Learn; the answer, once graded, inks in where the blank was */
 .review-card {
   --rise: 16px;
   animation: ma-rise var(--dur-long) var(--ease-out) both;
