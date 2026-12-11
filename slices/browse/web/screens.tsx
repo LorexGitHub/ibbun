@@ -6,7 +6,7 @@ import { ItemPage, LevelList, SearchResults, type JlptLevel, type Tile } from ".
 import { BrowseView } from "./BrowseView.tsx";
 import { ItemView } from "./ItemView.tsx";
 
-type Loaded<T> = { state: "loading" } | { state: "failed"; status: number } | { state: "ready"; value: T };
+type Loaded<T> = { state: "loading" } | { state: "failed"; status?: number } | { state: "ready"; value: T };
 
 const useApi = <T,>(url: string, parse: (json: unknown) => T | null): Loaded<T> => {
   const [loaded, setLoaded] = useState<{ url: string; result: Loaded<T> } | null>(null);
@@ -21,7 +21,7 @@ const useApi = <T,>(url: string, parse: (json: unknown) => T | null): Loaded<T> 
         const value = parse(await res.json());
         settle(value === null ? { state: "failed", status: res.status } : { state: "ready", value });
       })
-      .catch(() => settle({ state: "failed", status: 0 }));
+      .catch(() => settle({ state: "failed" }));
     return () => {
       live = false;
     };
@@ -29,7 +29,7 @@ const useApi = <T,>(url: string, parse: (json: unknown) => T | null): Loaded<T> 
   return loaded?.url === url ? loaded.result : { state: "loading" };
 };
 
-const loadFailure = (status: number) => (status === 401 ? "Log in to open the Library." : "The Library could not load this.");
+const loadFailure = (status?: number) => (status === 401 ? "Log in to open the Library." : "The Library could not load this.");
 
 const Item = ({ id }: { id: StudyItemId }) => {
   const loaded = useApi(`/api/browse/items/${id}`, (json) => {

@@ -19,10 +19,10 @@ export const createBrowseApi = ({ contentGraph, learningPath, progress, sessions
   const { requireLearner } = createAuthGuards(sessions);
 
   const withMastery = async (learnerId: LearnerId, found: StudyItemSummary[]): Promise<Tile[]> => {
-    const mastery = new Map((await progress.items(learnerId)).map((p) => [p.studyItemId, p.mastery]));
+    const mastery = new Map((await progress.items(learnerId)).map((p) => [p.studyItemId, { mastery: p.mastery }]));
     return found.flatMap((item) => {
       const summary = summaryOf(item);
-      return summary ? [{ ...summary, mastery: mastery.get(item.id) ?? "new" }] : [];
+      return summary ? [{ ...summary, mastery: "new" as const, ...mastery.get(item.id) }] : [];
     });
   };
 
