@@ -12,7 +12,8 @@
 @keyframes ma-sweep { from { translate: -100% 0; } to { translate: 250% 0; } }
 
 /* A screen arrives: whatever the route renders rises into place. Session cards do the same per item. */
-.app-main > * { animation: ma-rise var(--dur-long) var(--ease-out) both; }
+/* backwards, not both: a screen keeps no transform once it has arrived, or it becomes the containing block of its position: fixed seabed */
+.app-main > * { animation: ma-rise var(--dur-long) var(--ease-out) backwards; }
 
 /* Buttons answer the press, not just the hover */
 .btn { transition: scale var(--dur-micro) var(--ease-out), background-color var(--dur-short), color var(--dur-short), box-shadow var(--dur-short) var(--ease-out); }
