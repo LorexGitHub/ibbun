@@ -13,7 +13,7 @@ import { EDITORIAL_LEVELS } from "../sources/editorial-levels/levels.ts";
 /** The fake graph has none of the editorial Words, so every one is reported missing. */
 const EDITORIAL_LINE = `editorial levels: 0 added, not in the graph: ${EDITORIAL_LEVELS.map((e) => `${e.word} (JMdict ${e.jmdict})`).join(", ")}`;
 
-const word = { key: "1", forms: ["食べる"], readings: [{ text: "たべる", pitchAccent: null }], senses: [{ partsOfSpeech: ["v1"], glosses: ["to eat"] }], priorityTags: [] };
+const word = { key: "1", forms: ["食べる"], readings: [{ text: "たべる", pitchAccent: null }], senses: [{ partsOfSpeech: ["v1"], glosses: ["to eat"] }], priorityTags: [], usuallyKana: false };
 const kanji = { key: "食", meanings: ["eat"], onReadings: ["ショク"], kunReadings: ["た.べる"], grade: 2, frequency: 328, strokeCount: 9, components: [], strokes: [] };
 
 const world = () => {
