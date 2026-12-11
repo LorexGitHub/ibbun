@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { emptyGraph, type Graph } from "@ibbun/content-graph/testing";
 
-/** A graph with an approved Word (食べる, N5), Kanji (食, N4) and Grammar Point (〜ます, N5), for the slice's tests. */
 export const world = () => {
   const graph: Graph = emptyGraph();
   const provenanceId = randomUUID();

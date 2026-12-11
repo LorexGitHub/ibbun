@@ -121,4 +121,17 @@ describe("content.generate for answer data", () => {
     await t.run(randomUUID());
     expect(t.llm.calls()).toHaveLength(0);
   });
+
+  it.each([
+    ["the answer", { ...good, extra: 1 }],
+    ["an alternate", { ...good, alternates: [{ ...good.alternates[0], extra: 1 }] }],
+    ["a known wrong answer", { ...good, knownWrong: [{ ...good.knownWrong[0], extra: 1 }] }],
+    ["a blank nudge", { ...good, alternates: [{ ...good.alternates[0], nudge: "   " }] }],
+    ["a hint of 201 characters", { ...good, hint: "x".repeat(201) }],
+  ])("fails the request when the model gives %s it was not asked for", async (_, bad) => {
+    const t = setup({ answer: () => bad });
+    const r = await t.run();
+    expect(await t.generated()).toEqual([]);
+    expect((await t.auth.rows("generationRequest", { id: r.id }))[0]!.status).toBe("failed");
+  });
 });

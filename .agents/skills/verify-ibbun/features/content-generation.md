@@ -54,3 +54,14 @@ Preconditions: Postgres from Compose with migrations applied; an approved Gramma
 - Grammar fields have no reviewer rubric yet (`content-approval` has none for `grammar-fields`); `content.review` will throw for these requests until that slice adds one.
 - Drafts have no tokens until `content-approval` runs Sudachi, and the generator's whole-Sentence reading is not stored, so reading check 2 compares only the target's reading (kept as the accepted answer).
 - The budget counts Generation Runs, so reviewer calls count only once `content-approval` records them as runs.
+
+## Strict input
+
+Every boundary is parsed with a strict schema; a bad value is an error, never repaired.
+
+- **Model answers**: every kind's answer is a strict object with bounded, non-blank strings and bounded arrays. An unknown key, a blank string or an over-long value fails the attempt; nothing is written, and the request is retried with the reason as feedback, then `generation failed`. Drive it by stubbing the LLM to answer `{ ...valid, "extra": 1 }`: expect no draft rows and `attempts = 3`.
+- **Job payloads**: `content.generate` `{ requestId (uuid), feedback? (1-5000 chars) }`, `batch-text.generate` and `practice.generate` are re-parsed as strict objects in the handler; an unknown key, a blank `feedback` or a bad id throws and opens no request.
+- **Generation Request `reason`**: a batch-text or practice-text reason that is not strict JSON of its context uses an attempt and queues the next with the error as feedback; it is never read as "no context".
+- **Environment**: `DAILY_TOKEN_BUDGET` must be a positive whole number without spaces or leading zeros (`""`, `" 5"`, `1e6`, `0` throw at startup); unset still means 2,000,000.
+- **Command line**: `pnpm content:generate --points`/`--texts` must be positive whole numbers up to 9 digits (`12abc`, `0`, `1.5` are refused); `--level` must be exactly `N1`..`N5`; unknown options are refused.
+- **Queue entries read back**: a `merge proposal` or `budget exhausted` entry whose `detail` is not the shape the slice wrote makes the run fail instead of being skipped.

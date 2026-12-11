@@ -1,3 +1,4 @@
+import { parseStrict } from "../../parse.ts";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createFakeAuthoring } from "@ibbun/content-graph/testing";
@@ -10,7 +11,7 @@ import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { contentGeneration } from "../../server/generate.ts";
 import { world } from "../../server/world.ts";
 
-const learnerId = LearnerId.parse(randomUUID());
+const learnerId = parseStrict(LearnerId, randomUUID(), "learner id");
 
 const passage = {
   title: "しごと",
@@ -41,7 +42,6 @@ const setup = ({ dailyTokenBudget = 1_000_000 }: { dailyTokenBudget?: number } =
   const generation = contentGeneration({ auth, llm, jobs, progress, texts, config: { dailyTokenBudget, batchTextShare: 0.5 }, now: clock.now });
   const ready = jobs.work(generation.handlers);
 
-  /** What `reading` or `listening` does: records the Practice Text, then enqueues the job. */
   const generate = async ({ level = "N5", passageType = "memo", length = "short", topic }: Partial<Choices> = {}) => {
     await ready;
     const text = await texts.record({
@@ -58,10 +58,9 @@ const setup = ({ dailyTokenBudget = 1_000_000 }: { dailyTokenBudget?: number } =
     await jobs.drain();
     return text;
   };
-  /** Passes Learn and then the given scheduled Reviews, a day apart. */
   const review = async (studyItemId: string, ...srs: boolean[]) => {
     const at = (i: number) => new Date(Date.parse("2026-10-01T00:00:00Z") + i * 86_400_000).toISOString();
-    const id = StudyItemId.parse(studyItemId);
+    const id = parseStrict(StudyItemId, studyItemId, "study item id");
     await progress.record({ learnerId, studyItemId: id, kind: "learn", passed: true, at: at(0) });
     for (const [i, passed] of srs.entries()) await progress.record({ learnerId, studyItemId: id, kind: "srs", passed, at: at(i + 1) });
   };

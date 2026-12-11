@@ -142,13 +142,6 @@
     "strict-object": 9,
     "unsafe-cast": 13
   },
-  "slices/content-generation": {
-    "comment-count": 3,
-    "comment-jsdoc": 97,
-    "comment-not-why": 10,
-    "parse-without-400": 9,
-    "strict-object": 20
-  },
   "slices/cram": {
     "comment-count": 2,
     "comment-jsdoc": 33,

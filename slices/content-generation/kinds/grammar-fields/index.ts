@@ -1,3 +1,4 @@
+import { text } from "../../parse.ts";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { checkMatcherRule, type Authoring, type GenerationRun } from "@ibbun/content-graph/authoring";
@@ -8,25 +9,23 @@ import { definePlan, type Kind } from "../kind.ts";
 export const TEMPLATE_VERSION = "grammar-fields/1";
 
 const Step = z
-  .object({ lemma: z.string().min(1), partOfSpeech: z.array(z.string().min(1)).min(1), conjugationForm: z.string().min(1) })
+  .strictObject({ lemma: text(100), partOfSpeech: z.array(text(50)).min(1).max(10), conjugationForm: text(100) })
   .partial()
-  .strict()
   .refine((step) => Object.keys(step).length > 0, { error: "a step must require a lemma, a part of speech or a conjugation form" });
-const Gap = z.object({ gap: z.number().int().min(1).max(5) }).strict();
+const Gap = z.strictObject({ gap: z.number().int().min(1).max(5) });
 
 const MatcherRule = z
-  .object({ pattern: z.array(z.union([Step, Gap])).min(1) })
+  .strictObject({ pattern: z.array(z.union([Step, Gap])).min(1).max(30) })
   .refine(({ pattern }) => !(pattern[0] && "gap" in pattern[0]), { error: "a pattern must start with a token, not a gap" });
 
-/** What the answer must be. A rule that misses one of the point's tokenised example Sentences is refused here, so the model hears it. */
 const fieldsFor = (examples: readonly { text: string; tokens: readonly Token[] }[]) =>
   z
-    .object({
-      title: z.string().min(1),
-      forms: z.array(z.object({ text: z.string().min(1), register: z.enum(["casual", "polite"]) })).min(1),
-      formation: z.array(z.string().min(1)).min(1),
+    .strictObject({
+      title: text(200),
+      forms: z.array(z.strictObject({ text: text(200), register: z.enum(["casual", "polite"]) })).min(1).max(30),
+      formation: z.array(text(100)).min(1).max(20),
       register: z.enum(["casual", "neutral", "polite", "formal"]),
-      meaning: z.string().min(1),
+      meaning: text(500),
       matcherRule: MatcherRule,
     })
     .superRefine((fields, ctx) => {
@@ -39,7 +38,6 @@ A Matcher Rule is a pattern over Sudachi tokens: a list of steps, each requiring
 
 const tokenLine = (t: Token) => `${t.surface}/${t.lemma}/${t.partOfSpeech.join("-")}/${t.conjugationForm ?? "-"}`;
 
-/** The point's own Examples that already carry Sudachi tokens. */
 const tokenisedExamples = async (auth: Authoring, studyItemId: string) => {
   const examples = (await auth.rows("example", { studyItemId, retired: false })).filter((e) => e.approval !== "rejected");
   const sentences = await Promise.all(examples.map((e) => auth.rows("sentence", { id: e.sentenceId })));
@@ -60,7 +58,6 @@ const write = async (auth: Authoring, studyItemId: string, recordIds: string[], 
   await auth.update("grammarPoint", { studyItemId }, fields);
 };
 
-/** The missing or rejected fields of a Grammar Point, and its Matcher Rule (grammar-points.md#fields). The point stays a draft. */
 export const grammarFields: Kind = {
   name: "grammar-fields",
   async plan(auth, request, feedback) {

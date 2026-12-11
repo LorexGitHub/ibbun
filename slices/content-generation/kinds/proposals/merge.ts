@@ -1,3 +1,4 @@
+import { text } from "../../parse.ts";
 import { z } from "zod";
 import type { Authoring } from "@ibbun/content-graph/authoring";
 import { definePlan, type Kind } from "../kind.ts";
@@ -9,7 +10,6 @@ const SYSTEM = `You match Japanese grammar patterns from two lists. Two entries 
 
 type Facts = { id: string; text: string };
 
-/** Grammar Points imported from `dataset`, as the prompt lists them. */
 const importedFrom = async (auth: Authoring, dataset: string): Promise<Facts[]> => {
   const keys = await auth.rows("sourceKey", { dataset });
   const found = await Promise.all(
@@ -24,7 +24,6 @@ const importedFrom = async (auth: Authoring, dataset: string): Promise<Facts[]> 
   return found.flat();
 };
 
-/** Which Tanos entry a hanabira Grammar Point matches (grammar-points.md#inventory). */
 export const mergeProposal: Kind = {
   name: "merge_proposal",
   async plan(auth, request, feedback) {
@@ -43,10 +42,10 @@ export const mergeProposal: Kind = {
         "Which Tanos entry is the same Grammar Point? Give its number, or null if none is.",
         ...(feedback ? [`The previous attempt was rejected: ${feedback}`] : []),
       ].join("\n"),
-      output: z.object({
+      output: z.strictObject({
         match: z.number().int().min(1).max(candidates.length).nullable(),
         confidence: z.enum(CONFIDENCE),
-        reason: z.string().min(1),
+        reason: text(1000),
       }),
       inputs: [hanabira.text, ...lines],
       write: async ({ match, confidence, reason }, run) => {

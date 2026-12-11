@@ -1,3 +1,4 @@
+import { text } from "../../parse.ts";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Authoring, GenerationRun } from "@ibbun/content-graph/authoring";
@@ -9,15 +10,14 @@ const MOST = 5;
 
 const SYSTEM = `You write answer data for a Japanese fill-in-the-blank exercise for JLPT learners. Alternates are correct Japanese that is not the target: each gets a short nudge telling the Learner what is wanted instead. Known wrong answers are mistakes learners really make: each gets a short explanation of why it fails here. The hint is an English gloss of just the target. Use only vocabulary and grammar at or below the stated JLPT level. Answer only in the requested JSON shape.`;
 
-/** The answer shape, refusing an alternate or known wrong answer that repeats an accepted one. */
 const outputFor = (accepted: ReadonlySet<string>) => {
-  const form = { written: z.string().min(1), reading: z.string().min(1).nullable() };
+  const form = { written: text(200), reading: text(200).nullable() };
   const fresh = { error: "repeats an accepted answer" };
   const isNew = (a: { written: string; reading: string | null }) => !accepted.has(a.written) && !(a.reading && accepted.has(a.reading));
-  return z.object({
-    alternates: z.array(z.object({ ...form, nudge: z.string().min(1) }).refine(isNew, fresh)).max(MOST),
-    knownWrong: z.array(z.object({ ...form, explanation: z.string().min(1) }).refine(isNew, fresh)).max(MOST),
-    hint: z.string().min(1).nullable(),
+  return z.strictObject({
+    alternates: z.array(z.strictObject({ ...form, nudge: text(500) }).refine(isNew, fresh)).max(MOST),
+    knownWrong: z.array(z.strictObject({ ...form, explanation: text(500) }).refine(isNew, fresh)).max(MOST),
+    hint: text(200).nullable(),
   });
 };
 type AnswerData = z.output<ReturnType<typeof outputFor>>;
@@ -43,11 +43,6 @@ const write = async (auth: Authoring, exampleId: string, inputRecordIds: string[
   if (output.hint) await auth.update("example", { id: exampleId, hint: null }, { hint: output.hint });
 };
 
-/**
- * Alternates with nudges, Known Wrong Answers with explanations and a hint for a drafted Example, Tatoeba ones included
- * (review-answer-model.md#answer-data). The request targets the Example, which must still be a Draft: it is reviewed
- * with its answer data as one unit (content-approval.md#units-of-approval).
- */
 export const answerData: Kind = {
   name: "answer_data",
   async plan(auth, request, feedback) {

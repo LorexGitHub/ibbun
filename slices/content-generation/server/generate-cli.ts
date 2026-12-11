@@ -1,4 +1,3 @@
-// `pnpm content:generate [--level N5] [--learner <id>] [--points 20] [--texts 10]`. Needs DATABASE_URL and JOBS_QUEUE_URL.
 import { parseArgs } from "node:util";
 import { createAuthoring } from "@ibbun/content-graph/authoring";
 import { createDb } from "@ibbun/db";
@@ -14,7 +13,6 @@ if (!url) throw new Error("DATABASE_URL is not set");
 const db = createDb(url, { max: 4 });
 try {
   const auth = createAuthoring(db);
-  // Without --level, the first level (N5 first) that is not yet studyable: a level finishes before the next starts.
   const level = values.level ?? (await nextLevel(auth));
   if (!level) {
     console.log("every level is studyable");
@@ -26,5 +24,5 @@ try {
 } finally {
   await db.$client.end();
 }
-// The SQS client's open sockets would keep a finished run from exiting.
+// why: the SQS client's open sockets would keep a finished run from exiting
 process.exit(0);

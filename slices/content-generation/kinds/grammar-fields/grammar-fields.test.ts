@@ -17,7 +17,6 @@ const token = (surface: string, lemma: string, partOfSpeech: string[], conjugati
   surface, reading: surface, lemma, partOfSpeech, conjugationForm, start, end: start + surface.length,
 });
 
-/** 食べてしまった: 食べ + て + しまっ + た */
 const eaten = [
   token("食べ", "食べる", ["動詞"], "連用形", 0),
   token("て", "て", ["助詞"], null, 2),
@@ -129,6 +128,20 @@ describe("grammar-fields generation", () => {
     await t.jobs.enqueue(ContentGenerate, { requestId: r.id });
     await t.jobs.drain();
 
+    expect((await t.auth.rows("generationRequest", { id: r.id }))[0]).toMatchObject({ status: "failed", attempts: 3 });
+  });
+
+  it.each([
+    ["the answer", { ...fields, extra: 1 }],
+    ["a form", { ...fields, forms: [{ text: "てしまう", register: "polite", extra: 1 }] }],
+    ["the Matcher Rule", { ...fields, matcherRule: { ...fields.matcherRule, extra: 1 } }],
+    ["a Matcher Rule step", { ...fields, matcherRule: { pattern: [{ lemma: "て", extra: 1 }] } }],
+    ["a gap", { ...fields, matcherRule: { pattern: [{ lemma: "て" }, { gap: 1, extra: 1 }] } }],
+    ["a blank meaning", { ...fields, meaning: "  " }],
+  ])("fails the request when the model gives %s something it was not asked for", async (_, bad) => {
+    const t = setup(() => bad);
+    const r = await t.run();
+    expect((await t.point()).matcherRule).toBeNull();
     expect((await t.auth.rows("generationRequest", { id: r.id }))[0]).toMatchObject({ status: "failed", attempts: 3 });
   });
 });

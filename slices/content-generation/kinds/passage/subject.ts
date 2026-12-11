@@ -36,7 +36,6 @@ const kanjiFacts = async (auth: Authoring, id: string): Promise<Pick<Subject, "f
   };
 };
 
-/** The Study Item a Reading Passage's batch holds, as the prompt describes it: a Word, a Kanji or a Grammar Point. */
 export const subjectOf = async (auth: Authoring, studyItemId: string): Promise<Subject | null> => {
   const [item] = await auth.rows("studyItem", { id: studyItemId, ...approved });
   if (!item) return null;
