@@ -17,6 +17,7 @@
     "typecheck": "pnpm gen && tsc -p . && tsc -p apps/web",
     "test:packages": "pnpm gen && node scripts/gates/vitest-per-package.ts",
     "depcruise": "node scripts/gates/depcruise.ts",
+    "gate:strict": "node scripts/gates/strict.ts",
     "gate:dryer": "node scripts/gates/dryer.ts",
     "gate:mutator": "node scripts/gates/mutator.ts",
     "e2e": "pnpm gen && playwright test",
