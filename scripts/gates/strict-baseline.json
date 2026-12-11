@@ -73,14 +73,6 @@
     "parse-without-400": 1,
     "strict-object": 3
   },
-  "platform/llm": {
-    "comment-count": 1,
-    "comment-jsdoc": 31,
-    "comment-not-why": 4,
-    "parse-without-400": 1,
-    "strict-object": 6,
-    "unsafe-cast": 5
-  },
   "platform/mail": {
     "comment-jsdoc": 8
   },
