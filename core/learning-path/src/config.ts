@@ -1,18 +1,16 @@
 import { z } from "zod";
 import { STRATEGIES, type StrategyName } from "./strategy.ts";
 
-const Env = z.object({
-  /** The one value that picks the live strategy version. */
-  LEARNING_PATH_STRATEGY: z.enum(Object.keys(STRATEGIES) as [StrategyName, ...StrategyName[]]).default("grammar-v2"),
-});
+const StrategyChoice = z.enum(Object.keys(STRATEGIES) as [StrategyName, ...StrategyName[]]);
+const Env = z.strictObject({ LEARNING_PATH_STRATEGY: StrategyChoice.optional() });
 
-export type LearningPathConfig = { strategy: StrategyName };
+export const LearningPathConfigSchema = z.strictObject({ strategy: StrategyChoice });
+export type LearningPathConfig = z.infer<typeof LearningPathConfigSchema>;
 
 export const DEFAULT_CONFIG: LearningPathConfig = { strategy: "grammar-v2" };
 
-/** Reads the config from the environment. Throws, naming every problem, when a value is invalid. */
 export const learningPathConfigFromEnv = (env: Record<string, string | undefined>): LearningPathConfig => {
-  const parsed = Env.safeParse(env);
+  const parsed = Env.safeParse({ LEARNING_PATH_STRATEGY: env.LEARNING_PATH_STRATEGY });
   if (!parsed.success) throw new Error(parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
-  return { strategy: parsed.data.LEARNING_PATH_STRATEGY };
+  return { strategy: parsed.data.LEARNING_PATH_STRATEGY ?? DEFAULT_CONFIG.strategy };
 };

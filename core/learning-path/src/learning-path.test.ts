@@ -8,6 +8,7 @@ import { transaction } from "@ibbun/db";
 import { createFakeProgress } from "@ibbun/progress/testing";
 import { LearnerId } from "@ibbun/shared";
 import { createFakeLearningPath } from "./fake-learning-path.ts";
+import { createLearningPathOver } from "./learning-path.ts";
 import { createLearningPath } from "./learning-path-postgres.ts";
 import { useLearningPathDb } from "./tests/db.testing.ts";
 import { learningPathContract } from "./tests/learning-path.contract.ts";
@@ -18,7 +19,7 @@ describe("LearningPath, real", () => {
 
   it("writes inside the caller's transaction", async () => {
     const path = createLearningPath(pg.db, { contentGraph: { pathItems: async () => [] } as unknown as ContentGraph, progress: createFakeProgress() });
-    const l = LearnerId.parse(randomUUID());
+    const l = randomUUID() as LearnerId;
     await path.start(l);
     await expect(
       transaction(pg.db, async (tx) => {
@@ -33,6 +34,35 @@ describe("LearningPath, real", () => {
 
 describe("LearningPath, fake", () => {
   learningPathContract(async (deps) => createFakeLearningPath(deps));
+});
+
+describe("a stored row that fails the schema", () => {
+  const graph = { pathItems: async () => [] } as unknown as ContentGraph;
+  const bad = [
+    { seed: "", activeLevels: ["N5"] },
+    { seed: "s", activeLevels: ["N5", "N5"] },
+    { seed: "s", activeLevels: ["N9"] },
+    { seed: "s", activeLevels: ["N5:grammar_point"] },
+    { seed: "s", activeLevels: ["N5"], extra: true },
+  ];
+
+  it("is an error from the module over any store", async () => {
+    for (const row of bad) {
+      const path = createLearningPathOver({ contentGraph: graph, progress: createFakeProgress(), store: { get: async () => row as never, insert: async () => {}, setActiveLevels: async () => {} } });
+      await expect(path.activeLevels(randomUUID() as LearnerId)).rejects.toThrow();
+    }
+  });
+
+  const pg = useLearningPathDb();
+
+  it("is an error from the real store", async () => {
+    const path = createLearningPath(pg.db, { contentGraph: graph, progress: createFakeProgress() });
+    for (const [seed, levels] of [["", "{N5}"], ["s", "{N5,N5}"], ["s", "{N9}"], ["s", "{N5:grammar_point}"]] as const) {
+      const id = randomUUID();
+      await pg.db.execute(sql`INSERT INTO learning_path.learner_path (learner_id, seed, active_levels) VALUES (${id}, ${seed}, ${levels}::text[])`);
+      await expect(path.activeLevels(id as LearnerId)).rejects.toThrow();
+    }
+  });
 });
 
 describe("the Active Levels migration", () => {

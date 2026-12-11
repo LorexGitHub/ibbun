@@ -45,13 +45,6 @@
     "parse-without-400": 7,
     "strict-object": 2
   },
-  "core/learning-path": {
-    "comment-count": 2,
-    "comment-jsdoc": 32,
-    "comment-not-why": 1,
-    "parse-without-400": 7,
-    "strict-object": 1
-  },
   "core/progress": {
     "comment-count": 5,
     "comment-jsdoc": 66,

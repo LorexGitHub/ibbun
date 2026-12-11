@@ -5,6 +5,7 @@ The core module that decides which Grammar Points Learn offers next and which ar
 ## Sub-features
 
 - Active Levels: N5 to N1 and Unlevelled. New Learners start with N5. A Learner with none saved gets N5 from the migration; a saved `N5:grammar_point` key became `N5`, other Track keys were dropped.
+- Input is strict: a repeated or unknown Active Level, a batch size outside 1 to 100 or not a whole number, a non-UUID id, a blank or oversized seed and a stored row that fails the schema are errors, not repaired.
 - `next(learner, n)`: rounds over the Active Levels, easiest first, one Grammar Point each. No dependencies are pulled into a batch.
 - `forItem(learner, item)` for Learn now; `isLocked(learner, item)` for Browse.
 - The strategy is picked by `LEARNING_PATH_STRATEGY` (default `grammar-v2`). `frequency-v1` is gone and is refused.
