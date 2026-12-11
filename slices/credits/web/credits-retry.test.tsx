@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// why: the retry test needs a DOM @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CreditsPage } from "./credits-page.tsx";

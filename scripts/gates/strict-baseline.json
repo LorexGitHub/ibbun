@@ -157,12 +157,6 @@
     "strict-object": 4,
     "unsafe-cast": 5
   },
-  "slices/credits": {
-    "comment-jsdoc": 6,
-    "comment-not-why": 2,
-    "parse-without-400": 2,
-    "strict-object": 2
-  },
   "slices/dashboard": {
     "comment-count": 2,
     "comment-jsdoc": 45,
