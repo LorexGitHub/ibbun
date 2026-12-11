@@ -4,19 +4,16 @@ import type { ActiveLevels } from "../contract.ts";
 import { Notice, useOutcome } from "./form.tsx";
 import { useLevels } from "./client.ts";
 
-/** The levels in the order Learn takes them: N5 first, Unlevelled last (the core `learning-path` keeps the same order). */
 const LEVELS: ActiveLevels["levels"] = [...JLPT_LEVELS, "unlevelled"];
 type Level = ActiveLevels["levels"][number];
 
 const labelOf = (level: Level) => (level === "unlevelled" ? "Unlevelled" : level);
 
-/** The levels after `level` is switched on or off, or null when that would leave none: Learn needs at least one. */
 export const switchLevel = (levels: Level[], level: Level, on: boolean): Level[] | null => {
   const next = on ? [...levels, level] : levels.filter((l) => l !== level);
   return next.length ? LEVELS.filter((l) => next.includes(l)) : null;
 };
 
-/** Which JLPT Levels Learn takes Grammar Points from. Every change is saved at once. */
 export const ActiveLevelsSection = () => {
   const client = useLevels();
   const { outcome, run } = useOutcome();

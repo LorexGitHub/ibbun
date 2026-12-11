@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-// The account slice's one Playwright spec. The default project is a logged-in seed Learner
-// (e2e/login.setup.ts); sign-up runs in a fresh browser context and reads its mail from Mailpit.
 const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8025";
 const PASSWORD = "a long and unusual passphrase";
 
@@ -66,15 +64,14 @@ test("settings shows the Learner, their session and their preferences", async ({
   await expect(page.getByRole("complementary", { name: "Devices" }).getByText("(this device)")).toBeVisible();
   for (const name of ["Look", "Study", "Account"]) await expect(page.getByRole("region", { name })).toBeVisible();
 
-  // The boxes are saved at once and redraw from the server's answer, so click and then expect (no check()/uncheck()).
   const english = page.getByLabel("Show the English translation");
   const japanese = page.getByLabel("Show the Japanese Explanation");
   await expect(english).toBeVisible();
   if (await japanese.isChecked()) {
-    await japanese.click(); // start from English only, whatever an earlier run left
+    await japanese.click();
     await expect(japanese).not.toBeChecked();
   }
-  await expect(english).toBeDisabled(); // the only explanation on: it can't be turned off
+  await expect(english).toBeDisabled();
   await japanese.click();
   await expect(japanese).toBeChecked();
   await expect(english).toBeEnabled();

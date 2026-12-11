@@ -121,12 +121,6 @@
     "comment-reference": 5,
     "strict-object": 1
   },
-  "slices/account": {
-    "comment-count": 2,
-    "comment-jsdoc": 31,
-    "comment-not-why": 10,
-    "strict-object": 1
-  },
   "slices/browse": {
     "comment-count": 1,
     "comment-jsdoc": 30,
