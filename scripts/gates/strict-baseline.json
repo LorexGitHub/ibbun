@@ -149,14 +149,6 @@
     "parse-without-400": 9,
     "strict-object": 20
   },
-  "slices/cram": {
-    "comment-count": 2,
-    "comment-jsdoc": 33,
-    "comment-not-why": 5,
-    "parse-without-400": 4,
-    "strict-object": 4,
-    "unsafe-cast": 5
-  },
   "slices/credits": {
     "comment-jsdoc": 6,
     "comment-not-why": 2,

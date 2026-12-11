@@ -1,51 +1,83 @@
 import { z } from "zod";
-import { JlptLevel, StudyItemId } from "@ibbun/shared";
-import type { StudyItemSummary } from "@ibbun/content-graph";
-import type { AnswerData } from "@ibbun/content-graph/grade";
+import { StudyItemId } from "@ibbun/shared";
 
-/** Where the Learner stands with a Study Item. One they have not been taught is New. */
-export const CramMastery = z.enum(["new", "learning", "young", "mature", "relearning"]);
-export type CramMastery = z.infer<typeof CramMastery>;
+export const Facet = z.literal("cloze");
+export type Facet = z.infer<typeof Facet>;
 
-/** A Study Item in the picker's list, with the Learner's Mastery of it. */
-export type CramItem = StudyItemSummary & { mastery: CramMastery };
+export const MAX_INPUT_LENGTH = 200;
+export const MAX_ATTEMPTS = 50;
+export const MAX_ANSWER_MS = 24 * 60 * 60 * 1000;
 
-/** `GET /items`: Grammar Points found by a search, or listed for a level, optionally narrowed to one Mastery. Locked Grammar Points are listed too. */
-export const ItemQuery = z
-  .object({ q: z.string().trim().min(1).optional(), level: JlptLevel.optional(), mastery: CramMastery.optional() })
-  .refine((query) => query.q || query.level, { message: "give q or level" });
-export type ItemQuery = z.infer<typeof ItemQuery>;
+export const ExampleId = z.string().min(1).max(64);
 
-export const FacetName = z.enum(["japanese", "meaning"]);
-export type FacetName = z.infer<typeof FacetName>;
-
-/** One thing the Learner is asked: the answer data lets the web client give instant feedback; the API grades again. */
-export type QuestionFacet = { facet: FacetName; label: string; answerData: AnswerData };
-
-export type Question = {
-  studyItemId: string;
-  exampleId: string;
-  /** The Sentence cut at the Example's target, which the Learner fills in. */
-  sentence: { before: string; target: string; after: string };
-  translationEn: string | null;
-  hint: string | null;
-  facets: QuestionFacet[];
-};
-
-/** `POST /answers`: what the Learner typed, once per facet, plus what they did on the way. */
-export const Submission = z.object({
-  studyItemId: StudyItemId,
-  exampleId: z.string().min(1),
-  facets: z.array(z.object({ facet: FacetName, input: z.string() })).min(1),
-  attempts: z.array(z.object({ facet: FacetName, input: z.string() })).default([]),
-  hintsOpened: z.array(z.string()).default([]),
-  revealed: z.boolean().default(false),
-  timeToAnswerMs: z.number().int().nonnegative().optional(),
+const Answer = z.strictObject({
+  id: z.string().min(1).max(64),
+  written: z.string().min(1).max(MAX_INPUT_LENGTH),
+  reading: z.string().max(MAX_INPUT_LENGTH).nullish(),
+  message: z.string().max(MAX_INPUT_LENGTH).nullish(),
 });
-export type Submission = z.input<typeof Submission>;
-export type SubmissionData = z.output<typeof Submission>;
 
-export type FacetOutcome = { facet: FacetName; outcome: "pass" | "fail" | "retry"; matchedAnswerId?: string; message?: string };
+const MAX_ANSWERS = 50;
+const answers = z.array(Answer).max(MAX_ANSWERS);
 
-/** `retry`: an input was empty, had Latin letters or matched an alternate; nothing was graded or logged. */
-export type Verdict = { status: "retry"; results: FacetOutcome[] } | { status: "graded"; passed: boolean; results: FacetOutcome[] };
+export const AnswerData = z.strictObject({ facet: z.literal("japanese"), accepted: answers, alternates: answers, knownWrong: answers });
+export type AnswerData = z.infer<typeof AnswerData>;
+
+export const Hint = z.enum(["hint", "translation", "explanation"]);
+export type Hint = z.infer<typeof Hint>;
+
+const Text = z.string().max(10_000);
+
+export const ReviewPrompt = z.strictObject({
+  studyItemId: StudyItemId,
+  exampleId: ExampleId,
+  sentence: z.strictObject({ before: Text, target: Text, after: Text }),
+  translationEn: Text.nullable(),
+  japaneseExplanation: Text.nullable(),
+  hint: Text.nullable(),
+  facets: z.array(z.strictObject({ facet: Facet, answerData: AnswerData })).min(1).max(1),
+});
+export type ReviewPrompt = z.infer<typeof ReviewPrompt>;
+
+export const DueResponse = z.strictObject({
+  preferences: z.strictObject({
+    convertRomaji: z.boolean(),
+    explanations: z.enum(["english", "japanese", "both"]),
+  }),
+  reviews: z.array(ReviewPrompt).max(50),
+  // why: only `/due` sends it, so the other review lists omit the key
+  nextDue: z.string().max(40).nullable().optional(),
+});
+export type DueResponse = z.infer<typeof DueResponse>;
+
+// why: only `srs` feeds the Scheduler; `wrap-up` and `ghost` are logged and never change Mastery
+export const AnswerKind = z.enum(["srs", "wrap-up", "ghost"]);
+export type AnswerKind = z.infer<typeof AnswerKind>;
+
+const Input = z.string().max(MAX_INPUT_LENGTH);
+const Attempt = z.string().min(1).max(MAX_INPUT_LENGTH).refine((s) => s.trim() !== "", "an attempt is not blank");
+
+const FacetInput = z.strictObject({ facet: Facet, input: Input, attempts: z.array(Attempt).max(MAX_ATTEMPTS) });
+
+export const SubmitRequest = z
+  .strictObject({
+    kind: AnswerKind,
+    studyItemId: StudyItemId,
+    exampleId: ExampleId,
+    facets: z.array(FacetInput).min(1).max(1),
+    hintsOpened: z.array(Hint).max(Hint.options.length),
+    revealed: z.boolean(),
+    timeToAnswerMs: z.number().int().nonnegative().max(MAX_ANSWER_MS).optional(),
+  })
+  .refine((r) => new Set(r.hintsOpened).size === r.hintsOpened.length, { message: "hintsOpened lists each hint once", path: ["hintsOpened"] })
+  .refine((r) => r.revealed || r.facets.every((f) => f.input.trim() !== ""), { message: "type an answer or reveal it", path: ["facets"] });
+export type SubmitRequest = z.input<typeof SubmitRequest>;
+export type Submission = z.output<typeof SubmitRequest>;
+
+export const SubmitResponse = z.strictObject({
+  passed: z.boolean(),
+  facets: z
+    .array(z.strictObject({ facet: Facet, outcome: z.enum(["pass", "fail"]), matchedAnswerId: z.string().max(64).optional(), message: z.string().max(MAX_INPUT_LENGTH).optional() }))
+    .max(1),
+});
+export type SubmitResponse = z.infer<typeof SubmitResponse>;

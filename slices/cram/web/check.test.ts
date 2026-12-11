@@ -55,7 +55,4 @@ describe("revealedAnswer", () => {
     expect(revealedAnswer(meaning.answerData)).toBe("mountain, hill");
   });
 
-  it("reveals nothing for the facets Cram never asks", () => {
-    expect(revealedAnswer({ facet: "comprehension", answer: 0, choiceCount: 4 })).toBe("");
-  });
 });
