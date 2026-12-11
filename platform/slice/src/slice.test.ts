@@ -56,8 +56,12 @@ describe("slices", () => {
     expect(parts.map((p) => p.part)).toEqual([{ jobs: [] }, {}]);
   });
 
-  it("rejects a server part with an unknown key or a bad job", async () => {
-    await expect(loadServerParts([{ name: "a", server: async () => ({ cron: [] }) as never }], ctx)).rejects.toThrow(/slice "a" server part/);
+  it("allows the other exports of a server module", async () => {
+    const parts = await loadServerParts([{ name: "a", server: async () => ({ jobs: [], liveGraph: () => 1 }) as never }], ctx);
+    expect(parts[0]!.part.jobs).toEqual([]);
+  });
+
+  it("rejects a bad job or a bad api", async () => {
     await expect(loadServerParts([{ name: "a", server: async () => ({ jobs: [{}] }) as never }], ctx)).rejects.toThrow(/job handler/);
     await expect(loadServerParts([{ name: "a", server: async () => ({ api: {} }) as never }], ctx)).rejects.toThrow(/Hono/);
   });
