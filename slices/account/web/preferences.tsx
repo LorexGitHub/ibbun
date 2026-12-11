@@ -36,7 +36,6 @@ const Count = ({ label, value, min, max, save }: { label: string; value: number;
   <Field label={label} type="number" min={min} max={max} value={value} onChange={(e) => e.target.value && save(Number(e.target.value))} />
 );
 
-/** The Learner preference screens: every change is saved at once. */
 export const PreferencesSection = () => {
   const client = useClient();
   const { outcome, run } = useOutcome();
