@@ -1,6 +1,6 @@
 import { bigint, boolean, jsonb, pgSchema, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
-// The Drizzle view of db/migrations. The migrations are the source of truth.
+// why: only a Drizzle view; the migrations are the source of truth
 const progress = pgSchema("progress");
 
 export const reviews = progress.table("reviews", {
