@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { behindCloudFront, VIEWER_IP_HEADER } from "./cloudfront.ts";
 
-/** An API that echoes what reached it. */
 const echo = new Hono().all("*", async (c) =>
   c.json({ url: c.req.url, method: c.req.method, ip: c.req.header("x-forwarded-for") ?? null, body: await c.req.text() }),
 );
@@ -29,5 +28,13 @@ describe("behind CloudFront", () => {
 
   it("drops a forwarded-for that did not come with a viewer IP", async () => {
     expect(await (await viewer.request("/api/health", { headers: { "x-forwarded-for": "6.6.6.6" } })).json()).toMatchObject({ ip: null });
+  });
+
+  it("answers 400 to a viewer header that is not an IP address", async () => {
+    for (const value of ["", "not-an-ip", "1.2.3.4, 5.6.7.8", "999.1.1.1"]) {
+      const response = await viewer.request("/api/health", { headers: { [VIEWER_IP_HEADER]: value } });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ message: `${VIEWER_IP_HEADER} is not an IP address` });
+    }
   });
 });

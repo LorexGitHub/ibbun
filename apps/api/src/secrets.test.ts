@@ -48,4 +48,16 @@ describe("secrets from SSM", () => {
   it("reads an empty path as no parameters", async () => {
     expect(await ssmParameters({ send: async () => ({}) } as never)("/empty")).toEqual([]);
   });
+
+  it("rejects an SSM path that is empty or not absolute", async () => {
+    for (const path of ["", "mojibun/prod", "/bad path"]) {
+      await expect(withSecrets({ SSM_PARAMETER_PATH: path }, store)).rejects.toThrow();
+    }
+  });
+
+  it("rejects a parameter whose name is not an upper-case variable or whose value is empty", async () => {
+    for (const bad of [{ Name: "/p/lower", Value: "1" }, { Name: "/p/A", Value: "" }, { Name: "/p/A" }, { Name: undefined, Value: "1" }]) {
+      await expect(ssmParameters({ send: async () => ({ Parameters: [bad] }) } as never)("/p")).rejects.toThrow();
+    }
+  });
 });

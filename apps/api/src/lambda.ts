@@ -1,12 +1,23 @@
 import { SSMClient } from "@aws-sdk/client-ssm";
 import { handle } from "hono/aws-lambda";
+import { z } from "zod";
 import { createApi } from "./api.ts";
 import { behindCloudFront } from "./cloudfront.ts";
+import { parseApiConfig } from "./config.ts";
+import { FunctionUrlEvent, toHonoEvent } from "./lambda-event.ts";
 import { ssmParameters, withSecrets } from "./secrets.ts";
 
-// Runs once per cold start: secrets come from SSM here, never per request.
-// One or two connections per Lambda keep Aurora under its limit (ADR 0015).
+// why: runs once per cold start, so secrets are read from SSM here and never per request.
 const env = await withSecrets(process.env, ssmParameters(new SSMClient({})));
-const api = await createApi(env, { poolSize: 2 });
+const config = parseApiConfig(env);
+// why: one or two connections per Lambda keep Aurora under its connection limit.
+const api = await createApi(config, env, { poolSize: 2 });
+const serve = handle(behindCloudFront(config.appUrl, api));
 
-export const handler = handle(behindCloudFront(env.APP_URL!, api));
+export const handler = async (event: unknown, context: Parameters<typeof serve>[1]) => {
+  const parsed = FunctionUrlEvent.safeParse(event);
+  if (!parsed.success) {
+    return { statusCode: 400, headers: { "content-type": "application/json" }, body: JSON.stringify({ message: z.prettifyError(parsed.error) }) };
+  }
+  return serve(toHonoEvent(parsed.data), context);
+};
