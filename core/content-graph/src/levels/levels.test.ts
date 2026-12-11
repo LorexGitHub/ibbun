@@ -43,7 +43,6 @@ describe("level rules", () => {
   });
 });
 
-/** Fresh IDs each call, so tests share one Postgres database. */
 const world = () => {
   const graph = emptyGraph();
   const provenanceId = randomUUID();
@@ -110,6 +109,13 @@ const contract = (make: () => Promise<Harness>) => {
   const cached = async (recordId: string) => (await h.store.rows("computedLevel", { recordId }))[0];
   const candidatesOf = async (studyItemId: string) => h.store.rows("levelCandidate", { studyItemId });
   const disagreements = async (recordId: string) => h.store.rows("queueEntry", { recordId, reason: "level disagreement" });
+
+  it.each([
+    ["an unknown key", { x: [] }],
+    ["an id that is not a uuid", { studyItemIds: ["x"] }],
+  ])("rebuild rejects %s", async (_, changed) => {
+    await expect(h.levels.rebuild(changed as never)).rejects.toThrow(/invalid changed/);
+  });
 
   it("caches the current level of each Study Item, or Unlevelled", async () => {
     const w = world();

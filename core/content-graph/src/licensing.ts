@@ -1,7 +1,6 @@
 import type { Graph } from "./graph.ts";
 import { LICENCES, type Licence } from "./schema.ts";
 
-/** One row of docs/licensing.md#approved-licences. The code reads `inline` from here and never decides it per screen. */
 export type LicenceTerms = { name: string; shareAlike: boolean; inline: boolean; credited: boolean };
 
 export const LICENCE_TERMS: Record<Licence, LicenceTerms> = {
@@ -19,21 +18,17 @@ export const LICENCE_TERMS: Record<Licence, LicenceTerms> = {
 
 export const isLicence = (value: unknown): value is Licence => (LICENCES as readonly unknown[]).includes(value);
 
-/** Rejects anything outside the closed list (docs/licensing.md#rules, rule 2). */
 export const parseLicence = (value: unknown): Licence => {
   if (!isLicence(value)) throw new Error(`licence ${JSON.stringify(value)} is not on the approved list`);
   return value;
 };
 
-/** One credit a Learner sees. `inline` says it is shown next to the content, not only on Credits. */
 export type Credit = { licence: Licence; licenceName: string; dataset: string | null; author: string | null; url: string | null; inline: boolean };
 
-/** Every credit a record owes: its own and its inputs', transitively, deduplicated. */
 export type Attribution = Credit[];
 
 type Provenance = Graph["provenance"][number];
 
-/** Each record's Provenance id, from every table whose rows carry one. */
 export const recordProvenance = (graph: Graph): Map<string, string> => {
   const links = new Map<string, string>();
   for (const rows of Object.values(graph) as object[][]) {
@@ -62,7 +57,6 @@ const datasetOf = (l: Lookup, importRunId: string) => {
   return dataset === undefined ? null : dataset;
 };
 
-/** The Provenance of `p`'s inputs, skipping any already on the path so a cycle ends. */
 const inputsOf = (l: Lookup, p: Provenance, seen: Set<string>) =>
   p.inputs.map((recordId) => provenanceOf(l, recordId)).filter((input): input is Provenance => input !== undefined && !seen.has(input.id));
 
@@ -85,10 +79,6 @@ const creditsOfProvenance = (l: Lookup, p: Provenance, seen: Set<string>): Credi
   return [...ownCredit(l, p), ...inputsOf(l, p, path).flatMap((input) => creditsOfProvenance(l, input, path))];
 };
 
-/**
- * Licence and Attribution, computed from Provenance (docs/licensing.md#computing-licence-and-attribution).
- * `links` maps record ids to Provenance ids; it defaults to the records in `graph`.
- */
 export const licensing = (graph: Graph, links: Map<string, string> = recordProvenance(graph)) => {
   const l: Lookup = {
     provenance: new Map(graph.provenance.map((p) => [p.id, p])),
@@ -96,12 +86,10 @@ export const licensing = (graph: Graph, links: Map<string, string> = recordProve
     links,
   };
   return {
-    /** The record's licence: its source's when it has no inputs, else CC BY-SA 4.0 if anything is ShareAlike, else ibbun-owned. */
     licenceOf(recordId: string): Licence | null {
       const p = provenanceOf(l, recordId);
       return p ? licenceOfProvenance(l, p, new Set()) : null;
     },
-    /** The Attribution the records together owe. */
     attributionOf(recordIds: string[]): Attribution {
       return dedupe(recordIds.flatMap((id) => {
         const p = provenanceOf(l, id);
@@ -111,7 +99,6 @@ export const licensing = (graph: Graph, links: Map<string, string> = recordProve
   };
 };
 
-/** A source the Credits page lists, keyed by the Import Run dataset that brings it in. */
 export type Source = { dataset: string; name: string; licence: Licence; url: string };
 
 export const SOURCES: Source[] = [
@@ -125,7 +112,6 @@ export const SOURCES: Source[] = [
   { dataset: "hanabira", name: "hanabira", licence: "cc-by-4.0", url: "https://hanabira.org/" },
 ];
 
-/** One line of the Credits page. `version` and `appliedAt` are the live Import Run's, or null before the first. */
 export type CreditsEntry = {
   name: string;
   licence: Licence;
@@ -135,7 +121,6 @@ export type CreditsEntry = {
   appliedAt: Date | null;
 };
 
-/** The Credits page data: every source with its live version. */
 export const creditsOf = (graph: Pick<Graph, "importRun">): CreditsEntry[] => {
   const live = (dataset: string) =>
     graph.importRun

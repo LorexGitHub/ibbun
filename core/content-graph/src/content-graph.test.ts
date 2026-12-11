@@ -215,6 +215,27 @@ const contract = (make: () => Promise<ContentGraph>) => {
     });
   });
 
+  describe("rejected input", () => {
+    const bad = (name: string, call: () => Promise<unknown>) => it(name, async () => void (await expect(call()).rejects.toThrow(/invalid/)));
+    bad("studyItem: an id that is not a uuid", () => cg.studyItem("x" as never));
+    bad("readingPassage: an id that is not a uuid", () => cg.readingPassage("x"));
+    bad("word: an id that is not a uuid", () => cg.word("x" as never));
+    bad("successorOf: an id that is not a uuid", () => cg.successorOf("x" as never));
+    bad("levelList: a level outside N5 to N1", () => cg.levelList("N6" as never, "word"));
+    bad("levelList: a type that cannot be browsed", () => cg.levelList("N5", "listening_clip" as never));
+    bad("listeningClips: a level outside N5 to N1", () => cg.listeningClips("n5" as never));
+    bad("atLevel: an id that is not a uuid", () => cg.atLevel(["x" as never], "N5"));
+    bad("atLevel: a level outside N5 to N1", () => cg.atLevel([], "N0" as never));
+    bad("search: a blank query", () => cg.search("  "));
+    bad("search: an empty query", () => cg.search(""));
+    bad("search: an oversized query", () => cg.search("a".repeat(201)));
+    bad("search: a zero limit", () => cg.search("to", { limit: 0 }));
+    bad("search: a fractional limit", () => cg.search("to", { limit: 1.5 }));
+    bad("search: a limit over the bound", () => cg.search("to", { limit: 201 }));
+    bad("search: an unknown option", () => cg.search("to", { x: 1 } as never));
+    bad("search: a type that cannot be browsed", () => cg.search("to", { type: "listening_clip" as never }));
+  });
+
   describe("search", () => {
     const labels = async (q: string, limit?: number) => (await cg.search(q, limit === undefined ? undefined : { limit })).map((s) => s.label);
 
@@ -232,7 +253,6 @@ const contract = (make: () => Promise<ContentGraph>) => {
 
     it("searches one type only when asked, so the limit is spent on it", async () => {
       expect((await cg.search("to", { type: "grammar_point" })).map((s) => s.label)).toEqual(["〜てしまう"]);
-      expect((await cg.search("to", { type: "grammar_point", limit: 0 }))).toEqual([]);
       expect((await cg.search("food", { type: "grammar_point" }))).toEqual([]);
     });
 
@@ -257,16 +277,13 @@ const contract = (make: () => Promise<ContentGraph>) => {
       expect(await labels("retired form")).toEqual([]);
     });
 
-    it("returns nothing for a blank query and honours the limit", async () => {
-      expect(await labels("  ")).toEqual([]);
+    it("honours the limit", async () => {
       expect(await labels("to")).toEqual(["食べる", "飲む", "〜てしまう"]);
       expect(await labels("to", 1)).toHaveLength(1);
-      expect(await labels("to", 0)).toEqual([]);
     });
   });
 };
 
-/** The same rows stored newest first, so no read can rely on the order rows come back in. */
 const reversed = (graph: Graph): Graph =>
   Object.fromEntries(Object.entries(graph).map(([table, rows]) => [table, [...rows].reverse()])) as Graph;
 

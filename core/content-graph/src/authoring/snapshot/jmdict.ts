@@ -22,10 +22,6 @@ const asRecord = (key: string, { priorityTags, usuallyKana }: Pick<WordRecord, "
   usuallyKana,
 });
 
-/**
- * Forms and readings keep their ID when their text survives; the rest are retired with their overrides orphaned.
- * JMdict does not own pitch accent: a kept reading keeps the accent UniDic gave it, and the UniDic credit that goes with it.
- */
 const syncByText = async <N extends Sub>(ctx: RunCtx, name: N, wordId: string, old: Row<N>[], next: (SubFields[N] & { text: string })[], life: Life) => {
   for (const [position, entry] of next.entries()) {
     const kept = old.find((o) => o.text === entry.text);
@@ -43,7 +39,6 @@ const syncByText = async <N extends Sub>(ctx: RunCtx, name: N, wordId: string, o
   }
 };
 
-/** What hangs off a sense with no confident match goes back to Draft, queued `unmatched sense`; never re-pointed. */
 const unmatchSense = async (ctx: RunCtx, sense: Row<"wordSense">) => {
   ctx.counts.unmatchedSenses++;
   await ctx.tx.update("wordSense", { id: sense.id }, { retired: true });
@@ -92,7 +87,6 @@ export const jmdict = {
     return id;
   },
 
-  /** Replaces the imported data wholesale, matching sub-entries inside the record. Returns whether anything changed. */
   change: async (ctx: RunCtx, id: string, record: WordRecord) => {
     const [item] = await ctx.tx.rows("studyItem", { id });
     const [word] = await ctx.tx.rows("word", { studyItemId: id });
@@ -106,7 +100,6 @@ export const jmdict = {
     return true;
   },
 
-  /** Retires a gone entry and, when every pair it had lives on in one entry, links and hands over to that successor. */
   retire: async (ctx: RunCtx, id: string, surviving: WordRecord[], idOf: (key: string) => string) => {
     const old = await live(ctx, id);
     const key = successorKey(pairs(old.forms.map((f) => f.text), old.readings.map((r) => r.text)), surviving);
@@ -117,7 +110,6 @@ export const jmdict = {
   },
 };
 
-/** The derived link, the Approved Examples as Drafts, and the current level as a Draft Editorial candidate. */
 const supersede = async (ctx: RunCtx, retiredWordId: string, wordId: string) => {
   ctx.counts.superseded++;
   const provenanceId = await ctx.derivedProvenance("edrdg", [retiredWordId, wordId]);

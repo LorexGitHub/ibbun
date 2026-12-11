@@ -7,7 +7,6 @@ import { createContentGraph, type ContentGraph, type Credit } from "./index.ts";
 import { createFakeAuthoring, createFakeContentGraph, emptyGraph, migrateContentGraph, seedContentGraph, type Graph, type Licence } from "./testing.ts";
 import { licensing, parseLicence, recordProvenance } from "./licensing.ts";
 
-/** A Word from JMdict, a Tatoeba Sentence, an Example of it, a Clip voicing it, and a generated Explanation built on Wiktionary text. */
 const licensedGraph = () => {
   let n = 0;
   const next = () => `00000000-0000-7000-8000-${(++n).toString().padStart(12, "0")}`;

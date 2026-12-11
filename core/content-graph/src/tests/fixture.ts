@@ -1,7 +1,6 @@
 import type { Approval, Token } from "../schema.ts";
 import { emptyGraph, type Graph } from "../graph.ts";
 
-/** A tiny graph that exercises every visibility, override and level rule the contract tests check. */
 export const fixture = () => {
   let n = 0;
   const next = () => `00000000-0000-7000-8000-${(++n).toString().padStart(12, "0")}`;

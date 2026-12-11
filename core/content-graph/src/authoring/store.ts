@@ -7,16 +7,12 @@ export type TableName = keyof Graph;
 export type Row<N extends TableName> = Graph[N][number];
 export type Where<N extends TableName> = Partial<Row<N>>;
 
-/** Row access the authoring rules are written against, once, for Postgres and for memory. */
 export type Store = {
   rows<N extends TableName>(name: N, where?: Where<N>): Promise<Row<N>[]>;
   insert<N extends TableName>(name: N, rows: Row<N>[]): Promise<void>;
   update<N extends TableName>(name: N, where: Where<N>, patch: Partial<Row<N>>): Promise<void>;
-  /** Conditional update: patches the rows that match, in one statement. Returns whether any did. */
   claim<N extends TableName>(name: N, where: Where<N>, patch: Partial<Row<N>>): Promise<boolean>;
-  /** Hard delete. Only for derived links, which are a cache (docs/adr/0004). */
   remove<N extends TableName>(name: N, where: Where<N>): Promise<void>;
-  /** Hard delete of many rows by id, in one statement. Only for derived links. */
   removeByIds<N extends TableName>(name: N, ids: string[]): Promise<void>;
   atomically<T>(work: (store: Store) => Promise<T>): Promise<T>;
 };

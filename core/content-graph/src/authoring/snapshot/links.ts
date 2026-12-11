@@ -4,7 +4,6 @@ import type { SentenceLink, SentenceRecord } from "./types.ts";
 
 type Index = {
   byEntry: Map<string, string>;
-  /** Live Words by headword form, or by reading for a Word with no kanji form. */
   byText: Map<string, string[]>;
   common: Set<string>;
   forms: Map<string, Row<"wordForm">[]>;
@@ -42,7 +41,6 @@ const load = async ({ tx }: RunCtx): Promise<Index> => {
 const indexes = new WeakMap<RunCtx, Promise<Index>>();
 const indexOf = (ctx: RunCtx) => indexes.get(ctx) ?? indexes.set(ctx, load(ctx)).get(ctx)!;
 
-/** The one live Word a link names, or null when it names none or cannot tell between several. */
 const wordOf = (index: Index, link: SentenceLink): string | null => {
   const byEntry = link.entry === null ? undefined : index.byEntry.get(link.entry);
   if (byEntry) return byEntry;
@@ -55,10 +53,8 @@ const wordOf = (index: Index, link: SentenceLink): string | null => {
 
 type Resolved = Pick<Row<"sentenceUsesWord">, "wordId" | "formId" | "readingId" | "senseId" | "spanStart" | "spanEnd">;
 
-/** The id of the row with `text`, if the list has one. */
 const withText = (rows: { id: string; text: string }[] | undefined, text: string | null) => rows?.find((r) => r.text === text)?.id ?? null;
 
-/** The id of the sense a 1-based sense number names. */
 const senseAt = (rows: { id: string }[] | undefined, number: number | null) => (number === null ? null : (rows?.[number - 1]?.id ?? null));
 
 const resolve = (index: Index, link: SentenceLink): Resolved | null => {
@@ -80,10 +76,6 @@ const fingerprint = (rows: Resolved[]) =>
     .sort()
     .join();
 
-/**
- * Makes the Sentence's Sentence-uses-Word links those of the record. Derived links are a cache, so a changed set
- * replaces the old one outright (docs/adr/0004); an unchanged set is left alone.
- */
 export const replaceLinks = async (ctx: RunCtx, sentenceId: string, record: SentenceRecord) => {
   const index = await indexOf(ctx);
   const wanted = (record.links ?? []).map((l) => resolve(index, l)).filter((r): r is Resolved => r !== null);

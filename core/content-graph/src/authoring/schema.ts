@@ -11,7 +11,6 @@ export type Decider =
 
 export type Verdict = { criterion: string; pass: boolean; note?: string };
 
-/** Append-only: a record's approval state is its latest decision (docs/content-approval.md#approval-decisions). */
 export const approvalDecision = contentGraph.table("approval_decision", {
   id: uuid("id").primaryKey(),
   recordTable: text("record_table").notNull(),
@@ -46,7 +45,6 @@ export const generationRun = contentGraph.table("generation_run", {
   at: timestamp("at", { withTimezone: true }).notNull(),
 });
 
-/** Why something waits in the Content Approval queue (content-approval.md, import-pipeline.md#the-queue). */
 export const QUEUE_REASONS = [
   "stale override",
   "orphaned override",

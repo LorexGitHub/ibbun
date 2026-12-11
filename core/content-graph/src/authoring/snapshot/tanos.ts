@@ -6,7 +6,6 @@ import type { KanjiLevelRecord } from "./types.ts";
 const TANOS_URL = "https://web.archive.org/web/20200117222855/http://www.tanos.co.uk/jlpt/";
 const provenance = (ctx: RunCtx) => ctx.provenance("cc-by", "Jonathan Waller", TANOS_URL);
 
-/** The live Kanji with this literal, or null. Throws when KANJIDIC2 has not been imported at all, since every record would be skipped. */
 const kanjiFor = async (ctx: RunCtx, literal: string) => {
   const [key] = await ctx.tx.rows("sourceKey", { dataset: "kanjidic", upstreamKey: literal });
   const [kanji] = key ? await ctx.tx.rows("studyItem", { id: key.recordId }) : [];
@@ -15,10 +14,6 @@ const kanjiFor = async (ctx: RunCtx, literal: string) => {
   return null;
 };
 
-/**
- * Tanos kanji lists: each record is one List Level Candidate on the Kanji with that literal. The source key points at
- * the candidate, so a refresh rewrites only this source's candidates and never an Editorial one.
- */
 export const tanos = {
   add: async (ctx: RunCtx, record: KanjiLevelRecord) => {
     const kanji = await kanjiFor(ctx, record.key);
@@ -44,7 +39,6 @@ export const tanos = {
     return true;
   },
 
-  /** The list dropped the Kanji: its List candidate is Retired, and the Kanji keeps whatever level its other candidates give. */
   retire: async (ctx: RunCtx, id: string) => {
     const [old] = (await ctx.tx.rows("levelCandidate", { id })) as [Row<"levelCandidate">];
     ctx.counts.retired++;

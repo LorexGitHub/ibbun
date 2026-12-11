@@ -51,11 +51,23 @@ const contract = (make: () => Promise<Harness>) => {
 
   const apply = <D extends Dataset>(dataset: D, records: Records[D][], options: SnapshotOptions = LOOSE) =>
     h.a.applySnapshot(dataset, { upstreamVersion: String(++version), checksum: "c" }, records, options);
+  it.each([
+    ["a record with an unknown key", () => apply("yomitan", [{ key: "1", level: "N5", extra: 1 } as never])],
+    ["a record with a level outside N5 to N1", () => apply("yomitan", [{ key: "1", level: "N9" } as never])],
+    ["a blank record key", () => apply("tanos", [{ key: " ", level: "N5" }])],
+    ["an unknown dataset", () => apply("nope" as never, [])],
+    ["a run with a blank checksum", () => h.a.applySnapshot("tanos", { upstreamVersion: "1", checksum: " " }, [])],
+    ["options with an unknown key", () => apply("tanos", [], { x: 1 } as never)],
+    ["a sense threshold above 1", () => apply("tanos", [], { senseThreshold: 2 })],
+    ["records that are not an array", () => apply("tanos", {} as never)],
+  ])("rejects %s", async (_, call) => {
+    await expect(call()).rejects.toThrow(/invalid/);
+  });
+
   const idOf = async (dataset: Dataset, key: string) => (await h.a.rows("sourceKey", { dataset, upstreamKey: key }))[0]!.recordId;
   const senses = async (wordId: string) => (await h.a.rows("wordSense", { wordId })).sort((x, y) => x.position - y.position);
   const reasons = async (importRunId: string) => (await h.a.queue({ importRunId })).map((e) => e.reason).sort();
 
-  /** An Approved Sentence with an Approved Example of `item` on `span`, plus its Provenance. */
   const exampleOn = async (item: string, text = "パンを食べる。", span: [number, number] = [3, 6], targetSenseId: string | null = null) => {
     const provenanceId = randomUUID();
     await h.a.insert("provenance", [{ id: provenanceId, source: { kind: "authored", by: "t" }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] }]);

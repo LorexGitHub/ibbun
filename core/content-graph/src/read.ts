@@ -7,7 +7,6 @@ import type { Approval, ComprehensionQuestion, GrammarForm, Token } from "./sche
 
 export type BrowsableType = "kanji" | "word" | "grammar_point";
 
-/** One line of a level list or a search result. */
 export type StudyItemSummary = {
   id: StudyItemId;
   type: BrowsableType;
@@ -42,7 +41,6 @@ export type Word = Common & {
   senses: { id: string; partsOfSpeech: string[]; glosses: string[]; japaneseExplanation: string | null }[];
 };
 
-/** A Word as dictionary data (ADR 0019): what a text shows as its gloss. A Word is never Learned, Reviewed or Known. */
 export type DictionaryWord = {
   id: StudyItemId;
   level: JlptLevel | null;
@@ -95,68 +93,43 @@ export type StudyItemLink =
   | { kind: "relates_to"; relation: "see_also" | "contrast"; comparison: string | null; grammarPoint: StudyItemSummary }
   | { kind: "voices"; position: number; speaker: "男" | "女"; voice: string; audioKey: string | null; sentence: Sentence };
 
-/** What a Browse page shows: the Study Item, its Examples and its links, and the Attribution the item's own records owe. */
 export type StudyItemPage = { item: StudyItem; examples: Example[]; links: StudyItemLink[]; attribution: Attribution };
 
-/** A Word a Sentence uses, and where: `start` and `end` index into the Sentence text. */
 export type SentenceWord = { wordId: StudyItemId; start: number; end: number };
 
-/** A Grammar Point a Sentence demonstrates, and where: `start` and `end` index into the Sentence text. */
 export type SentenceGrammarPoint = { grammarPointId: StudyItemId; start: number; end: number };
 
-/** A Reading Passage as read: its visible Sentences in order, each with the Words and Grammar Points linked to it. */
 export type ReadingPassage = {
   id: string;
   title: string;
   form: "prose" | "dialogue";
-  /** A dialogue's comprehension questions, which belong to the passage, not to an Example. */
   questions: ComprehensionQuestion[];
-  /** `speaker` is who says the line in a dialogue, null in prose. */
   sentences: (Sentence & { speaker: "男" | "女" | null; words: SentenceWord[]; grammarPoints: SentenceGrammarPoint[] })[];
   attribution: Attribution;
 };
 
-/**
- * What the Learning Path orders and locks by (docs/learning-path.md): one visible Study Item's level, sort facts and
- * fact-link dependencies. Levels are not compared here; `learning-path` keeps only same-level dependencies.
- */
 export type PathItem = {
   id: StudyItemId;
   type: StudyItem["type"];
   level: JlptLevel | null;
-  /** No approved Example yet, or a Grammar Point with no approved Japanese Explanation (ADR 0022). Never true for a Listening Clip. */
   suspended: boolean;
-  /** Words: JMdict priority tags. Empty for other types. */
   priorityTags: string[];
-  /** Kanji: KANJIDIC2 `freq` and grade. Null for other types. */
   frequency: number | null;
   grade: number | null;
-  /** Words: the Kanji in the first written form (none for a usually-kana Word). Listening Clips: the Words and Grammar Points their Sentences link to. */
   dependsOn: StudyItemId[];
-  /** Grammar Points: the other Grammar Points their approved Examples demonstrate. */
   demonstrates: StudyItemId[];
 };
 
-/** Reads of approved, non-retired Content Graph records with overrides applied. */
 export interface ContentGraph {
   studyItem(id: StudyItemId): Promise<StudyItemPage | null>;
-  /** One approved, non-retired Reading Passage with its approved Sentences in order, or null. */
   readingPassage(id: string): Promise<ReadingPassage | null>;
-  /** One visible Word as dictionary data, or null. */
   word(id: StudyItemId): Promise<DictionaryWord | null>;
-  /** The visible Word that supersedes a Retired Word (docs/import-pipeline.md#key-gone-deletion-or-merge), or null. */
   successorOf(id: StudyItemId): Promise<StudyItemId | null>;
-  /** Visible Study Items of one type whose current JLPT Level is `level`. */
   levelList(level: JlptLevel, type: BrowsableType): Promise<StudyItemSummary[]>;
-  /** Visible Listening Clips whose current JLPT Level is `level`, in ID order. */
   listeningClips(level: JlptLevel): Promise<StudyItemId[]>;
-  /** Of `ids`, the visible Study Items whose current JLPT Level is `level`, in the order given. */
   atLevel(ids: readonly StudyItemId[], level: JlptLevel): Promise<StudyItemId[]>;
-  /** By written form, reading or meaning (a Grammar Point: title, meaning or any form). Exact matches first, then prefix matches, then the rest. `type` keeps to one type, so the limit is spent on it. */
   search(query: string, options?: { limit?: number; type?: BrowsableType }): Promise<StudyItemSummary[]>;
-  /** The Credits page: every source with its licence, link and live version. */
   credits(): Promise<CreditsEntry[]>;
-  /** The visible Study Items `learning-path` can offer or depend on: all but the Words with no level that no Listening Clip uses. */
   pathItems(): Promise<PathItem[]>;
 }
 
@@ -170,7 +143,6 @@ const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id, 
 const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
 const present = <T>(value: T | null | undefined): value is T => value != null;
 
-/** What a query is searched as: itself, and its kana too when it is romaji, so "taberu" finds 食べる. */
 export const searchTerms = (query: string): string[] => {
   const q = query.trim().toLowerCase();
   if (!q) return [];
@@ -178,7 +150,6 @@ export const searchTerms = (query: string): string[] => {
   return isRomaji(q) && isKana(kana) ? [q, kana] : [q];
 };
 
-/** Exact 0, prefix 1, anywhere 2; null when `text` does not match. */
 export const matchTier = (text: string, query: string): number | null => {
   const t = text.toLowerCase();
   if (t === query) return 0;
@@ -186,14 +157,12 @@ export const matchTier = (text: string, query: string): number | null => {
   return t.includes(query) ? 2 : null;
 };
 
-/** The rows a read works over, with the newest active override of each field folded in by `current`. */
 type Ctx = {
   graph: Graph;
   overrides: Map<string, Record<string, unknown>>;
   overrideIds: Map<string, string[]>;
   items: Map<string, Row<"studyItem">>;
   licensing: ReturnType<typeof licensing>;
-  /** Per table and column, the rows by that column's value, built on first use by `where`. */
   indexes: Map<object, Map<PropertyKey, Map<unknown, object[]>>>;
 };
 
@@ -208,7 +177,6 @@ const context = (graph: Graph, links: Map<string, string>): Ctx => {
   return { graph, overrides, overrideIds, items, licensing: licensing(graph, links), indexes: new Map() };
 };
 
-/** The rows of a table whose `key` is `value`, in table order. A dictionary is too long to scan once per Study Item. */
 const where = <R extends object, K extends keyof R>(ctx: Ctx, rows: R[], key: K, value: R[K]): R[] => {
   if (!ctx.indexes.has(rows)) ctx.indexes.set(rows, new Map());
   const byColumn = ctx.indexes.get(rows)!;
@@ -220,7 +188,6 @@ const where = <R extends object, K extends keyof R>(ctx: Ctx, rows: R[], key: K,
   return (byColumn.get(key)!.get(value) || []) as R[];
 };
 
-/** The Attribution of records as shown: each record plus the active overrides applied to it. */
 const attributionOf = (ctx: Ctx, recordIds: string[]): Attribution =>
   ctx.licensing.attributionOf(recordIds.flatMap((id) => [id, ...(ctx.overrideIds.get(id) || [])]));
 
@@ -228,7 +195,6 @@ const current = <T extends object>(ctx: Ctx, row: T, recordId: string): T => ({ 
 
 const levelOf = (ctx: Ctx, id: string): JlptLevel | null => currentLevel(where(ctx, ctx.graph.levelCandidate, "studyItemId", id));
 
-/** The newest visible Japanese Explanation that `matches`. */
 const explanationRow = (ctx: Ctx, matches: (e: Row<"japaneseExplanation">) => boolean) =>
   ctx.graph.japaneseExplanation.filter((e) => visible(e) && matches(e)).sort(byId).at(-1);
 
@@ -247,7 +213,6 @@ const kanjiOf = (ctx: Ctx, id: StudyItemId): Kanji | null => {
   return { type: "kanji", id, level: levelOf(ctx, id), ...fields };
 };
 
-/** The form a Learner is shown: the first written form, or the reading for a word JMdict marks usually-kana. */
 export const headword = (w: Pick<DictionaryWord, "forms" | "readings" | "usuallyKana">): string =>
   (w.usuallyKana ? null : w.forms[0]?.text) ?? w.readings[0]?.text ?? "";
 
@@ -271,7 +236,6 @@ const wordOf = (ctx: Ctx, id: StudyItemId): Word | null => {
   };
 };
 
-/** The visible Word `id` as dictionary data, without its Study Item fields. */
 const dictionaryWordOf = (ctx: Ctx, id: string): DictionaryWord | null => {
   const word = ctx.items.has(id) ? wordOf(ctx, id as StudyItemId) : null;
   return (
@@ -361,7 +325,6 @@ const examplesOf = (ctx: Ctx, id: string): Example[] =>
     .map((e) => exampleOf(ctx, e))
     .filter(present);
 
-/** Visible links of `rows` that `mine` selects, each turned into a page link, or dropped when its far end is invisible. */
 const linked = <R extends Lifecycle & { id: string }>(
   rows: R[],
   mine: (r: R) => boolean,
@@ -396,7 +359,6 @@ const linksOf = (ctx: Ctx, item: StudyItem): StudyItemLink[] => {
   return byType(links, item);
 };
 
-/** The records a Study Item's page shows as the item itself: the item, its sub-entries and its Japanese Explanations. */
 const RECORDS: ByType<(ctx: Ctx) => string[]> = {
   kanji: (k) => () => [k.id],
   word: (w) => (ctx) => [
@@ -409,7 +371,6 @@ const RECORDS: ByType<(ctx: Ctx) => string[]> = {
   listening_clip: (c) => () => [c.id],
 };
 
-/** Must match the `search_text` view in the migration: the contract tests hold the two together. */
 const SEARCH_TEXTS: ByType<string[]> = {
   kanji: (k) => [k.literal, ...k.meanings, ...k.onReadings, ...k.kunReadings],
   word: (w) => [...w.forms.map((f) => f.text), ...w.readings.map((r) => r.text), ...w.senses.flatMap((s) => s.glosses)],
@@ -420,25 +381,20 @@ const SEARCH_TEXTS: ByType<string[]> = {
 const bestTier = (item: StudyItem, terms: string[]) =>
   Math.min(...byType(SEARCH_TEXTS, item).flatMap((text) => terms.map((term) => matchTier(text, term) ?? Infinity)));
 
-/** Items on a level before those on none, easiest level first. */
 export const levelRank = (level: JlptLevel | null) => (level ? JLPT_LEVELS.indexOf(level) : JLPT_LEVELS.length);
 
 type Match = { tier: number; summary: StudyItemSummary };
 
-/** Best match first; within a tier, items on a level before the rest, then the shorter label (水 before お水). */
 export const byRank = (a: Match, b: Match) =>
   a.tier - b.tier || levelRank(a.summary.level) - levelRank(b.summary.level) || a.summary.label.length - b.summary.label.length || byId(a.summary, b.summary);
 
-/** Whether an item is of `type`; every item is when no type is asked for. */
 const ofType = (type?: BrowsableType) => (item: StudyItem) => !type || item.type === type;
 
 const distinct = (ids: string[]) => [...new Set(ids)].sort() as StudyItemId[];
 
-/** The visible Sentences that the visible rows of `links` point at. */
 const sentencesOf = <R extends Lifecycle & { sentenceId: string }>(ctx: Ctx, links: R[]) =>
   new Set(links.filter((r) => visible(r) && sentenceOf(ctx, r.sentenceId)).map((r) => r.sentenceId));
 
-/** Visible Study Items that `rows` link from the given Sentences. */
 const linkedFrom = <R extends Lifecycle & { sentenceId: string }>(ctx: Ctx, rows: R[], sentences: Set<string>, end: (r: R) => string) =>
   [...sentences].flatMap((id) => where(ctx, rows, "sentenceId", id as R["sentenceId"])).filter((r) => visible(r) && ctx.items.has(end(r))).map(end);
 
@@ -487,13 +443,11 @@ const pathItemOf = (ctx: Ctx, row: Row<"studyItem">): PathItem => ({
   ...PATH_FACTS[row.type](ctx, row.id),
 });
 
-/** The visible Word a Retired Word is superseded by; the first link by ID if there are several. */
 const successorOf = (ctx: Ctx, id: string): StudyItemId | null => {
   const link = ctx.graph.wordSupersededBy.filter((l) => l.retiredWordId === id && visible(l) && ctx.items.has(l.wordId)).sort(byId)[0];
   return (link?.wordId as StudyItemId | undefined) || null;
 };
 
-/** The visible Reading Passage with its visible Sentences in order, each with the Words linked to it. */
 const readingPassageOf = (ctx: Ctx, id: string): ReadingPassage | null => {
   const row = ctx.graph.readingPassage.find((p) => p.id === id && visible(p));
   if (!row) return null;
@@ -526,7 +480,6 @@ const readingPassageOf = (ctx: Ctx, id: string): ReadingPassage | null => {
   };
 };
 
-/** The pure reads over a set of rows. The fake runs it over its whole graph; Postgres over the rows a read loaded. */
 export const reader = (graph: Graph, links: Map<string, string> = recordProvenance(graph)) => {
   const ctx = context(graph, links);
   const visibleItems = () => [...ctx.items.keys()].map((id) => itemOf(ctx, id)).filter(present);

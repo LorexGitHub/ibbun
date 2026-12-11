@@ -9,7 +9,6 @@ export type Approval = (typeof APPROVALS)[number];
 export const STUDY_ITEM_TYPES = ["kanji", "word", "grammar_point", "listening_clip"] as const;
 export type StudyItemType = (typeof STUDY_ITEM_TYPES)[number];
 
-/** The closed list from docs/licensing.md#approved-licences. */
 export const LICENCES = [
   "edrdg",
   "cc-by-sa-4.0",
@@ -31,7 +30,6 @@ export type Source =
   | { kind: "authored"; by: string }
   | { kind: "fixture" };
 
-/** One Sudachi morpheme, stored on its Sentence so reads and grading never call NLP. */
 export type Token = {
   surface: string;
   reading: string;
@@ -44,7 +42,6 @@ export type Token = {
 
 export type ComprehensionQuestion = { question: string; choices: string[]; answer: number };
 
-/** Every Content Graph record: approval state, retired flag and Provenance (docs/content-graph.md#principles). */
 const lifecycle = () => ({
   approval: text("approval").$type<Approval>().notNull(),
   retired: boolean("retired").notNull(),
@@ -58,7 +55,6 @@ export const importRun = contentGraph.table("import_run", {
   checksum: text("checksum").notNull(),
   status: text("status").notNull(),
   counts: jsonb("counts").$type<Record<string, number>>().notNull(),
-  /** When the run went live; null until it applies. The newest per dataset is the live version Credits shows. */
   appliedAt: timestamp("applied_at", { withTimezone: true }),
 });
 
@@ -94,7 +90,6 @@ export const kanji = contentGraph.table("kanji", {
 export const word = contentGraph.table("word", {
   studyItemId: uuid("study_item_id").primaryKey(),
   priorityTags: text("priority_tags").array().notNull(),
-  /** JMdict marks every sense usually written in kana alone (`uk`): shown by its reading, not its first written form. */
   usuallyKana: boolean("usually_kana").notNull().default(false),
 });
 
@@ -142,7 +137,6 @@ export const listeningClip = contentGraph.table("listening_clip", {
   kind: text("kind").$type<"sentence" | "dialogue">().notNull(),
 });
 
-/** A Japanese Explanation of one Word sense or one Grammar Point. */
 export const japaneseExplanation = contentGraph.table("japanese_explanation", {
   id: uuid("id").primaryKey(),
   wordSenseId: uuid("word_sense_id"),
@@ -239,7 +233,6 @@ export const passageContainsSentence = contentGraph.table("passage_contains_sent
   passageId: uuid("passage_id").notNull(),
   sentenceId: uuid("sentence_id").notNull(),
   position: integer("position").notNull(),
-  /** Who says the line in a `dialogue` passage; null in `prose`. */
   speaker: text("speaker").$type<"男" | "女">(),
   ...lifecycle(),
 });

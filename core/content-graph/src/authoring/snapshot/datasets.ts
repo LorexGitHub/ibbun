@@ -4,7 +4,6 @@ import { moveSpan } from "./match.ts";
 import { same, type RunCtx } from "./run.ts";
 import type { KanjiRecord, KanjiStrokesRecord, SentenceRecord, UnidicRecord, WordLevelRecord } from "./types.ts";
 
-/** What KANJIDIC2 owns on a Kanji. `strokes` belong to KanjiVG: KANJIDIC2 starts them empty and never rewrites them. */
 const kanjiFields = ({ key, strokes: _, ...fields }: KanjiRecord) => ({ literal: key, ...fields });
 
 export const kanjidic = {
@@ -34,11 +33,6 @@ const literalOf = (codePoint: string) => String.fromCodePoint(Number.parseInt(co
 
 const kanjiOf = async (ctx: RunCtx, id: string) => ((await ctx.tx.rows("kanji", { studyItemId: id })) as [Row<"kanji">])[0];
 
-/**
- * KanjiVG adds stroke data to Kanji KANJIDIC2 already made; it never creates one. A code point KANJIDIC2 lacks is skipped
- * (`add` returns null) and picked up by a later run once the Kanji exists. A character that leaves KanjiVG loses its
- * strokes; the Kanji itself stays, because KANJIDIC2 owns it.
- */
 export const kanjivg = {
   add: async (ctx: RunCtx, record: KanjiStrokesRecord) => {
     const [kanji] = await ctx.tx.rows("kanji", { literal: literalOf(record.key) });
@@ -65,7 +59,6 @@ export const kanjivg = {
 const credit = (ctx: RunCtx, record: SentenceRecord) =>
   ctx.provenance(record.licence, record.author, `https://tatoeba.org/sentences/show/${record.key}`);
 
-/** Each Example on a Sentence whose text changed keeps its span when its target still appears exactly once; else it goes back to Draft. */
 const moveExamples = async (ctx: RunCtx, oldText: string, record: SentenceRecord, examples: Row<"example">[]) => {
   for (const e of examples) {
     const span = moveSpan(oldText.slice(e.spanStart, e.spanEnd), record.text);
@@ -102,7 +95,6 @@ export const tatoeba = {
     return true;
   },
 
-  /** A deleted Sentence is Retired, and its Examples with it. */
   retire: async (ctx: RunCtx, id: string) => {
     ctx.counts.retired++;
     await ctx.tx.update("sentence", { id }, { retired: true });
@@ -116,17 +108,12 @@ export const tatoeba = {
 
 const YOMITAN_URL = "https://github.com/stephenmk/yomitan-jlpt-vocab";
 
-/** Runs `write`, and counts the Study Item as level-changed when its current level differs afterwards. */
 export const settleLevel = async (ctx: RunCtx, studyItemId: string, write: () => Promise<unknown>) => {
   const before = await ctx.currentLevel(studyItemId);
   await write();
   if (before !== (await ctx.currentLevel(studyItemId))) ctx.counts.levelsChanged++;
 };
 
-/**
- * yomitan-jlpt-vocab: each record is one List Level Candidate on the JMdict Word with that `ent_seq`. The source key
- * points at the candidate, so a refresh rewrites only this source's candidates and never an Editorial one.
- */
 export const yomitan = {
   add: async (ctx: RunCtx, record: WordLevelRecord) => {
     const [jmdictKey] = await ctx.tx.rows("sourceKey", { dataset: "jmdict", upstreamKey: record.key });
@@ -153,7 +140,6 @@ export const yomitan = {
     return true;
   },
 
-  /** The list dropped the Word: its List candidate is Retired, and the Word keeps whatever level its other candidates give. */
   retire: async (ctx: RunCtx, id: string) => {
     const [old] = (await ctx.tx.rows("levelCandidate", { id })) as [Row<"levelCandidate">];
     ctx.counts.retired++;
@@ -163,7 +149,6 @@ export const yomitan = {
 
 const UNIDIC_URL = "https://clrd.ninjal.ac.jp/unidic/";
 
-/** The BSD notice (docs/licensing.md#approved-licences): one Provenance row per run, shared by every reading the run gives an accent. */
 const bsdNotices = new WeakMap<RunCtx, Promise<string>>();
 const bsdNotice = (ctx: RunCtx) => {
   if (!bsdNotices.has(ctx)) bsdNotices.set(ctx, ctx.provenance("bsd-3-clause", "National Institute for Japanese Language and Linguistics", UNIDIC_URL));
@@ -172,7 +157,6 @@ const bsdNotice = (ctx: RunCtx) => {
 
 const toHiragana = (text: string) => text.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 
-/** The live readings of live Words by `form\treading`: every form of a Word, or the reading itself when the Word has no form. */
 const readingsByKey = async (ctx: RunCtx) => {
   const words = new Set((await ctx.tx.rows("studyItem", { type: "word", retired: false })).map((w) => w.id));
   const formsOf = new Map<string, string[]>();
@@ -195,11 +179,6 @@ const readingsOf = async (ctx: RunCtx, key: string) => {
 
 const readingOf = async (ctx: RunCtx, id: string) => ((await ctx.tx.rows("wordReading", { id })) as [Row<"wordReading">])[0];
 
-/**
- * UniDic gives pitch accent to the JMdict reading with the same form and reading (research/pitch-accent-source.md). The source
- * key points at that reading, so a refresh rewrites only what UniDic gave. A key that matches no reading, or more than one,
- * is skipped, and a later run tries it again once JMdict has it. JMdict refreshes keep the accent (`jmdict.ts`).
- */
 export const unidic = {
   add: async (ctx: RunCtx, record: UnidicRecord) => {
     const targets = await readingsOf(ctx, record.key);
@@ -219,7 +198,6 @@ export const unidic = {
     return true;
   },
 
-  /** The lexeme left UniDic: the reading loses the accent and goes back to JMdict's credit. */
   retire: async (ctx: RunCtx, id: string) => {
     ctx.counts.retired++;
     await ctx.tx.update("wordReading", { id }, { pitchAccent: null, provenanceId: await ctx.provenance("edrdg") });

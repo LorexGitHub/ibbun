@@ -21,7 +21,6 @@ import {
 
 type Spec = [surface: string, lemma: string, pos: string, word?: [id: string, level: Level] | null, form?: string, reading?: string];
 
-/** Tokens laid end to end, so spans follow from the surfaces. */
 const tokens = (...specs: Spec[]): LinkedToken[] => {
   let at = 0;
   return specs.map(([surface, lemma, pos, word = null, form, reading]) => {
@@ -48,7 +47,6 @@ const sentence = (toks: LinkedToken[], extra: Partial<CheckedSentence> = {}): Ch
   ...extra,
 });
 
-// 私は猫が好きです。
 const cat = (): LinkedToken[] =>
   tokens(
     ["私", "私", "代名詞", ["w-watashi", "N5"], undefined, "わたし"],
