@@ -11,7 +11,8 @@ The owner does not review or babysit PRs. Take an issue from start to a PR that 
 5. **Commit only your own files, push the branch, open the PR**, and link it to the thread. Put `Closes #<issue>` in the PR description so merging it closes the ticket. Never push to `main`.
 6. **Watch the PR** (`watch_pull_request`) so CI failures and review comments come back to you. Fix them, push, and end the turn. Don't poll.
 7. **After the merge, confirm the ticket closed.** When the watch reports the PR merged, run `gh issue view <issue> --json state`. If it is still open, close it with `gh issue close <issue> --comment "Done in #<pr>"`. Then remove the worktree (`git worktree remove .claude/worktrees/issue-<issue>`).
-8. **Report what is not done.** If crapper, dryer, mutator, or the separate verifier agent's evidence is still missing, say so in the PR description and the final message instead of ticking the box.
+8. **When the owner says to merge open PRs, do it and close the tickets.** List them with `gh pr list --state open`. Merge a PR only when every required check is green: `gh pr merge <pr> --squash`. A red check is a failure to fix first, not to merge past or work around. After each merge, close the issue it resolves (`gh issue close <issue> --comment "Done in #<pr>"`), then confirm with `gh issue view <issue> --json state`. Auto-merge and `Closes #<issue>` have left tickets open before.
+9. **Report what is not done.** If crapper, dryer, mutator, or the separate verifier agent's evidence is still missing, say so in the PR description and the final message instead of ticking the box.
 
 <!-- BEGIN AWS Agent Toolkit rules -->
 # AWS Guidance for the new AWS experience
