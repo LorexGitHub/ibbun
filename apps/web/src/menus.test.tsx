@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import type { NavEntry } from "@ibbun/slice";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";

@@ -13,12 +13,6 @@
     "comment-not-why": 20,
     "comment-reference": 2
   },
-  "apps/web": {
-    "comment-count": 3,
-    "comment-jsdoc": 29,
-    "comment-not-why": 21,
-    "comment-reference": 4
-  },
   "apps/worker": {
     "comment-jsdoc": 6,
     "comment-not-why": 7,

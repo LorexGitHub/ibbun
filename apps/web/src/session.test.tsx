@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import type { Slice } from "@ibbun/slice";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
@@ -9,7 +8,6 @@ import { WAKING_DELAY_MS } from "./WakingDatabase.tsx";
 import { buildShell, discoverSlices } from "./slices.ts";
 import { client, useWho } from "./who.ts";
 
-// happy-dom's Web Animations reject when the dock's animations are cancelled on unmount; motion falls back to its own timer without them
 beforeAll(() => {
   Reflect.deleteProperty(Element.prototype, "animate");
 });
@@ -22,7 +20,6 @@ afterEach(() => {
 const learner = { learnerId: "l", email: "learner@x.test", role: "learner" as const };
 const modules = import.meta.glob<{ default: Slice }>("../../../scripts/fixtures/root/slices/*/register.ts", { eager: true });
 
-/** A promise the test settles by hand, to put two answers in a chosen order. */
 const deferred = <T,>() => {
   let settle!: (value: T) => void;
   const promise = new Promise<T>((resolve) => (settle = resolve));
@@ -64,17 +61,16 @@ describe("useWho", () => {
 describe("the showcase's database waking up", () => {
   afterEach(() => {
     vi.useRealTimers();
-    vi.unstubAllEnvs();
   });
 
-  const openAt = async (address: string) => {
+  const openAt = async (address: string, showcase = false) => {
     const slow = deferred<Awaited<ReturnType<typeof client.session>>>();
     vi.spyOn(client, "session").mockReturnValue(slow.promise);
     const shell = await buildShell(discoverSlices(modules));
     vi.useFakeTimers();
     render(
       <MemoryRouter initialEntries={[address]}>
-        <App shell={shell} />
+        <App shell={shell} showcase={showcase} />
       </MemoryRouter>,
     );
     const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
@@ -82,8 +78,7 @@ describe("the showcase's database waking up", () => {
   };
 
   it("tells the visitor why the first page is slow, once the session check has taken a moment", async () => {
-    vi.stubEnv("VITE_SHOWCASE", "1");
-    const { slow, wait } = await openAt("/");
+    const { slow, wait } = await openAt("/", true);
     await wait(WAKING_DELAY_MS - 1);
     expect(screen.queryByText("Just 10 seconds.")).toBeNull();
     await wait(1);
@@ -94,8 +89,7 @@ describe("the showcase's database waking up", () => {
   });
 
   it("says it on any address, not only Home", async () => {
-    vi.stubEnv("VITE_SHOWCASE", "1");
-    const { wait } = await openAt("/sample");
+    const { wait } = await openAt("/sample", true);
     await wait(WAKING_DELAY_MS);
     expect(screen.getByText("Just 10 seconds.")).toBeTruthy();
   });

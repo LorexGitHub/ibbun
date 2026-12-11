@@ -5,7 +5,6 @@ import { withBodyHash } from "./body-hash.ts";
 const ORIGIN = "https://mojibun.example";
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
-/** Sends through `withBodyHash` and returns the request that would have gone out. */
 const sent = async (input: string, init?: RequestInit) => {
   let out: Request | undefined;
   await withBodyHash(async (request) => {

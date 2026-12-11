@@ -1,4 +1,4 @@
 import { withBodyHash } from "./body-hash.ts";
 
-// Imported first in main.tsx, before any module can keep its own reference to fetch.
+// why: imported first in main.tsx so no module keeps its own reference to the unwrapped fetch
 globalThis.fetch = withBodyHash(globalThis.fetch.bind(globalThis), location.origin);
