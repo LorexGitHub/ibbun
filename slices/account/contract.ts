@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ActiveLevel } from "@ibbun/learning-path";
+import { ActiveLevel } from "@ibbun/learning-path/level";
 
 export const ActiveLevels = z.strictObject({
   levels: z
