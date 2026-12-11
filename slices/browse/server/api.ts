@@ -36,7 +36,8 @@ export const createBrowseApi = ({ contentGraph, learningPath, progress, sessions
     })
     .get("/search", requireLearner(), async (c) => {
       const query = c.req.query("q")?.trim() || "";
-      const body: SearchResults = { query, items: await withMastery(c.get("learner").learnerId, await contentGraph.search(query, { type: "grammar_point" })) };
+      const found = query ? await contentGraph.search(query, { type: "grammar_point" }) : [];
+      const body: SearchResults = { query, items: await withMastery(c.get("learner").learnerId, found) };
       return c.json(body);
     })
     .get("/items/:id", requireLearner(), async (c) => {
