@@ -32,7 +32,7 @@ const world = async (point: Partial<Row<"grammarPoint">> = {}) => {
   graph.levelCandidate.push({ id: randomUUID(), studyItemId: item, level: "N4", kind: "list", ...life(authored) });
   const sentence = randomUUID();
   graph.sentence.push({
-    id: sentence, text: "食べてしまった。", translationEn: "I ate it all.", audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life(authored),
+    id: sentence, text: "食べてしまった。", translationEn: "I ate it all.", unlevelledWordCount: 0, ...life(authored),
     tokens: [token("食べ", "食べる", 0), token("て", "て", 2), token("しまっ", "しまう", 3), token("た", "た", 6)],
   });
   graph.example.push({ id: randomUUID(), sentenceId: sentence, studyItemId: item, spanStart: 0, spanEnd: 6, targetSenseId: null, hint: null, comprehensionQuestion: null, ...life(authored) });

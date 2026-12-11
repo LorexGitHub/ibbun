@@ -48,7 +48,7 @@ const write = async (auth: Authoring, studyItemId: string, inputRecordIds: strin
     const exampleId = randomUUID();
     const spanStart = s.text.indexOf(s.target);
     await auth.insert("sentence", [
-      { id: sentenceId, text: s.text, translationEn: s.translationEn, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life },
+      { id: sentenceId, text: s.text, translationEn: s.translationEn, tokens: [], unlevelledWordCount: 0, ...life },
     ]);
     await auth.insert("example", [
       { id: exampleId, sentenceId, studyItemId, spanStart, spanEnd: spanStart + s.target.length, targetSenseId: null, hint: s.hint, comprehensionQuestion: null, ...life },

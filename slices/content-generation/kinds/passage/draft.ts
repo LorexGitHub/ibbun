@@ -45,7 +45,7 @@ export const writePassageDraft = async (auth: Authoring, passageId: string, run:
   for (const [position, { text, translationEn, speaker }] of draft.sentences.entries()) {
     const sentenceId = randomUUID();
     await auth.insert("sentence", [
-      { id: sentenceId, text, translationEn, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life },
+      { id: sentenceId, text, translationEn, tokens: [], unlevelledWordCount: 0, ...life },
     ]);
     await auth.insert("passageContainsSentence", [{ id: randomUUID(), passageId, sentenceId, position, speaker, ...life }]);
   }

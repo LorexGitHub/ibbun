@@ -71,7 +71,7 @@ const world = async (kind: "batch-text" | "practice-text", lines: Line[] = WATER
   graph.readingPassage.push({ id: passageId, title: "水", form: passage.form ?? "prose", comprehensionQuestions: passage.questions ?? [], ...draft });
   const sentences = lines.map((line, position) => {
     const id = randomUUID();
-    graph.sentence.push({ id, text: line.text, translationEn: line.translationEn, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...draft });
+    graph.sentence.push({ id, text: line.text, translationEn: line.translationEn, tokens: [], unlevelledWordCount: 0, ...draft });
     graph.passageContainsSentence.push({ id: randomUUID(), passageId, sentenceId: id, position, speaker: line.speaker ?? null, ...draft });
     return id;
   });

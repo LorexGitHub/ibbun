@@ -76,16 +76,6 @@ export const sentenceUsesWord = (inputs: Inputs): Desired<Row<"sentenceUsesWord"
     );
 };
 
-/** A single-Sentence clip is voiced by the Sentence its Example uses, in that Sentence's Audio voice. */
-export const clipVoicesSentence = ({ clips, examples, sentences }: Inputs): Desired<Row<"clipVoicesSentence">>[] => {
-  const sentenceById = new Map(sentences.map((s) => [s.id, s]));
-  return examples.flatMap(({ studyItemId, sentenceId }) => {
-    const sentence = sentenceById.get(sentenceId);
-    if (!clips.has(studyItemId) || !sentence?.audioVoice) return [];
-    return [{ clipId: studyItemId, sentenceId, position: 0, speaker: "女" as const, voice: sentence.audioVoice, audioKey: sentence.audioKey }];
-  });
-};
-
 /** Every (written form, reading) pair of each Word. */
 const pairsByWord = ({ forms, readings }: Inputs) => {
   const formsOf = group(forms, (f) => f.wordId);

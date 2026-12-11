@@ -80,7 +80,7 @@ export const tatoeba = {
     const { text, translationEn, tokens } = record;
     const provenanceId = await credit(ctx, record);
     await ctx.tx.insert("sentence", [
-      { id, text, translationEn, tokens, audioKey: null, audioVoice: null, unlevelledWordCount: 0, approval: "draft", retired: false, provenanceId },
+      { id, text, translationEn, tokens, unlevelledWordCount: 0, approval: "draft", retired: false, provenanceId },
     ]);
     await ctx.sourceKey(record.key, id);
     await replaceLinks(ctx, id, record);

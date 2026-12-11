@@ -53,7 +53,7 @@ jobs:
       TEST_S3_ENDPOINT: http://localhost:8333
     steps:
       # A service container cannot take a command, and SeaweedFS needs one. Same image as compose.yaml.
-      - name: Start S3 for the audio store and raw import file contract tests
+      - name: Start S3 for the raw import file contract tests
         run: docker run -d -p 8333:8333 chrislusf/seaweedfs:4.53 server -s3 -dir=/data
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -80,7 +80,7 @@ jobs:
       TEST_S3_ENDPOINT: http://localhost:8333
     steps:
       # A service container cannot take a command, and SeaweedFS needs one. Same image as compose.yaml.
-      - name: Start S3 for the audio store and raw import file contract tests
+      - name: Start S3 for the raw import file contract tests
         run: docker run -d -p 8333:8333 chrislusf/seaweedfs:4.53 server -s3 -dir=/data
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }

@@ -10,7 +10,7 @@ describe("readingPassage", () => {
     const questions = [{ question: "女の人は何をしますか。", choices: ["a", "b", "c", "d"], answer: 2 }];
     graph.readingPassage.push({ id: ID(2), title: "会話", form: "dialogue", comprehensionQuestions: questions, ...life });
     for (const [n, text, speaker, position] of [[3, "こんにちは。", "男", 0], [4, "どうも。", "女", 1]] as const) {
-      graph.sentence.push({ id: ID(n), text, translationEn: null, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life });
+      graph.sentence.push({ id: ID(n), text, translationEn: null, tokens: [], unlevelledWordCount: 0, ...life });
       graph.passageContainsSentence.push({ id: ID(n + 10), passageId: ID(2), sentenceId: ID(n), position, speaker, ...life });
     }
     const passage = await createFakeContentGraph(graph).readingPassage(ID(2));
@@ -29,7 +29,7 @@ describe("readingPassage", () => {
     const graph = emptyGraph();
     graph.readingPassage.push({ id: ID(2), title: "話", form: "prose", comprehensionQuestions: [], ...life });
     for (const [n, position, passage, extra] of [[3, 0, 2, {}], [4, 1, 2, {}], [5, 2, 9, {}], [6, 3, 2, { approval: "draft" }]] as const) {
-      graph.sentence.push({ id: ID(n), text: `文${n}`, translationEn: null, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life });
+      graph.sentence.push({ id: ID(n), text: `文${n}`, translationEn: null, tokens: [], unlevelledWordCount: 0, ...life });
       graph.passageContainsSentence.push({ id: ID(n + 10), passageId: ID(passage), sentenceId: ID(n), position, speaker: null, ...life, ...extra });
     }
     graph.studyItem.push({ id: ID(20), type: "word", ...life }, { id: ID(21), type: "word", ...life }, { id: ID(22), type: "word", ...life, approval: "draft" });
@@ -50,7 +50,7 @@ describe("readingPassage", () => {
   it("gives each Sentence the visible Grammar Points it demonstrates, with their spans, in order", async () => {
     const graph = emptyGraph();
     graph.readingPassage.push({ id: ID(2), title: "話", form: "prose", comprehensionQuestions: [], ...life });
-    graph.sentence.push({ id: ID(3), text: "雨なので行かない。", translationEn: null, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life });
+    graph.sentence.push({ id: ID(3), text: "雨なので行かない。", translationEn: null, tokens: [], unlevelledWordCount: 0, ...life });
     graph.passageContainsSentence.push({ id: ID(13), passageId: ID(2), sentenceId: ID(3), position: 0, speaker: null, ...life });
     graph.studyItem.push({ id: ID(20), type: "grammar_point", ...life }, { id: ID(21), type: "grammar_point", ...life }, { id: ID(22), type: "grammar_point", ...life, approval: "draft" });
     const demonstrates = (n: number, grammarPoint: number, spanStart: number, spanEnd: number, extra: object = {}) =>

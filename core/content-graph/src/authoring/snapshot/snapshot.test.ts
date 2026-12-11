@@ -61,7 +61,7 @@ const contract = (make: () => Promise<Harness>) => {
     await h.a.insert("provenance", [{ id: provenanceId, source: { kind: "authored", by: "t" }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] }]);
     const sentenceId = randomUUID();
     const life = { approval: "approved" as const, retired: false, provenanceId };
-    await h.a.insert("sentence", [{ id: sentenceId, text, translationEn: null, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life }]);
+    await h.a.insert("sentence", [{ id: sentenceId, text, translationEn: null, tokens: [], unlevelledWordCount: 0, ...life }]);
     const id = randomUUID();
     await h.a.insert("example", [{ id, sentenceId, studyItemId: item, spanStart: span[0], spanEnd: span[1], targetSenseId, hint: null, comprehensionQuestion: null, ...life }]);
     return { id, provenanceId, life };
