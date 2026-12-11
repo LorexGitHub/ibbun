@@ -7,12 +7,6 @@
   ".agents": {
     "comment-not-why": 1
   },
-  "apps/api": {
-    "comment-count": 2,
-    "comment-jsdoc": 9,
-    "comment-not-why": 20,
-    "comment-reference": 2
-  },
   "apps/web": {
     "comment-count": 3,
     "comment-jsdoc": 29,
