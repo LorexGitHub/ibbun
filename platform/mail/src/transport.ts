@@ -9,6 +9,7 @@ export type MailConfig =
   | { transport: "smtp"; from: string; url: string }
   | { transport: "ses"; from: string; region?: string; endpoint?: string };
 
+const DEFAULT_SMTP_URL = "smtp://localhost:1025";
 const DEFAULT_FROM = "ibbun <noreply@ibbun.test>";
 
 const From = z
@@ -36,10 +37,9 @@ export const mailConfigFromEnv = (env: Record<string, string | undefined>): Mail
     SES_ENDPOINT: env.SES_ENDPOINT,
   });
   if (!parsed.success) throw new Error(`invalid mail config: ${z.prettifyError(parsed.error)}`);
-  const { MAIL_TRANSPORT, MAIL_FROM, SMTP_URL, AWS_REGION, SES_ENDPOINT } = parsed.data;
-  const from = MAIL_FROM ?? DEFAULT_FROM;
+  const { MAIL_TRANSPORT, MAIL_FROM: from = DEFAULT_FROM, SMTP_URL: url = DEFAULT_SMTP_URL, AWS_REGION, SES_ENDPOINT } = parsed.data;
   if (MAIL_TRANSPORT === "ses") return { transport: "ses", from, region: AWS_REGION, endpoint: SES_ENDPOINT };
-  return { transport: "smtp", from, url: SMTP_URL ?? "smtp://localhost:1025" };
+  return { transport: "smtp", from, url };
 };
 
 export const createMail = (config: MailConfig): Mail => {
