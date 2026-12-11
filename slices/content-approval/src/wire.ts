@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { QUEUE_REASONS } from "@ibbun/content-graph/authoring";
+import { QUEUE_REASONS } from "@ibbun/content-graph/queue-reasons";
 import { SAMPLE_KINDS } from "../sampling/types.ts";
 
 const Uuid = z.uuid();

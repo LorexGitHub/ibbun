@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./grade": "./src/grade/index.ts",
     "./authoring": "./src/authoring/index.ts",
+    "./queue-reasons": "./src/authoring/queue-reasons.ts",
     "./flags": "./src/flags/index.ts",
     "./flags/testing": "./src/flags/fake.ts",
     "./levels": "./src/levels/index.ts",
