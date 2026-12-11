@@ -19,7 +19,6 @@ const CRITERIA = ["title", "forms", "formation", "register", "meaning", "level",
 
 const token = (surface: string, lemma: string, start: number) => ({ surface, lemma, reading: surface, partOfSpeech: ["動詞"], conjugationForm: null, start, end: start + surface.length });
 
-/** A drafted Grammar Point 〜てしまう with one tokenised example Sentence and one proposed link. */
 const world = async (point: Partial<Row<"grammarPoint">> = {}) => {
   const graph = emptyGraph();
   const a = createFakeAuthoring(graph);

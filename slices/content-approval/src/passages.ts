@@ -6,16 +6,13 @@ import type { Rec } from "./drafts.ts";
 
 export type PassageLine = { link: Row<"passageContainsSentence">; sentence: Row<"sentence"> };
 
-/** A drafted Reading Passage and its Sentences, reviewed as one unit (content-approval.md#units-of-approval). */
 export type PassageUnit = {
   primary: Rec;
-  /** The Sentences, then their links; the passage is last so Suspension checks see the others decided. */
   records: Rec[];
   passage: Row<"readingPassage">;
   lines: PassageLine[];
 };
 
-/** The passage a request is for (its target), unless it is gone or already decided. */
 export const passageUnit = async (a: Authoring, passageId: string): Promise<PassageUnit | undefined> => {
   const [passage] = await a.rows("readingPassage", { id: passageId, approval: "draft", retired: false });
   if (!passage) return undefined;
@@ -29,13 +26,11 @@ export const passageUnit = async (a: Authoring, passageId: string): Promise<Pass
   return { primary: { table: "readingPassage", id: passage.id }, records, passage, lines };
 };
 
-/** The request a run belongs to. */
 export const requestOfRun = async (a: Authoring, runId: string) => {
   const [run] = await a.rows("generationRun", { id: runId });
   return (await a.rows("generationRequest", { id: run!.requestId }))[0]!;
 };
 
-/** Stores Sudachi's tokens on every Sentence of the passage and returns the Sentences as the checks read them. */
 export const tokenise = async (a: Authoring, nlp: Nlp, lines: readonly PassageLine[]): Promise<CheckedSentence[]> => {
   const checked: CheckedSentence[] = [];
   for (const { sentence } of lines) {
@@ -56,24 +51,27 @@ const itemOf = async (a: Authoring, id: string): Promise<TextItem | undefined> =
   return item?.type === "grammar_point" ? pointItem(a, id) : undefined;
 };
 
-/** The Grammar Points as the Learner-aware checks see them. Anything else, or a point with no Matcher Rule, is left out. */
 export const textItems = async (a: Authoring, ids: readonly string[]): Promise<TextItem[]> =>
   (await Promise.all(ids.map((id) => itemOf(a, id)))).filter((item): item is TextItem => item !== undefined);
 
-/** How an item is named to the reviewer. */
 export const itemLabel = (item: TextItem): string => `Grammar Point ${item.title ?? item.id}`;
 
-/** Reads a kind's context off a Generation Request's `reason`: the prefix, then JSON (as content-generation writes it). */
 export const contextOf = <S extends z.ZodType>(prefix: string, schema: S, reason: string): z.output<S> | null => {
   if (!reason.startsWith(prefix)) return null;
-  const parsed = schema.safeParse((() => { try { return JSON.parse(reason.slice(prefix.length)); } catch { return undefined; } })());
-  return parsed.success ? parsed.data : null;
+  let json: unknown;
+  try {
+    json = JSON.parse(reason.slice(prefix.length));
+  } catch {
+    throw new Error(`the request's reason is not JSON after "${prefix.trim()}"`);
+  }
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) throw new Error(`the request's reason has a bad context: ${z.prettifyError(parsed.error)}`);
+  return parsed.data;
 };
 
 export const sentenceLines = (lines: readonly PassageLine[]): string =>
   lines.map(({ link, sentence }) => `${link.speaker ? `${link.speaker}: ` : ""}${sentence.text} (${sentence.translationEn ?? "none"})`).join("\n");
 
-/** A dialogue's 2 questions each have 4 different choices and an answer among them. */
 export const questionFailures = (questions: readonly { choices: readonly string[]; answer: number }[]): Failure[] => [
   ...(questions.length === 2 ? [] : [{ check: "questions", message: `There are ${questions.length} questions, not 2.` }]),
   ...questions.flatMap((q, i) =>

@@ -134,14 +134,6 @@
     "parse-without-400": 17,
     "strict-object": 9
   },
-  "slices/content-approval": {
-    "comment-count": 11,
-    "comment-jsdoc": 149,
-    "comment-not-why": 6,
-    "parse-without-400": 6,
-    "strict-object": 9,
-    "unsafe-cast": 13
-  },
   "slices/content-generation": {
     "comment-count": 3,
     "comment-jsdoc": 97,

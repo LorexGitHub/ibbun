@@ -2,21 +2,17 @@ import { checkMatcherRule, type Authoring, type Failure, type Level, type Matche
 import { currentLevel } from "@ibbun/content-graph/levels";
 import type { Rec } from "../../src/drafts.ts";
 
-/** A drafted Grammar Point: its fields and Matcher Rule, reviewed as one unit with the draft links the rule proposed (grammar-points.md#fields). */
 export type GrammarFieldsDraft = {
   kind: "grammar-fields";
   primary: Rec;
-  /** The proposed links come first; the Study Item is last so Suspension checks see the others decided. */
   records: Rec[];
   point: Row<"grammarPoint">;
   links: { sentence: Row<"sentence">; link: Row<"sentenceDemonstratesGrammar"> }[];
-  /** The point's draft level candidates (the seed's level): approved with the point, but left draft when it is rejected, so a redraft keeps its level. */
   levels: Rec[];
 };
 
 export type GrammarFieldsCheck = { failures: Failure[]; level: Level };
 
-/** The Grammar Point a Generation Run wrote fields for, unless it is gone or already decided. Rejected fields are redrafted into the same point. */
 const undecidedPoint = async (a: Authoring, runId: string) => {
   const [run] = await a.rows("generationRun", { id: runId });
   const [request] = await a.rows("generationRequest", { id: run!.requestId });
@@ -49,7 +45,6 @@ const missingFields = (point: Row<"grammarPoint">): Failure[] =>
     [point.matcherRule == null, "There is no Matcher Rule."],
   ].flatMap(([missing, message]) => (missing ? [{ check: "required-field", message: message as string }] : []));
 
-/** Required fields are filled, and the Matcher Rule matches every one of the point's own tokenised example Sentences. */
 export const checkGrammarFields = async (a: Authoring, { point }: GrammarFieldsDraft): Promise<GrammarFieldsCheck> => {
   const examples = (await a.rows("example", { studyItemId: point.studyItemId, retired: false })).filter((e) => e.approval !== "rejected");
   const sentences = (await Promise.all(examples.map((e) => a.rows("sentence", { id: e.sentenceId })))).flat();
@@ -63,13 +58,11 @@ const orNone = (text: string | null | undefined): string => text || "none";
 
 const tokenLine = (t: Row<"sentence">["tokens"][number]) => `${t.surface}/${t.lemma}/${t.partOfSpeech.join("-")}/${t.conjugationForm ?? "-"}`;
 
-/** Each link with its Sudachi tokens, so the reviewer judges the rule against what the tokenizer really gives. */
 const linkLine = ({ sentence, link }: GrammarFieldsDraft["links"][number]): string =>
   `- ${sentence.text} (${orNone(sentence.translationEn)}) 「${sentence.text.slice(link.spanStart, link.spanEnd)}」` +
   (sentence.tokens.length ? `
   tokens: ${sentence.tokens.map(tokenLine).join(" ")}` : "");
 
-/** The values the rubric template needs. */
 export const grammarFieldsValues = ({ point, links }: GrammarFieldsDraft, check: GrammarFieldsCheck): Record<string, string> => ({
   target: point.title,
   level: check.level ?? "Unlevelled",

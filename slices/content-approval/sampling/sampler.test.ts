@@ -4,7 +4,7 @@ import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
 import { ContentGenerate } from "@ibbun/content-graph/jobs";
 import { createFakeJobs, handler } from "@ibbun/jobs";
 import { createFakeProgress } from "@ibbun/progress/testing";
-import { LearnerId, StudyItemId } from "@ibbun/shared";
+import type { LearnerId, StudyItemId } from "@ibbun/shared";
 import { DEFAULT_SAMPLING, type SamplingConfig } from "./config.ts";
 import { createSampling, type Approval } from "./sampler.ts";
 import { createMemoryStore } from "./store.ts";
@@ -22,7 +22,6 @@ const setup = (config: Partial<SamplingConfig> = {}, random = () => 0.99) => {
     return { id, generationRunId };
   };
 
-  /** A live Example (a Sentence and one accepted answer), approved by the reviewer. */
   const liveExample = async (over: { rubricVersion?: string; model?: string; run?: ReturnType<typeof randomUUID>; studyItemId?: string } = {}) => {
     const { id: provenanceId, generationRunId } = provenance(over.run);
     const [sentenceId, exampleId, studyItemId] = [randomUUID(), randomUUID(), over.studyItemId ?? randomUUID()];
@@ -52,7 +51,7 @@ const setup = (config: Partial<SamplingConfig> = {}, random = () => 0.99) => {
   });
 
   const meet = (exampleId: string, studyItemId: string) =>
-    progress.record({ learnerId: LearnerId.parse(randomUUID()), studyItemId: StudyItemId.parse(studyItemId), kind: "srs", passed: true, at: "2026-11-07T00:00:00Z", exampleId });
+    progress.record({ learnerId: randomUUID() as LearnerId, studyItemId: studyItemId as StudyItemId, kind: "srs", passed: true, at: "2026-11-07T00:00:00Z", exampleId });
 
   return { graph, authoring, sampling, jobs, generated, liveExample, approval, meet, provenance };
 };

@@ -1,18 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Pill, State } from "@ibbun/ui";
+import { QueuedWire, readWire, SpotChecksWire, type KindReport, type SampleItem } from "../src/wire.ts";
 
-export type KindReport = { kind: string; paused: boolean; calibrationLeft: number; sampled: number; errorRate: number };
-export type SampleItem = {
-  id: string;
-  kind: string;
-  reason: string;
-  record: { table: string; id: string };
-  model: string | null;
-  rubricVersion: string | null;
-  at: string;
-  text: string;
-  translation?: string;
-};
+export type { KindReport, SampleItem };
 export type ReReviewFilter = { generationRunId?: string; rubricVersion?: string; model?: string };
 
 const REASON_NOTE: Record<string, string> = {
@@ -22,14 +12,13 @@ const REASON_NOTE: Record<string, string> = {
   "re-review": "queued by you for re-review",
 };
 
-const KIND_LABEL: Record<string, string> = { example: "Examples", "japanese-explanation": "Japanese Explanations", "grammar-fields": "Grammar Point fields", "reading-passage": "Batch Texts", "practice-text": "Practice Texts" };
+const KIND_LABEL: Record<KindReport["kind"], string> = { example: "Examples", "japanese-explanation": "Japanese Explanations", "grammar-fields": "Grammar Point fields", "reading-passage": "Batch Texts", "practice-text": "Practice Texts" };
 
-/** Every label is a non-empty name, so an unknown kind falls back to its own key. */
-const kindLabel = (kind: string) => KIND_LABEL[kind] || kind;
+const kindLabel = (kind: KindReport["kind"]) => KIND_LABEL[kind];
 
 const percent = (rate: number) => `${Math.round(rate * 100)}%`;
 
-const KindRow = ({ report, window, onResume }: { report: KindReport; window: number; onResume: (kind: string) => void }) => (
+const KindRow = ({ report, window, onResume }: { report: KindReport; window: number; onResume: (kind: KindReport["kind"]) => void }) => (
   <li>
     <Card>
       <strong>{kindLabel(report.kind)}</strong> <Pill ink={report.paused}>{report.paused ? "auto-approval paused" : "auto-approving"}</Pill>
@@ -75,6 +64,8 @@ const SampleCard = ({ sample, onVerdict }: { sample: SampleItem; onVerdict: (id:
 
 const FILTERS = { generationRunId: "Generation Run", rubricVersion: "Rubric version", model: "Model" } as const;
 
+const isFilterKey = (value: string): value is keyof typeof FILTERS => value in FILTERS;
+
 const ReReviewForm = ({ onQueue, queued }: { onQueue: (filter: ReReviewFilter) => void; queued: number | null }) => {
   const [by, setBy] = useState<keyof typeof FILTERS>("generationRunId");
   const [value, setValue] = useState("");
@@ -84,7 +75,7 @@ const ReReviewForm = ({ onQueue, queued }: { onQueue: (filter: ReReviewFilter) =
       <p>Put the live approvals matching a filter in front of you again. A rubric or model change never does this on its own.</p>
       <label>
         By{" "}
-        <select value={by} onChange={(e) => setBy(e.target.value as keyof typeof FILTERS)}>
+        <select value={by} onChange={(e) => isFilterKey(e.target.value) && setBy(e.target.value)}>
           {Object.entries(FILTERS).map(([key, label]) => (
             <option key={key} value={key}>
               {label}
@@ -95,13 +86,12 @@ const ReReviewForm = ({ onQueue, queued }: { onQueue: (filter: ReReviewFilter) =
       <label>
         Value <input value={value} onChange={(e) => setValue(e.target.value)} />
       </label>{" "}
-      <Button onClick={() => value.trim() && onQueue({ [by]: value.trim() })}>Queue re-review</Button>
+      <Button onClick={() => value.trim() !== "" && onQueue({ [by]: value.trim() })}>Queue re-review</Button>
       {queued !== null && <p role="status">{queued} queued.</p>}
     </section>
   );
 };
 
-/** Supervisor spot-checks: the error rate and pause of each kind, the samples waiting for a verdict, and re-review. */
 export const SpotChecksScreen = ({
   kinds,
   samples,
@@ -118,7 +108,7 @@ export const SpotChecksScreen = ({
   queued?: number | null;
   error?: string;
   onVerdict: (id: string, verdict: "confirm" | "reject", note: string) => void;
-  onResume: (kind: string) => void;
+  onResume: (kind: KindReport["kind"]) => void;
   onReReview: (filter: ReReviewFilter) => void;
 }) => (
   <section aria-label="Spot-checks">
@@ -147,20 +137,26 @@ const BASE = "/api/content-approval/sampling";
 export const loadSpotChecks = async (send: typeof fetch = fetch): Promise<Loaded> => {
   const response = await send(`${BASE}/spot-checks`, { credentials: "same-origin" });
   if (!response.ok) return { kinds: [], samples: [], error: response.status === 403 ? "Supervisors only." : "Could not load the spot-checks." };
-  return (await response.json()) as Loaded;
+  const body = await readWire(response, SpotChecksWire);
+  return body ? { kinds: body.kinds, samples: body.samples } : { kinds: [], samples: [], error: "The spot-checks answered in a shape this page does not know." };
 };
 
 const post = (path: string, body: unknown, send: typeof fetch) =>
-  send(`${BASE}${path}`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  send(`${BASE}${path}`, {
+    method: "POST",
+    credentials: "same-origin",
+    ...(body !== undefined && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+  });
 
 export const sendVerdict = (id: string, verdict: "confirm" | "reject", note: string, send: typeof fetch = fetch) =>
-  post(`/spot-checks/${id}/verdict`, { verdict, ...(note.trim() && { note: note.trim() }) }, send);
+  post(`/spot-checks/${id}/verdict`, { verdict, ...(note.trim() !== "" && { note: note.trim() }) }, send);
 
-export const resumeKind = (kind: string, send: typeof fetch = fetch) => post(`/kinds/${kind}/resume`, {}, send);
+export const resumeKind = (kind: string, send: typeof fetch = fetch) => post(`/kinds/${kind}/resume`, undefined, send);
 
 export const queueReReview = async (filter: ReReviewFilter, send: typeof fetch = fetch): Promise<number | null> => {
   const response = await post("/re-reviews", filter, send);
-  return response.ok ? ((await response.json()) as { queued: number }).queued : null;
+  const body = response.ok ? await readWire(response, QueuedWire) : undefined;
+  return body ? body.queued : null;
 };
 
 export const SpotChecksRoute = () => {

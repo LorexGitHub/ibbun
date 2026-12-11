@@ -3,7 +3,6 @@ import type { RecordTable } from "@ibbun/content-graph/authoring";
 import type { Rec } from "../src/drafts.ts";
 import type { SampleKind, SampleReason, SampleStatus } from "../sampling/types.ts";
 
-// The Drizzle view of db/migrations. The migrations are the source of truth.
 const contentApproval = pgSchema("content_approval");
 
 export const sample = contentApproval.table("sample", {

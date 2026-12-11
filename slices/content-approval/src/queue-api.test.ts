@@ -2,15 +2,16 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createFakeSessionResolver } from "@ibbun/auth";
 import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
-import { LearnerId } from "@ibbun/shared";
+import type { LearnerId } from "@ibbun/shared";
 import { createQueueApi } from "./queue-api.ts";
+import { QueueWire, wireOf } from "./wire.ts";
 
 const setup = async () => {
   const graph = emptyGraph();
   const authoring = createFakeAuthoring(graph);
   const sessions = createFakeSessionResolver();
   const api = createQueueApi({ authoring, sessions });
-  const as = (role: "learner" | "supervisor") => sessions.signIn({ learnerId: LearnerId.parse(randomUUID()), role });
+  const as = (role: "learner" | "supervisor") => sessions.signIn({ learnerId: randomUUID() as LearnerId, role });
   const get = (path: string, headers: Headers) => api.request(path, { headers });
   const escalated = await authoring.enqueue({ reason: "escalated", recordId: randomUUID() });
   const run = randomUUID();
@@ -19,7 +20,7 @@ const setup = async () => {
   return { authoring, as, get, api, escalated, failed, budget, run };
 };
 
-const ids = async (response: Response) => ((await response.json()) as { entries: { id: string }[] }).entries.map((e) => e.id);
+const ids = async (response: Response) => (await wireOf(response, QueueWire)).entries.map((e) => e.id);
 
 describe("the Content Approval queue", () => {
   it("is for supervisors only", async () => {
@@ -31,7 +32,7 @@ describe("the Content Approval queue", () => {
 
   it("lists entries with their reason and lane: operational reasons go straight to the supervisor", async () => {
     const { get, as } = await setup();
-    const body = (await (await get("/queue", as("supervisor"))).json()) as { entries: { reason: string; lane: string; detail: unknown }[] };
+    const body = await wireOf(await get("/queue", as("supervisor")), QueueWire);
     expect(body.entries.map((e) => [e.reason, e.lane])).toEqual([
       ["escalated", "reviewer"],
       ["generation failed", "supervisor"],
@@ -54,6 +55,23 @@ describe("the Content Approval queue", () => {
     const { get, as } = await setup();
     expect((await get("/queue?reason=bogus", as("supervisor"))).status).toBe(400);
     expect((await get("/queue?lane=bogus", as("supervisor"))).status).toBe(400);
+  });
+
+  it("refuses unknown, empty and repeated parameters instead of ignoring them", async () => {
+    const { get, as } = await setup();
+    const supervisor = as("supervisor");
+    for (const query of ["reasn=escalated", "reason=", "generationRunId=", "generationRunId=nope", "importRunId=x", "lane=", "reason=escalated&reason=escalated"])
+      expect([query, (await get(`/queue?${query}`, supervisor)).status]).toEqual([query, 400]);
+  });
+
+  it("refuses a malformed id and a body on resolve, and answers { message }", async () => {
+    const { api, as, escalated } = await setup();
+    const supervisor = as("supervisor");
+    const bad = await api.request("/queue/not-an-id/resolve", { method: "POST", headers: supervisor });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({ message: expect.any(String) });
+    const withBody = await api.request(`/queue/${escalated.id}/resolve`, { method: "POST", headers: supervisor, body: "{}" });
+    expect(withBody.status).toBe(400);
   });
 
   it("resolves an entry, which then leaves the queue", async () => {

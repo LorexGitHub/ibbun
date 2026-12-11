@@ -7,7 +7,7 @@ import { createFakeLlm, loadLlmConfig, type FakeLlmCall } from "@ibbun/llm";
 import { createFakeNlp, type Token } from "@ibbun/nlp";
 import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import type { NewPracticeText } from "@ibbun/progress";
-import { LearnerId } from "@ibbun/shared";
+import type { LearnerId } from "@ibbun/shared";
 import { batchTextDrafts, batchTextValues, type BatchTextDraft } from "./index.ts";
 import { DEFAULT_CONFIG } from "../../src/config.ts";
 import { rubricFor } from "../../src/rubrics.ts";
@@ -16,14 +16,13 @@ import { DEFAULT_SAMPLING } from "../../sampling/config.ts";
 import { createSampling } from "../../sampling/sampler.ts";
 import { createMemoryStore } from "../../sampling/store.ts";
 
-const learnerId = LearnerId.parse(randomUUID());
+const learnerId = randomUUID() as LearnerId;
 const tok = (surface: string): Token => ({ surface, lemma: surface, reading: surface, partOfSpeech: ["名詞", "普通名詞", "一般"], conjugation: null });
 const nlp = createFakeNlp(["水", "みず", "を", "飲む", "酒", "。"].map(tok));
 
 type Line = { text: string; translationEn: string; speaker?: "男" | "女" };
 const WATER: Line[] = [{ text: "水を飲む。", translationEn: "I drink water." }];
 
-/** A Learner, the Words 水 and 飲む at N5 and 酒 at N1, a Grammar Point matching 飲む, and one drafted passage of `lines` for a request of `kind`. */
 const world = async (kind: "batch-text" | "practice-text", lines: Line[] = WATER, passage: { form?: "prose" | "dialogue"; questions?: { question: string; choices: string[]; answer: number }[] } = {}, opts: { episode?: 1 | 2; level?: "N5" | "N4" | "N3" | "N2" | "N1" | "unlevelled" } = {}) => {
   const graph = emptyGraph();
   const a = createFakeAuthoring(graph);

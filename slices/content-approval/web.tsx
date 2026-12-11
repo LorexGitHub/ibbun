@@ -1,18 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Pill, State } from "@ibbun/ui";
 import { SpotChecksRoute } from "./sampling/spot-checks.tsx";
+import { QueueWire, readWire, type QueueItem } from "./src/wire.ts";
 
-export type Lane = "supervisor" | "reviewer";
-export type QueueItem = {
-  id: string;
-  reason: string;
-  lane: Lane;
-  recordId: string | null;
-  generationRunId: string | null;
-  generationRequestId: string | null;
-  detail: unknown;
-  at: string;
-};
+export type { QueueItem };
+export type Lane = QueueItem["lane"];
 export type Filter = { reason: string; lane: string };
 
 const LANE_NOTE: Record<Lane, string> = {
@@ -20,7 +12,6 @@ const LANE_NOTE: Record<Lane, string> = {
   reviewer: "content: the reviewer agent decides, the supervisor samples",
 };
 
-/** The Content Approval queue: entries with their reasons, filters and a resolve button each. */
 export const QueueScreen = ({
   items,
   reasons,
@@ -83,13 +74,12 @@ export const QueueScreen = ({
 
 type Loaded = { items: QueueItem[]; reasons: string[]; error?: string };
 
-/** Fetches the queue under the filter. */
 export const loadQueue = async (filter: Filter, send: typeof fetch = fetch): Promise<Loaded> => {
   const query = new URLSearchParams(Object.entries(filter).filter(([, v]) => v));
   const response = await send(`/api/content-approval/queue?${query}`, { credentials: "same-origin" });
   if (!response.ok) return { items: [], reasons: [], error: response.status === 403 ? "Supervisors only." : "Could not load the queue." };
-  const body = (await response.json()) as { reasons: string[]; entries: QueueItem[] };
-  return { items: body.entries, reasons: body.reasons };
+  const body = await readWire(response, QueueWire);
+  return body ? { items: body.entries, reasons: [...body.reasons] } : { items: [], reasons: [], error: "The queue answered in a shape this page does not know." };
 };
 
 export const resolveEntry = (id: string, send: typeof fetch = fetch) =>

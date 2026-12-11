@@ -1,6 +1,6 @@
 import type { ReadingDisagreement } from "@ibbun/content-graph/authoring";
 import type { Verdict } from "@ibbun/content-graph/authoring";
-import type { Llm } from "@ibbun/llm";
+import { LlmError, type Llm } from "@ibbun/llm";
 import { z } from "zod";
 import type { ExampleCheck, ExplanationCheck } from "./checks.ts";
 import type { ExampleDraft, ExplanationDraft } from "./drafts.ts";
@@ -10,10 +10,9 @@ import { batchTextValues, type BatchTextCheck, type BatchTextDraft } from "../ru
 import { grammarFieldsValues, type GrammarFieldsCheck } from "../rubrics/grammar-fields/index.ts";
 import { fill, rubricFor, type Rubric } from "./rubrics.ts";
 
-/** What the reviewer agent answers: one verdict per criterion, how sure it is, and whether two readings both stand. */
-export const ReviewerAnswer = z.object({
-  verdicts: z.array(z.object({ criterion: z.string(), pass: z.boolean(), note: z.string() })),
-  confidence: z.number(),
+export const ReviewerAnswer = z.strictObject({
+  verdicts: z.array(z.strictObject({ criterion: z.string().min(1).max(100), pass: z.boolean(), note: z.string().max(2000) })).min(1).max(50),
+  confidence: z.number().min(0).max(1),
   bothReadingsAcceptable: z.boolean(),
 });
 export type ReviewerAnswer = z.output<typeof ReviewerAnswer>;
@@ -23,7 +22,6 @@ export type Judgement =
   | { outcome: "rejected"; reason: string }
   | { outcome: "escalated"; reason: string };
 
-/** Any failed (or missing) criterion rejects; low confidence or two acceptable readings escalate; otherwise approve. */
 export const judge = (criteria: readonly string[], answer: ReviewerAnswer, minConfidence: number): Judgement => {
   const failed = criteria.flatMap((criterion) => {
     const verdict = answer.verdicts.find((v) => v.criterion === criterion);
@@ -44,7 +42,6 @@ const answerLines = (draft: ExampleDraft): string =>
 type Reviewed = ExampleDraft | ExplanationDraft | GrammarFieldsDraft | BatchTextDraft | PracticeTextDraft;
 type Checked = ExampleCheck | ExplanationCheck | GrammarFieldsCheck | BatchTextCheck | PracticeTextCheck;
 
-/** The rubric for the draft and the values its template needs. */
 const promptFor = (draft: Reviewed, check: Checked) => {
   if (draft.kind === "reading-passage") {
     const rubric = rubricFor("reading-passage");
@@ -92,15 +89,23 @@ const promptFor = (draft: Reviewed, check: Checked) => {
   };
 };
 
-/**
- * Whole texts have no single target whose reading the Learner is asked for, so "two readings are both
- * acceptable" never applies to them; the reviewer still sets it, and only low confidence escalates them.
- */
+// why: whole texts have no single target whose reading the Learner is asked for, so only low confidence escalates them.
 const WHOLE_TEXTS = new Set<Reviewed["kind"]>(["reading-passage", "practice-text"]);
+
+export type Asked = { answer: ReviewerAnswer; model: string } | { unusable: string; model: string };
+
+export const askReviewer = async (llm: Llm, system: string, prompt: string): Promise<Asked> => {
+  try {
+    const result = await llm.review({ system, prompt, output: ReviewerAnswer });
+    return { answer: result.output, model: result.model };
+  } catch (error) {
+    if (error instanceof LlmError) return { unusable: `the reviewer gave no usable answer: ${error.message}`, model: error.model };
+    throw error;
+  }
+};
 
 export type Review = { judgement: Judgement; verdicts: Verdict[]; model: string; rubric: Rubric };
 
-/** Asks the reviewer model to judge a draft that passed the automatic checks. It sees the draft and its inputs, nothing more. */
 export const review = async (
   llm: Llm,
   minConfidence: number,
@@ -108,12 +113,9 @@ export const review = async (
   check: Checked,
 ): Promise<Review> => {
   const { rubric, prompt } = promptFor(draft, check);
-  const result = await llm.review({
-    system: `Judge the draft against every criterion. Rubric ${rubric.version}.`,
-    prompt,
-    output: ReviewerAnswer,
-  });
-  const verdicts: Verdict[] = result.output.verdicts.map((v) => ({ criterion: v.criterion, pass: v.pass, note: v.note }));
-  const answer = WHOLE_TEXTS.has(draft.kind) ? { ...result.output, bothReadingsAcceptable: false } : result.output;
-  return { judgement: judge(rubric.criteria, answer, minConfidence), verdicts, model: result.model, rubric };
+  const asked = await askReviewer(llm, `Judge the draft against every criterion. Rubric ${rubric.version}.`, prompt);
+  if ("unusable" in asked) return { judgement: { outcome: "escalated", reason: asked.unusable }, verdicts: [], model: asked.model, rubric };
+  const verdicts: Verdict[] = asked.answer.verdicts.map((v) => ({ criterion: v.criterion, pass: v.pass, note: v.note }));
+  const answer = WHOLE_TEXTS.has(draft.kind) ? { ...asked.answer, bothReadingsAcceptable: false } : asked.answer;
+  return { judgement: judge(rubric.criteria, answer, minConfidence), verdicts, model: asked.model, rubric };
 };
