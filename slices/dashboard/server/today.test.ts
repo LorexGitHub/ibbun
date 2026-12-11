@@ -5,6 +5,7 @@ import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { Today } from "../contract.ts";
 import { buildToday } from "./today.ts";
+import { parsedAs } from "./parsed-as.ts";
 
 const { graph, ids } = n5Fixture();
 const kanji = Object.values(ids.kanji);
@@ -13,7 +14,7 @@ const grammar = Object.values(ids.grammar);
 const fake = createFakeContentGraph(graph);
 const TITLES: Record<string, string> = { "00000000-0000-7000-8000-0000000000a1": "Morning tea", "00000000-0000-7000-8000-0000000000a2": "The station" };
 const contentGraph = { ...fake, readingPassage: async (id: string) => (TITLES[id] ? { title: TITLES[id] } : null) } as unknown as ContentGraph;
-const me = LearnerId.parse("00000000-0000-7000-8000-0000000000aa");
+const me = parsedAs(LearnerId, "00000000-0000-7000-8000-0000000000aa");
 const NOW = new Date("2026-03-10T18:00:00Z");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000 - 9 * 3_600_000).toISOString();
 const earlierToday = () => new Date(NOW.getTime() - 9 * 3_600_000).toISOString();
@@ -22,10 +23,10 @@ const setup = () => {
   const progress = createFakeProgress();
   const texts = createFakeTexts();
   const pass = (studyItemId: string, at: string, kind: "srs" | "manual" | "learn" = "srs") =>
-    progress.record({ learnerId: me, studyItemId: StudyItemId.parse(studyItemId), kind, passed: true, at });
+    progress.record({ learnerId: me, studyItemId: parsedAs(StudyItemId, studyItemId), kind, passed: true, at });
   const batchText = (episode: number, passageId: string) =>
-    texts.record({ kind: "batch", learnerId: me, passageId, at: daysAgo(10 - episode), level: "N5", episode, studyItemIds: [StudyItemId.parse(grammar[0]!)], episodeSummary: "", cast: ["たろう"] });
-  const today = async (learnerId = me) => Today.parse(await buildToday({ progress, texts, contentGraph, batchSize: async () => 7, learnerId, now: NOW }));
+    texts.record({ kind: "batch", learnerId: me, passageId, at: daysAgo(10 - episode), level: "N5", episode, studyItemIds: [parsedAs(StudyItemId, grammar[0]!)], episodeSummary: "", cast: ["たろう"] });
+  const today = async (learnerId = me) => parsedAs(Today, await buildToday({ progress, texts, contentGraph, batchSize: async () => 7, learnerId, now: NOW }));
   return { progress, texts, pass, batchText, today };
 };
 
@@ -132,7 +133,7 @@ describe("buildToday", () => {
     const { pass, batchText, today } = setup();
     await pass(grammar[0]!, daysAgo(30));
     await batchText(1, "00000000-0000-7000-8000-0000000000a1");
-    const t = await today(LearnerId.parse("00000000-0000-7000-8000-0000000000bb"));
+    const t = await today(parsedAs(LearnerId, "00000000-0000-7000-8000-0000000000bb"));
     expect(t.due).toBe(0);
     expect(t.unread).toEqual({ next: null, more: 0 });
     expect(t.streakDays).toBe(0);

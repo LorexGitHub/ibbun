@@ -157,14 +157,6 @@
     "strict-object": 4,
     "unsafe-cast": 5
   },
-  "slices/dashboard": {
-    "comment-count": 2,
-    "comment-jsdoc": 45,
-    "comment-not-why": 11,
-    "comment-reference": 2,
-    "parse-without-400": 19,
-    "strict-object": 5
-  },
   "slices/import": {
     "comment-count": 12,
     "comment-jsdoc": 180,

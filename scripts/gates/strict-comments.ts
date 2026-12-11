@@ -36,7 +36,7 @@ const REFERENCE = /docs\/|\bADRs?\b|\bissues?\b|#\d+|pull\/|https?:\/\//i;
 const TODO = /\b(TODO|FIXME)\b/;
 const LICENCE = /\b(licen[sc]e|copyright|SPDX-License-Identifier)\b/i;
 const DIRECTIVE =
-  /^\s*(@ts-expect-error|@ts-ignore|@ts-nocheck|eslint-disable(?:-next-line|-line)?|istanbul ignore|v8 ignore|c8 ignore|vitest-environment|biome-ignore|stylelint-disable)\b(.*)$/s;
+  /^\s*(@ts-expect-error|@ts-ignore|@ts-nocheck|eslint-disable(?:-next-line|-line)?|istanbul ignore|v8 ignore|c8 ignore|@vitest-environment|biome-ignore|stylelint-disable)\b(.*)$/s;
 const LINTER_DIRECTIVE = /^(eslint|biome|stylelint)/;
 const CODE_SHAPE = /[;{}]$|^(const|let|var|import|export|return|await|function|class)\b|^[\w.$]+\(.*\)$/;
 
