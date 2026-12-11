@@ -127,13 +127,6 @@
     "comment-not-why": 10,
     "strict-object": 1
   },
-  "slices/browse": {
-    "comment-count": 1,
-    "comment-jsdoc": 30,
-    "comment-not-why": 6,
-    "parse-without-400": 17,
-    "strict-object": 9
-  },
   "slices/content-approval": {
     "comment-count": 11,
     "comment-jsdoc": 149,

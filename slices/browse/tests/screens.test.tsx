@@ -1,4 +1,5 @@
-// @vitest-environment happy-dom
+// why: @vitest-environment happy-dom gives these component tests a DOM
+import { parsed } from "./parsed.ts";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +9,6 @@ import slice from "../register.ts";
 import { BrowseView, type BrowseViewProps } from "../web/BrowseView.tsx";
 import { BrowseScreen, ItemScreen } from "../web/screens.tsx";
 
-/** Moves the address the way the header's level filter does. */
 const visit = (address: string) => {
   window.history.pushState(null, "", address);
   window.dispatchEvent(new PopStateEvent("popstate"));
@@ -24,7 +24,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const id = (n: number) => StudyItemId.parse(`00000058-0000-7000-8000-${n.toString().padStart(12, "0")}`);
+const id = (n: number) => parsed(StudyItemId, `00000058-0000-7000-8000-${n.toString().padStart(12, "0")}`);
 const tile = (over: Partial<Tile> = {}): Tile => ({ id: id(1), type: "grammar_point", level: "N5", label: "〜は", reading: null, meaning: "topic marker", mastery: "new", ...over });
 
 const page: ItemPage = {
@@ -39,7 +39,6 @@ const page: ItemPage = {
   credits: [],
 };
 
-/** Routes each request to `answers[url]`: a status and a JSON body. */
 const serve = (answers: Record<string, [number, unknown]>) => {
   const fetch = vi.fn(async (url: string) => {
     const [status, body] = answers[url] ?? [404, {}];
@@ -295,6 +294,25 @@ describe("ItemScreen", () => {
     serve({});
     itemAt(id(3));
     expect((await screen.findByRole("status")).textContent).toBe("There is no such Grammar Point.");
+  });
+
+  it("says there is no such Grammar Point for a malformed id, without asking the server", async () => {
+    serve({});
+    itemAt("not-an-id");
+    expect((await screen.findByRole("status")).textContent).toBe("There is no such Grammar Point.");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("says the Library could not load when the page comes back with an unknown field", async () => {
+    serve({ [`/api/browse/items/${id(2)}`]: [200, { ...page, surprise: true }] });
+    itemAt(id(2));
+    expect((await screen.findByRole("status")).textContent).toBe("The Library could not load this.");
+  });
+
+  it("says the Library could not load when the network fails", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline"))));
+    itemAt(id(2));
+    expect((await screen.findByRole("status")).textContent).toBe("The Library could not load this.");
   });
 
   it("asks a logged-out Learner to log in", async () => {

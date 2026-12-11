@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
+import { StudyItemId } from "@ibbun/shared";
 import { Loading, useLevelFilter } from "@ibbun/ui";
 import { ItemPage, LevelList, SearchResults, type JlptLevel, type Tile } from "../contract.ts";
 import { BrowseView } from "./BrowseView.tsx";
@@ -7,15 +8,20 @@ import { ItemView } from "./ItemView.tsx";
 
 type Loaded<T> = { state: "loading" } | { state: "failed"; status: number } | { state: "ready"; value: T };
 
-/** Fetches `url` and parses it; refetches when `url` changes, and drops a reply that arrives late. */
-const useApi = <T,>(url: string, parse: (json: unknown) => T): Loaded<T> => {
+const useApi = <T,>(url: string, parse: (json: unknown) => T | null): Loaded<T> => {
   const [loaded, setLoaded] = useState<{ url: string; result: Loaded<T> } | null>(null);
   useEffect(() => {
     let live = true;
-    void fetch(url).then(async (res) => {
-      const result: Loaded<T> = res.ok ? { state: "ready", value: parse(await res.json()) } : { state: "failed", status: res.status };
+    const settle = (result: Loaded<T>) => {
       if (live) setLoaded({ url, result });
-    });
+    };
+    void fetch(url)
+      .then(async (res) => {
+        if (!res.ok) return settle({ state: "failed", status: res.status });
+        const value = parse(await res.json());
+        settle(value === null ? { state: "failed", status: res.status } : { state: "ready", value });
+      })
+      .catch(() => settle({ state: "failed", status: 0 }));
     return () => {
       live = false;
     };
@@ -25,15 +31,16 @@ const useApi = <T,>(url: string, parse: (json: unknown) => T): Loaded<T> => {
 
 const loadFailure = (status: number) => (status === 401 ? "Log in to open the Library." : "The Library could not load this.");
 
-/** One Grammar Point: its page. */
-const Item = ({ id }: { id: string }) => {
-  const loaded = useApi(`/api/browse/items/${encodeURIComponent(id)}`, (json) => ItemPage.parse(json));
+const Item = ({ id }: { id: StudyItemId }) => {
+  const loaded = useApi(`/api/browse/items/${id}`, (json) => {
+    const page = ItemPage.safeParse(json);
+    return page.success ? page.data : null;
+  });
   if (loaded.state === "loading") return <Loading />;
   if (loaded.state === "failed") return <p role="status">{loaded.status === 404 ? "There is no such Grammar Point." : loadFailure(loaded.status)}</p>;
   return <ItemView page={loaded.value} />;
 };
 
-/** The Library starts at the level in the address, and follows it when the header's level filter moves. */
 const useLevel = () => {
   const inAddress = useLevelFilter();
   const [level, setLevel] = useState<JlptLevel>(inAddress || "N5");
@@ -43,14 +50,14 @@ const useLevel = () => {
   return [level, setLevel] as const;
 };
 
-/** What is typed is searched on the server, across every level; nothing typed lists the level. */
 export const BrowseScreen = () => {
   const [level, setLevel] = useLevel();
   const [query, setQuery] = useState("");
   const typed = query.trim();
-  const loaded = useApi<Tile[]>(typed ? `/api/browse/search?q=${encodeURIComponent(typed)}` : `/api/browse/levels/${level}`, (json) =>
-    typed ? SearchResults.parse(json).items : LevelList.parse(json).items,
-  );
+  const loaded = useApi<Tile[]>(typed ? `/api/browse/search?q=${encodeURIComponent(typed)}` : `/api/browse/levels/${level}`, (json) => {
+    const list = (typed ? SearchResults : LevelList).safeParse(json);
+    return list.success ? list.data.items : null;
+  });
   return (
     <BrowseView
       level={level}
@@ -63,4 +70,7 @@ export const BrowseScreen = () => {
   );
 };
 
-export const ItemScreen = () => <Item id={useParams().id || ""} />;
+export const ItemScreen = () => {
+  const id = StudyItemId.safeParse(useParams().id);
+  return id.success ? <Item id={id.data} /> : <p role="status">There is no such Grammar Point.</p>;
+};
