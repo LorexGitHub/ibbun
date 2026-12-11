@@ -179,3 +179,52 @@ describe("css strings and chains", () => {
     expect(rulesOf("'x'.catch(y);\nthis.p.catch(y);")).toEqual([]);
   });
 });
+
+describe("details the mutation check pins down", () => {
+  it("allows a block comment that starts with why", () => {
+    expect(rulesOf("/* why: the unit is ms */\nconst a = 1;")).toEqual([]);
+  });
+
+  it("puts a count violation on the sixth comment by position, trailing comments included", () => {
+    const code = "const a = 1; // why: a\n// why: b\n// why: c\n// why: d\n// why: e\n// why: f\nconst z = 1;";
+    expect(checkFile("a.ts", code)).toEqual([{ file: "a.ts", line: 6, rule: "comment-count" }]);
+  });
+
+  it("orders comment and code violations by position", () => {
+    expect(checkFile("a.ts", "// the answer\nconst B = z.object({});")).toEqual([
+      { file: "a.ts", line: 1, rule: "comment-not-why" },
+      { file: "a.ts", line: 2, rule: "strict-object" },
+    ]);
+  });
+
+  it("counts lines from the first line", () => {
+    expect(checkFile("a.ts", "\nconst B = z.object({});")[0]!.line).toBe(2);
+  });
+
+  it("does not call a one-word or half-formed comment code", () => {
+    expect(rulesOf("// hello\nconst a = 1;")).toEqual(["comment-not-why"]);
+    expect(rulesOf("// foo(bar baz)\nconst a = 1;")).toEqual(["comment-not-why"]);
+  });
+
+  it("accepts a one-character reason after a directive", () => {
+    expect(rulesOf("// @ts-expect-error x\nconst a: number = 'x';")).toEqual([]);
+  });
+
+  it("does not take a cast of a local call for external data", () => {
+    expect(rulesOf("const a = load() as Row;")).toEqual([]);
+  });
+
+  it("still flags a parse in a function that only mentions another number", () => {
+    expect(rulesOf("export const read = (x: unknown) => { Query.parse(x); return 200; };")).toEqual(["parse-without-400"]);
+  });
+
+  it("parses JSX in tsx files and plain scripts in mjs files", () => {
+    expect(rulesOf("export const A = () => <p>{/* the answer */}</p>;", "a.tsx")).toEqual(["comment-not-why"]);
+    expect(rulesOf("export const a = () => 1; // the answer", "a.mjs")).toEqual(["comment-not-why"]);
+  });
+
+  it("rejects baseline counts that are not positive whole numbers", () => {
+    for (const count of ["1.5", '"2"', "-1", "null"]) expect(() => parseBaseline(`{"a":{"strict-object":${count}}}`)).toThrow();
+    expect(() => parseBaseline('{"a":5}')).toThrow();
+  });
+});

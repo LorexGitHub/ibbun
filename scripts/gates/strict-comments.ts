@@ -5,10 +5,8 @@ export const MAX_COMMENTS = 5;
 
 export type Comment = { pos: number; text: string; block: boolean; jsdoc: boolean };
 
-const rangesAt = (text: string, pos: number): ts.CommentRange[] => [
-  ...(ts.getLeadingCommentRanges(text, pos) ?? []),
-  ...(ts.getTrailingCommentRanges(text, pos) ?? []),
-];
+const rangesAt = (text: string, pos: number): ts.CommentRange[] =>
+  [ts.getLeadingCommentRanges(text, pos), ts.getTrailingCommentRanges(text, pos)].flatMap((ranges) => ranges || []);
 
 const toComment = (text: string, range: ts.CommentRange): Comment => {
   const raw = text.slice(range.pos, range.end);
@@ -26,31 +24,13 @@ export const tsComments = (source: ts.SourceFile): Comment[] => {
   return [...seen.values()].sort((a, b) => a.pos - b.pos);
 };
 
-const skipString = (text: string, start: number): number => {
-  let i = start + 1;
-  while (i < text.length && text[i] !== text[start] && text[i] !== "\n") i += text[i] === "\\" ? 2 : 1;
-  return i + 1;
-};
+const CSS_TOKEN = /"(?:[^"\\n]|\.)*"?|'(?:[^'\\n]|\.)*'?|\/\*(?<body>[\s\S]*?)(?:\*\/|$)|[\s\S]/g;
 
-const cssComment = (text: string, start: number): Comment & { end: number } => {
-  const found = text.indexOf("*/", start + 2);
-  const stop = found === -1 ? text.length : found;
-  return { pos: start, block: true, jsdoc: text[start + 2] === "*" && stop > start + 3, text: text.slice(start + 2, stop), end: stop + 2 };
-};
-
-export const cssComments = (text: string): Comment[] => {
-  const out: Comment[] = [];
-  let i = 0;
-  while (i < text.length) {
-    if (text[i] === '"' || text[i] === "'") i = skipString(text, i);
-    else if (text.startsWith("/*", i)) {
-      const comment = cssComment(text, i);
-      out.push(comment);
-      i = comment.end;
-    } else i++;
-  }
-  return out;
-};
+export const cssComments = (text: string): Comment[] =>
+  [...text.matchAll(CSS_TOKEN)].flatMap((match) => {
+    const body = match.groups!.body;
+    return body === undefined ? [] : [{ pos: match.index, block: true, jsdoc: body.startsWith("*"), text: body }];
+  });
 
 const REFERENCE = /docs\/|\bADRs?\b|\bissues?\b|#\d+|pull\/|https?:\/\//i;
 const TODO = /\b(TODO|FIXME)\b/;
@@ -69,11 +49,11 @@ const isDirectiveWithReason = (comment: Comment): boolean => {
   if (!match) return false;
   const [, name, rest] = match;
   const reason = rest!.replace(/^\s*(--)?/, "").trim();
-  return reason.length > 0 && (!LINTER_DIRECTIVE.test(name!) || rest!.includes("--"));
+  return reason !== "" && (!LINTER_DIRECTIVE.test(name!) || rest!.includes("--"));
 };
 
 const parsesCleanly = (code: string): boolean => {
-  const probe = ts.createSourceFile("probe.ts", code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
+  const probe = ts.createSourceFile("probe.ts", code, ts.ScriptTarget.Latest);
   return (probe as unknown as { parseDiagnostics: unknown[] }).parseDiagnostics.length === 0;
 };
 

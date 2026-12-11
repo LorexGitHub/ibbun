@@ -34,7 +34,7 @@ export const countByFolder = (violations: Violation[]): Counts => {
   const counts: Counts = {};
   for (const { file, rule } of violations) {
     const folder = (counts[folderOf(file)] ??= {});
-    folder[rule] = (folder[rule] ?? 0) + 1;
+    folder[rule] = (folder[rule] || 0) + 1;
   }
   return counts;
 };
@@ -44,7 +44,7 @@ type Row = { folder: string; rule: Rule; count: number };
 const rowsOf = (counts: Counts): Row[] =>
   Object.entries(counts).flatMap(([folder, rules]) => Object.entries(rules).map(([rule, count]) => ({ folder, rule: rule as Rule, count })));
 
-const countOf = (counts: Counts, folder: string, rule: Rule): number => counts[folder]?.[rule] ?? 0;
+const countOf = (counts: Counts, folder: string, rule: Rule): number => counts[folder]?.[rule] || 0;
 
 export const regressions = (actual: Counts, baseline: Counts): Regression[] =>
   rowsOf(actual)
@@ -67,8 +67,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 
 const isKnownRule = (rule: string): rule is Rule => (RULES as readonly string[]).includes(rule);
 
+const isPositiveInteger = (value: unknown): boolean => Number.isInteger(value) && (value as number) > 0;
+
 const checkEntry = (folder: string, rule: string, count: unknown) => {
-  if (!isKnownRule(rule) || typeof count !== "number" || !Number.isInteger(count) || count < 1)
+  if (!isKnownRule(rule) || !isPositiveInteger(count))
     throw new Error(`strict-baseline.json: ${folder}.${rule} must be a known rule with a positive integer count`);
 };
 

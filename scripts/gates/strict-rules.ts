@@ -124,11 +124,6 @@ const codeViolations = (source: ts.SourceFile): Found[] => {
 
 const lineOf = (text: string, pos: number): number => text.slice(0, pos).split("\n").length;
 
-const parseKind = (ext: string): ts.ScriptKind => {
-  if (ext === ".tsx") return ts.ScriptKind.TSX;
-  return ext === ".mjs" ? ts.ScriptKind.JS : ts.ScriptKind.TS;
-};
-
 const commentViolations = (comments: Comment[]): Found[] => {
   const found = comments.flatMap((comment) => {
     const rule = commentRule(comment);
@@ -141,7 +136,7 @@ const commentViolations = (comments: Comment[]): Found[] => {
 const analyse = (file: string, text: string): { code: Found[]; comments: Comment[] } => {
   const ext = extname(file);
   if (ext === ".css") return { code: [], comments: cssComments(text) };
-  const source = ts.createSourceFile(basename(file), text, ts.ScriptTarget.Latest, true, parseKind(ext));
+  const source = ts.createSourceFile(basename(file), text, ts.ScriptTarget.Latest, true);
   return { code: codeViolations(source), comments: tsComments(source) };
 };
 
