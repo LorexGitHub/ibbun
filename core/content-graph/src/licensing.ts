@@ -52,7 +52,15 @@ const dedupe = (credits: Credit[]) =>
 
 type Lookup = { provenance: Map<string, Provenance>; datasets: Map<string, string>; links: Map<string, string> };
 
-const provenanceOf = (l: Lookup, recordId: string) => l.provenance.get(l.links.get(recordId) ?? "");
+const provenanceOf = (l: Lookup, recordId: string) => {
+  const id = l.links.get(recordId);
+  return id === undefined ? undefined : l.provenance.get(id);
+};
+
+const datasetOf = (l: Lookup, importRunId: string) => {
+  const dataset = l.datasets.get(importRunId);
+  return dataset === undefined ? null : dataset;
+};
 
 /** The Provenance of `p`'s inputs, skipping any already on the path so a cycle ends. */
 const inputsOf = (l: Lookup, p: Provenance, seen: Set<string>) =>
@@ -61,7 +69,7 @@ const inputsOf = (l: Lookup, p: Provenance, seen: Set<string>) =>
 const ownCredit = (l: Lookup, p: Provenance): Credit[] => {
   const terms = LICENCE_TERMS[p.licence];
   if (!terms.credited) return [];
-  const dataset = p.source.kind === "import" ? (l.datasets.get(p.source.importRunId) ?? null) : null;
+  const dataset = p.source.kind === "import" ? datasetOf(l, p.source.importRunId) : null;
   return [{ licence: p.licence, licenceName: terms.name, dataset, author: p.author, url: p.sourceUrl, inline: terms.inline }];
 };
 
@@ -136,6 +144,6 @@ export const creditsOf = (graph: Pick<Graph, "importRun">): CreditsEntry[] => {
       .at(-1);
   return SOURCES.map((s) => {
     const run = live(s.dataset);
-    return { name: s.name, licence: s.licence, licenceName: LICENCE_TERMS[s.licence].name, url: s.url, version: run?.upstreamVersion ?? null, appliedAt: run?.appliedAt ?? null };
+    return { name: s.name, licence: s.licence, licenceName: LICENCE_TERMS[s.licence].name, url: s.url, version: run ? run.upstreamVersion : null, appliedAt: run ? run.appliedAt : null };
   });
 };
