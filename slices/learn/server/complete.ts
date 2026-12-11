@@ -1,16 +1,16 @@
 import type { Progress } from "@ibbun/progress";
 import type { LearnerId } from "@ibbun/shared";
-import type { CheckedAnswer } from "../contract.ts";
+import type { QuizAnswer } from "../contract.ts";
 import { facetsOf } from "./prompt.ts";
 import { coversFacets, regrade, type FacetOutcome } from "./regrade.ts";
 import type { Teacher } from "./teach.ts";
 
-export type Graded = { answer: CheckedAnswer; results: FacetOutcome[] };
-export type Refusal = { status: 400 | 404 | 422; message: string };
+export type Graded = { answer: QuizAnswer; results: FacetOutcome[] };
+export type Refusal = { status: 404 | 422; message: string };
 
 const refuse = (status: Refusal["status"], message: string): { refusal: Refusal } => ({ refusal: { status, message } });
 
-const gradeOne = async (locate: Teacher["locate"], answer: CheckedAnswer): Promise<{ graded: Graded } | { refusal: Refusal }> => {
+const gradeOne = async (locate: Teacher["locate"], answer: QuizAnswer): Promise<{ graded: Graded } | { refusal: Refusal }> => {
   const found = await locate(answer.studyItemId, answer.exampleId);
   if (!found) return refuse(404, "no such quiz question");
   const expected = facetsOf(found.page, found.example);
@@ -20,8 +20,7 @@ const gradeOne = async (locate: Teacher["locate"], answer: CheckedAnswer): Promi
   return { graded: { answer, results } };
 };
 
-/** Grades every answer again from the stored answer data. Refuses all of them when one is not right. */
-export const gradeQuiz = async (locate: Teacher["locate"], answers: CheckedAnswer[]): Promise<{ graded: Graded[] } | { refusal: Refusal }> => {
+export const gradeQuiz = async (locate: Teacher["locate"], answers: QuizAnswer[]): Promise<{ graded: Graded[] } | { refusal: Refusal }> => {
   const graded: Graded[] = [];
   for (const answer of answers) {
     const one = await gradeOne(locate, answer);
@@ -31,7 +30,6 @@ export const gradeQuiz = async (locate: Teacher["locate"], answers: CheckedAnswe
   return { graded };
 };
 
-/** Appends one `learn` Review per answer: this is what puts the items into Reviews. `learnNow` marks the Reviews as Learn now. */
 export const recordQuiz = async (progress: Progress, learnerId: LearnerId, graded: Graded[], at: Date, learnNow = false) => {
   for (const { answer, results } of graded) {
     await progress.record({

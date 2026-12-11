@@ -174,16 +174,6 @@
     "strict-object": 26,
     "unsafe-cast": 2
   },
-  "slices/learn": {
-    "comment-count": 4,
-    "comment-jsdoc": 80,
-    "comment-not-why": 19,
-    "comment-reference": 2,
-    "parse-without-400": 15,
-    "safe-parse-data": 1,
-    "strict-object": 27,
-    "unsafe-cast": 8
-  },
   "slices/placement": {
     "comment-count": 1,
     "comment-jsdoc": 19,
