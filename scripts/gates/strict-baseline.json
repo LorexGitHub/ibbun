@@ -63,10 +63,6 @@
     "comment-not-why": 7,
     "comment-reference": 1
   },
-  "platform/auth": {
-    "comment-jsdoc": 10,
-    "parse-without-400": 2
-  },
   "platform/db": {
     "comment-count": 1,
     "comment-jsdoc": 11,
@@ -202,7 +198,7 @@
     "comment-jsdoc": 73,
     "comment-not-why": 11,
     "comment-reference": 1,
-    "parse-without-400": 19,
+    "parse-without-400": 12,
     "safe-parse-data": 1,
     "strict-object": 21
   },

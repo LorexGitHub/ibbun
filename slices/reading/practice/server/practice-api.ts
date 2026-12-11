@@ -64,7 +64,7 @@ export const createPracticeApi = ({ contentGraph, progress, texts, clearedLevels
 
   return new Hono<AuthEnv>()
     .get("/options", async (c) => {
-      const learnerId = LearnerId.parse(c.get("learner").learnerId);
+      const learnerId = c.get("learner").learnerId;
       const body: PracticeOptions = {
         clearedLevels: await clearedFor(learnerId),
         remaining: Math.max(0, config.dailyLimit - (await used(learnerId))),
@@ -76,7 +76,7 @@ export const createPracticeApi = ({ contentGraph, progress, texts, clearedLevels
       const request = PracticeRequest.safeParse(await c.req.json().catch(() => null));
       if (!request.success) return c.json({ message: "not a practice request" }, 400);
       if (isShowcase(process.env.SHOWCASE)) return c.json({ status: "showcase" } satisfies PracticeResult);
-      const learnerId = LearnerId.parse(c.get("learner").learnerId);
+      const learnerId = c.get("learner").learnerId;
       if (!(await clearedFor(learnerId)).includes(request.data.level)) return c.json({ message: "level not cleared" }, 403);
       if ((await used(learnerId)) >= config.dailyLimit) return c.json({ status: "limit" } satisfies PracticeResult);
 
@@ -89,7 +89,7 @@ export const createPracticeApi = ({ contentGraph, progress, texts, clearedLevels
     })
 
     .get("/texts", async (c) => {
-      const mine = (await texts.practiceTexts(LearnerId.parse(c.get("learner").learnerId)));
+      const mine = (await texts.practiceTexts(c.get("learner").learnerId));
       const entries = await Promise.all(
         mine.map(async ({ id, level, passageType, length, topic, at, passageId }) => ({
           id, level, passageType, length, topic: topic ?? null, at, title: (await contentGraph.readingPassage(passageId))?.title ?? null,
@@ -100,7 +100,7 @@ export const createPracticeApi = ({ contentGraph, progress, texts, clearedLevels
     })
 
     .get("/texts/:id", async (c) => {
-      const learnerId = LearnerId.parse(c.get("learner").learnerId);
+      const learnerId = c.get("learner").learnerId;
       const text = (await texts.practiceTexts(learnerId)).find((t) => t.id === c.req.param("id"));
       const passage = text && (await contentGraph.readingPassage(text.passageId));
       if (!passage) return c.json(notFound, 404);

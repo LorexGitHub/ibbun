@@ -3,8 +3,14 @@ import { describe, expect, it } from "vitest";
 import { LearnerId } from "@ibbun/shared";
 import { createAuthGuards, createFakeSessionResolver, type AuthEnv, type LearnerSession } from "./index.ts";
 
-const learner: LearnerSession = { learnerId: LearnerId.parse("4f1c2a3e-0000-4000-8000-000000000001"), role: "learner" };
-const supervisor: LearnerSession = { learnerId: LearnerId.parse("4f1c2a3e-0000-4000-8000-000000000002"), role: "supervisor" };
+const idOf = (value: string) => {
+  const parsed = LearnerId.safeParse(value);
+  if (!parsed.success) throw new Error(parsed.error.message);
+  return parsed.data;
+};
+
+const learner: LearnerSession = { learnerId: idOf("4f1c2a3e-0000-4000-8000-000000000001"), role: "learner" };
+const supervisor: LearnerSession = { learnerId: idOf("4f1c2a3e-0000-4000-8000-000000000002"), role: "supervisor" };
 
 const appWith = () => {
   const sessions = createFakeSessionResolver();
@@ -63,5 +69,61 @@ describe("requireRole", () => {
   it("lets a Supervisor through a learner route, because a Supervisor is also a Learner", async () => {
     const { app, sessions } = appWith();
     expect((await app.request("/learners-only", { headers: sessions.signIn(supervisor) })).status).toBe(200);
+  });
+});
+
+describe("session parsing in the guard", () => {
+  const resolverReturning = (value: unknown) => {
+    const { requireLearner } = createAuthGuards({ resolve: async () => value });
+    const app = new Hono<AuthEnv>();
+    app.get("/me", requireLearner(), (c) => c.json(c.get("learner")));
+    return app;
+  };
+
+  it("answers 401 when the resolver returns a malformed learner id", async () => {
+    expect((await resolverReturning({ learnerId: "nope", role: "learner" }).request("/me")).status).toBe(401);
+  });
+
+  it("answers 401 when the resolver returns an unknown role", async () => {
+    expect((await resolverReturning({ learnerId: learner.learnerId, role: "root" }).request("/me")).status).toBe(401);
+  });
+
+  it("answers 401 when the resolver returns extra keys", async () => {
+    expect((await resolverReturning({ ...learner, admin: true }).request("/me")).status).toBe(401);
+  });
+
+  it("answers 401 when the resolver returns a non-object", async () => {
+    expect((await resolverReturning("learner").request("/me")).status).toBe(401);
+  });
+});
+
+describe("cookie parsing", () => {
+  it("answers 401 for a duplicated session cookie", async () => {
+    const { app, sessions } = appWith();
+    const cookie = sessions.signIn(learner).get("cookie");
+    expect((await app.request("/me", { headers: { cookie: `${cookie}; ${cookie}` } })).status).toBe(401);
+  });
+
+  it("answers 401 for a cookie part without a value separator", async () => {
+    const { app, sessions } = appWith();
+    const cookie = sessions.signIn(learner).get("cookie");
+    expect((await app.request("/me", { headers: { cookie: `${cookie}; junk` } })).status).toBe(401);
+  });
+
+  it("answers 401 for an empty session cookie", async () => {
+    const { app } = appWith();
+    expect((await app.request("/me", { headers: { cookie: "fake_session=" } })).status).toBe(401);
+  });
+
+  it("answers 401 for an oversized cookie header", async () => {
+    const { app, sessions } = appWith();
+    const cookie = sessions.signIn(learner).get("cookie");
+    expect((await app.request("/me", { headers: { cookie: `${cookie}; pad=${"x".repeat(5000)}` } })).status).toBe(401);
+  });
+
+  it("accepts the session cookie next to unrelated cookies", async () => {
+    const { app, sessions } = appWith();
+    const cookie = sessions.signIn(learner).get("cookie");
+    expect((await app.request("/me", { headers: { cookie: `theme=dark; ${cookie}` } })).status).toBe(200);
   });
 });

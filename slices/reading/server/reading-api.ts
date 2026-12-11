@@ -75,7 +75,7 @@ export const createReadingApi = (deps: ReadingDeps) => {
     )
 
     .get("/episodes", async (c) => {
-      const learnerId = LearnerId.parse(c.get("learner").learnerId);
+      const learnerId = c.get("learner").learnerId;
       const level = JlptLevel.safeParse(c.req.query("level")).data;
       const [mine, unread] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId)]);
       const body: EpisodeLists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), passageOf);
@@ -83,7 +83,7 @@ export const createReadingApi = (deps: ReadingDeps) => {
     })
 
     .get("/batch-texts/:id", async (c) => {
-      const learnerId = LearnerId.parse(c.get("learner").learnerId);
+      const learnerId = c.get("learner").learnerId;
       const text = (await texts.batchTexts(learnerId)).find((t) => t.id === c.req.param("id"));
       const passage = text && (await passageOf(text.passageId));
       if (!text || !passage) return c.json(notFound, 404);
@@ -93,7 +93,7 @@ export const createReadingApi = (deps: ReadingDeps) => {
     })
 
     .post("/batch-texts/:id/read", async (c) => {
-      const learnerId = LearnerId.parse(c.get("learner").learnerId);
+      const learnerId = c.get("learner").learnerId;
       const text = (await texts.batchTexts(learnerId)).find((t) => t.id === c.req.param("id"));
       if (!text || !(await passageOf(text.passageId))) return c.json(notFound, 404);
       await texts.markRead(learnerId, text.id, now());
@@ -105,7 +105,7 @@ export const createReadingApi = (deps: ReadingDeps) => {
     .get("/passages/:id", async (c) => {
       const passage = await passageOf(c.req.param("id"));
       if (!passage) return c.json(notFound, 404);
-      const body: TextView = textView(passage, await readerFor(deps, LearnerId.parse(c.get("learner").learnerId), passage, null, []), null);
+      const body: TextView = textView(passage, await readerFor(deps, c.get("learner").learnerId, passage, null, []), null);
       return c.json(body);
     })
 
@@ -113,7 +113,7 @@ export const createReadingApi = (deps: ReadingDeps) => {
       const body = LookupRequest.safeParse(await c.req.json().catch(() => null));
       if (!body.success) return c.json({ message: "not a lookup" }, 400);
       const { kind, targetId, passageId } = body.data;
-      const learnerId = LearnerId.parse(c.get("learner").learnerId);
+      const learnerId = c.get("learner").learnerId;
       if (!(await passageOf(passageId))) return c.json(notFound, 404);
       const view = await lookupOf(deps, learnerId, body.data);
       if (!view) return c.json({ message: `no such ${kind === "word" ? "Word" : "Grammar Point"}` }, 404);
