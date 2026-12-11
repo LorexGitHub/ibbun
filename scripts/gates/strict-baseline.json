@@ -172,15 +172,6 @@
     "parse-without-400": 5,
     "strict-object": 6
   },
-  "slices/reading": {
-    "comment-count": 6,
-    "comment-jsdoc": 73,
-    "comment-not-why": 11,
-    "comment-reference": 1,
-    "parse-without-400": 19,
-    "safe-parse-data": 1,
-    "strict-object": 21
-  },
   "slices/reviews": {
     "comment-count": 4,
     "comment-jsdoc": 67,
