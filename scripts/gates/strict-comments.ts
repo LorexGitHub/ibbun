@@ -3,7 +3,7 @@ import type { Rule } from "./strict-ratchet.ts";
 
 export const MAX_COMMENTS = 5;
 
-export type Comment = { pos: number; text: string; block: boolean; jsdoc: boolean };
+export type Comment = { pos: number; text: string; jsdoc: boolean };
 
 const rangesAt = (text: string, pos: number): ts.CommentRange[] =>
   [ts.getLeadingCommentRanges(text, pos), ts.getTrailingCommentRanges(text, pos)].flatMap((ranges) => ranges || []);
@@ -11,7 +11,7 @@ const rangesAt = (text: string, pos: number): ts.CommentRange[] =>
 const toComment = (text: string, range: ts.CommentRange): Comment => {
   const raw = text.slice(range.pos, range.end);
   const block = range.kind === ts.SyntaxKind.MultiLineCommentTrivia;
-  return { pos: range.pos, block, jsdoc: block && raw.startsWith("/**") && raw !== "/**/", text: block ? raw.slice(2, -2) : raw.slice(2) };
+  return { pos: range.pos, jsdoc: block && raw.startsWith("/**") && raw !== "/**/", text: block ? raw.slice(2, -2) : raw.slice(2) };
 };
 
 export const tsComments = (source: ts.SourceFile): Comment[] => {
@@ -29,7 +29,7 @@ const CSS_TOKEN = /"(?:[^"\\n]|\.)*"?|'(?:[^'\\n]|\.)*'?|\/\*(?<body>[\s\S]*?)(?
 export const cssComments = (text: string): Comment[] =>
   [...text.matchAll(CSS_TOKEN)].flatMap((match) => {
     const body = match.groups!.body;
-    return body === undefined ? [] : [{ pos: match.index, block: true, jsdoc: body.startsWith("*"), text: body }];
+    return body === undefined ? [] : [{ pos: match.index, jsdoc: body.startsWith("*"), text: body }];
   });
 
 const REFERENCE = /docs\/|\bADRs?\b|\bissues?\b|#\d+|pull\/|https?:\/\//i;
