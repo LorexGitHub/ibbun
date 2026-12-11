@@ -67,12 +67,6 @@
     "comment-jsdoc": 10,
     "parse-without-400": 2
   },
-  "platform/db": {
-    "comment-count": 1,
-    "comment-jsdoc": 11,
-    "comment-not-why": 6,
-    "unsafe-cast": 2
-  },
   "platform/jobs": {
     "comment-count": 2,
     "comment-jsdoc": 28,
