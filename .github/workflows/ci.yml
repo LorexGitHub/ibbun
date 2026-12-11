@@ -31,6 +31,8 @@ jobs:
       - run: pnpm typecheck
       - name: dependency-cruiser (rule fixtures run in the test job)
         run: pnpm depcruise
+      - name: strict input and comment rules, against the shrinking baseline
+        run: pnpm gate:strict
 
   test:
     name: vitest per package, real Postgres
