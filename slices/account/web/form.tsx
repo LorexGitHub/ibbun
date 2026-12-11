@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
-import { Button, Card, Input } from "@ibbun/ui";
+import { Button, Card, Input, STILL, useWater } from "@ibbun/ui";
 import type { Result } from "@ibbun/learner/client";
 import "./account.css";
 
@@ -58,27 +58,34 @@ export const Form = ({
   );
 };
 
-/** What a visitor meets: the line set upright in Japanese on the accent, and the form beside it. */
-export const Split = ({ title, above, children }: { title: string; above?: ReactNode; children: ReactNode }) => (
-  <section className="account-split">
-    <div className="account-panel">
-      <p className="account-line" lang="ja">
-        一文ずつ。
-      </p>
-      <p>One sentence at a time.</p>
-    </div>
-    <div className="account-side">
-      {above}
-      <h1>{title}</h1>
-      {children}
-    </div>
-  </section>
-);
+/** What a visitor meets: the line set upright in Japanese on the accent, and the form beside it. Still water (ADR 0024). */
+export const Split = ({ title, above, children }: { title: string; above?: ReactNode; children: ReactNode }) => {
+  useWater(STILL);
+  return (
+    <section className="account-split">
+      <div className="account-panel">
+        <p className="account-line" lang="ja">
+          一文ずつ。
+        </p>
+        <p>One sentence at a time.</p>
+        <p>Learn Japanese Grammar Points one by one, then read texts that use them.</p>
+      </div>
+      <div className="account-side">
+        {above}
+        <h1>{title}</h1>
+        {children}
+      </div>
+    </section>
+  );
+};
 
-/** One screen: a heading over a card of forms. */
-export const Screen = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="account-screen">
-    <h1>{title}</h1>
-    <Card className="account-card">{children}</Card>
-  </section>
-);
+/** One screen: a heading over a card of forms. Still water (ADR 0024). */
+export const Screen = ({ title, children }: { title: string; children: ReactNode }) => {
+  useWater(STILL);
+  return (
+    <section className="account-screen">
+      <h1>{title}</h1>
+      <Card className="account-card">{children}</Card>
+    </section>
+  );
+};

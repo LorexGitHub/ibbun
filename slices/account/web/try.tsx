@@ -8,7 +8,7 @@ import { passes, SAMPLE } from "./sample.ts";
 export const TryReview = () => {
   const [answer, setAnswer] = useState("");
   const [passed, setPassed] = useState<boolean | null>(null);
-  const { sentence, word, reading, meaning } = SAMPLE;
+  const { sentence, prompt, point, explanation } = SAMPLE;
   return (
     <Split title="Try one Review">
       <p className="try-sentence" lang="ja">
@@ -16,14 +16,14 @@ export const TryReview = () => {
       </p>
       {passed === null ? (
         <Form submit="Check" onSubmit={async () => setPassed(passes(SAMPLE, answer))}>
-          <Field label={`What does ${word} mean?`} autoComplete="off" required value={answer} onChange={(e) => setAnswer(e.target.value)} />
+          <Field label={prompt} autoComplete="off" required value={answer} onChange={(e) => setAnswer(e.target.value)} />
         </Form>
       ) : (
         <>
           <p role="status" className="notice">
-            {passed ? "Correct." : "Not quite."} {word} ({reading}) means {meaning}.
+            {passed ? "Correct." : "Not quite."} {point} {explanation}
           </p>
-          <p>A Review like this comes back just before you would forget it. Sign up and the next one is waiting.</p>
+          <p>A Review like this comes back just before you would forget the Grammar Point. Sign up and the next one is waiting.</p>
           <div className="account-links">
             <Link className={buttonClass({ variant: "primary" })} to="/signup">
               Sign up to keep going

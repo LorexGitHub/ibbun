@@ -8,8 +8,7 @@ import { definePlan, type Kind, type Services } from "../kind.ts";
 import { factsOf, subjects, writePassageDraft, type PassageDraft } from "../passage/draft.ts";
 import { reasonCodec } from "../passage/reason.ts";
 import { earlierItems, levelsByItem } from "../reading-passage/earlier.ts";
-import { taskTypes } from "../dialogue/config.ts";
-import { dialogueShape, passageShape, type Shape } from "./plan-numbers.ts";
+import { passageShape, type Shape } from "./plan-numbers.ts";
 
 export const TEMPLATE_VERSION = "practice-text/1";
 const KIND = "practice-text";
@@ -17,14 +16,6 @@ const KIND = "practice-text";
 const Line = z.object({ text: z.string().min(1), translationEn: z.string().min(1) });
 
 const Passage = z.object({ title: z.string().min(1), sentences: z.array(Line).min(1) });
-
-const Question = z.object({ question: z.string().min(1), choices: z.array(z.string().min(1)).length(4), answer: z.number().int().min(0).max(3) });
-
-export const Dialogue = z.object({
-  title: z.string().min(1),
-  lines: z.array(Line.extend({ speaker: z.enum(["男", "女"]) })).min(2),
-  questions: z.array(Question).length(2),
-});
 
 /** The Practice Text a request is for; its choices are on the record `reading` or `listening` wrote. */
 const PracticeContext = z.object({ learnerId: LearnerId, practiceTextId: z.uuid() });
@@ -36,36 +27,17 @@ const SYSTEM = `You write Japanese practice texts for a JLPT learner who has cle
 const findText = async (texts: Texts, { learnerId, practiceTextId }: PracticeContext): Promise<PracticeText | undefined> =>
   (await texts.practiceTexts(learnerId)).find((t) => t.id === practiceTextId);
 
-type Form = {
-  shape: (text: PracticeText) => Shape;
-  ask: (text: PracticeText, shape: Shape) => string[];
-  output: z.ZodType;
-  draft: (output: never) => PassageDraft;
-};
-
-const FORMS: Record<PracticeText["form"], Form> = {
-  passage: {
-    shape: (t) => passageShape(t.level, t.length, t.passageType),
-    ask: (t, { size, type }) => [`Write ${type} of about ${size} characters, at JLPT level ${t.level} or easier.`],
-    output: Passage,
-    draft: ({ title, sentences }: z.output<typeof Passage>) => ({
-      title,
-      form: "prose",
-      comprehensionQuestions: [],
-      sentences: sentences.map((s) => ({ ...s, speaker: null })),
-    }),
-  },
-  dialogue: {
-    shape: (t) => dialogueShape(t.level, t.length, t.passageType),
-    ask: (t, { size, type }) => [
-      `Write a dialogue of about ${size} lines between 男 and 女, at JLPT level ${t.level} or easier, for a ${type} task.`,
-      "Use natural spoken register and a clear speaker turn on every line.",
-      `Add two comprehension questions of two different task types out of ${taskTypes(t.level).join(", ")}.`,
-      "Each question is in Japanese with four choices, one correct, and can only be answered from the dialogue.",
-    ],
-    output: Dialogue,
-    draft: ({ title, lines, questions }: z.output<typeof Dialogue>) => ({ title, form: "dialogue", comprehensionQuestions: questions, sentences: lines }),
-  },
+/** A Practice Text is a Reading Passage (docs/adr/0013-practice-texts-after-a-cleared-level.md). */
+const form = {
+  shape: (t: PracticeText): Shape => passageShape(t.level, t.length, t.passageType),
+  ask: (t: PracticeText, { size, type }: Shape) => [`Write ${type} of about ${size} characters, at JLPT level ${t.level} or easier.`],
+  output: Passage,
+  draft: ({ title, sentences }: z.output<typeof Passage>): PassageDraft => ({
+    title,
+    form: "prose",
+    comprehensionQuestions: [],
+    sentences: sentences.map((s) => ({ ...s, speaker: null })),
+  }),
 };
 
 /** The Learner's weakest Known items of the level, weakest first (listening.md#content-rules). */
@@ -80,7 +52,6 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
   const text = context && (await findText(services.texts, context));
   if (!text) return null;
 
-  const form = FORMS[text.form];
   const shape = form.shape(text);
   const weakest = await weakestKnown(auth, services, text, shape.weakest);
   const prompt = [
@@ -96,11 +67,11 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
     prompt,
     output: form.output,
     inputs: factsOf(weakest),
-    write: (output, run) => writePassageDraft(auth, request.targetId, run, weakest.flatMap((s) => s.recordIds), form.draft(output as never)),
+    write: (output, run) => writePassageDraft(auth, request.targetId, run, weakest.flatMap((s) => s.recordIds), form.draft(output as z.output<typeof Passage>)),
   });
 };
 
-/** A Practice Text's Reading Passage, prose or dialogue (listening.md#practice-texts), requested by `practice.generate`. */
+/** A Practice Text's Reading Passage, requested by `practice.generate`. */
 export const practiceText: Kind = { name: KIND, plan };
 
 /**

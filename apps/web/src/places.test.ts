@@ -1,6 +1,6 @@
 import type { NavEntry } from "@ibbun/slice";
 import { describe, expect, it } from "vitest";
-import { dockEntries, doorPath, groups, kanjiAt, levelAt, levelPath, LEVELS, sessionAt, takesLevel, visibleTo, welcomeEntries, type Who } from "./places.ts";
+import { dockEntries, doorPath, groups, levelAt, levelPath, LEVELS, sessionAt, takesLevel, visibleTo, welcomeEntries, type Who } from "./places.ts";
 
 const entry = (label: string, place: NavEntry["place"], extra: Partial<NavEntry> = {}): NavEntry => ({
   label,
@@ -12,12 +12,12 @@ const entry = (label: string, place: NavEntry["place"], extra: Partial<NavEntry>
 
 const nav = [
   entry("Approval", "supervisor"),
-  entry("Cram", "study", { rank: 4, session: true }),
-  entry("Library", "library"),
-  entry("Listening", "practice"),
-  entry("Reviews", "study", { rank: 1, session: true }),
-  entry("Settings", "account"),
-  { ...entry("Today", "home"), path: "/" },
+  entry("Cram", "study", { rank: 4, session: true, glyph: "詰" }),
+  entry("Library", "library", { glyph: "辞" }),
+  entry("Listening", "practice", { glyph: "聞" }),
+  entry("Reviews", "study", { rank: 1, session: true, glyph: "復" }),
+  entry("Settings", "account", { glyph: "設" }),
+  { ...entry("Today", "home", { glyph: "今" }), path: "/" },
 ];
 
 const learner: Who = { state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } };
@@ -35,8 +35,13 @@ describe("the app's map", () => {
     expect(labels(visibleTo(nav, supervisor))).toEqual(["Today", "Reviews", "Cram", "Listening", "Library", "Settings", "Approval"]);
   });
 
-  it("puts Today, study, practice and the Library in the dock, but not the account or Supervisor screens", () => {
-    expect(labels(dockEntries(visibleTo(nav, supervisor)))).toEqual(["Today", "Reviews", "Cram", "Listening", "Library"]);
+  it("puts a place ranked 0 ahead of one ranked 1", () => {
+    const first = entry("Placement", "study", { rank: 0 });
+    expect(labels(visibleTo([...nav, first], supervisor)).slice(1, 3)).toEqual(["Placement", "Reviews"]);
+  });
+
+  it("puts the places the kit's dock holds in the dock, Settings last, and leaves Listening and the Supervisor screens out", () => {
+    expect(labels(dockEntries(visibleTo(nav, supervisor)))).toEqual(["Today", "Reviews", "Cram", "Library", "Settings"]);
   });
 
   it("shows a visitor study, practice and the Library, but not Today or the account", () => {
@@ -60,16 +65,6 @@ describe("the app's map", () => {
     expect(levelAt("/level/n3/kanji")?.name).toBe("N3");
     expect(levelAt("/level/n30")).toBeUndefined();
     expect(levelAt("/reviews")).toBeUndefined();
-  });
-
-  it("stands the screen's glyph behind it, the level's numeral on a level page, and 文 everywhere else", () => {
-    const glyphs = [entry("Reviews", "study", { glyph: "復" }), entry("Library", "library"), { ...entry("Today", "home", { glyph: "今" }), path: "/" }];
-    expect(kanjiAt(glyphs, "/reviews")).toBe("復");
-    expect(kanjiAt(glyphs, "/reviews/42")).toBe("復");
-    expect(kanjiAt(glyphs, "/level/n2")).toBe("二");
-    expect(kanjiAt(glyphs, "/library")).toBe("文");
-    expect(kanjiAt(glyphs, "/")).toBe("文");
-    expect(kanjiAt(glyphs, "/nowhere")).toBe("文");
   });
 
   it("takes a level on a study or practice door and the paths below it, and nowhere else", () => {

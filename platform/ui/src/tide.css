@@ -1,0 +1,48 @@
+/* Tide (ADR 0024): one sea behind the app, and every screen in three zones.
+   The palette roles map one to one: the page is the sky, the accent the sea, on-accent wet type, ink dry type.
+   The back wave is the accent mixed half into the page. No colours of its own. */
+
+/* No browser scrollbars anywhere: a scrolling area hides its bar and fades at its edges (.tide-scroll). */
+* { scrollbar-width: none; }
+::-webkit-scrollbar { display: none; }
+:root { --tide-fade: linear-gradient(to bottom, transparent, #000 1.6rem, #000 calc(100% - 2.6rem), transparent); }
+.tide-scroll { overflow-y: auto; -webkit-mask-image: var(--tide-fade); mask-image: var(--tide-fade); }
+
+.tide-sea { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+.tide-front { fill: var(--color-accent); }
+.tide-back { fill: color-mix(in oklab, var(--color-accent), var(--color-paper)); }
+
+/* A screen's zones, inside the frame's stage. The sky ends at high tide, the seabed starts at low tide; the engine keeps the surface between their content. */
+.tide-screen { position: absolute; inset: 0; }
+.tide-sky { position: absolute; inset: 0 0 auto; height: calc(100% * (1 - var(--tide-high))); color: var(--color-ink); }
+.tide-seabed { position: absolute; inset: auto 0 0; min-height: calc(100% * var(--tide-low)); display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: var(--tide-bed); color: var(--color-accent-ink); }
+
+/* The surface: display type only, printed twice and clipped to each side of the wave. --tide-y is the surface near the left edge. */
+.tide-surface { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.tide-dry { color: var(--color-ink); }
+.tide-wet { color: var(--color-accent-ink); }
+
+/* Under water every action is printed in on-accent: the main one is a block of on-accent that turns to the page under the pointer */
+.tide-seabed a, .app-dock a { color: inherit; }
+.tide-seabed .btn, .app-dock .btn { color: inherit; box-shadow: inset 0 -1px 0 currentColor; }
+.tide-seabed .btn:hover { box-shadow: inset 0 -2px 0 currentColor; }
+.tide-seabed .btn--primary { background: var(--color-accent-ink); color: var(--color-accent); box-shadow: none; }
+.tide-seabed .btn--primary:hover { background: var(--color-paper); color: var(--color-ink); box-shadow: none; }
+.tide-seabed :focus-visible, .app-dock :focus-visible { outline-color: currentColor; }
+
+/* Short windows and phones: below 640px of height or 480px of width the sea is a fixed band at the bottom (BAND_QUERY in sea.ts says the same).
+   The band is the seabed at a fixed height: the screen's primary action over the dock and the footer. The stage ends where the band starts, so no content sits behind it.
+   The number moves into the sky as plain type, and the sky scrolls on its own, fading at its edges. */
+@media (max-height: 639px), (max-width: 479px) {
+  .app { --tide-band: 10rem; --tide-bed: var(--tide-band); }
+  .app .app-main, .app .app-main:has(> .tide-screen) { margin-bottom: var(--tide-band); }
+  .tide-sky { inset: 0; height: auto; overflow-y: auto; padding-bottom: var(--space-xl); -webkit-mask-image: var(--tide-fade); mask-image: var(--tide-fade); }
+  .tide-seabed { position: fixed; inset: auto 0 0; z-index: 39; height: var(--tide-band); min-height: 0; padding-bottom: var(--tide-dock, 6rem); }
+  .tide-number { font: 600 var(--text-display) / 1.1 var(--font-display); }
+  .tide-more { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); }
+}
+
+/* In a short window the top line gives the sky its height back. */
+@media (max-height: 639px) {
+  .app-nav { padding-block: var(--space-sm); }
+}

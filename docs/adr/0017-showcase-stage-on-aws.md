@@ -1,5 +1,10 @@
 # A showcase stage on AWS
 
+- Status: Accepted, with the stage design changed by [ADR 0018](0018-terraform-for-the-aws-stack.md) and [ADR 0019](0019-grammar-points-are-the-only-study-item.md). See "What changed since".
+- Date: 2026-11-14
+
+> **Changed 2026-11-30** by [ADR 0019](0019-grammar-points-are-the-only-study-item.md) and [ADR 0020](0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md): listening Practice Texts and Sentence Audio are gone, so the showcase stage needs no audio bucket and publishes no audio.
+
 [ADR 0015](0015-serverless-on-aws.md) defines the whole app as an AWS stack: API, worker, jobs, Sudachi, VOICEVOX, imports, mail. The first deploy has a hard budget of €20 a month, and mojibun is a showcase that mostly sits idle. Most of that stack exists to run work that no Learner needs while they study.
 
 A Learner's own requests touch only the API, Postgres and audio. Three actions reach anything else: a Batch Text after a Learn batch, a reading Practice Text and a listening Practice Text. Every other job, such as content generation, review, Content Approval and imports, is Supervisor work.
@@ -29,6 +34,12 @@ Estimated, not measured. The prices are the eu-central-1 list prices behind `scr
 | Aurora while awake | $0.14 an hour |
 
 Idle cost is about $5. Aurora's awake hours are the only cost that grows with use, and the content export is there to keep them low. There is no Claude cost on AWS, and none from Learners, because their Claude features are off. The Supervisor's own generation cost is separate; it moves to the Message Batches API, with prompt caching and a cheaper model for simple steps. A budget alert at $10 comes first, well before the $20 limit pauses the project.
+
+## What changed since
+
+- **ADR 0018 (Terraform).** The stage is Terraform in `infra/showcase`, not Alchemy, and its region is eu-north-1, not eu-central-1. The prices above are eu-central-1 list prices. Aurora and the IPv4 address cost the same in both regions, so the estimate stands. "Checked locally by `alchemy dev`" no longer applies: `alchemy dev` is gone, and the stack is checked by `terraform plan` and the smoke test against a deployed stage ([infrastructure.md](../infrastructure.md)).
+- **ADR 0019 (no audio).** The audio bucket is gone, so the stage has two S3 buckets (web app, exported content), not three. The stage publishes no audio. The listening Practice Text no longer exists, so a Learner's own requests touch only the API and Postgres, and the actions that reach anything else are the Batch Text after a Learn batch and the reading Practice Text.
+- **Unchanged.** The Learner-side-only showcase, `SHOWCASE=1`, the guest login, the content export, the $20 budget and the $10 alert.
 
 ## Considered Options
 

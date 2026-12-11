@@ -12,14 +12,14 @@ Node 24+, pnpm 12 and Docker. If you don't have pnpm, run `npm install -g pnpm@1
 pnpm install
 cp .env.example .env          # every script reads it; no need to load it into your shell
 
-docker compose up -d          # Postgres, Sudachi, VOICEVOX and Mailpit
+docker compose up -d          # Postgres, Sudachi and Mailpit
 pnpm db:migrate
 pnpm --filter @ibbun/learner seed               # the two dev accounts
 pnpm --filter @ibbun/content-graph seed:fixture # a small N5 content graph to study
 pnpm dev
 ```
 
-The first `docker compose up` builds the Sudachi image and downloads VOICEVOX, so it takes a few minutes. You can run the seed commands again safely. `pnpm dev` also starts the background worker.
+The first `docker compose up` builds the Sudachi image, so it takes a few minutes. You can run the seed commands again safely. `pnpm dev` also starts the background worker.
 
 | What        | Where                   |
 | ----------- | ----------------------- |
@@ -38,7 +38,7 @@ The passwords come from `.env`.
 
 ## The real content
 
-The fixture has only a few items. To study the real content, skip `seed:fixture` and import every upstream dataset (JMdict, KANJIDIC2, KanjiVG, Tatoeba, the pitch and frequency dictionaries and the JLPT lists):
+The fixture has only a few items. To study the real content, skip `seed:fixture` and import every upstream dataset (JMdict, KANJIDIC2, Tatoeba and the JLPT lists):
 
 ```sh
 pnpm content:import

@@ -6,7 +6,7 @@ import { createFakeProgress } from "@ibbun/progress/testing";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { createFlagsApi } from "./api.ts";
 
-const WORD = StudyItemId.parse("00000000-0000-4000-8000-000000000001");
+const GRAMMAR_POINT = StudyItemId.parse("00000000-0000-4000-8000-000000000001");
 const EXAMPLE = "00000000-0000-4000-8000-0000000000e1";
 const AT = "2026-11-06T09:00:00.000Z";
 
@@ -20,7 +20,7 @@ const setup = () => {
   const review = (detail: object = {}) =>
     progress.record({
       learnerId,
-      studyItemId: WORD,
+      studyItemId: GRAMMAR_POINT,
       kind: "srs",
       passed: false,
       at: AT,
@@ -46,27 +46,27 @@ describe("flagging a graded facet", () => {
 
   it("queues the Example with the Review, the facet and the typed input", async () => {
     const review = await t.review();
-    const response = await t.flag({ studyItemId: WORD, exampleId: EXAMPLE, facet: "cloze" });
+    const response = await t.flag({ studyItemId: GRAMMAR_POINT, exampleId: EXAMPLE, facet: "cloze" });
     expect(response.status).toBe(201);
     expect(await t.queued()).toMatchObject([{ recordId: EXAMPLE, detail: { reviewId: review.id, facet: "cloze", input: "みづ" } }]);
   });
 
   it("takes the input from the Review log, not from the request", async () => {
     const review = await t.review();
-    await t.flag({ studyItemId: WORD, exampleId: EXAMPLE, facet: "cloze", input: "forged" });
+    await t.flag({ studyItemId: GRAMMAR_POINT, exampleId: EXAMPLE, facet: "cloze", input: "forged" });
     expect((await t.queued())[0]!.detail).toMatchObject({ input: "みづ" });
   });
 
   it("does not regrade the past Review or append to the log", async () => {
     const review = await t.review();
-    await t.flag({ studyItemId: WORD, exampleId: EXAMPLE, facet: "cloze" });
-    expect(await t.progress.log(t.learnerId, WORD)).toEqual([review]);
+    await t.flag({ studyItemId: GRAMMAR_POINT, exampleId: EXAMPLE, facet: "cloze" });
+    expect(await t.progress.log(t.learnerId, GRAMMAR_POINT)).toEqual([review]);
   });
 
   it("queues a repeated flag once", async () => {
     const review = await t.review();
-    await t.flag({ studyItemId: WORD, exampleId: EXAMPLE, facet: "cloze" });
-    expect((await t.flag({ studyItemId: WORD, exampleId: EXAMPLE, facet: "cloze" })).status).toBe(201);
+    await t.flag({ studyItemId: GRAMMAR_POINT, exampleId: EXAMPLE, facet: "cloze" });
+    expect((await t.flag({ studyItemId: GRAMMAR_POINT, exampleId: EXAMPLE, facet: "cloze" })).status).toBe(201);
     expect(await t.queued()).toHaveLength(1);
   });
 
@@ -74,16 +74,16 @@ describe("flagging a graded facet", () => {
     await t.review();
     const latest = await t.review();
     await t.review({ kind: "learn" });
-    await t.flag({ studyItemId: WORD, exampleId: EXAMPLE, facet: "cloze" });
+    await t.flag({ studyItemId: GRAMMAR_POINT, exampleId: EXAMPLE, facet: "cloze" });
     expect((await t.queued())[0]!.detail).toMatchObject({ reviewId: latest.id });
   });
 
   it("flags a Wrap-Up or Ghost answer too, but not a Learn or Cram one", async () => {
     await t.review({ kind: "wrap-up" });
-    expect((await t.flag({ studyItemId: WORD, exampleId: EXAMPLE, facet: "cloze" })).status).toBe(201);
+    expect((await t.flag({ studyItemId: GRAMMAR_POINT, exampleId: EXAMPLE, facet: "cloze" })).status).toBe(201);
     const other = setup();
     await other.review({ kind: "cram" });
-    expect((await other.flag({ studyItemId: WORD, exampleId: EXAMPLE, facet: "cloze" })).status).toBe(404);
+    expect((await other.flag({ studyItemId: GRAMMAR_POINT, exampleId: EXAMPLE, facet: "cloze" })).status).toBe(404);
   });
 
   it("refuses what is not a valid flag", async () => {
@@ -91,21 +91,28 @@ describe("flagging a graded facet", () => {
   });
 
   it("refuses a Review that is not in the Learner's log", async () => {
-    expect((await t.flag({ studyItemId: WORD, exampleId: "nope", facet: "cloze" })).status).toBe(404);
+    expect((await t.flag({ studyItemId: GRAMMAR_POINT, exampleId: "nope", facet: "cloze" })).status).toBe(404);
     const review = await t.review();
     const stranger = t.sessions.signIn({ learnerId: LearnerId.parse("00000000-0000-4000-8000-00000000000b"), role: "learner" });
-    expect((await t.flag({ studyItemId: WORD, exampleId: EXAMPLE, facet: "cloze" }, stranger)).status).toBe(404);
+    expect((await t.flag({ studyItemId: GRAMMAR_POINT, exampleId: EXAMPLE, facet: "cloze" }, stranger)).status).toBe(404);
   });
 
   it.each([
-    ["a facet the Review did not grade", { facet: "reading" }, {}],
-    ["a Kanji meaning", { facet: "meaning" }, { facets: [{ facet: "meaning", rawInput: "wat", normalisedInput: "wat", outcome: "fail" }] }],
+    ["a facet the Review did not grade", { facet: "cloze" }, { facets: [] }],
     ["an answer marked right", { facet: "cloze" }, { passed: true, facets: [{ facet: "cloze", rawInput: "水", normalisedInput: "水", outcome: "pass" }] }],
     ["an answer shown by Show answer", { facet: "cloze" }, { revealed: true }],
     ["an empty input", { facet: "cloze" }, { facets: [{ facet: "cloze", rawInput: " ", normalisedInput: "", outcome: "fail" }] }],
   ])("refuses %s", async (_, request, detail) => {
     const review = await t.review(detail);
-    expect((await t.flag({ studyItemId: WORD, exampleId: EXAMPLE, ...request })).status).toBe(422);
+    expect((await t.flag({ studyItemId: GRAMMAR_POINT, exampleId: EXAMPLE, ...request })).status).toBe(422);
+    expect(await t.queued()).toEqual([]);
+  });
+
+  it("refuses a facet that is not the cloze, which is the only facet a Review asks", async () => {
+    await t.review();
+    for (const facet of ["reading", "meaning"]) {
+      expect((await t.flag({ studyItemId: GRAMMAR_POINT, exampleId: EXAMPLE, facet })).status).toBe(400);
+    }
     expect(await t.queued()).toEqual([]);
   });
 });

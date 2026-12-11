@@ -1,4 +1,4 @@
-import { checkBatchItemsAppear, checkWithinReach, type Authoring, type Failure, type TextItem } from "@ibbun/content-graph/authoring";
+import { checkBatchItemsAppear, checkWithinReach, type Authoring, type CheckedSentence, type Failure, type TextItem } from "@ibbun/content-graph/authoring";
 import type { Nlp } from "@ibbun/nlp";
 import type { BatchText, Progress, Texts } from "@ibbun/progress";
 import { z } from "zod";
@@ -19,7 +19,7 @@ export type BatchTextDraft = PassageUnit & {
   previous: BatchText | undefined;
 };
 
-export type BatchTextCheck = { failures: Failure[]; items: string[] };
+export type BatchTextCheck = { failures: Failure[]; sentences: CheckedSentence[]; items: string[] };
 
 export const batchTextDrafts = async (a: Authoring, texts: Texts, runId: string): Promise<BatchTextDraft[]> => {
   const request = await requestOfRun(a, runId);
@@ -38,8 +38,8 @@ export const checkBatchText = async (a: Authoring, nlp: Nlp, progress: Progress,
   const sentences = await tokenise(a, nlp, draft.lines);
   const known = new Set<string>(await progress.known(draft.learnerId as BatchText["learnerId"]));
   const level = draft.level as Parameters<typeof checkWithinReach>[2];
-  const failures = [...checkBatchItemsAppear(sentences, draft.items, level, known), ...checkWithinReach(sentences, draft.items, level, known)];
-  return { failures, items: await Promise.all(draft.items.map((item) => itemLabel(a, item))) };
+  const failures = [...checkBatchItemsAppear(sentences, draft.items, known), ...checkWithinReach(sentences, draft.items, level, known)];
+  return { failures, sentences, items: draft.items.map(itemLabel) };
 };
 
 /** The values the rubric template needs. */

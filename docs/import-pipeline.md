@@ -8,7 +8,6 @@ Decided in [#23](https://github.com/LorexGitHub/ibbun/issues/23). Terms follow [
 |---|---|---|---|
 | JMdict, KANJIDIC2 (+ KRADFILE) | jmdict-simplified release (published every Monday) | Monthly, first Monday of the month | EDRDG licence: web dictionary servers must update at least monthly |
 | Tatoeba sentences, translations, `jpn_indices` | `downloads.tatoeba.org/exports` (Saturday 06:30 UTC) | Weekly, after the export | Sentence corrections and author credits |
-| KanjiVG | GitHub release tag | Checked weekly, applied only on a new tag | Irregular releases |
 | yomitan-jlpt-vocab (Tanos Words → JMdict) | GitHub release | Checked weekly, applied only on a new release | Word Level Candidates ([jlpt-levels.md](jlpt-levels.md)) |
 | Tanos kanji lists | Wayback Machine snapshot `20200117222855` (tanos.co.uk is gone) | Once: tried daily until KANJIDIC2 is in, then never again | Kanji Level Candidates ([jlpt-levels.md](jlpt-levels.md)) |
 
@@ -20,8 +19,8 @@ A refresh applies on its own unless it would do any of the following. Then it st
 
 - Retire or change more than **0.5%** of a dataset's records.
 - Send more than **50** Approved Examples back to Draft.
-- Retire any Study Item that has a JLPT Level and no successor.
-- Change the current JLPT Level of more than **100** Study Items ([jlpt-levels.md](jlpt-levels.md#when-a-level-changes)).
+- Retire any Grammar Point or Word that has a JLPT Level and no successor.
+- Change the current JLPT Level of more than **100** records ([jlpt-levels.md](jlpt-levels.md#when-a-level-changes)).
 
 The thresholds are config values, not code.
 
@@ -32,7 +31,7 @@ Every refresh, scheduled or replayed, is an **Import Run**: dataset, upstream ve
 1. **Stage.** Fetch the upstream files and parse them into a normalised snapshot in staging tables. Parsing is the `import` slice's only job.
 2. **Diff.** Compare the snapshot with the previous run's snapshot for the same dataset: keys added, changed and gone.
 3. **Apply.** One transaction per dataset, through `content-graph/authoring.applySnapshot(dataset, run, records)`. The rules below live in that core function, not in the slice.
-4. **Report.** What was added, changed and Retired, which overrides went Stale or Orphaned, which Examples went back to Draft, which Study Items were Suspended, and whether the breaker tripped. The report links into the Content Approval queue, filtered to the run. The supervisor spot-checks it.
+4. **Report.** What was added, changed and Retired, which overrides went Stale or Orphaned, which Examples went back to Draft, which Grammar Points were Suspended, and whether the breaker tripped. The report links into the Content Approval queue, filtered to the run. The supervisor spot-checks it.
 
 A rerun of the same upstream version changes nothing (idempotent).
 
@@ -43,7 +42,7 @@ A rerun of the same upstream version changes nothing (idempotent).
 
 ## Mapping upstream changes
 
-Every record is found through the `source_key` table: (dataset, upstream key) → ibbun ID. Upstream keys: JMdict `ent_seq`, the Kanji literal, the Tatoeba sentence id, the KanjiVG code point. yomitan-jlpt-vocab rows point at JMdict `ent_seq`.
+Every record is found through the `source_key` table: (dataset, upstream key) → ibbun ID. Upstream keys: JMdict `ent_seq`, the Kanji literal, the Tatoeba sentence id. yomitan-jlpt-vocab rows point at JMdict `ent_seq`.
 
 ### New key
 
@@ -56,12 +55,10 @@ JMdict publishes no merge records: a merged or deleted entry just disappears. So
 1. The record is **Retired**.
 2. **Successor detection.** If every (written form, reading) pair of the gone entry now appears in exactly one surviving entry, a **superseded by** link to that entry is recorded. It is a derived link and arrives Approved. Otherwise there is no successor.
 3. If there is a successor:
-   - The Retired Word's `browse` page redirects to it.
-   - Its Approved Examples are copied to the successor as **Draft** Examples, queued with reason `superseded`.
    - Its current JLPT Level is copied to the successor as a **Draft Editorial** Level Candidate ([jlpt-levels.md](jlpt-levels.md)).
    - Its overrides become Orphaned (below), with the successor suggested as the new target. Nothing moves on its own.
 
-**Learner progress does not follow the link.** The successor is a new Study Item and starts as New for every Learner. It appears in Learn like any other, with no notice. The Retired Word drops out of the Learner's due Reviews and counts; their past Reviews of it stay in their history. Nothing is shown to the Learner when this happens, with or without a successor.
+Words are dictionary data, not Study Items ([ADR 0019](adr/0019-grammar-points-are-the-only-study-item.md)), so no Learner progress hangs off them. Sentences that used the Retired Word are re-linked when their `sentence uses word` links are rebuilt. Nothing is shown to the Learner.
 
 ### Key split
 
@@ -71,8 +68,8 @@ JMdict keeps the old `ent_seq` on one half and gives the other half a new one. T
 
 The record keeps its ibbun ID. The imported data is replaced wholesale, then matched inside the record:
 
-- **Written forms and readings** have ibbun IDs and are matched by their text, which is a natural key. Pitch accent hangs off the reading ID.
-- **Senses** have ibbun IDs and are matched by a fingerprint (part of speech plus normalised glosses), falling back to closest similarity above a threshold. A sense with no confident match gets a new ID. The records hanging off the old sense (Japanese Explanation, Sentence uses Word links that name it, Examples, overrides) go back to Draft and are queued with reason `unmatched sense`. They are never re-pointed silently.
+- **Written forms and readings** have ibbun IDs and are matched by their text, which is a natural key.
+- **Senses** have ibbun IDs and are matched by a fingerprint (part of speech plus normalised glosses), falling back to closest similarity above a threshold. A sense with no confident match gets a new ID. The records hanging off the old sense (Sentence uses Word links that name it, overrides) go back to Draft and are queued with reason `unmatched sense`. They are never re-pointed silently.
 
 ## Overrides
 
@@ -96,16 +93,16 @@ Overrides are never deleted. They mark where ShareAlike material ends and our ow
 
 ## Derived links
 
-Derived links (Word contains Kanji, Sudachi-derived Sentence uses Word, Listening Clip voices Sentence, superseded by) are a cache of a process version plus its inputs. Nothing points at them, so rebuilds **replace** them instead of retiring them.
+Derived links (Sudachi-derived Sentence uses Word, superseded by) are a cache of a process version plus its inputs. Nothing points at them, so rebuilds **replace** them instead of retiring them.
 
 - **Incremental rebuild** when a record's input hash changes.
 - **Full rebuild** when the process version changes, for example a SudachiDict upgrade.
 
 **Sentence uses Word:** where `jpn_indices` covers a Sentence, it wins, because it is sense-level and its tokens can be human-checked. Sudachi supplies token readings for every Sentence, and links only for Sentences `jpn_indices` doesn't cover. Reading fixes are overrides.
 
-## Suspended Study Items
+## Suspended Grammar Points
 
-When a refresh leaves a Study Item with no Approved Example, it is **Suspended**: not due and not offered in Learn. A generation request for new Examples is queued automatically, and the item comes back as soon as one is approved.
+When a refresh leaves a Grammar Point with no Approved Example, it is **Suspended**: not due and not offered in Learn. A generation request for new Examples is queued automatically, and the point comes back as soon as one is approved and it has an approved Japanese Explanation ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)).
 
 ## The queue
 

@@ -106,7 +106,7 @@ export const PracticeScreen = () => {
       <Shown loaded={options} inline>
         {(o) =>
           o.clearedLevels.length === 0 ? (
-            <p>Practice texts open once you know every kanji of a JLPT level.</p>
+            <p>Practice texts open once you know every Grammar Point of a JLPT level.</p>
           ) : (
             <GenerateForm options={o} onOutcome={(result) => (setOutcome(result), result && setRound((r) => r + 1))} />
           )
@@ -125,5 +125,5 @@ export const PracticeScreen = () => {
 
 export const PracticeTextScreen = () => {
   const { id = "" } = useParams();
-  return <TextShown loaded={useLoaded(() => loadPracticeText(id), `practice:${id}`)} />;
+  return <TextShown loaded={useLoaded(() => loadPracticeText(id), `practice:${id}`)} finish={{ read: () => Promise.resolve(null), back: { to: "/reading/practice", label: "Back to Practice texts" } }} />;
 };

@@ -1,4 +1,5 @@
 # FSRS-6 scheduling with Anki-style Mastery, not Bunpro's fixed ladder
+- Status: Accepted- Date: 2026-11-05
 
 ibbun copies a lot of Bunpro's behaviour, but not its 12-level SRS ladder. Every Review is a pass or fail, and the outcomes are stored in an append-only Review log. That log is the source of truth. FSRS-6 (ts-fsrs 5.4.2, behind one `Scheduler` adapter) folds the log into each Learner × Study Item's schedule, using default weights, desired retention 0.9, `learningSteps` and `relearningSteps` of `['4h']`, and a 365-day maximum interval. Mastery uses Anki's states, read from FSRS stability: New, Learning, Young (stability < 21 days), Mature (stability ≥ 21 days) and Relearning. There is no Mastered or retired state. We chose FSRS because on the srs-benchmark it predicts recall far better than ladder-style schedules, and because binary grading loses almost nothing (see `docs/research/srs-scheduling.md`). We chose Anki's states because the supervisor finds them clearer than ladder tiers.
 

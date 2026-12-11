@@ -73,7 +73,7 @@ export const createReviewsApi = ({ sessions, contentGraph, progress, learners, n
 
       const found = await locate(studyItemId, exampleId);
       if (!found) return c.json({ message: "no such Review" }, 404);
-      const expected = facetsOf(found.page, found.example);
+      const expected = facetsOf(found.example);
       if (!coversFacets(expected, facets)) return c.json({ message: "answer every facet of the Review" }, 422);
 
       const results = regrade(expected, facets, revealed);

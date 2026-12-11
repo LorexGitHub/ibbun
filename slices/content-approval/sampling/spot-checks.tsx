@@ -12,7 +12,6 @@ export type SampleItem = {
   at: string;
   text: string;
   translation?: string;
-  audioKey?: string;
 };
 export type ReReviewFilter = { generationRunId?: string; rubricVersion?: string; model?: string };
 
@@ -23,7 +22,7 @@ const REASON_NOTE: Record<string, string> = {
   "re-review": "queued by you for re-review",
 };
 
-const KIND_LABEL: Record<string, string> = { example: "Examples", "japanese-explanation": "Japanese Explanations", "grammar-fields": "Grammar Point fields", "listening-clip": "Listening Clips" };
+const KIND_LABEL: Record<string, string> = { example: "Examples", "japanese-explanation": "Japanese Explanations", "grammar-fields": "Grammar Point fields", "reading-passage": "Batch Texts", "practice-text": "Practice Texts" };
 
 /** Every label is a non-empty name, so an unknown kind falls back to its own key. */
 const kindLabel = (kind: string) => KIND_LABEL[kind] || kind;
@@ -43,8 +42,6 @@ const KindRow = ({ report, window, onResume }: { report: KindReport; window: num
   </li>
 );
 
-const listenNote = (audioKey?: string) => `Listen to this clip${audioKey ? ` (audio ${audioKey})` : ""} before you decide.`;
-
 const reviewerNote = (sample: SampleItem) => (sample.model ? `${sample.model}, rubric ${sample.rubricVersion}. ` : "");
 
 const SampleBody = ({ sample }: { sample: SampleItem }) => (
@@ -52,7 +49,6 @@ const SampleBody = ({ sample }: { sample: SampleItem }) => (
     <Pill ink={sample.reason === "held"}>{sample.reason}</Pill> <small>{kindLabel(sample.kind)}. {REASON_NOTE[sample.reason]}</small>
     <p lang="ja">{sample.text}</p>
     {sample.translation && <p>{sample.translation}</p>}
-    {sample.kind === "listening-clip" && <p>{listenNote(sample.audioKey)}</p>}
     <p>
       <small>
         {reviewerNote(sample)}Record {sample.record.id}. {new Date(sample.at).toLocaleString()}

@@ -1,15 +1,11 @@
 # The front door (ADR 0017): one CloudFront distribution. `/api/*` goes to the API's function URL,
-# `/audio/*` to the audio bucket, everything else to the web app. CloudFront signs every origin
+# everything else to the web app. CloudFront signs every origin
 # request, so the buckets and the function URL answer this distribution only.
 variable "name" {
   type = string
 }
 
 variable "web_bucket" {
-  type = object({ id = string, arn = string, bucket_regional_domain_name = string })
-}
-
-variable "audio_bucket" {
   type = object({ id = string, arn = string, bucket_regional_domain_name = string })
 }
 
@@ -99,12 +95,6 @@ resource "aws_cloudfront_distribution" "this" {
   }
 
   origin {
-    origin_id                = "audio"
-    domain_name              = var.audio_bucket.bucket_regional_domain_name
-    origin_access_control_id = aws_cloudfront_origin_access_control.s3.id
-  }
-
-  origin {
     origin_id                = "api"
     domain_name              = local.api_domain
     origin_access_control_id = aws_cloudfront_origin_access_control.api.id
@@ -147,15 +137,6 @@ resource "aws_cloudfront_distribution" "this" {
     }
   }
 
-  ordered_cache_behavior {
-    path_pattern           = "/audio/*"
-    target_origin_id       = "audio"
-    viewer_protocol_policy = "redirect-to-https"
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
-  }
-
   restrictions {
     geo_restriction {
       restriction_type = "none"
@@ -168,15 +149,14 @@ resource "aws_cloudfront_distribution" "this" {
 }
 
 resource "aws_s3_bucket_policy" "from_cdn" {
-  for_each = { web = var.web_bucket, audio = var.audio_bucket }
-  bucket   = each.value.id
+  bucket = var.web_bucket.id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
       Principal = { Service = "cloudfront.amazonaws.com" }
       Action    = "s3:GetObject"
-      Resource  = "${each.value.arn}/*"
+      Resource  = "${var.web_bucket.arn}/*"
       Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.this.arn } }
     }]
   })

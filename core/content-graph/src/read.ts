@@ -42,6 +42,16 @@ export type Word = Common & {
   senses: { id: string; partsOfSpeech: string[]; glosses: string[]; japaneseExplanation: string | null }[];
 };
 
+/** A Word as dictionary data (ADR 0019): what a text shows as its gloss. A Word is never Learned, Reviewed or Known. */
+export type DictionaryWord = {
+  id: StudyItemId;
+  level: JlptLevel | null;
+  usuallyKana: boolean;
+  forms: { id: string; text: string }[];
+  readings: { id: string; text: string }[];
+  senses: { id: string; partsOfSpeech: string[]; glosses: string[] }[];
+};
+
 export type GrammarPoint = Common & {
   type: "grammar_point";
   title: string;
@@ -91,7 +101,10 @@ export type StudyItemPage = { item: StudyItem; examples: Example[]; links: Study
 /** A Word a Sentence uses, and where: `start` and `end` index into the Sentence text. */
 export type SentenceWord = { wordId: StudyItemId; start: number; end: number };
 
-/** A Reading Passage as read: its visible Sentences in order, each with the Words linked to it. */
+/** A Grammar Point a Sentence demonstrates, and where: `start` and `end` index into the Sentence text. */
+export type SentenceGrammarPoint = { grammarPointId: StudyItemId; start: number; end: number };
+
+/** A Reading Passage as read: its visible Sentences in order, each with the Words and Grammar Points linked to it. */
 export type ReadingPassage = {
   id: string;
   title: string;
@@ -99,7 +112,7 @@ export type ReadingPassage = {
   /** A dialogue's comprehension questions, which belong to the passage, not to an Example. */
   questions: ComprehensionQuestion[];
   /** `speaker` is who says the line in a dialogue, null in prose. */
-  sentences: (Sentence & { speaker: "男" | "女" | null; words: SentenceWord[] })[];
+  sentences: (Sentence & { speaker: "男" | "女" | null; words: SentenceWord[]; grammarPoints: SentenceGrammarPoint[] })[];
   attribution: Attribution;
 };
 
@@ -111,7 +124,7 @@ export type PathItem = {
   id: StudyItemId;
   type: StudyItem["type"];
   level: JlptLevel | null;
-  /** No approved Example yet. Never true for a Listening Clip. */
+  /** No approved Example yet, or a Grammar Point with no approved Japanese Explanation (ADR 0022). Never true for a Listening Clip. */
   suspended: boolean;
   /** Words: JMdict priority tags. Empty for other types. */
   priorityTags: string[];
@@ -129,6 +142,8 @@ export interface ContentGraph {
   studyItem(id: StudyItemId): Promise<StudyItemPage | null>;
   /** One approved, non-retired Reading Passage with its approved Sentences in order, or null. */
   readingPassage(id: string): Promise<ReadingPassage | null>;
+  /** One visible Word as dictionary data, or null. */
+  word(id: StudyItemId): Promise<DictionaryWord | null>;
   /** The visible Word that supersedes a Retired Word (docs/import-pipeline.md#key-gone-deletion-or-merge), or null. */
   successorOf(id: StudyItemId): Promise<StudyItemId | null>;
   /** Visible Study Items of one type whose current JLPT Level is `level`. */
@@ -137,9 +152,9 @@ export interface ContentGraph {
   listeningClips(level: JlptLevel): Promise<StudyItemId[]>;
   /** Of `ids`, the visible Study Items whose current JLPT Level is `level`, in the order given. */
   atLevel(ids: readonly StudyItemId[], level: JlptLevel): Promise<StudyItemId[]>;
-  /** By written form, reading or meaning. Exact matches first, then prefix matches, then the rest. */
-  search(query: string, options?: { limit?: number }): Promise<StudyItemSummary[]>;
-  /** The Credits page: every source with its licence, link and live version, then every VOICEVOX voice in use. */
+  /** By written form, reading or meaning (a Grammar Point: title, meaning or any form). Exact matches first, then prefix matches, then the rest. `type` keeps to one type, so the limit is spent on it. */
+  search(query: string, options?: { limit?: number; type?: BrowsableType }): Promise<StudyItemSummary[]>;
+  /** The Credits page: every source with its licence, link and live version. */
   credits(): Promise<CreditsEntry[]>;
   /** The visible Study Items `learning-path` can offer or depend on: all but the Words with no level that no Listening Clip uses. */
   pathItems(): Promise<PathItem[]>;
@@ -233,7 +248,7 @@ const kanjiOf = (ctx: Ctx, id: StudyItemId): Kanji | null => {
 };
 
 /** The form a Learner is shown: the first written form, or the reading for a word JMdict marks usually-kana. */
-export const headword = (w: Pick<Word, "forms" | "readings" | "usuallyKana">): string =>
+export const headword = (w: Pick<DictionaryWord, "forms" | "readings" | "usuallyKana">): string =>
   (w.usuallyKana ? null : w.forms[0]?.text) ?? w.readings[0]?.text ?? "";
 
 const wordOf = (ctx: Ctx, id: StudyItemId): Word | null => {
@@ -254,6 +269,21 @@ const wordOf = (ctx: Ctx, id: StudyItemId): Word | null => {
       japaneseExplanation: explanation(ctx, (e) => e.wordSenseId === id),
     })),
   };
+};
+
+/** The visible Word `id` as dictionary data, without its Study Item fields. */
+const dictionaryWordOf = (ctx: Ctx, id: string): DictionaryWord | null => {
+  const word = ctx.items.has(id) ? wordOf(ctx, id as StudyItemId) : null;
+  return (
+    word && {
+      id: word.id,
+      level: word.level,
+      usuallyKana: word.usuallyKana,
+      forms: word.forms,
+      readings: word.readings.map(({ id, text }) => ({ id, text })),
+      senses: word.senses.map(({ id, partsOfSpeech, glosses }) => ({ id, partsOfSpeech, glosses })),
+    }
+  );
 };
 
 const grammarPointOf = (ctx: Ctx, id: StudyItemId): GrammarPoint | null => {
@@ -383,7 +413,7 @@ const RECORDS: ByType<(ctx: Ctx) => string[]> = {
 const SEARCH_TEXTS: ByType<string[]> = {
   kanji: (k) => [k.literal, ...k.meanings, ...k.onReadings, ...k.kunReadings],
   word: (w) => [...w.forms.map((f) => f.text), ...w.readings.map((r) => r.text), ...w.senses.flatMap((s) => s.glosses)],
-  grammar_point: (g) => [g.title, g.meaning],
+  grammar_point: (g) => [g.title, g.meaning, ...g.forms.map((f) => f.text)],
   listening_clip: () => [],
 };
 
@@ -398,6 +428,9 @@ type Match = { tier: number; summary: StudyItemSummary };
 /** Best match first; within a tier, items on a level before the rest, then the shorter label (水 before お水). */
 export const byRank = (a: Match, b: Match) =>
   a.tier - b.tier || levelRank(a.summary.level) - levelRank(b.summary.level) || a.summary.label.length - b.summary.label.length || byId(a.summary, b.summary);
+
+/** Whether an item is of `type`; every item is when no type is asked for. */
+const ofType = (type?: BrowsableType) => (item: StudyItem) => !type || item.type === type;
 
 const distinct = (ids: string[]) => [...new Set(ids)].sort() as StudyItemId[];
 
@@ -449,7 +482,7 @@ const pathItemOf = (ctx: Ctx, row: Row<"studyItem">): PathItem => ({
   id: row.id as StudyItemId,
   type: row.type,
   level: levelOf(ctx, row.id),
-  suspended: row.type !== "listening_clip" && exampleSentences(ctx, row.id).size === 0,
+  suspended: row.type !== "listening_clip" && (exampleSentences(ctx, row.id).size === 0 || (row.type === "grammar_point" && !explanationRow(ctx, (e) => e.grammarPointId === row.id))),
   ...NO_FACTS,
   ...PATH_FACTS[row.type](ctx, row.id),
 });
@@ -478,6 +511,10 @@ const readingPassageOf = (ctx: Ctx, id: string): ReadingPassage | null => {
         .filter((u) => u.sentenceId === sentence.id && visible(u) && ctx.items.has(u.wordId))
         .map((u) => ({ wordId: u.wordId as StudyItemId, start: u.spanStart, end: u.spanEnd }))
         .sort((a, b) => a.start - b.start),
+      grammarPoints: ctx.graph.sentenceDemonstratesGrammar
+        .filter((d) => d.sentenceId === sentence.id && visible(d) && ctx.items.has(d.grammarPointId))
+        .map((d) => ({ grammarPointId: d.grammarPointId as StudyItemId, start: d.spanStart, end: d.spanEnd }))
+        .sort((a, b) => a.start - b.start),
     }));
   return {
     id,
@@ -498,6 +535,8 @@ export const reader = (graph: Graph, links: Map<string, string> = recordProvenan
       const item = itemOf(ctx, id);
       return item && { item, examples: examplesOf(ctx, id), links: linksOf(ctx, item), attribution: attributionOf(ctx, byType(RECORDS, item)(ctx)) };
     },
+
+    word: (id: string) => dictionaryWordOf(ctx, id),
 
     successorOf: (id: string) => successorOf(ctx, id),
 
@@ -522,9 +561,10 @@ export const reader = (graph: Graph, links: Map<string, string> = recordProvenan
       return ids.filter((id) => itemOf(ctx, id)?.level === level);
     },
 
-    search(query: string, limit = DEFAULT_SEARCH_LIMIT): StudyItemSummary[] {
+    search(query: string, limit = DEFAULT_SEARCH_LIMIT, type?: BrowsableType): StudyItemSummary[] {
       const terms = searchTerms(query);
       return visibleItems()
+        .filter(ofType(type))
         .flatMap((item): Match[] => {
           const tier = bestTier(item, terms);
           const summary = summaryOf(item);

@@ -2,10 +2,17 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { STILL, useWater } from "@ibbun/ui";
 import type { ActiveSession, LearnerClient, Preferences, Result } from "@ibbun/learner/client";
-import { ClientContext } from "../web/client.ts";
+import { ClientContext, LevelsContext, type LevelsClient } from "../web/client.ts";
 import { routes, widgets } from "../web/index.ts";
 import { deviceName } from "../web/settings.tsx";
+import type { ActiveLevels } from "../contract.ts";
+
+vi.mock("@ibbun/ui", async (original) => {
+  const ui = await original<typeof import("@ibbun/ui")>();
+  return { ...ui, useWater: vi.fn(ui.useWater) };
+});
 
 afterEach(cleanup);
 
@@ -15,8 +22,6 @@ const PREFS: Preferences = {
   furigana: "mixed",
   convertRomaji: true,
   explanations: "english",
-  examMode: false,
-  slowAudio: false,
   batchSize: 5,
 };
 const SESSIONS: ActiveSession[] = [
@@ -47,18 +52,29 @@ const fakeClient = (overrides: Partial<Record<keyof LearnerClient, unknown>> = {
 
 const Where = () => <p data-testid="where">{useLocation().pathname + useLocation().search}</p>;
 
-const open = (path: string, client = fakeClient()) => {
+/** A levels client that keeps what it is given, as the real one does. */
+const fakeLevels = (saved: ActiveLevels["levels"] = ["N5"]) => {
+  let levels = saved;
+  return {
+    get: vi.fn(async () => ok({ levels })),
+    save: vi.fn(async (next: ActiveLevels["levels"]) => ok({ levels: (levels = next) })),
+  } satisfies LevelsClient;
+};
+
+const open = (path: string, client = fakeClient(), levels: LevelsClient = fakeLevels()) => {
   render(
     <ClientContext.Provider value={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          {routes.map((r) => (
-            <Route key={r.path} path={r.path} element={<r.component />} />
-          ))}
-          <Route path="*" element={<p>elsewhere</p>} />
-        </Routes>
-        <Where />
-      </MemoryRouter>
+      <LevelsContext.Provider value={levels}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            {routes.map((r) => (
+              <Route key={r.path} path={r.path} element={<r.component />} />
+            ))}
+            <Route path="*" element={<p>elsewhere</p>} />
+          </Routes>
+          <Where />
+        </MemoryRouter>
+      </LevelsContext.Provider>
     </ClientContext.Provider>,
   );
   return client;
@@ -175,21 +191,21 @@ describe("the split", () => {
 describe("one Review to try", () => {
   it("asks one question and marks a right answer, then leads back to sign-up", () => {
     open("/try");
-    expect(screen.getByText("水を飲みます。").getAttribute("lang")).toBe("ja");
+    expect(screen.getByText("水＿飲みます。").getAttribute("lang")).toBe("ja");
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByRole("link", { name: /Sign up/ })).toBeNull();
-    type("What does 水 mean?", " Water ");
+    type("Which particle fills the gap?", " を ");
     press("Check");
-    expect(screen.getByRole("status").textContent).toBe("Correct. 水 (みず) means water.");
+    expect(screen.getByRole("status").textContent).toContain("Correct. 〜を marks what the verb acts on.");
     expect(screen.getByRole("link", { name: "Sign up to keep going" }).getAttribute("href")).toBe("/signup");
     expect(screen.queryByRole("button", { name: "Check" })).toBeNull();
   });
 
   it("shows the answer after a wrong one and still leads back", () => {
     open("/try");
-    type("What does 水 mean?", "fire");
+    type("Which particle fills the gap?", "が");
     press("Check");
-    expect(screen.getByRole("status").textContent).toBe("Not quite. 水 (みず) means water.");
+    expect(screen.getByRole("status").textContent).toContain("Not quite. 〜を marks what the verb acts on.");
     expect(screen.getByRole("link", { name: "Sign up to keep going" }).getAttribute("href")).toBe("/signup");
   });
 });
@@ -380,29 +396,25 @@ describe("preferences", () => {
 
   it("saves each change at once and shows what the server kept", async () => {
     const client = open("/settings");
-    await screen.findByLabelText("Only on Words still New to me");
+    await screen.findByLabelText("Only on words still new to me");
     fireEvent.click(screen.getByLabelText("Off"));
     await waitFor(() => expect(client.changePreferences).toHaveBeenCalledWith({ furigana: "off" }));
     expect(((await screen.findByLabelText("Off")) as HTMLInputElement).checked).toBe(true);
     expect((await screen.findByText("Saved.")).getAttribute("role")).toBe("status");
 
     fireEvent.click(screen.getByLabelText("Turn romaji into kana as I type"));
-    fireEvent.click(screen.getByLabelText("Listening in exam mode"));
-    fireEvent.click(screen.getByLabelText("Play Listening audio slowly"));
-    await waitFor(() => expect(client.changePreferences).toHaveBeenCalledTimes(4));
+    await waitFor(() => expect(client.changePreferences).toHaveBeenCalledTimes(2));
     expect(client.changePreferences).toHaveBeenCalledWith({ convertRomaji: false });
-    expect(client.changePreferences).toHaveBeenCalledWith({ examMode: true });
-    expect(client.changePreferences).toHaveBeenCalledWith({ slowAudio: true });
   });
 
   it("saves the batch size, ignores an emptied field, and offers no daily limit", async () => {
     const client = open("/settings");
-    const batch = (await screen.findByLabelText("Study Items per Learn batch")) as HTMLInputElement;
+    const batch = (await screen.findByLabelText("Grammar Points per Learn batch")) as HTMLInputElement;
     expect([batch.min, batch.max]).toEqual(["1", "20"]);
     expect(screen.queryByLabelText(/per day/)).toBeNull();
-    type("Study Items per Learn batch", "8");
+    type("Grammar Points per Learn batch", "8");
     await waitFor(() => expect(client.changePreferences).toHaveBeenCalledWith({ batchSize: 8 }));
-    type("Study Items per Learn batch", "");
+    type("Grammar Points per Learn batch", "");
     expect(client.changePreferences).toHaveBeenCalledTimes(1);
   });
 
@@ -435,7 +447,7 @@ describe("preferences", () => {
     open("/settings", fakeClient({ changePreferences: vi.fn(async () => fail(400, "those preferences are not valid")) }));
     fireEvent.click(await screen.findByLabelText("Off"));
     expect((await screen.findByText("those preferences are not valid")).getAttribute("role")).toBe("alert");
-    expect((screen.getByLabelText("Only on Words still New to me") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Only on words still new to me") as HTMLInputElement).checked).toBe(true);
   });
 });
 
@@ -445,5 +457,75 @@ describe("deviceName", () => {
     expect(deviceName("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1")).toBe("Safari on iOS");
     expect(deviceName("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36 Edg/130.0")).toBe("Edge on Android");
     expect(deviceName("curl/8.0")).toBe("Unknown device");
+  });
+});
+
+describe("Active Levels", () => {
+  it("shows the saved levels, ticked, with Unlevelled last", async () => {
+    open("/settings", fakeClient(), fakeLevels(["N4", "unlevelled"]));
+    const group = await screen.findByRole("group", { name: "Active Levels" });
+    const boxes = within(group).getAllByRole("checkbox") as HTMLInputElement[];
+    expect(boxes.map((b) => b.parentElement!.textContent)).toEqual(["N5", "N4", "N3", "N2", "N1", "Unlevelled"]);
+    expect(boxes.map((b) => b.checked)).toEqual([false, true, false, false, false, true]);
+  });
+
+  it("saves each change at once, easiest first, and shows what the server kept", async () => {
+    const levels = fakeLevels(["N5"]);
+    open("/settings", fakeClient(), levels);
+    fireEvent.click(await screen.findByLabelText("N3"));
+    await waitFor(() => expect(levels.save).toHaveBeenLastCalledWith(["N5", "N3"]));
+    await waitFor(() => expect((screen.getByLabelText("N3") as HTMLInputElement).checked).toBe(true));
+    fireEvent.click(screen.getByLabelText("N4"));
+    await waitFor(() => expect(levels.save).toHaveBeenLastCalledWith(["N5", "N4", "N3"]));
+    expect(((await screen.findByLabelText("N4")) as HTMLInputElement).checked).toBe(true);
+    expect((await screen.findAllByText("Saved."))[0]!.getAttribute("role")).toBe("status");
+  });
+
+  it("cannot turn the last level off", async () => {
+    const levels = fakeLevels(["N2"]);
+    open("/settings", fakeClient(), levels);
+    expect(((await screen.findByLabelText("N2")) as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("N1"));
+    await waitFor(() => expect(levels.save).toHaveBeenCalledWith(["N2", "N1"]));
+    expect(((await screen.findByLabelText("N2")) as HTMLInputElement).disabled).toBe(false);
+  });
+
+  it("shows the server's message when saving fails, and keeps the old levels", async () => {
+    const levels = { ...fakeLevels(["N5"]), save: vi.fn(async () => fail(500, "down")) };
+    open("/settings", fakeClient(), levels);
+    fireEvent.click(await screen.findByLabelText("N4"));
+    expect((await screen.findByRole("alert")).textContent).toBe("down");
+    expect((screen.getByLabelText("N4") as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("shows none until they load", async () => {
+    open("/settings", fakeClient(), { ...fakeLevels(), get: vi.fn(async () => fail(401, "log in first")) });
+    await screen.findByText("a@x.test");
+    expect(screen.queryByRole("group", { name: "Active Levels" })).toBeNull();
+  });
+});
+
+describe("the sea", () => {
+  it.each(["/settings", "/signup", "/login", "/try", "/forgot-password", "/reset-password?token=t"])("holds still water on %s", async (path) => {
+    vi.mocked(useWater).mockClear();
+    open(path);
+    await waitFor(() => expect(vi.mocked(useWater).mock.calls.length).toBeGreaterThan(0));
+    for (const [water] of vi.mocked(useWater).mock.calls) expect(water).toBe(STILL);
+  });
+});
+
+describe("the copy a visitor reads", () => {
+  it.each(["/signup", "/login"])("describes Grammar Points and texts, and no Kanji, Words or listening, on %s", (path) => {
+    const { container } = render(
+      <ClientContext.Provider value={fakeClient()}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>{routes.map((r) => <Route key={r.path} path={r.path} element={<r.component />} />)}</Routes>
+        </MemoryRouter>
+      </ClientContext.Provider>,
+    );
+    const text = container.textContent!;
+    expect(text).toContain("Grammar");
+    expect(text).toContain("texts");
+    expect(text).not.toMatch(/kanji|listening|vocab/i);
   });
 });

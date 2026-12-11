@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { Decider, DecisionOutcome, GenerationStatus, QueueReason, Verdict } from "./schema.ts";
 import { parseLicence } from "../licensing.ts";
+import { currentLevel } from "../levels/levels.ts";
+import { checkMatcherRule, kanjiIn, type KanjiFacts } from "./checks/explanation.ts";
+import type { MatcherRule } from "./checks/matcher.ts";
+import { fail, type Failure } from "./checks/types.ts";
 import type { Row, Store, TableName, Where } from "./store.ts";
 import { applySnapshot } from "./snapshot/apply.ts";
 import type { Dataset, Records, Run, SnapshotOptions, SnapshotReport } from "./snapshot/types.ts";
@@ -47,10 +51,16 @@ export type Authoring = {
   /** The outcome of the record's latest decision, or null if none was made. */
   approvalState(recordId: string): Promise<DecisionOutcome | null>;
 
-  /** Suspended: the Study Item has no approved, non-retired Example. */
+  /** What the Japanese Explanation check knows of each Kanji in `text` that has a Kanji record: its current level and whether it is jōyō. */
+  kanjiFacts(text: string): Promise<Map<string, KanjiFacts>>;
+
+  /** Suspended: the Study Item has no approved, non-retired Example, or it is a Grammar Point with no approved, non-retired Japanese Explanation. */
   isSuspended(studyItemId: string): Promise<boolean>;
-  /** Queues `suspended` and a Generation Request for Examples when the Study Item is Suspended. Returns whether it is. */
+  /** Queues `suspended` when the Study Item is Suspended, and a Generation Request for Examples when it has none. Returns whether it is. */
   checkSuspension(studyItemId: string): Promise<boolean>;
+
+  /** Runs `rule` against the Grammar Point's approved demonstrates-link Sentences and approved Examples; fails when it has none (ADR 0022). */
+  checkMatcherRule(grammarPointId: string, rule: MatcherRule): Promise<Failure[]>;
 
   /** Opens a Generation Request, or returns the one already open for (target, kind). */
   requestGeneration(request: { targetId: string; kind: string; reason: string }): Promise<GenerationRequest>;
@@ -114,14 +124,20 @@ export const rules = (s: Store, clock: Clock, tag: Partial<NewQueueEntry> = {}) 
     return row;
   };
 
-  const isSuspended = async (studyItemId: string) =>
-    !(await s.rows("example", { studyItemId, approval: "approved", retired: false })).length;
+  const hasExample = async (studyItemId: string) => (await s.rows("example", { studyItemId, approval: "approved", retired: false })).length > 0;
+
+  const lacksExplanation = async (studyItemId: string) =>
+    (await s.rows("grammarPoint", { studyItemId })).length > 0 &&
+    !(await s.rows("japaneseExplanation", { grammarPointId: studyItemId, approval: "approved", retired: false })).length;
+
+  const isSuspended = async (studyItemId: string) => !(await hasExample(studyItemId)) || (await lacksExplanation(studyItemId));
 
   const checkSuspension = async (studyItemId: string) => {
-    if (!(await isSuspended(studyItemId))) return false;
+    const example = await hasExample(studyItemId);
+    if (example && !(await lacksExplanation(studyItemId))) return false;
     const queued = await s.rows("queueEntry", { reason: "suspended", recordId: studyItemId, resolved: false });
     if (!queued.length) await enqueue({ reason: "suspended", recordId: studyItemId });
-    await requestGeneration({ targetId: studyItemId, kind: "examples", reason: "suspended" });
+    if (!example) await requestGeneration({ targetId: studyItemId, kind: "examples", reason: "suspended" });
     return true;
   };
 
@@ -135,6 +151,13 @@ const afterExampleDecision = async (tx: Store, clock: Clock, exampleId: string, 
   const r = rules(tx, clock);
   if (outcome === "retired") await r.requestGeneration({ targetId: example.studyItemId, kind: "examples", reason: "example retired" });
   await r.checkSuspension(example.studyItemId);
+};
+
+/** Rejecting or retiring a Grammar Point's Japanese Explanation may Suspend the point. */
+const afterExplanationDecision = async (tx: Store, clock: Clock, explanationId: string, outcome: DecisionOutcome) => {
+  const [explanation] = await tx.rows("japaneseExplanation", { id: explanationId });
+  if (!explanation?.grammarPointId || outcome === "approved") return;
+  await rules(tx, clock).checkSuspension(explanation.grammarPointId);
 };
 
 const decide = async (tx: Store, clock: Clock, { verdicts = [], reason = null, ...decision }: Decision): Promise<ApprovalDecision> => {
@@ -153,6 +176,7 @@ const decide = async (tx: Store, clock: Clock, { verdicts = [], reason = null, .
   if (Object.keys(patch).length) await tx.update(decision.recordTable, { id: decision.recordId } as never, patch as never);
   if (decision.outcome === "escalated") await rules(tx, clock).enqueue({ reason: "escalated", recordId: decision.recordId });
   if (decision.recordTable === "example") await afterExampleDecision(tx, clock, decision.recordId, decision.outcome);
+  if (decision.recordTable === "japaneseExplanation") await afterExplanationDecision(tx, clock, decision.recordId, decision.outcome);
   return row;
 };
 
@@ -164,6 +188,31 @@ const failAttempt = async (tx: Store, clock: Clock, id: string): Promise<Generat
   await tx.update("generationRequest", { id }, { attempts, status });
   if (status === "failed") await rules(tx, clock).enqueue({ reason: "generation failed", generationRequestId: id, recordId: request.targetId });
   return { ...request, attempts, status };
+};
+
+/** KANJIDIC2 grades 1–6 and 8 are the jōyō Kanji, 9 and 10 jinmeiyō; other Kanji have no grade (docs/jlpt-levels.md). */
+const isJoyo = (grade: number | null) => grade !== null && grade >= 1 && grade <= 8;
+
+const kanjiFacts = async (s: Store, text: string): Promise<Map<string, KanjiFacts>> => {
+  const facts = new Map<string, KanjiFacts>();
+  for (const literal of kanjiIn(text)) {
+    const [row] = await s.rows("kanji", { literal });
+    if (row) facts.set(literal, { level: currentLevel(await s.rows("levelCandidate", { studyItemId: row.studyItemId })), joyo: isJoyo(row.grade) });
+  }
+  return facts;
+};
+
+const ownSentences = async (s: Store, grammarPointId: string) => {
+  const links = await s.rows("sentenceDemonstratesGrammar", { grammarPointId, approval: "approved", retired: false });
+  const examples = await s.rows("example", { studyItemId: grammarPointId, approval: "approved", retired: false });
+  const ids = new Set([...links, ...examples].map((row) => row.sentenceId));
+  return (await Promise.all([...ids].map((id) => s.rows("sentence", { id })))).flat();
+};
+
+const checkPointMatcherRule = async (s: Store, grammarPointId: string, rule: MatcherRule): Promise<Failure[]> => {
+  const sentences = await ownSentences(s, grammarPointId);
+  if (!sentences.length) return [fail("matcher-rule", "The Grammar Point has no approved Sentences to test the rule against.")];
+  return checkMatcherRule(rule, sentences);
 };
 
 const removeDerivedLinks = async (s: Store, name: DerivedLinkTable, ids: string[]) => {
@@ -198,8 +247,12 @@ export const authoring = (s: Store, clock: Clock = systemClock): Authoring => {
       return latest ? latest.outcome : null;
     },
 
+    kanjiFacts: (text) => kanjiFacts(s, text),
+
     isSuspended,
     checkSuspension: (studyItemId) => s.atomically((tx) => rules(tx, clock).checkSuspension(studyItemId)),
+
+    checkMatcherRule: (grammarPointId, rule) => checkPointMatcherRule(s, grammarPointId, rule),
 
     requestGeneration: (request) => s.atomically((tx) => rules(tx, clock).requestGeneration(request)),
     setGenerationStatus: (id, status) => s.update("generationRequest", { id }, { status }),

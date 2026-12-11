@@ -1,4 +1,7 @@
 # The Learning Path is a versioned strategy over a per-Learner seed, with no stored order
+- Status: Accepted- Date: 2026-11-05
+
+> **Changed 2026-11-30** by [ADR 0019](0019-grammar-points-are-the-only-study-item.md): Tracks become Active Levels. A Learner picks JLPT Levels (or Unlevelled), each level's Grammar Points are strictly ordered, and no dependencies are pulled into a batch. The strategy is still versioned code over a per-Learner seed.
 
 #3 promised that sequencing could change without touching the Content Graph or Reviews. #12 then set the rules: strict order within a level, free choice between levels, and a different order for each Learner that still respects dependencies. A stored per-Learner order would go stale every time content is approved, retired or re-levelled, and changing the rules would need a migration for every Learner. So the Learning Path is code: one named, versioned strategy in core `learning-path`. Each Learner stores only a random seed and their active Tracks. The order is recomputed from the Content Graph, with `hash(seed, Study Item ID)` breaking ties so that a new item never reshuffles the others. Introduced items are read from `progress`. Swapping the path means deploying a new version and changing one config value ([learning-path.md](../learning-path.md)).
 

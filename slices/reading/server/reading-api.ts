@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import type { AuthEnv, createAuthGuards } from "@ibbun/auth";
-import { headword, type ContentGraph, type Word } from "@ibbun/content-graph";
+import { headword, type ContentGraph, type GrammarPoint, type ReadingPassage, type Word } from "@ibbun/content-graph";
 import type { Learners } from "@ibbun/learner";
-import type { Progress, Texts } from "@ibbun/progress";
+import type { ClearedLevels, Lookups, Progress, Texts } from "@ibbun/progress";
 import { JlptLevel, LearnerId, StudyItemId } from "@ibbun/shared";
-import { LookupRequest, type EpisodeLists, type LookupView, type TextView } from "../contract.ts";
-import { episodeLists } from "./episodes.ts";
+import { LookupRequest, type EpisodeLists, type GrammarLookup, type LookupView, type ReadResult, type TextView, type WordLookup } from "../contract.ts";
+import { episodeLists, readyTexts } from "./episodes.ts";
 import { textView, type Reader } from "./text.ts";
 import { createPracticeApi, type PracticeRuntime } from "../practice/server/practice-api.ts";
 
@@ -13,66 +13,111 @@ export type ReadingDeps = {
   contentGraph: ContentGraph;
   progress: Progress;
   texts: Texts;
+  lookups: Lookups;
+  clearedLevels: ClearedLevels;
   learners: Learners;
   guards: ReturnType<typeof createAuthGuards>;
   now: () => Date;
   practice: PracticeRuntime;
 };
 
-export const lookupView = (word: Word): LookupView => ({
+export const wordLookup = (word: Word): WordLookup => ({
+  kind: "word",
   label: headword(word),
   reading: word.readings[0]?.text ?? null,
   meanings: word.senses.flatMap((s) => s.glosses).slice(0, 4),
+  level: word.level,
+});
+
+export const grammarLookup = (point: GrammarPoint, met: boolean): GrammarLookup => ({
+  kind: "grammar_point",
+  id: point.id,
+  pattern: point.title,
+  meaning: point.meaning,
+  formation: point.formation,
+  met,
 });
 
 const notFound = { message: "no such text" };
 
+type Reads = Pick<ReadingDeps, "contentGraph" | "progress" | "learners">;
+
+/** The Learner's furigana setting and the level of each Word the passage uses, which is all a text view needs. */
+const readerFor = async ({ contentGraph, learners }: Reads, learnerId: LearnerId, passage: ReadingPassage, textLevel: JlptLevel | null, batch: readonly StudyItemId[]): Promise<Reader> => {
+  const { furigana } = await learners.preferences(learnerId);
+  const wordIds = [...new Set(passage.sentences.flatMap((s) => s.words.map((w) => w.wordId)))];
+  const levels = new Map(await Promise.all(wordIds.map(async (id) => [id, (await contentGraph.word(id))?.level ?? null] as const)));
+  return { furigana, textLevel, wordLevel: (id) => levels.get(id) ?? null, batch: new Set(batch) };
+};
+
+/** What a tap shows, or null when the target is not a Study Item of the kind that was tapped. */
+const lookupOf = async ({ contentGraph, progress }: Reads, learnerId: LearnerId, { kind, targetId }: Pick<LookupRequest, "kind" | "targetId">): Promise<LookupView | null> => {
+  const item = (await contentGraph.studyItem(targetId))?.item;
+  if (kind === "word" && item?.type === "word") return wordLookup(item);
+  if (kind === "grammar_point" && item?.type === "grammar_point") return grammarLookup(item, (await progress.introduced(learnerId)).includes(targetId));
+  return null;
+};
+
 /**
- * Reading (batch-text.md#reading-screen): the Learner's past Batch Texts as episodes per level, and Reading Passages.
- * Tapping a Word is logged as a `lookup` Review, which never feeds the scheduler.
+ * Reading (batch-text.md#reading-screen): Unread Batch Texts first, then earlier episodes per level, and Reading Passages.
+ * A text is read, never reviewed: a tap is a Lookup in `progress`, and nothing in a text is graded.
  */
-export const createReadingApi = ({ contentGraph, progress, texts, learners, guards, now, practice }: ReadingDeps) => {
-  const readerFor = async (learnerId: LearnerId, batch: readonly StudyItemId[]): Promise<Reader> => {
-    const [{ furigana }, items] = await Promise.all([learners.preferences(learnerId), progress.items(learnerId)]);
-    const byId = new Map(items.map((p) => [p.studyItemId, p.mastery]));
-    return { furigana, mastery: (id) => byId.get(id) ?? "new", batch: new Set(batch) };
-  };
+export const createReadingApi = (deps: ReadingDeps) => {
+  const { contentGraph, progress, texts, lookups, clearedLevels, guards, now, practice } = deps;
+  const passageOf = (id: string) => contentGraph.readingPassage(id);
 
   return new Hono<AuthEnv>()
     .use(guards.requireLearner())
 
-    .route("/practice", createPracticeApi({ contentGraph, progress, texts, now, readerFor: (id) => readerFor(id, []), ...practice }))
+    .route(
+      "/practice",
+      createPracticeApi({ contentGraph, progress, texts, clearedLevels, now, readerFor: (id, passage, level) => readerFor(deps, id, passage, level, []), ...practice }),
+    )
 
     .get("/episodes", async (c) => {
       const learnerId = LearnerId.parse(c.get("learner").learnerId);
       const level = JlptLevel.safeParse(c.req.query("level")).data;
-      const mine = await texts.batchTexts(learnerId);
-      const body: EpisodeLists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, (id) => contentGraph.readingPassage(id));
+      const [mine, unread] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId)]);
+      const body: EpisodeLists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), passageOf);
       return c.json(body);
     })
 
     .get("/batch-texts/:id", async (c) => {
       const learnerId = LearnerId.parse(c.get("learner").learnerId);
       const text = (await texts.batchTexts(learnerId)).find((t) => t.id === c.req.param("id"));
-      const passage = text && (await contentGraph.readingPassage(text.passageId));
+      const passage = text && (await passageOf(text.passageId));
       if (!text || !passage) return c.json(notFound, 404);
-      const body: TextView = textView(passage, await readerFor(learnerId, text.studyItemIds), { level: text.level, number: text.episode });
+      const reader = await readerFor(deps, learnerId, passage, text.level === "unlevelled" ? null : text.level, text.studyItemIds);
+      const body: TextView = textView(passage, reader, { level: text.level, number: text.episode });
+      return c.json(body);
+    })
+
+    .post("/batch-texts/:id/read", async (c) => {
+      const learnerId = LearnerId.parse(c.get("learner").learnerId);
+      const text = (await texts.batchTexts(learnerId)).find((t) => t.id === c.req.param("id"));
+      if (!text || !(await passageOf(text.passageId))) return c.json(notFound, 404);
+      await texts.markRead(learnerId, text.id, now());
+      const next = (await readyTexts(await texts.unreadBatchTexts(learnerId), passageOf)).sort((a, b) => a.text.at.localeCompare(b.text.at))[0];
+      const body: ReadResult = { next: next?.text.id ?? null };
       return c.json(body);
     })
 
     .get("/passages/:id", async (c) => {
-      const passage = await contentGraph.readingPassage(c.req.param("id"));
+      const passage = await passageOf(c.req.param("id"));
       if (!passage) return c.json(notFound, 404);
-      const body: TextView = textView(passage, await readerFor(LearnerId.parse(c.get("learner").learnerId), []), null);
+      const body: TextView = textView(passage, await readerFor(deps, LearnerId.parse(c.get("learner").learnerId), passage, null, []), null);
       return c.json(body);
     })
 
     .post("/lookups", async (c) => {
       const body = LookupRequest.safeParse(await c.req.json().catch(() => null));
       if (!body.success) return c.json({ message: "not a lookup" }, 400);
-      const page = await contentGraph.studyItem(body.data.wordId);
-      if (page?.item.type !== "word") return c.json({ message: "no such Word" }, 404);
-      await progress.record({ learnerId: LearnerId.parse(c.get("learner").learnerId), studyItemId: body.data.wordId, kind: "lookup", passed: false, at: now().toISOString() });
-      return c.json(lookupView(page.item));
+      const { kind, targetId, passageId } = body.data;
+      const learnerId = LearnerId.parse(c.get("learner").learnerId);
+      if (!(await passageOf(passageId))) return c.json(notFound, 404);
+      const view = await lookupOf(deps, learnerId, body.data);
+      if (!view) return c.json({ message: `no such ${kind === "word" ? "Word" : "Grammar Point"}` }, 404);
+      await lookups.record({ learnerId, kind, targetId, passageId, at: now().toISOString() });
+      return c.json(view);
     });
 };

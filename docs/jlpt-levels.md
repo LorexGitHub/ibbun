@@ -6,7 +6,7 @@ Every JLPT Level is an estimate. The JLPT has published no official lists since 
 
 ## Level Candidates
 
-A Study Item can hold several **Level Candidates**, each a level (N5–N1) with its own Provenance and approval state. Its current JLPT Level is computed from its Approved candidates by precedence:
+A Grammar Point, Word or Kanji can hold several **Level Candidates**, each a level (N5–N1) with its own Provenance and approval state. Its current JLPT Level is computed from its Approved candidates by precedence:
 
 1. **Editorial**: a level set by a person or reviewer through Content Approval. It wins until it is retired.
 2. **List**: a level from a published list (Tanos, and hanabira for Grammar Points).
@@ -18,15 +18,16 @@ The current level is a computed view, not a field anyone writes.
 
 ## Sources
 
-| Study Item | List source | Join key | Arrives |
+| Record | List source | Join key | Arrives |
 |---|---|---|---|
 | Word | Tanos vocab lists, as mapped to JMdict by [yomitan-jlpt-vocab](https://github.com/stephenmk/yomitan-jlpt-vocab) (stephenmk, CC BY-SA 4.0) | JMdict `ent_seq` | Approved |
 | Kanji | Tanos kanji lists (CC BY) | the Kanji literal | Approved |
 | Grammar Point | hanabira and Tanos grammar lists, by the rule in [grammar-points.md](grammar-points.md#jlpt-level) (#20) | seeded once | as #20 says |
 
-- **Words.** yomitan-jlpt-vocab has already done the hard join from Tanos rows to JMdict entries and fixed spellings. Its ShareAlike adds nothing, because every Word we show is already BY-SA through JMdict. It is a dataset with its own Import Runs and `source_key` rows. It is checked weekly and applied only on a new release, like KanjiVG. Provenance credits Waller and stephenmk.
+- **Words.** yomitan-jlpt-vocab has already done the hard join from Tanos rows to JMdict entries and fixed spellings. Its ShareAlike adds nothing, because every Word we show is already BY-SA through JMdict. It is a dataset with its own Import Runs and `source_key` rows. It is checked weekly and applied only on a new release. Provenance credits Waller and stephenmk.
+- **Word levels are load-bearing.** Words are never Known, so a text's vocabulary is bounded by Word level alone ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)). A wrongly levelled Word fails texts outright; the fix is an Editorial candidate.
 - **Kanji.** tanos.co.uk no longer resolves and the lists have not changed since 2010–2011, so the kanji lists are imported once from the archived copy, with Provenance pointing at the snapshot.
-- **KANJIDIC2's `jlpt` field** (pre-2010 levels 1–4) never sets a level. Old level 2 cannot be split into N3 and N2 without another source. It is used only as a cross-check: where it disagrees with the Tanos level (old 4 ≠ N5, old 3 ≠ N4, old 1 ≠ N1, old 2 ∉ {N3, N2}), the Kanji goes into the Content Approval queue with reason `level disagreement`. A reviewer resolves it by adding an Editorial candidate or by dismissing it.
+- **KANJIDIC2's `jlpt` field** (pre-2010 levels 1–4) never sets a level, because old level 2 cannot be split into N3 and N2 without another source. Kanji are a fact table now ([ADR 0019](adr/0019-grammar-points-are-the-only-study-item.md)), so it is no longer cross-checked against the Tanos level either.
 
 ### Collisions and misses in the Tanos lists
 
@@ -47,7 +48,7 @@ One process in core `content-graph` computes, as a rebuildable cache ([ADR 0004]
 
 - the Derived candidates, with Provenance "derived by process X, version Y";
 - the current-level view;
-- the **computed levels** of Sentences, Reading Passages and Listening Clips.
+- the **computed levels** of Sentences and Reading Passages.
 
 It rebuilds incrementally when its inputs change (a candidate, a link, a KANJIDIC2 grade) and in full when the process version changes.
 
@@ -55,17 +56,17 @@ It rebuilds incrementally when its inputs change (a candidate, a link, a KANJIDI
 
 A Sentence's level is the highest current level among the Words and Grammar Points it links to. **Unlevelled Words are ignored**, so one proper noun or rare Word doesn't drop a Sentence out of its level. Each Sentence also stores its **unlevelled Word count**. Example selection prefers Sentences where it is zero, but nothing is excluded on it. Tap-to-lookup covers the Word nobody tagged.
 
-Reading Passages work the same way. A Listening Clip takes the level of its Sentences.
+Reading Passages work the same way.
 
 ## Independence from Kanji
 
-A Word's level does not depend on its Kanji's levels. An N5 Word may contain an N3 Kanji; furigana covers the gap. The Learning Path makes a Word wait for its Kanji only when both are at the same level ([learning-path.md](learning-path.md#dependencies)).
+A Word's level does not depend on its Kanji's levels. An N5 Word may contain an N3 Kanji; furigana covers the gap ([batch-text.md](batch-text.md#furigana)).
 
 ## When a level changes
 
-- The Learner sees no notice. A Learner who has finished N4 may find one more N4 item in Learn, and their per-level counts shift.
-- Mastery is untouched: it belongs to the Study Item, not to the level.
-- A new circuit breaker in [import-pipeline.md](import-pipeline.md#circuit-breaker): a run that would change the current level of more than **100** Study Items stops before apply. The number is a config value.
+- The Learner sees no notice. A Learner who has finished N4 may find one more N4 Grammar Point in Learn, and their per-level counts shift. A Cleared Level stays cleared.
+- Mastery is untouched: it belongs to the Grammar Point, not to the level.
+- A new circuit breaker in [import-pipeline.md](import-pipeline.md#circuit-breaker): a run that would change the current level of more than **100** records stops before apply. The number is a config value.
 - When a merged JMdict entry has a successor, its current level is copied to the successor as a **Draft Editorial** candidate.
 
 ## What Learners see

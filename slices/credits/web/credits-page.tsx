@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Card, Loading, State } from "@ibbun/ui";
 import { CreditsResponse, type CreditEntry } from "../contract.ts";
-import { LEVEL_CREDITS, LEVEL_NOTE, UNIDIC_NOTICE } from "./notices.ts";
+import { LEVEL_CREDITS, LEVEL_NOTE } from "./notices.ts";
 
 const live = ({ version, appliedAt }: CreditEntry) =>
   version === null && appliedAt === null ? "not imported yet" : [version, appliedAt?.slice(0, 10)].filter(Boolean).join(" · ");
@@ -34,13 +34,6 @@ export const CreditsView = ({ credits }: { credits: readonly CreditEntry[] }) =>
           <li key={c.name}><a href={c.href}>{c.name}</a>, {c.role}</li>
         ))}
       </ul>
-    </section>
-    <section aria-labelledby="unidic-heading">
-      <h2 id="unidic-heading">{UNIDIC_NOTICE.heading}</h2>
-      <p>{UNIDIC_NOTICE.lead}</p>
-      {UNIDIC_NOTICE.licence.map((line) => (
-        <p key={line} className="attribution">{line}</p>
-      ))}
     </section>
   </article>
 );

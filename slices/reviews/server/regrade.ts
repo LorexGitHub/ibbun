@@ -1,7 +1,7 @@
-import { grade, normalise, normaliseMeaning } from "@ibbun/content-graph/grade";
-import type { Facet, Submission, SubmitResponse } from "../contract.ts";
-import type { FacetData } from "./prompt.ts";
+import { grade, normalise } from "@ibbun/content-graph/grade";
+import type { Facet, ReviewPrompt, Submission, SubmitResponse } from "../contract.ts";
 
+type FacetData = ReviewPrompt["facets"][number];
 type Given = { facet: Facet; input: string; attempts: string[] };
 
 export type FacetOutcome = {
@@ -12,8 +12,6 @@ export type FacetOutcome = {
   matchedAnswerId?: string;
   message?: string;
 };
-
-const normaliserOf = (facet: Facet) => (facet === "meaning" ? normaliseMeaning : normalise);
 
 /** Whether the request answers exactly the facets this Review asks. */
 export const coversFacets = (expected: FacetData[], given: Given[]) =>
@@ -32,7 +30,7 @@ export const regrade = (expected: FacetData[], given: Given[], revealed: boolean
   return graded.map(({ facet, input, result }) => ({
     facet,
     rawInput: input,
-    normalisedInput: normaliserOf(facet)(input),
+    normalisedInput: normalise(input),
     outcome: !revealed && result.outcome === "pass" ? "pass" : "fail",
     ...(result.matchedAnswerId && { matchedAnswerId: result.matchedAnswerId }),
     ...(result.message && { message: result.message }),

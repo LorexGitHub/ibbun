@@ -5,14 +5,14 @@
 <h1 align="center">ibbun</h1>
 
 <p align="center">
-  Learn Japanese for the JLPT, N5 to N1, one sentence at a time.
+  Learn Japanese grammar for the JLPT, N5 to N1, and read it in whole texts.
 </p>
 
 <p align="center">
   <a href="assets/demo.mp4"><img src="assets/demo.gif" width="100%" alt="ibbun in 40 seconds: a learner meets a word in a real sentence on day 1, types it from memory on day 3, keeps a 15-day streak, and reads the sentence on their own"></a>
 </p>
 
-ibbun teaches Kanji, Words, Grammar Points and Listening through real example sentences, on a spaced-repetition schedule. Reading passages grow longer as you progress and tell a continuing story. The suggested order is only a guide, so you can start any item whenever you like.
+ibbun teaches JLPT grammar and texts: Grammar Points through real example sentences on a spaced-repetition schedule, then a whole text after every batch that uses them. The texts grow longer as you progress and tell a continuing story. The suggested order is only a guide, so you can start any Grammar Point whenever you like.
 
 ibbun is a side project and a working showcase, still under construction. [docs/screens.md](docs/screens.md) lists what each screen does and which ones are still being redesigned.
 
@@ -48,7 +48,7 @@ slices/     one folder per feature: learn, reviews, cram, ...
 - [Getting started](docs/getting-started.md): setup, real content, settings and commands
 - [Screens](docs/screens.md): what each screen does and its state
 - [Architecture](docs/architecture.md): slices, core modules and the dependency rules
-- [Glossary](CONTEXT.md): what a Study Item, Example or Track means here
+- [Glossary](CONTEXT.md): what a Study Item, Example or Active Level means here
 - [Decisions](docs/adr/): the ADRs
 - [Build plan](docs/build-plan.md) and [licensing](docs/licensing.md)
 

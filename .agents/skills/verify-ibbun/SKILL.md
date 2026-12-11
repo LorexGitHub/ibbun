@@ -58,7 +58,7 @@ Proof standards:
 - Drive the real user path: the form, the button, the link. No test-only endpoints, no direct DB writes to set up state the UI can create.
 - Capture the action and the resulting state (before and after), not only the final screen.
 - Check side effects the user can't see: rows via `docker compose -p ibbun-verify exec postgres psql -U ibbun -c '...'`, mails in Mailpit, jobs enqueued.
-- Fakes only where a production boundary already isolates the service (`nlp`, `tts`, `llm`).
+- Fakes only where a production boundary already isolates the service (`nlp`, `llm`).
 - If a journey's precondition is missing, report the step as failed with the reason; never weaken the journey.
 
 Attach to the PR as one comment: the commit SHA, the Doctor output, each feature-map step with pass/fail, and the Playwright output. Upload screenshots with `gh` or reference the CI artifact.

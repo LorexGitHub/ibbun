@@ -1,5 +1,6 @@
-/* The Ma look (ADR 0014): Shippori Mincho B1 for what matters and for Japanese, Instrument Sans for everything else. */
+/* The Ma look (ADR 0014) in Tide's frame (ADR 0024): Shippori Mincho B1 for what matters and for Japanese, Instrument Sans for everything else. */
 @import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Shippori+Mincho+B1:wght@500;700;800&display=swap");
 @import url("./tokens.css");
 @import url("./kit.css");
+@import url("./tide.css");
 @import url("./motion.css");

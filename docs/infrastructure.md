@@ -1,6 +1,6 @@
 # Infrastructure
 
-The AWS stack is Terraform, in `infra/` ([ADR 0018](adr/0018-terraform-for-the-aws-stack.md)). It replaced the Alchemy stack of [ADR 0015](adr/0015-serverless-on-aws.md), whose history is in git. Only the showcase stage ([ADR 0017](adr/0017-showcase-stage-on-aws.md)) is ported so far; the full stage's jobs side (queue, worker, Scheduler entries, Sudachi and VOICEVOX functions, imports, SES) is not.
+The AWS stack is Terraform, in `infra/` ([ADR 0018](adr/0018-terraform-for-the-aws-stack.md)). It replaced the Alchemy stack of [ADR 0015](adr/0015-serverless-on-aws.md), whose history is in git. Only the showcase stage ([ADR 0017](adr/0017-showcase-stage-on-aws.md)) is ported so far; the full stage's jobs side (queue, worker, Scheduler entries, the Sudachi function, imports, SES) is not. VOICEVOX is not ported: Sentence Audio went with Listening ([ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md)).
 
 ## Layout
 
@@ -9,9 +9,9 @@ The AWS stack is Terraform, in `infra/` ([ADR 0018](adr/0018-terraform-for-the-a
 | `infra/bootstrap` | The S3 bucket for every stage's Terraform state. Applied once by hand, with local state. |
 | `infra/showcase` | The showcase stage. Its state is `showcase/terraform.tfstate` in that bucket, locked with an S3 lock file. |
 | `infra/modules/database` | Aurora Serverless v2 for PostgreSQL, in the default VPC, with IAM authentication. |
-| `infra/modules/storage` | The web and audio buckets. |
+| `infra/modules/storage` | The web bucket. |
 | `infra/modules/api` | The API Lambda, its `AWS_IAM` function URL, its role, and the `AUTH_SECRET` SSM parameter. |
-| `infra/modules/cdn` | CloudFront: the web bucket by default, `/api/*` to the function URL (signed with origin access control), `/audio/*` to the audio bucket, and the viewer-IP and single-page functions. |
+| `infra/modules/cdn` | CloudFront: the web bucket by default, `/api/*` to the function URL (signed with origin access control), and the viewer-IP and single-page functions. |
 
 The region is eu-north-1. Terraform takes the API bundle and the web build as inputs; Node scripts in `scripts/infra/` make them.
 

@@ -145,28 +145,97 @@
   line-height: 1.5;
 }
 
-.reader .word {
+.reader .word,
+.reader .grammar {
   padding: 0;
   border: 0;
-  border-bottom: 1px dotted var(--color-rule);
   background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
-.reader .word-batch {
-  border-bottom: 2px solid var(--color-accent);
-}
 .reader .word:hover {
   background: var(--color-paper-2);
 }
+/* A Grammar Point of this batch is a tinted fill; one from an earlier batch is a dotted underline. */
+.reader .grammar-batch {
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  border-radius: var(--radius-input);
+}
+.reader .grammar-earlier {
+  border-bottom: 2px dotted var(--color-accent);
+}
+.reader .translate {
+  margin-top: var(--space-2xs);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.reader-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+}
 
+/* The text scrolls on its own inside the sky, which ends at high tide. The sky is the container, so the reader can keep a wave of dry room above the water. */
+.tide-sky:has(.reader) {
+  container-type: size;
+}
+.reader {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100cqh - 2.2rem);
+}
+.reader-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.reader-end {
+  margin-top: var(--space-xl);
+  padding-bottom: var(--space-lg);
+  text-align: center;
+}
+.reader-end p {
+  margin: var(--space-2xs) 0 0;
+  color: var(--color-muted);
+}
+.reader-end .reader-done {
+  justify-content: center;
+}
+.reader-end .reader-owari {
+  margin: 0;
+  font: 600 var(--text-display) / 1.2 var(--font-display);
+  color: var(--color-ink);
+}
+.reader-lookup-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
+}
+.reading h3 {
+  margin: var(--space-md) 0 var(--space-2xs);
+}
+
+/* The gloss rides in the seabed, under water: on-accent type, no card (ADR 0024). */
 .reader-lookup {
-  margin: var(--space-md) 0;
-  padding: var(--space-md);
-  border: 1px solid var(--color-rule);
-  border-radius: var(--radius-card);
-  background: var(--color-card);
+  margin: 0 auto;
+  padding: var(--space-md) var(--space-lg);
+  width: min(100%, 36rem);
+  box-sizing: border-box;
+  color: var(--color-accent-ink);
+}
+.reader-lookup .pill {
+  color: inherit;
+  border-color: currentColor;
 }
 .reader-lookup p {
   margin: var(--space-2xs) 0 0;
@@ -201,6 +270,11 @@
 @media (prefers-reduced-motion: reduce) {
   .reader-words { animation: none; }
 }
+/* In a band the seabed is a fixed strip: the gloss scrolls inside it. */
+@media (max-height: 639px), (max-width: 479px) {
+  .reader-lookup { max-height: 5rem; overflow-y: auto; padding-block: var(--space-xs); }
+}
+
 @media (max-width: 720px) {
   .reader-body { flex-direction: column; }
   .reader-words { flex-basis: auto; width: 100%; padding: var(--space-md) 0 0; border-left: 0; border-top: 1px solid var(--color-rule); }

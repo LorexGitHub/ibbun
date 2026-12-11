@@ -180,9 +180,9 @@ describe("the running error rate", () => {
   it("pauses auto-approval for a kind above 10% of the last 50, and for that kind only", async () => {
     const s = setup({ calibration: 100 });
     await settle(s, [...Array(45).fill("confirm"), ...Array(5).fill("reject")]);
-    expect((await s.sampling.states()).map((x) => x.paused)).toEqual([false, false, false, false, false, false, false]);
+    expect((await s.sampling.states()).map((x) => x.paused)).toEqual([false, false, false, false, false]);
     await settle(s, ["reject"]);
-    expect((await s.sampling.states()).map((x) => [x.kind, x.paused])).toEqual([["example", true], ["japanese-explanation", false], ["grammar-fields", false], ["dialogue", false], ["reading-passage", false], ["practice-text", false], ["listening-clip", false]]);
+    expect((await s.sampling.states()).map((x) => [x.kind, x.paused])).toEqual([["example", true], ["japanese-explanation", false], ["grammar-fields", false], ["reading-passage", false], ["practice-text", false]]);
   });
 
   it("does not count held drafts or re-reviews, which the supervisor chose rather than drew", async () => {
@@ -274,39 +274,5 @@ describe("re-review", () => {
     await s.authoring.decide({ recordTable: "japaneseExplanation", recordId: randomUUID(), outcome: "rejected", decider });
     expect(await s.sampling.reReview({ model: "opus" })).toBe(1);
     expect((await open(s))[0]).toMatchObject({ kind: "japanese-explanation", reason: "re-review", unit: [{ table: "japaneseExplanation", id: explanation.id }] });
-  });
-});
-
-describe("Listening Clips", () => {
-  const approveClip = (s: ReturnType<typeof setup>, at: string, version = "1") =>
-    s.authoring.decide({ recordTable: "sentence", recordId: randomUUID(), outcome: "approved", decider: { kind: "derived", process: "listening/voicevox", version } }).then(() => at);
-
-  it("samples the derived approvals of clip audio by listening, each approval drawn once however often the sweep runs", async () => {
-    const s = setup({ calibration: 2 });
-    for (const at of ["a", "b", "c"]) await approveClip(s, at);
-    await s.sampling.sweepClips();
-    await s.sampling.sweepClips();
-    const samples = await s.sampling.samples({ kind: "listening-clip" });
-    expect(samples.map((x) => x.reason)).toEqual(["calibration", "calibration"]);
-    expect(samples.every((x) => x.decisionId && x.unit.length === 1 && x.model === null)).toBe(true);
-  });
-
-  it("ignores approvals that are not derived clip audio", async () => {
-    const s = setup({ calibration: 5 });
-    const e = await s.liveExample();
-    await s.authoring.decide({ recordTable: "sentence", recordId: randomUUID(), outcome: "approved", decider: { kind: "derived", process: "content-approval/automatic-checks", version: "1" } });
-    await s.authoring.decide({ recordTable: "sentence", recordId: randomUUID(), outcome: "rejected", decider: { kind: "derived", process: "listening/voicevox", version: "1" } });
-    await s.sampling.sweepClips();
-    expect(await s.sampling.samples({ kind: "listening-clip" })).toEqual([]);
-    expect(e).toBeDefined();
-  });
-
-  it("rejecting a sampled clip takes the record down", async () => {
-    const s = setup({ calibration: 1 });
-    await approveClip(s, "a");
-    await s.sampling.sweepClips();
-    const [sample] = await s.sampling.samples({ kind: "listening-clip" });
-    await s.sampling.verdict(sample!.id, "reject", "robotic");
-    expect(await s.authoring.approvalState(sample!.primary.id)).toBe("rejected");
   });
 });

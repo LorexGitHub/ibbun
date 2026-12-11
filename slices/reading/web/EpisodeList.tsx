@@ -1,50 +1,66 @@
 import { Link } from "react-router";
-import { buttonClass, Card, State } from "@ibbun/ui";
+import { buttonClass, Card, State, STILL, useWater } from "@ibbun/ui";
 import type { Episode, EpisodeLists, TextLevel } from "../contract.ts";
 import "./reading.css";
 
-export type Story = Episode & { level: TextLevel };
-
 export const levelName = (level: TextLevel) => (level === "unlevelled" ? "Unlevelled" : level);
 
-/** Every Batch Text of every level as one line of stories, the newest first. */
-export const newestFirst = (lists: EpisodeLists): Story[] =>
-  lists.levels.flatMap(({ level, episodes }) => episodes.map((episode) => ({ ...episode, level }))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+const textPath = (episode: Episode) => `/reading/texts/${episode.id}`;
 
-const storyPath = (story: Story) => `/reading/texts/${story.id}`;
-
-const Where = ({ story }: { story: Story }) => (
-  <span className="story-where">
-    Episode {story.episode} · {levelName(story.level)}
-  </span>
-);
-
-const Newest = ({ story }: { story: Story }) => (
-  <Card>
-    <div className="story-newest">
-      <p className="caps">Your newest story</p>
-      <h2 lang="ja">{story.title}</h2>
-      <Where story={story} />
-      <Link className={buttonClass({ variant: "primary", big: true })} to={storyPath(story)}>
-        Read
-      </Link>
-    </div>
-  </Card>
-);
-
-const Earlier = ({ stories }: { stories: Story[] }) => (
-  <section aria-labelledby="earlier-stories">
-    <h2 id="earlier-stories">Earlier stories</h2>
-    <ul className="story-list">
-      {stories.map((story) => (
-        <li key={story.id}>
-          <Link to={storyPath(story)} lang="ja">
-            {story.title}
+/** The Unread texts: the oldest leads with a Read button, the rest wait in a plain list. */
+const Unread = ({ unread }: { unread: EpisodeLists["unread"] }) => {
+  const [first, ...rest] = unread;
+  if (!first) return null;
+  return (
+    <section aria-labelledby="unread-stories">
+      <h2 id="unread-stories">Unread</h2>
+      <Card>
+        <div className="story-newest">
+          <h3 lang="ja">{first.title}</h3>
+          <span className="story-where">
+            Episode {first.episode} · {levelName(first.level)}
+          </span>
+          <Link className={buttonClass({ variant: "primary", big: true })} to={textPath(first)}>
+            Read
           </Link>
-          <Where story={story} />
-        </li>
-      ))}
-    </ul>
+        </div>
+      </Card>
+      {rest.length > 0 && (
+        <ul className="story-list">
+          {rest.map((story) => (
+            <li key={story.id}>
+              <Link to={textPath(story)} lang="ja">
+                {story.title}
+              </Link>
+              <span className="story-where">
+                Episode {story.episode} · {levelName(story.level)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
+
+const Earlier = ({ levels }: { levels: EpisodeLists["levels"] }) => (
+  <section aria-labelledby="earlier-episodes">
+    <h2 id="earlier-episodes">Earlier episodes</h2>
+    {levels.map(({ level, episodes }) => (
+      <div key={level}>
+        <h3>{levelName(level)}</h3>
+        <ul className="story-list">
+          {episodes.map((episode) => (
+            <li key={episode.id}>
+              <Link to={textPath(episode)} lang="ja">
+                {episode.title}
+              </Link>
+              <span className="story-where">Episode {episode.episode}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
   </section>
 );
 
@@ -56,17 +72,18 @@ const NoStories = () => (
   </State>
 );
 
-/** The Learner's Batch Texts: the newest one leads, the earlier ones are a plain list below it. */
+/** The Learner's Batch Texts: Unread ones first, then the earlier episodes of each level. */
 export const EpisodeList = ({ lists }: { lists: EpisodeLists }) => {
-  const [newest, ...earlier] = newestFirst(lists);
+  useWater(STILL);
   return (
-    <section aria-labelledby="reading-title" className="reading">
-      <h1 id="reading-title">Reading</h1>
-      {newest ? <Newest story={newest} /> : <NoStories />}
-      {earlier.length > 0 && <Earlier stories={earlier} />}
-      <p>
-        <Link to="/reading/practice">Practice Texts</Link>
-      </p>
-    </section>
+  <section aria-labelledby="reading-title" className="reading">
+    <h1 id="reading-title">Reading</h1>
+    {lists.unread.length === 0 && lists.levels.length === 0 && <NoStories />}
+    <Unread unread={lists.unread} />
+    {lists.levels.length > 0 && <Earlier levels={lists.levels} />}
+    <p>
+      <Link to="/reading/practice">Practice Texts</Link>
+    </p>
+  </section>
   );
 };

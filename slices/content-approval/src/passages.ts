@@ -46,42 +46,22 @@ export const tokenise = async (a: Authoring, nlp: Nlp, lines: readonly PassageLi
   return checked;
 };
 
-const wordItem = async (a: Authoring, id: string): Promise<TextItem | undefined> => {
-  const forms = (await a.rows("wordForm", { wordId: id })).sort((x, y) => x.position - y.position);
-  const readings = (await a.rows("wordReading", { wordId: id })).sort((x, y) => x.position - y.position);
-  const [lemma, ...spellings] = [...new Set([...forms, ...readings].map((r) => r.text))];
-  return lemma ? { type: "word", id, lemma, spellings } : undefined;
-};
-
-const kanjiItem = async (a: Authoring, id: string): Promise<TextItem | undefined> => {
-  const [kanji] = await a.rows("kanji", { studyItemId: id });
-  return kanji && { type: "kanji", id, literal: kanji.literal };
-};
-
 const pointItem = async (a: Authoring, id: string): Promise<TextItem | undefined> => {
   const [point] = await a.rows("grammarPoint", { studyItemId: id });
-  return point?.matcherRule ? { type: "grammar_point", id, rule: point.matcherRule as MatcherRule } : undefined;
+  return point?.matcherRule ? { type: "grammar_point", id, rule: point.matcherRule as MatcherRule, title: point.title } : undefined;
 };
 
 const itemOf = async (a: Authoring, id: string): Promise<TextItem | undefined> => {
   const [item] = await a.rows("studyItem", { id });
-  if (item?.type === "word") return wordItem(a, id);
-  if (item?.type === "kanji") return kanjiItem(a, id);
-  if (item?.type === "grammar_point") return pointItem(a, id);
-  return undefined;
+  return item?.type === "grammar_point" ? pointItem(a, id) : undefined;
 };
 
-/** The Study Items as the Learner-aware checks see them. One with nothing to look for (no form, no Matcher Rule) is left out. */
+/** The Grammar Points as the Learner-aware checks see them. Anything else, or a point with no Matcher Rule, is left out. */
 export const textItems = async (a: Authoring, ids: readonly string[]): Promise<TextItem[]> =>
   (await Promise.all(ids.map((id) => itemOf(a, id)))).filter((item): item is TextItem => item !== undefined);
 
 /** How an item is named to the reviewer. */
-export const itemLabel = async (a: Authoring, item: TextItem): Promise<string> => {
-  if (item.type === "word") return `Word ${item.lemma}`;
-  if (item.type === "kanji") return `Kanji ${item.literal}`;
-  const [point] = await a.rows("grammarPoint", { studyItemId: item.id });
-  return `Grammar Point ${point!.title}`;
-};
+export const itemLabel = (item: TextItem): string => `Grammar Point ${item.title ?? item.id}`;
 
 /** Reads a kind's context off a Generation Request's `reason`: the prefix, then JSON (as content-generation writes it). */
 export const contextOf = <S extends z.ZodType>(prefix: string, schema: S, reason: string): z.output<S> | null => {

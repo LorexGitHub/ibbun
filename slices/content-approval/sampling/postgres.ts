@@ -23,7 +23,7 @@ const toSample = (row: typeof sample.$inferSelect): Sample => ({
 export const createPostgresStore = (db: Db): SamplingStore => ({
   async state(kind) {
     const [row] = await db.select().from(kindState).where(eq(kindState.kind, kind));
-    return row ? { kind, version: row.version, calibrationLeft: row.calibrationLeft, paused: row.paused, resumedAt: row.resumedAt, cursor: row.cursor } : freshState(kind);
+    return row ? { kind, version: row.version, calibrationLeft: row.calibrationLeft, paused: row.paused, resumedAt: row.resumedAt } : freshState(kind);
   },
   async saveState(state) {
     await db.insert(kindState).values(state).onConflictDoUpdate({ target: kindState.kind, set: state });

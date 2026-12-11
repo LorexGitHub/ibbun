@@ -8,12 +8,10 @@ import { flagAnswer, flaggableFacet } from "./FlagButton.tsx";
 
 afterEach(cleanup);
 
-const WORD = StudyItemId.parse("00000000-0000-4000-8000-000000000001");
+const GRAMMAR_POINT = StudyItemId.parse("00000000-0000-4000-8000-000000000001");
 const prompt: ReviewPrompt = {
-  studyItemId: WORD,
-  type: "word",
+  studyItemId: GRAMMAR_POINT,
   exampleId: "ex-1",
-  mode: "blank",
   sentence: { before: "私は", target: "水", after: "を飲む。" },
   translationEn: null,
   japaneseExplanation: null,
@@ -24,7 +22,7 @@ const WRONG: SubmitResponse = { passed: false, facets: [{ facet: "cloze", outcom
 const RIGHT: SubmitResponse = { passed: true, facets: [{ facet: "cloze", outcome: "pass" }] };
 
 const mount = (result: SubmitResponse, flag = vi.fn(async () => undefined)) => {
-  render(<ReviewCard prompt={prompt} preferences={{ convertRomaji: true, explanations: "english" }} submit={async () => result} flag={flag} onDone={() => undefined} />);
+  render(<ReviewCard prompt={prompt} preferences={{ convertRomaji: true, explanations: "english" }} submit={async () => result} count={{ of: 1, left: (r) => (r ? 0 : 1) }} flag={flag} onDone={() => undefined} />);
   return flag;
 };
 const answer = async (button = "Check") => {
@@ -39,13 +37,14 @@ describe("flagging from a Review", () => {
     await answer();
     fireEvent.click(screen.getByRole("button", { name: "My answer was right" }));
     await waitFor(() => expect(screen.getByText(/stays as graded/)).toBeTruthy());
-    expect(flag).toHaveBeenCalledWith({ studyItemId: WORD, exampleId: "ex-1", facet: "cloze" });
+    expect(flag).toHaveBeenCalledWith({ studyItemId: GRAMMAR_POINT, exampleId: "ex-1", facet: "cloze" });
     expect(screen.queryByRole("button", { name: "My answer was right" })).toBeNull();
   });
 
   it("lets the Learner try again when sending fails", async () => {
     const flag = mount(WRONG, vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(undefined));
     await answer();
+    expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "My answer was right" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Could not send");
     fireEvent.click(screen.getByRole("button", { name: "My answer was right" }));
@@ -68,7 +67,7 @@ describe("sending a flag", () => {
   it("posts the request to the reviews API and fails when it is refused", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, statusText: "no" });
     vi.stubGlobal("fetch", fetchMock);
-    const request = { studyItemId: WORD, exampleId: "ex-1", facet: "cloze" as const };
+    const request = { studyItemId: GRAMMAR_POINT, exampleId: "ex-1", facet: "cloze" as const };
     await flagAnswer(request);
     expect(fetchMock).toHaveBeenCalledWith("/api/reviews/flag", expect.objectContaining({ method: "POST", body: JSON.stringify(request) }));
     await expect(flagAnswer(request)).rejects.toThrow("no");
@@ -77,13 +76,10 @@ describe("sending a flag", () => {
 });
 
 describe("which facet can be flagged", () => {
-  it("is the wrong reading or cloze, never a meaning", () => {
-    const kanji = (reading: "pass" | "fail", meaning: "pass" | "fail"): SubmitResponse => ({
-      passed: false,
-      facets: [{ facet: "reading", outcome: reading }, { facet: "meaning", outcome: meaning }],
-    });
-    expect(flaggableFacet(kanji("fail", "pass"), false)).toBe("reading");
-    expect(flaggableFacet(kanji("pass", "fail"), false)).toBeNull();
-    expect(flaggableFacet(kanji("fail", "fail"), true)).toBeNull();
+  it("is the cloze when it was answered wrong, and nothing when the answer was shown", () => {
+    const result = (outcome: "pass" | "fail"): SubmitResponse => ({ passed: outcome === "pass", facets: [{ facet: "cloze", outcome }] });
+    expect(flaggableFacet(result("fail"), false)).toBe("cloze");
+    expect(flaggableFacet(result("pass"), false)).toBeNull();
+    expect(flaggableFacet(result("fail"), true)).toBeNull();
   });
 });

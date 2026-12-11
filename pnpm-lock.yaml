@@ -579,19 +579,6 @@ importers:
         specifier: ^4.9.0
         version: 4.13.16
 
-  platform/tts:
-    dependencies:
-      opusscript:
-        specifier: ^0.1.1
-        version: 0.1.1
-      zod:
-        specifier: ^4.1.0
-        version: 4.6.7
-    devDependencies:
-      '@types/node':
-        specifier: ^24.0.0
-        version: 24.19.2
-
   platform/ui:
     dependencies:
       '@ibbun/shared':
@@ -622,9 +609,21 @@ importers:
 
   slices/account:
     dependencies:
+      '@ibbun/auth':
+        specifier: workspace:*
+        version: link:../../platform/auth
+      '@ibbun/content-graph':
+        specifier: workspace:*
+        version: link:../../core/content-graph
       '@ibbun/learner':
         specifier: workspace:*
         version: link:../../core/learner
+      '@ibbun/learning-path':
+        specifier: workspace:*
+        version: link:../../core/learning-path
+      '@ibbun/progress':
+        specifier: workspace:*
+        version: link:../../core/progress
       '@ibbun/shared':
         specifier: workspace:*
         version: link:../../platform/shared
@@ -634,19 +633,31 @@ importers:
       '@ibbun/ui':
         specifier: workspace:*
         version: link:../../platform/ui
+      hono:
+        specifier: ^4.9.0
+        version: 4.13.16
       react:
         specifier: ^19.1.0
         version: 19.3.1
       react-router:
         specifier: ^7.9.0
         version: 7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
     devDependencies:
+      '@ibbun/db':
+        specifier: workspace:*
+        version: link:../../platform/db
       '@playwright/test':
         specifier: ^1.64.1
         version: 1.64.1
       '@testing-library/react':
         specifier: ^16.3.0
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.2
       '@types/react':
         specifier: ^19.1.0
         version: 19.3.0
@@ -778,9 +789,6 @@ importers:
 
   slices/content-generation:
     dependencies:
-      '@aws-sdk/client-s3':
-        specifier: ^3.1167.0
-        version: 3.1168.0
       '@ibbun/content-graph':
         specifier: workspace:*
         version: link:../../core/content-graph
@@ -802,9 +810,6 @@ importers:
       '@ibbun/slice':
         specifier: workspace:*
         version: link:../../platform/slice
-      '@ibbun/tts':
-        specifier: workspace:*
-        version: link:../../platform/tts
       zod:
         specifier: ^4.1.0
         version: 4.6.7
@@ -1072,61 +1077,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.1.0
         version: 19.3.0(@types/react@19.3.0)
-      happy-dom:
-        specifier: ^20.0.0
-        version: 20.14.6
-
-  slices/listening:
-    dependencies:
-      '@ibbun/auth':
-        specifier: workspace:*
-        version: link:../../platform/auth
-      '@ibbun/content-graph':
-        specifier: workspace:*
-        version: link:../../core/content-graph
-      '@ibbun/db':
-        specifier: workspace:*
-        version: link:../../platform/db
-      '@ibbun/jobs':
-        specifier: workspace:*
-        version: link:../../platform/jobs
-      '@ibbun/learner':
-        specifier: workspace:*
-        version: link:../../core/learner
-      '@ibbun/mail':
-        specifier: workspace:*
-        version: link:../../platform/mail
-      '@ibbun/progress':
-        specifier: workspace:*
-        version: link:../../core/progress
-      '@ibbun/shared':
-        specifier: workspace:*
-        version: link:../../platform/shared
-      '@ibbun/slice':
-        specifier: workspace:*
-        version: link:../../platform/slice
-      '@ibbun/ui':
-        specifier: workspace:*
-        version: link:../../platform/ui
-      hono:
-        specifier: ^4.9.0
-        version: 4.13.16
-      react:
-        specifier: ^19.1.0
-        version: 19.3.1
-      zod:
-        specifier: ^4.1.0
-        version: 4.6.7
-    devDependencies:
-      '@testing-library/react':
-        specifier: ^16.3.0
-        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@types/node':
-        specifier: ^24.0.0
-        version: 24.19.2
-      '@types/react':
-        specifier: ^19.1.0
-        version: 19.3.0
       happy-dom:
         specifier: ^20.0.0
         version: 20.14.6
@@ -4181,9 +4131,6 @@ packages:
   open@8.4.2:
     resolution: {integrity: sha512-7x81NCL719oNbsq/3mh+hVrAWmFuEYUqrq/Iw3kUzH8ReypT9QQ0BLoJS7/G9k6N81XjW4qHWtjWwe/9eLy1EQ==}
     engines: {node: '>=12'}
-
-  opusscript@0.1.1:
-    resolution: {integrity: sha512-mL0fZZOUnXdZ78woRXp18lApwpp0lF5tozJOD1Wut0dgrA9WuQTgSels/CSmFleaAZrJi/nci5KOVtbuxeWoQA==}
 
   ora@8.2.0:
     resolution: {integrity: sha512-weP+BZ8MVNnlCm8c0Qdc1WSWq4Qn7I+9CJGm7Qali6g44e/PUzbjNqJX5NJ9ljlNMosfJvg1fKEGILklK9cwnw==}
@@ -7655,8 +7602,6 @@ snapshots:
       define-lazy-prop: 2.0.0
       is-docker: 2.2.1
       is-wsl: 2.2.0
-
-  opusscript@0.1.1: {}
 
   ora@8.2.0:
     dependencies:

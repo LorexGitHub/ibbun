@@ -5,7 +5,7 @@ import { createDb } from "@ibbun/db";
 import { createLearnerAuth, learnerConfigFromEnv } from "@ibbun/learner";
 import type { Mail } from "@ibbun/mail";
 import { createSqsJobsFromEnv } from "@ibbun/jobs";
-import { createProgress, createTexts } from "@ibbun/progress";
+import { createClearedLevels, createLookups, createProgress, createTexts } from "@ibbun/progress";
 import { DEFAULT_PRACTICE } from "../practice/server/practice-api.ts";
 import type { ReadingDeps } from "./reading-api.ts";
 
@@ -26,6 +26,8 @@ export const productionDeps = (env: Record<string, string | undefined>): Reading
     contentGraph: createContentGraph(db),
     progress: createProgress(db),
     texts: createTexts(db),
+    lookups: createLookups(db),
+    clearedLevels: createClearedLevels(db),
     learners,
     guards: createAuthGuards(sessions),
     now: () => new Date(),

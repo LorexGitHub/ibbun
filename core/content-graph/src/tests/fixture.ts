@@ -112,13 +112,13 @@ export const fixture = () => {
   graph.sentenceUsesWord.push({ id: next(), sentenceId: sentence, wordId: taberu.id, formId: taberu.formId, readingId: taberu.readingId, senseId: taberu.senseId, spanStart: 3, spanEnd: 6, ...life() });
   graph.override.push({ id: next(), recordId: sentence, field: "audioKey", value: "audio/s1.ogg", basedOn: null, state: "active", ...life() });
 
-  const grammar = (title: string, meaning: string, explanation: string | null) => {
+  const grammar = (title: string, meaning: string, explanation: string | null, otherForms: string[] = []) => {
     const gid = item("grammar_point");
-    graph.grammarPoint.push({ studyItemId: gid, title, forms: [{ text: title, register: "casual" }], formation: ["V-て", "しまう"], register: "neutral", meaning, notes: null, matcherRule: null });
+    graph.grammarPoint.push({ studyItemId: gid, title, forms: [{ text: title, register: "casual" }, ...otherForms.map((text) => ({ text, register: "polite" as const }))], formation: ["V-て", "しまう"], register: "neutral", meaning, notes: null, matcherRule: null });
     if (explanation) graph.japaneseExplanation.push({ id: next(), wordSenseId: null, grammarPointId: gid, text: explanation, ...life() });
     return gid;
   };
-  const teshimau = grammar("〜てしまう", "to do completely", "動作が完了したことや、残念な気持ちを表す。");
+  const teshimau = grammar("〜てしまう", "to do completely", "動作が完了したことや、残念な気持ちを表す。", ["〜ちまいます"]);
   graph.override.push({ id: next(), recordId: teshimau, field: "meaning", value: "to do completely; to do by mistake", basedOn: "to do completely", state: "active", ...life() });
   const chau = grammar("〜ちゃう", "casual てしまう", null);
   level(teshimau, "N4", "list");

@@ -1,4 +1,4 @@
-# The buckets CloudFront serves (ADR 0017): the built web app and the generated audio. Both are
+# The buckets CloudFront serves (ADR 0017): the built web app. It is
 # private; the cdn module grants its distribution read access. The content bucket for the static
 # export arrives with the export.
 variable "name" {
@@ -9,11 +9,9 @@ variable "name" {
 data "aws_caller_identity" "current" {}
 
 locals {
-  # The web app is rebuilt on every deploy, so emptying its bucket loses nothing. Audio takes
-  # VOICEVOX hours to generate, so its bucket refuses to be destroyed while it holds files.
+  # The web app is rebuilt on every deploy, so emptying its bucket loses nothing.
   buckets = {
-    web   = { force_destroy = true }
-    audio = { force_destroy = false }
+    web = { force_destroy = true }
   }
 }
 
@@ -35,8 +33,4 @@ resource "aws_s3_bucket_public_access_block" "this" {
 
 output "web" {
   value = aws_s3_bucket.this["web"]
-}
-
-output "audio" {
-  value = aws_s3_bucket.this["audio"]
 }

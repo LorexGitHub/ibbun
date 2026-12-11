@@ -34,7 +34,7 @@ const meanings = (c: Character) => groups(c).flatMap((g) => g.meanings.filter((m
 /**
  * Parses a jmdict-simplified `kanjidic2-all` file and its `kradfile` into Kanji records in upstream order.
  * Every character is kept, including the ones with no English meaning or no readings. The first stroke count is the
- * accepted one; the rest are common miscounts. KanjiVG strokes arrive from their own source, so `strokes` starts empty.
+ * accepted one; the rest are common miscounts. `strokes` is no longer imported, so it starts empty.
  * A character that does not match the format fails the whole run, so a changed upstream format cannot half-apply.
  */
 export const parseKanjidic = (kanjidicJson: string, kradfileJson: string): KanjiRecord[] => {

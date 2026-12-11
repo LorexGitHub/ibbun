@@ -74,7 +74,7 @@ Open sign-up means Learners trigger LLM spend: every Learn batch asks for a Batc
 ## Deactivating and deleting
 
 - **Deactivate** (Supervisor, from `/admin`): the account's sessions end and it can't log in. Its data stays. A Supervisor can reactivate it.
-- **Delete** (the Learner, from settings, after entering their password again): every Learner-owned row is hard-deleted: account, sessions, preferences, Reviews, Mastery projections, Batch Text records, story state, Learning Path seed and Tracks. Batch Text Reading Passages stay in the Content Graph as shared content, because they hold no personal data. Learner answer flags in Content Approval stay, with the author cleared.
+- **Delete** (the Learner, from settings, after entering their password again): every Learner-owned row is hard-deleted: account, sessions, preferences, Reviews, Mastery projections, Batch Text and Practice Text records, Lookups, story state, Learning Path seed and Active Levels. Batch Text Reading Passages stay in the Content Graph as shared content, because they hold no personal data. Learner answer flags in Content Approval stay, with the author cleared.
 - Tables in other packages that hold Learner data reference `learner`'s Learner ID with `ON DELETE CASCADE`. Answer flags use `ON DELETE SET NULL`. A contract test in each package checks that deleting a Learner leaves none of their rows behind.
 - There's no data export in v1.
 

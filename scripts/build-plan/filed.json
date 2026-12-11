@@ -95,5 +95,6 @@
  "pv-tide-reading": 367,
  "pv-tide-today": 368,
  "pv-infra": 369,
- "pv-credits": 370
+ "pv-credits": 370,
+ "pv-cg-delete": 409
 }

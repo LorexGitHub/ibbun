@@ -30,7 +30,7 @@ Only N5–N1 Grammar Points are seeded. ibbun is built for JLPT learners. Unleve
 | Formation | yes | Structured slots (V-て + しまう), not free text. Matcher Rules are written against it |
 | Register | yes | `casual`, `neutral`, `polite` or `formal` |
 | English meaning | yes | Short, like a Word sense gloss |
-| Japanese Explanation | no, but needed to study it | Generated after the point is approved; until it is approved the point is Suspended through Content Approval ([content-approval.md](content-approval.md)). The reviewer sees any matching ja Wiktionary entry as reference |
+| Japanese Explanation | no, but needed to study it | Generated after the point is approved; until it is approved the point is Suspended through Content Approval ([content-approval.md](content-approval.md)) |
 | JLPT Level assignment | yes | See below |
 | Matcher Rule | no; if present it must pass | See below |
 | Notes | no | English usage notes. hanabira's long explanation starts here |

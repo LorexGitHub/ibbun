@@ -1,7 +1,6 @@
 import type { JlptLevel } from "@ibbun/shared";
 import { levelQuery } from "@ibbun/ui";
-import { Batch, BatchTextStart, BatchTextStatus, CompleteResponse, LookupView, State, type CompleteRequest, type Track } from "../contract.ts";
-import { ClipVerdict, type ClipAnswer } from "../listening/contract.ts";
+import { Batch, BatchTextStart, BatchTextStatus, CompleteResponse, LookupView, State, type CompleteRequest, type Level } from "../contract.ts";
 
 const BASE = "/api/learn";
 
@@ -24,14 +23,14 @@ export type LearnApi = {
   batch: (level?: JlptLevel) => Promise<Batch>;
   /** The Learn now batch for one Study Item: it and its pulled-in dependencies. */
   now: (studyItemId: string) => Promise<Batch>;
-  saveTracks: (tracks: Track[]) => Promise<State>;
+  saveLevels: (levels: Level[]) => Promise<State>;
   skip: (studyItemId: string, now?: boolean) => Promise<void>;
   complete: (request: CompleteRequest) => Promise<number>;
-  /** Grades one try at a Listening Clip's quiz; a pass is recorded. */
-  answerClip: (answer: ClipAnswer) => Promise<ClipVerdict>;
   /** Asks for the Batch Text of the picked batch; false when the Learner is at the limit and the batch gets none. */
   startText: (studyItemIds: string[]) => Promise<boolean>;
   text: (studyItemIds: string[]) => Promise<BatchTextStatus>;
+  /** The Learner finished the Batch Text. Never sent for a skipped one, which stays Unread. */
+  markRead: (textId: string) => Promise<void>;
   lookUp: (wordId: string) => Promise<LookupView>;
 };
 
@@ -39,11 +38,11 @@ export const learnApi: LearnApi = {
   state: async () => State.parse(await call("/state")),
   batch: async (level) => Batch.parse(await call(`/batch${levelQuery(level)}`)),
   now: async (studyItemId) => Batch.parse(await call(`/now/${encodeURIComponent(studyItemId)}`)),
-  saveTracks: async (tracks) => State.parse(await send("PUT", "/tracks", { tracks })),
+  saveLevels: async (levels) => State.parse(await send("PUT", "/levels", { levels })),
   skip: async (studyItemId, now) => void (await send("POST", "/skip", { studyItemId, now })),
   complete: async (request) => CompleteResponse.parse(await send("POST", "/complete", request)).recorded,
-  answerClip: async (answer) => ClipVerdict.parse(await send("POST", "/clip/answer", answer)),
   startText: async (studyItemIds) => BatchTextStart.parse(await send("POST", "/batch-text", { studyItemIds })).enqueued,
   text: async (studyItemIds) => BatchTextStatus.parse(await call(`/batch-text?ids=${studyItemIds.join(",")}`)),
+  markRead: async (textId) => void (await send("POST", "/batch-text/read", { textId })),
   lookUp: async (wordId) => LookupView.parse(await send("POST", "/lookups", { wordId })),
 };

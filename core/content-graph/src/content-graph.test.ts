@@ -171,6 +171,26 @@ const contract = (make: () => Promise<ContentGraph>) => {
     });
   });
 
+  describe("word", () => {
+    it("returns a Word as dictionary data: visible forms, readings and senses in order, overrides applied, and its level", async () => {
+      expect(await cg.word(id("taberu"))).toEqual({
+        id: id("taberu"),
+        level: "N5",
+        usuallyKana: false,
+        forms: [
+          { id: g.ids.taberuForm, text: "食べる" },
+          { id: g.ids.taberuSecondForm, text: "喰べる" },
+        ],
+        readings: [{ id: g.ids.taberuReading, text: "たべる" }],
+        senses: [{ id: g.ids.taberuSense, partsOfSpeech: ["v1"], glosses: ["to eat", "to consume"] }],
+      });
+    });
+
+    it.each(["draftWord", "rejectedWord", "retiredWord", "missing", "shoku", "teshimau", "clip"] as const)("returns nothing for %s", async (key) => {
+      expect(await cg.word(id(key))).toBeNull();
+    });
+  });
+
   describe("levelList", () => {
     it("lists the visible Study Items of one type whose current level is that level", async () => {
       expect((await cg.levelList("N5", "word")).map((s) => s.label)).toEqual(["食べる"]);
@@ -204,6 +224,16 @@ const contract = (make: () => Promise<ContentGraph>) => {
       expect(await labels("CONSUME")).toEqual(["食べる"]);
       expect(await labels("food")).toEqual(["食"]);
       expect(await labels("〜てしま")).toEqual(["〜てしまう"]);
+    });
+
+    it("finds a Grammar Point by any of its forms, not only its title", async () => {
+      expect(await labels("ちまいます")).toEqual(["〜てしまう"]);
+    });
+
+    it("searches one type only when asked, so the limit is spent on it", async () => {
+      expect((await cg.search("to", { type: "grammar_point" })).map((s) => s.label)).toEqual(["〜てしまう"]);
+      expect((await cg.search("to", { type: "grammar_point", limit: 0 }))).toEqual([]);
+      expect((await cg.search("food", { type: "grammar_point" }))).toEqual([]);
     });
 
     it("puts exact matches before prefix matches before the rest", async () => {

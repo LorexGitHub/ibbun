@@ -1,31 +1,34 @@
-/* The Today screen in the Ma look (ADR 0014): one number, one next step, the way up. Colours come from @ibbun/ui. */
-.today { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 4vh; }
-.today-count { margin-top: var(--space-lg); font-size: var(--text-hero); font-weight: 800; line-height: 0.9; }
+/* The Today screen in Tide (ADR 0024): the greeting and one line in the sky, the number on the surface, the next step and the way up in the seabed.
+   Colours come from @ibbun/ui; the seabed is printed in on-accent, so what sits in it follows currentColor. */
+.today-sky { padding-top: 4vh; }
+.today-count { margin: 0; font-size: var(--text-hero); font-weight: 800; line-height: 0.9; }
+.tide-surface .today-count { position: absolute; right: 7vw; top: var(--tide-y); transform: translateY(-70%); }
 .today-line { margin-top: var(--space-md); font: 500 var(--text-title) var(--font-display); }
 .today-breakdown { margin-top: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
-.today-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: var(--space-xl); }
-.today-search { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 440px; margin-top: var(--space-xl); padding: 12px 4px; border: 0; border-bottom: 1px solid var(--color-ink-2); background: none; color: var(--color-ink-2); font: inherit; text-align: left; cursor: pointer; transition: color var(--dur-micro), border-color var(--dur-micro); }
-.today-search:hover { color: var(--color-ink); border-color: var(--color-ink); }
+.today-unread { margin-bottom: var(--space-md); font-size: var(--text-sm); }
+.today-unread a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.today-search { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 440px; margin-top: var(--space-md); padding: 12px 4px; border: 0; border-bottom: 1px solid var(--color-ink-2); background: none; color: var(--color-ink-2); font: inherit; text-align: left; cursor: pointer; transition: color var(--dur-micro), border-color var(--dur-micro); }
+.today-search:hover, .today-search:focus-visible { color: var(--color-ink); border-color: var(--color-ink); }
 .today-search [lang="ja"] { color: var(--color-accent); }
 .today-search kbd { margin-left: auto; font: 500 var(--text-xs) var(--font-body); color: var(--color-muted); }
 
-.path { margin: var(--space-3xl) auto 0; max-width: 760px; text-align: center; }
+.path { margin: var(--space-md) 0 0; max-width: 620px; text-align: center; color: inherit; }
 .path h2 { font-size: var(--text-section); }
-.path > p { margin-top: var(--space-xs); color: var(--color-ink-2); }
-.levels-track { position: relative; margin-top: var(--space-xl); }
-.levels-line, .levels-fill { position: absolute; top: 9px; left: 10px; height: 1px; background: var(--color-rule); }
+.path > p { margin-top: var(--space-xs); opacity: 0.85; }
+.levels-track { position: relative; margin-top: var(--space-xs); }
+.levels-line, .levels-fill { position: absolute; top: 9px; left: 10px; height: 1px; background: currentColor; opacity: 0.4; }
 .levels-line { right: 10px; }
-.levels-fill { height: 3px; top: 8px; max-width: calc(100% - 20px); background: var(--color-accent); border-radius: 2px; }
+.levels-fill { height: 3px; top: 8px; max-width: calc(100% - 20px); background: currentColor; opacity: 1; border-radius: 2px; }
 .levels { position: relative; list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; }
 .level { width: 20px; overflow: visible; }
 .level a { display: flex; flex-direction: column; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
-.level a:hover b, .level a:focus-visible b { color: var(--color-accent); }
-.level-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--color-edge); background: var(--color-paper); }
-.level.done .level-dot { border-color: var(--color-accent); background: var(--color-accent); }
-.level.now .level-dot { border-color: var(--color-accent); }
-.level b { font: 500 24px var(--font-display); color: var(--color-muted); }
-.level.now b { font-weight: 800; color: var(--color-ink); }
-.level small { color: var(--color-muted); font-size: var(--text-xs); white-space: nowrap; }
+.level a:hover b, .level a:focus-visible b { text-decoration: underline; }
+.level-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor; opacity: 0.6; }
+.level.done .level-dot { background: currentColor; opacity: 1; }
+.level.now .level-dot { opacity: 1; }
+.level b { font: 500 24px var(--font-display); opacity: 0.7; }
+.level.now b { font-weight: 800; opacity: 1; }
+.level small { opacity: 0.75; font-size: var(--text-xs); white-space: nowrap; }
 
 @media (max-width: 560px) {
   .level b { font-size: 18px; }
@@ -34,18 +37,10 @@
 
 /* Arrival, the screen's one authored moment: the lines of the hero in a short capped stagger, the count rolls up
    from 0 (today.tsx), then the line along the way up draws to where the Learner is and that dot is stamped. */
-.app-main > .today { animation: none; }
-.today > * { animation: ma-rise var(--dur-long) var(--ease-out) both; }
-.today > :nth-child(2) { animation-delay: calc(var(--stagger) * 1); }
-.today > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
-.today > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
-.today > :nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
-.today > :nth-child(n + 6) { animation-delay: calc(var(--stagger) * 5); }
-.app-main > .path { animation-delay: calc(var(--stagger) * 5); }
 .levels-fill { transform-origin: left center; animation: ma-draw var(--dur-focal) var(--ease-in-out) 520ms both; }
 .level.now .level-dot { animation: ma-stamp 420ms var(--ease-out) calc(520ms + var(--dur-focal)) both; }
 .level a .level-dot, .level a b { transition: border-color var(--dur-short), color var(--dur-short), scale var(--dur-short) var(--ease-out); }
-.level a:hover .level-dot, .level a:focus-visible .level-dot { scale: 1.15; border-color: var(--color-accent); }
+.level a:hover .level-dot, .level a:focus-visible .level-dot { scale: 1.15; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .levels-fill { animation: none; }
   .level.now .level-dot { animation: none; }
@@ -54,7 +49,7 @@
 
 /* Phones: the greeting wraps as whole words, the search keeps one line, and the end labels stay on screen */
 @media (max-width: 560px) {
-  .today .caps { letter-spacing: 0.16em; }
+  .today-sky .caps { letter-spacing: 0.16em; }
   .today-search { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .levels-track { margin-inline: 30px; }
 }

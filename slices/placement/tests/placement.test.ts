@@ -40,11 +40,11 @@ describe("placement", () => {
     expect((await s.api.request("/N5", { method: "POST", body: "{}" })).status).toBe(401);
   });
 
-  it("lists the kanji, words and grammar points of a level, none of them Known yet", async () => {
+  it("lists the Grammar Points of a level with pattern, meaning and first Example, none Known yet", async () => {
     const body = await list(await s.get("N5"));
     expect(body.level).toBe("N5");
-    expect(new Set(body.items.map((i) => i.type))).toEqual(new Set(["kanji", "word", "grammar_point"]));
-    expect(body.items).toHaveLength(30);
+    expect(body.items).toHaveLength(10);
+    expect(body.items[0]).toMatchObject({ id: s.ids.grammar["〜です"], pattern: "〜です", meaning: "to be (polite)", example: { text: "わたしは学生です。", target: { start: 6, end: 8 } } });
     expect(body.items.some((i) => i.known)).toBe(false);
   });
 
@@ -57,7 +57,7 @@ describe("placement", () => {
   });
 
   it("makes ticked items Known through manual Reviews, and shows them Known afterwards", async () => {
-    const [a, b] = [s.ids.kanji["日"]!, s.ids.words["日本"]!];
+    const [a, b] = [s.ids.grammar["〜です"]!, s.ids.grammar["〜は"]!];
     const res = await s.post("N5", { studyItemIds: [a, b] });
     expect(PlacementResult.parse(await res.json())).toEqual({ recorded: 2 });
 
@@ -71,7 +71,7 @@ describe("placement", () => {
   });
 
   it("leaves a placed item to be checked by a later Review", async () => {
-    const id = s.ids.kanji["日"]!;
+    const id = s.ids.grammar["〜です"]!;
     await s.post("N5", { studyItemIds: [id] });
     const item = await s.progress.item(learner.learnerId, id);
     expect(item).toMatchObject({ known: true, introduced: true, mastery: "young" });
@@ -81,14 +81,14 @@ describe("placement", () => {
   });
 
   it("records an item once however often it is ticked", async () => {
-    const id = s.ids.kanji["日"]!;
+    const id = s.ids.grammar["〜です"]!;
     await s.post("N5", { studyItemIds: [id, id] });
     expect(PlacementResult.parse(await (await s.post("N5", { studyItemIds: [id] })).json())).toEqual({ recorded: 0 });
     expect(await s.progress.log(learner.learnerId)).toHaveLength(1);
   });
 
   it("refuses ticks for an item that is not on the level, and records none of the batch", async () => {
-    const res = await s.post("N4", { studyItemIds: [s.ids.kanji["日"]!] });
+    const res = await s.post("N4", { studyItemIds: [s.ids.grammar["〜です"]!] });
     expect(res.status).toBe(400);
     expect(await s.progress.log(learner.learnerId)).toEqual([]);
   });

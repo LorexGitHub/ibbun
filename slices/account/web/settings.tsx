@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { Button, ThemePicker } from "@ibbun/ui";
+import { Button, STILL, ThemePicker, useWater } from "@ibbun/ui";
 import type { ActiveSession, CurrentLearner } from "@ibbun/learner/client";
 import { useClient } from "./client.ts";
 import { Field, Form, Notice, useOutcome } from "./form.tsx";
+import { ActiveLevelsSection } from "./levels.tsx";
 import { PreferencesSection } from "./preferences.tsx";
 
 /** One of the three columns that sit side by side. */
@@ -131,8 +132,9 @@ const DeleteAccount = () => {
   );
 };
 
-/** Settings across the width: Look, Study and Account side by side, Devices in a pane. Sends a visitor without a session to log in. */
+/** Settings across the width on still water (ADR 0024): Look, Study and Account side by side, Devices in a pane. Sends a visitor without a session to log in. */
 export const Settings = () => {
+  useWater(STILL);
   const client = useClient();
   const navigate = useNavigate();
   const [learner, setLearner] = useState<CurrentLearner | null>(null);
@@ -149,6 +151,9 @@ export const Settings = () => {
           <ThemePicker />
         </Column>
         <Column title="Study">
+          <h3>Active Levels</h3>
+          <ActiveLevelsSection />
+          <h3>Reading and Learn</h3>
           <PreferencesSection />
         </Column>
         <Column title="Account">

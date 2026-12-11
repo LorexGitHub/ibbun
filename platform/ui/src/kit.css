@@ -1,8 +1,8 @@
-/* The Ma kit (ADR 0014): lots of space, Mincho for what matters, one accent. Screens add layout; the kit holds the material. */
+/* The kit: Ma's material (ADR 0014), lots of space, Mincho for what matters, one accent, in Tide's frame (ADR 0024, tide.css). Screens add layout; the kit holds the material. */
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { overflow-x: clip; }
-html { background: var(--color-paper); color: var(--color-ink); accent-color: var(--color-accent); scrollbar-color: var(--color-muted) var(--color-paper); }
+html { background: var(--color-paper); color: var(--color-ink); accent-color: var(--color-accent); }
 body { margin: 0; font: 400 var(--text-md)/1.55 var(--font-body); -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
 ::selection { background: color-mix(in oklab, var(--color-accent) 30%, transparent); color: var(--color-ink); }
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
@@ -78,24 +78,23 @@ rt { font-size: 0.5em; color: var(--color-ink-2); letter-spacing: 0; }
 /* The logo: 文 on an accent seal */
 .mark { flex: none; }
 
-/* The frame every screen shares */
-.app { min-height: 100vh; display: flex; flex-direction: column; isolation: isolate; }
-/* The screen's kanji, bleeding off the bottom right. Ink at 6% reads as a watermark in all ten looks. */
-.app-kanji { position: fixed; right: -0.08em; bottom: -0.2em; z-index: -1; font: 500 clamp(200px, 42vw, 540px)/1 var(--font-jp); color: color-mix(in oklab, var(--color-ink) 6%, transparent); pointer-events: none; user-select: none; }
+/* The frame every screen shares: one window-high column over the sea. --tide-bed is the room the dock and the footer take at the bottom. */
+.app { position: relative; z-index: 1; height: 100dvh; display: flex; flex-direction: column; isolation: isolate; --tide-bed: 11rem; }
 .app-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding-block: var(--space-lg); }
 .brand { display: flex; border-radius: 8px; }
 .nav-links { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
 .session-count { color: var(--color-muted); font: 500 var(--text-md) var(--font-body); font-variant-numeric: tabular-nums; }
 .nav-aside { display: flex; gap: var(--space-xs); align-items: center; }
-.app-main { flex: 1; padding-block: var(--space-xl) var(--space-3xl); }
+/* The stage. A screen that has not taken up the zones scrolls on dry land above the seabed; a Screen fills the stage to the bottom. */
+.app-main { position: relative; flex: 1; min-height: 0; margin-bottom: var(--tide-bed); padding-block: var(--space-xl) var(--space-3xl); }
+.app-main:has(> .tide-screen) { margin-bottom: 0; padding-block: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 
-.app-footer { padding-block: var(--space-xl) calc(var(--space-3xl) + var(--space-xl)); border-top: 1px solid var(--color-rule); color: var(--color-muted); font-size: var(--text-xs); }
+.app-footer { padding-block: var(--space-sm) max(var(--space-sm), env(safe-area-inset-bottom)); font-size: var(--text-xs); opacity: 0.8; }
 .app-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-md); }
 .app-footer p { max-width: 72ch; }
 .app-footer a { color: inherit; }
 .attribution { color: var(--color-muted); font-size: var(--text-sm); }
 
-.audio { display: inline-flex; }
 
 @media (max-width: 720px) {
   .app-nav { flex-wrap: wrap; }
@@ -119,8 +118,8 @@ rt { font-size: 0.5em; color: var(--color-ink-2); letter-spacing: 0; }
 .theme-mode-glyph { font-family: var(--font-jp); font-size: 1.1em; line-height: 1; }
 .theme-mode[aria-checked="true"] { background: var(--color-accent); color: var(--color-accent-ink); font-weight: 600; }
 
-/* The dock: the app's map along the bottom of the screen */
-.app-dock { position: fixed; inset-inline: 0; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 40; display: flex; justify-content: center; pointer-events: none; }
+/* The seabed of the frame: the dock, the app's map, printed on the sea, then the footer. Always under water. */
+.app-dock { position: fixed; inset: auto 0 0; z-index: 40; display: grid; gap: var(--space-sm); color: var(--color-accent-ink); pointer-events: none; }
 .app-dock > * { pointer-events: auto; }
 
 /* The level filter of a door opened for one level: "All" and the five levels in the top line */

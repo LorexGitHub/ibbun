@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- **The showcase stage** (`infra/showcase`, modules in `infra/modules`): CloudFront, the web and audio buckets, the API Lambda behind an `AWS_IAM` function URL, Aurora Serverless v2 and SSM.
+- **The showcase stage** (`infra/showcase`, modules in `infra/modules`): CloudFront, the web bucket, the API Lambda behind an `AWS_IAM` function URL, Aurora Serverless v2 and SSM.
 - **Build and deploy scripts** (`scripts/infra/`): `pnpm stack:build:api`, `pnpm stack:build`, `pnpm stack:deploy:web`.
 
 ## How to get to it (user POV)
@@ -18,4 +18,4 @@ Needs a deployed showcase stage and AWS credentials. Open the output URL, check 
 ## Gotchas
 
 - There is no local emulator. Locally the app runs on `docker compose`.
-- The jobs side (queue, worker, schedules, Sudachi, VOICEVOX, imports, SES) is not in Terraform yet.
+- The jobs side (queue, worker, schedules, Sudachi, imports, SES) is not in Terraform yet.

@@ -1,44 +1,32 @@
-import { useState } from "react";
-import { Button, Card, Furigana } from "@ibbun/ui";
-import type { Lesson, QuizPrompt } from "../contract.ts";
-import { readingIn } from "./batch-view.ts";
-
-type Said = "known" | "not yet";
-
-/** The Example with the Study Item marked in it. Its reading shows once the card is turned. */
-const InSentence = ({ prompt, turned }: { prompt: QuizPrompt; turned: Said | null }) => {
-  const { before, target, after } = prompt.sentence;
-  const reading = turned ? readingIn(prompt) : undefined;
-  return (
-    <>
-      {before}
-      <mark>{reading ? <Furigana segments={[{ text: target, reading }]} /> : target}</mark>
-      {after}
-    </>
-  );
-};
+import { useState, type ReactNode } from "react";
+import { Button, Screen, type Water } from "@ibbun/ui";
+import type { Lesson } from "../contract.ts";
+import { glyphSize } from "./batch-view.ts";
 
 const Facts = ({ lesson }: { lesson: Lesson }) => (
   <>
-    {lesson.reading && (
-      <p className="jp lesson-reading" lang="ja">
-        {lesson.reading}
-      </p>
-    )}
-    <ul className="lesson-meanings">
-      {lesson.meanings.map((m) => (
-        <li key={m} lang="en">
-          {m}
-        </li>
-      ))}
-    </ul>
+    <p className="lesson-meaning" lang="en">
+      {lesson.meaning}
+    </p>
     <dl className="lesson-details">
-      {lesson.details.map((d) => (
-        <div key={d.label}>
-          <dt>{d.label}</dt>
-          <dd>{d.value}</dd>
+      {lesson.formation.length > 0 && (
+        <div>
+          <dt>Formation</dt>
+          <dd>{lesson.formation.join(" / ")}</dd>
         </div>
-      ))}
+      )}
+      {lesson.casualForms.length > 0 && (
+        <div>
+          <dt>Casual form</dt>
+          <dd>{lesson.casualForms.join(" / ")}</dd>
+        </div>
+      )}
+      {lesson.notes && (
+        <div>
+          <dt>Notes</dt>
+          <dd>{lesson.notes}</dd>
+        </div>
+      )}
     </dl>
     {lesson.japaneseExplanation && (
       <p lang="ja" className="jp lesson-explanation">
@@ -48,6 +36,7 @@ const Facts = ({ lesson }: { lesson: Lesson }) => (
   </>
 );
 
+/** The Example is printed under water: it is what the Learner reads last, beside the action. */
 const Example = ({ lesson }: { lesson: Lesson }) => (
   <div className="lesson-example">
     <p className="jp" lang="ja">
@@ -57,62 +46,52 @@ const Example = ({ lesson }: { lesson: Lesson }) => (
   </div>
 );
 
-/** The taught side. A card that led with the Example has shown it already, so it adds only the translation. */
-const Back = ({ lesson, prompt, inSentence }: { lesson: Lesson; prompt: QuizPrompt; inSentence: boolean }) =>
-  inSentence ? (
-    <>
-      {prompt.translationEn && (
-        <p lang="en" className="lesson-translation">
-          {prompt.translationEn}
-        </p>
-      )}
-      <Facts lesson={lesson} />
-    </>
-  ) : (
-    <>
-      <Facts lesson={lesson} />
-      <Example lesson={lesson} />
-    </>
-  );
+/** The Grammar Point's pattern, the display type that floats on the surface; a long pattern is smaller. */
+const Glyph = ({ title }: { title: string }) => (
+  <h2 className={`learn-glyph learn-glyph--${glyphSize(title)}`} lang="ja">
+    {title}
+  </h2>
+);
 
-type Props = {
-  lesson: Lesson;
-  prompt: QuizPrompt;
-  /** Show the item marked inside its Example first, instead of alone. */
-  inSentence: boolean;
-  last: boolean;
-  onNext: () => void;
-  onKnown: () => void;
-};
+type Props = { lesson: Lesson; last: boolean; water: Water; count: ReactNode; onNext: () => void; onKnown: () => void };
 
 /**
- * One Study Item as a card with two sides. The front asks whether the Learner knows it. The back teaches it. The answer changes nothing: only "Mark as Known" keeps the item out of the quiz.
+ * One Grammar Point as a card with two sides. The front asks whether the Learner knows it. The back teaches it: meaning, formation, casual form and an Example. The answer changes nothing: only "Mark as Known" keeps the item out of the quiz.
  */
-export const LessonCard = ({ lesson, prompt, inSentence, last, onNext, onKnown }: Props) => {
-  const [said, setSaid] = useState<Said | null>(null);
+export const LessonCard = ({ lesson, last, water, count, onNext, onKnown }: Props) => {
+  const [said, setSaid] = useState(false);
   return (
-    <Card className="lesson-card">
-      <h2 className={inSentence ? "jp in-sentence" : "jp"} lang="ja">
-        {inSentence ? <InSentence prompt={prompt} turned={said} /> : lesson.title}
-      </h2>
-      {said ? (
-        <>
-          <Back lesson={lesson} prompt={prompt} inSentence={inSentence} />
+    <Screen
+      water={water}
+      surface={<Glyph title={lesson.title} />}
+      sky={
+        <section className="lesson-card">
+          {count}
+          {said && <Facts lesson={lesson} />}
+        </section>
+      }
+      seabed={
+        said ? (
+          <>
+            <Example lesson={lesson} />
+            <div className="lesson-actions">
+              <Button variant="primary" hotkey="Enter" onClick={onNext}>
+                {last ? "Start quiz" : "Next"}
+              </Button>
+              <Button onClick={onKnown}>Mark as Known</Button>
+            </div>
+          </>
+        ) : (
           <div className="lesson-actions">
-            <Button onClick={onKnown}>Mark as Known</Button>
-            <Button variant="primary" hotkey="Enter" onClick={onNext}>
-              {last ? "Start quiz" : "Next"}
+            <Button variant="primary" hotkey="2" onClick={() => setSaid(true)}>
+              I know this
+            </Button>
+            <Button hotkey="1" onClick={() => setSaid(true)}>
+              Not yet
             </Button>
           </div>
-        </>
-      ) : (
-        <div className="lesson-actions">
-          <Button hotkey="1" onClick={() => setSaid("not yet")}>Not yet</Button>
-          <Button variant="primary" hotkey="2" onClick={() => setSaid("known")}>
-            I know this
-          </Button>
-        </div>
-      )}
-    </Card>
+        )
+      }
+    />
   );
 };

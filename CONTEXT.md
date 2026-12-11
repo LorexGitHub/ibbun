@@ -11,7 +11,7 @@ The stable set of facts about Japanese that ibbun teaches from: Study Items, Sen
 _Avoid_: Curriculum, database, corpus
 
 **Learning Path**:
-The swappable rules that decide in what order Study Items are offered to a Learner, and whether any are locked. Each Learner's order is their own: a shuffle that respects dependencies.
+The swappable rules that decide in what order Grammar Points are offered to a Learner from their Active Levels, and whether any are locked. Each level's order is strict; ties within it are broken differently for each Learner.
 _Avoid_: Curriculum, deck order, syllabus
 
 **Active Level**:
@@ -63,7 +63,7 @@ A common mistake stored on an Example with an explanation. It is graded as a fai
 _Avoid_: Blacklist, trap answer
 
 **Reading Passage**:
-A longer Japanese text for practice. It is not a Study Item. Reading it doesn't feed the scheduler: Lookups are logged, and only marking a Grammar Point as Known in it counts.
+A longer Japanese text to read. It is not a Study Item and is read, never reviewed: Lookups are logged, and only marking a Grammar Point as Known in it counts.
 _Avoid_: Article, story, text
 
 **Lookup**:
@@ -105,7 +105,7 @@ Where a piece of content came from (which dataset and version, or that it was ge
 _Avoid_: Source, origin, credit
 
 **Attribution**:
-The credit a Learner sees because a licence requires it: a dataset acknowledgement, a contributor's name, a voice credit or a link back. It is always worked out from Provenance, never written by hand.
+The credit a Learner sees because a licence requires it: a dataset acknowledgement, a contributor's name or a link back. It is always worked out from Provenance, never written by hand.
 _Avoid_: Credit, source, Provenance
 
 **ibbun-owned**:
@@ -129,7 +129,7 @@ One model call made for a Generation Request, recording the model, prompt versio
 _Avoid_: Completion, call, generation
 
 **Retired**:
-Content withdrawn from Learners and the Learning Path but kept, so past Reviews still make sense. Content is retired, never deleted.
+Content withdrawn from Learners and the Learning Path but kept, so past Reviews still make sense. Content Learners may have met is retired, never deleted.
 _Avoid_: Deleted, archived, removed
 
 **Superseded**:
@@ -197,7 +197,7 @@ _Avoid_: Mastered, learned
 ### Studying
 
 **Learn**:
-A Learner's first meeting with a batch of New Study Items, ending in a quiz that must be answered fully correctly before they go into Reviews.
+A Learner's first meeting with a batch of New Grammar Points, ending in a quiz that must be answered fully correctly before they go into Reviews. The batch's Batch Text follows.
 _Avoid_: Lesson, unlock
 
 **Wrap-Up**:
@@ -209,7 +209,7 @@ An extra, short-lived re-test of the exact Example a Learner missed. It never ch
 _Avoid_: Leech, extra review
 
 **Cram**:
-Practice on chosen Study Items that leaves Mastery and statistics untouched.
+Practice on chosen Grammar Points that leaves Mastery and statistics untouched.
 _Avoid_: Practice mode, self-study
 
 **Cleared Level**:

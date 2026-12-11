@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Attribution, AudioPlayer, Button, buttonClass, Card, Footer, Furigana, Input, KanaInput, Layout, openGoTo, onGoTo, Pill, pillClass, revealTheme, Loading, SessionCount, SessionCountSlot, setTheme, Sheet, ThemePicker, useSystemModeSync } from "./index.ts";
+import { Attribution, Button, buttonClass, Card, Footer, Furigana, Input, KanaInput, Layout, openGoTo, onGoTo, Pill, pillClass, revealTheme, Loading, SessionCount, SessionCountSlot, setTheme, Sheet, ThemePicker, useSystemModeSync } from "./index.ts";
 
 afterEach(cleanup);
 
@@ -17,36 +17,26 @@ describe("Layout", () => {
     expect(home.textContent).toBe("");
     expect(container.querySelector(".nav-links")!.textContent).toBe("Reviews");
     expect(container.querySelector(".app-kanji")).toBeNull();
+    expect(container.querySelector("header")!.getAttribute("data-tide")).toBe("sky");
     expect(screen.getByText("N4")).toBeTruthy();
     expect(screen.getByRole("main").textContent).toBe("Today");
     expect(screen.getByRole("contentinfo").textContent).toContain("Electronic Dictionary Research and Development Group");
   });
 });
 
-describe("Layout's dock", () => {
-  it("puts the dock after the screen, and leaves the middle of the top line out when there is nothing for it", () => {
+describe("Layout's seabed", () => {
+  it("prints the dock and the footer in the seabed, after the screen, and leaves the middle of the top line out when there is nothing for it", () => {
     const { container } = render(
       <Layout dock={<nav aria-label="Dock">Today</nav>}>
         <h1>Today</h1>
       </Layout>,
     );
     expect(container.querySelector(".nav-links")).toBeNull();
+    const seabed = container.querySelector(".app-dock")!;
+    expect(seabed.getAttribute("data-tide")).toBe("seabed");
+    expect(seabed.firstElementChild!.textContent).toBe("Today");
+    expect(seabed.lastElementChild!.tagName).toBe("FOOTER");
     expect(screen.getByRole("navigation", { name: "Dock" }).textContent).toBe("Today");
-  });
-});
-
-describe("Layout's background kanji", () => {
-  it("stands the screen's kanji behind it, in Japanese and hidden from a screen reader", () => {
-    const { container } = render(
-      <Layout kanji="復">
-        <h1>Reviews</h1>
-      </Layout>,
-    );
-    const kanji = container.querySelector(".app-kanji")!;
-    expect(kanji.textContent).toBe("復");
-    expect(kanji.getAttribute("lang")).toBe("ja");
-    expect(kanji.getAttribute("aria-hidden")).toBe("true");
-    expect(screen.getByRole("main").textContent).toBe("Reviews");
   });
 });
 
@@ -308,39 +298,6 @@ describe("KanaInput and Input", () => {
     expect(onChange).toHaveBeenLastCalledWith("man");
     expect(input.getAttribute("type")).toBe("search");
     expect(input.className).toBe("input");
-  });
-});
-
-describe("AudioPlayer", () => {
-  it("plays and pauses the clip and says which it will do next", () => {
-    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
-    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
-    const { container } = render(<AudioPlayer src="/audio/1.mp3" label="あの男の人は先生です。" />);
-    const audio = container.querySelector("audio")!;
-    expect(audio.getAttribute("src")).toBe("/audio/1.mp3");
-
-    fireEvent.click(screen.getByRole("button", { name: "Play あの男の人は先生です。" }));
-    expect(play).toHaveBeenCalledOnce();
-    act(() => void audio.dispatchEvent(new Event("play")));
-
-    fireEvent.click(screen.getByRole("button", { name: "Pause あの男の人は先生です。" }));
-    expect(pause).toHaveBeenCalledOnce();
-    act(() => void audio.dispatchEvent(new Event("pause")));
-    expect(screen.getByRole("button").textContent).toBe("Play");
-
-    act(() => void audio.dispatchEvent(new Event("play")));
-    act(() => void audio.dispatchEvent(new Event("ended")));
-    expect(screen.getByRole("button").getAttribute("aria-pressed")).toBe("false");
-  });
-});
-
-describe("AudioPlayer when the browser refuses to play", () => {
-  it("stays ready to play and raises no error", async () => {
-    vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValue(new DOMException("blocked", "NotAllowedError"));
-    render(<AudioPlayer src="/audio/1.mp3" label="clip" />);
-    fireEvent.click(screen.getByRole("button", { name: "Play clip" }));
-    await Promise.resolve();
-    expect(screen.getByRole("button").textContent).toBe("Play");
   });
 });
 

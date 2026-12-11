@@ -35,19 +35,19 @@ Each file has an H1, one paragraph of user-visible behaviour, then exactly these
 - [reviews](./reviews.md): Review session, Wrap-Up, Ghosts. Built.
 - [cram](./cram.md): practice without changing Mastery. Built (needs the account slice to log in).
 - [placement](./placement.md): per-level tick-list making items Known. Built.
-- [browse](./browse.md): Kanji, Word and Grammar Point pages, search. Not built yet.
+- [browse](./browse.md): the Library of Grammar Points: level list with Mastery, search, item pages. Rebuilt for the pivot (#363).
 - [reading](./reading.md): Reading Passages, Batch Text episodes, Practice Texts. Not built yet.
-- [listening](./listening.md): free Listening practice, dialogues. Not built yet.
 - [dashboard](./dashboard.md): due counts, Mastery by level. Not built yet.
 - [account](./account.md): sign-up, verify, login, reset, sessions, deletion, preferences. Built.
 - [content-graph fixture](./content-graph-fixture.md): hand-made N5 dev/test graph and its loader. Built.
 - [import](./import.md): admin Import Runs and reports, scheduled JMdict refresh, staleness alarm. Built.
 - [content-generation](./content-generation.md): admin Generation Requests and Runs. Not built yet.
 - [content-approval](./content-approval.md): admin checks, reviewer agent, queue. Built (review job needs Sudachi and an LLM key).
-- [credits](./credits.md): the public Credits page, its sources, level note and UniDic notice. Built.
+- [credits](./credits.md): the public Credits page, its sources and level note. Built.
 
 ## Core modules without screens
 
 - `core/progress` (Review log, Scheduler, Mastery, Known, Introduced): no Learner journey of its own. Its proof is the contract tests in `core/progress/src/tests/progress.contract.ts`, run against Postgres and the fake (`pnpm test:packages`). The `learn`, `reviews`, `placement` and `dashboard` journeys exercise it through their screens.
-- `core/progress` texts (Batch Text and Practice Text records, their rolling 24 h counts, `isLevelCleared`, the Mixed-furigana rule `showsFurigana`): no Learner journey of its own. Its proof is `core/progress/src/tests/texts.contract.ts` (Postgres and the fake) and `core/progress/src/rules.test.ts`. The `learn`, `reading` and `listening` journeys exercise it through their screens.
+- `core/progress` (the Review log, Batch Text and Practice Text records, when a Batch Text was read and so which are Unread, Lookups, their rolling 24 h counts, `isLevelCleared` and the recorded first clear of a level, and the one migration that deletes Kanji, Word, Listening Clip and `lookup` Reviews): no Learner journey of its own. Its proof is the contracts in `core/progress/src/tests/` (`texts`, `lookups`, `cleared-levels`; Postgres and the fake), `core/progress/src/rules.test.ts` and `core/progress/src/migrations.test.ts`. The `learn`, `reading` and `dashboard` journeys exercise it through their screens.
+- `core/content-graph` reads and authoring (Study Item pages, Reading Passages, search, the Learning Path's items, Kanji facts for the Japanese Explanation check, Words as dictionary data through `ContentGraph.word`, Suspension, and `Authoring.checkMatcherRule` against a Grammar Point's own approved Sentences): no Learner journey of its own. A Grammar Point is Suspended until it has an approved Example and an approved Japanese Explanation (ADR 0022). Its proof is the contract tests in `core/content-graph/src/content-graph.test.ts`, `core/content-graph/src/path-items.test.ts` and `core/content-graph/src/authoring/authoring.test.ts`, run against Postgres and the fake (`pnpm test:packages`). The `browse`, `reading` and `content-approval` journeys exercise it through their screens. The grammar-only pivot (#342, ADR 0019) is under way: Kanji, Word and Listening Clip Study Items still exist until their callers move off them.
 - `platform/jobs` (the job queue): SQS, with ElasticMQ from `compose.yaml` locally. Its proof is `platform/jobs/src/jobs.test.ts`, run against ElasticMQ on `http://localhost:9324`: a queued job runs and is deleted, a failing job is delivered again and reaches `ibbun-jobs-dead-letters` on its third receive, crons fire in-process, and the Lambda handler reports only the failed records. To watch the local queue: `curl -s "$JOBS_QUEUE_URL?Action=GetQueueAttributes&AttributeName.1=All"`.

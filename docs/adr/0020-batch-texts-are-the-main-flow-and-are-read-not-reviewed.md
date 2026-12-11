@@ -4,7 +4,6 @@
 - Date: 2026-11-30
 - Decided in: [What a text is in the main flow](https://github.com/LorexGitHub/ibbun/issues/323), on [Map: grammar points and whole texts, N5–N1](https://github.com/LorexGitHub/ibbun/issues/319)
 - Builds on: [ADR 0008](0008-batch-texts-generated-per-learner.md), [ADR 0019](0019-grammar-points-are-the-only-study-item.md)
-- Number note: if another wayfinder branch merges an ADR 0020 first, renumber this one.
 
 After [ADR 0019](0019-grammar-points-are-the-only-study-item.md), ibbun teaches grammar: the Learner learns Grammar Points, then meets them in whole texts. The **Batch Text** already does this. It is generated after each Learn batch, uses every Grammar Point in the batch and brings back the weakest earlier ones ([batch-text.md](../batch-text.md)). So the pivot makes it the main-flow text rather than inventing a new concept:
 

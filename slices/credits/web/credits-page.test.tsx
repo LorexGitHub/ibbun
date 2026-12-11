@@ -4,8 +4,8 @@ import type { CreditEntry } from "../contract.ts";
 import { CreditsState, CreditsView, loadCredits } from "./credits-page.tsx";
 
 const jmdict: CreditEntry = { name: "JMdict", licenceName: "EDRDG Licence (CC BY-SA 4.0)", url: "https://www.edrdg.org/jmdict", version: "2026-11-02", appliedAt: "2026-11-02T00:00:00.000Z" };
-const voice: CreditEntry = { name: "VOICEVOX:四国めたん", licenceName: "VOICEVOX voice terms", url: "https://voicevox.hiroshiba.jp/", version: null, appliedAt: null };
-const html = renderToString(<CreditsView credits={[jmdict, voice]} />);
+const tatoeba: CreditEntry = { name: "Tatoeba", licenceName: "CC BY 2.0 FR", url: "https://tatoeba.org/", version: null, appliedAt: null };
+const html = renderToString(<CreditsView credits={[jmdict, tatoeba]} />);
 
 describe("Credits page", () => {
   it("links each source and shows its licence, live version and date", () => {
@@ -14,8 +14,8 @@ describe("Credits page", () => {
     expect(html).toContain("2026-11-02 · 2026-11-02");
   });
 
-  it("names a source with no import yet, and lists each VOICEVOX character", () => {
-    expect(html).toContain("VOICEVOX:四国めたん");
+  it("names a source with no import yet", () => {
+    expect(html).toContain("Tatoeba");
     expect(html).toContain("not imported yet");
   });
 
@@ -31,9 +31,10 @@ describe("Credits page", () => {
     expect(html).toContain('<a href="https://github.com/stephenmk/yomitan-jlpt-vocab">stephenmk</a>');
   });
 
-  it("carries the UniDic BSD notice", () => {
-    expect(html).toContain("National Institute for Japanese Language and Linguistics");
-    expect(html).toContain("Neither the name of the copyright holder");
+  it("carries no UniDic notice", () => {
+    expect(html).not.toMatch(/unidic/i);
+    expect(html).not.toContain("National Institute for Japanese Language and Linguistics");
+    expect(html).not.toContain("Neither the name of the copyright holder");
   });
 });
 

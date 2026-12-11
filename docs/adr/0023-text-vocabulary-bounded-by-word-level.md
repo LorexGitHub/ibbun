@@ -4,7 +4,6 @@
 - Date: 2026-11-30
 - Decided in: [How a text keeps its vocabulary at level without Words as Study Items](https://github.com/LorexGitHub/ibbun/issues/325), on [Map: grammar points and whole texts, N5–N1](https://github.com/LorexGitHub/ibbun/issues/319)
 - Builds on: [ADR 0019](0019-grammar-points-are-the-only-study-item.md), [ADR 0020](0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md)
-- Number note: if another wayfinder branch merges an ADR 0023 first, renumber this one.
 
 A Batch Text and a Practice Text must stay readable at the Learner's level. Until now the "within reach" check let a Word in if the Learner Knew it or if its JLPT Level was at or below the text's level, and Mixed furigana showed readings only on Words still New. After [ADR 0019](0019-grammar-points-are-the-only-study-item.md) a Word is dictionary data and is never Known, so neither rule has the Learner data it needs. We now bound a text's vocabulary by Word level alone:
 
@@ -28,4 +27,4 @@ A Batch Text and a Practice Text must stay readable at the Learner's level. Unti
 - `checkWithinReach` takes the Known set for Grammar Points only. `TextItem` keeps only `grammar_point`, and `allowedWordTokens` and the kanji path of `checkBatchItemsAppear` go.
 - `showsFurigana` takes the Word's level and the text's level instead of Mastery. The Learner setting values (On, Off, Mixed) stay.
 - Item 3 of #302 (wrong Word levels) becomes a build issue: audit N5 and N4 Word levels that fail texts and correct them with Editorial Level Candidates.
-- Practice Texts follow the same rule at their chosen level ([listening.md](../listening.md) loses its Practice Text section with Listening; the rule lives in [batch-text.md](../batch-text.md)).
+- Practice Texts follow the same rule at their chosen level (listening.md, now removed, lost its Practice Text section with Listening; the rule lives in [batch-text.md](../batch-text.md)).

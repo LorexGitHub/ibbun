@@ -1,10 +1,18 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { Screen } from "@ibbun/ui";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LevelPage } from "../contract.ts";
 import { routes } from "./index.ts";
 import { LevelView } from "./level.tsx";
+
+vi.mock("@ibbun/ui", async (original) => {
+  const ui = await original<typeof import("@ibbun/ui")>();
+  return { ...ui, Screen: vi.fn(ui.Screen) };
+});
+
+const water = () => vi.mocked(Screen).mock.lastCall![0].water;
 
 afterEach(() => {
   cleanup();
@@ -13,11 +21,9 @@ afterEach(() => {
 
 const n4: LevelPage = {
   level: "N4",
-  kanji: { total: 80, known: 12 },
-  word: { total: 600, known: 40 },
-  grammarPoint: { total: 0, known: 0 },
+  grammarPoint: { total: 80, known: 12 },
   due: 3,
-  clips: 4,
+  textsRead: 2,
 };
 
 const answer = (status: number, body?: unknown) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
@@ -36,20 +42,51 @@ const open = (path: string) =>
   );
 
 describe("LevelView", () => {
-  it("shows the level's name large, and progress for Kanji, Words and Grammar", () => {
+  it("shows the level's name large, one Grammar track and the texts read", () => {
     render(<LevelView page={n4} />, { wrapper: MemoryRouter });
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("N4");
     const rows = within(screen.getByRole("list", { name: "Progress" })).getAllByRole("listitem");
-    expect(rows.map((r) => r.textContent)).toEqual(["Kanji12 of 80 Known · 15%", "Words40 of 600 Known · 6%", "GrammarNone at N4 yet · Look in the Library"]);
-    expect(within(rows[2]!).getByRole("link", { name: "Look in the Library" }).getAttribute("href")).toBe("/browse");
-    expect(rows.map((r) => (r.querySelector(".level-bar span") as HTMLElement).style.width)).toEqual(["15%", "6%", "0%"]);
+    expect(rows.map((r) => r.textContent)).toEqual(["Grammar12 of 80 Known · 15%", "Texts2 read"]);
+    expect((rows[0]!.querySelector(".level-bar span") as HTMLElement).style.width).toBe("15%");
+    expect(rows[1]!.querySelector(".level-bar")).toBeNull();
   });
 
-  it("lists the five doors with what waits behind each", () => {
+  it("says where to look when the level has no Grammar Point yet, and counts one text in the singular", () => {
+    render(<LevelView page={{ ...n4, grammarPoint: { total: 0, known: 0 }, textsRead: 1 }} />, { wrapper: MemoryRouter });
+    const rows = within(screen.getByRole("list", { name: "Progress" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["GrammarNone at N4 yet · Look in the Library", "Texts1 read"]);
+    expect(within(rows[0]!).getByRole("link", { name: "Look in the Library" }).getAttribute("href")).toBe("/browse");
+  });
+
+  it("lists the four doors with what waits behind each", () => {
     render(<LevelView page={n4} />, { wrapper: MemoryRouter });
     const doors = within(screen.getByRole("navigation", { name: "Doors at N4" })).getAllByRole("link");
-    expect(doors.map((d) => d.getAttribute("href"))).toEqual(["/reviews?level=n4", "/learn?level=n4", "/reading?level=n4", "/listening?level=n4", "/placement?level=n4"]);
+    expect(doors.map((d) => d.getAttribute("href"))).toEqual(["/reviews?level=n4", "/learn?level=n4", "/reading?level=n4", "/placement?level=n4"]);
     expect(doors[0]?.textContent).toBe("復Reviews3 due");
+  });
+
+  it("puts the first door in the seabed as the one big button", () => {
+    render(<LevelView page={n4} />, { wrapper: MemoryRouter });
+    const seabed = render(<>{vi.mocked(Screen).mock.lastCall![0].seabed}</>, { wrapper: MemoryRouter });
+    const button = within(seabed.container).getByRole("link");
+    expect(button.getAttribute("href")).toBe("/reviews?level=n4");
+    expect(button.className).toBe("btn btn--primary btn--big");
+  });
+});
+
+describe("LevelView's sea", () => {
+  it("measures this level's Grammar Points due on the same 0 to 30 gauge as Today", () => {
+    render(<LevelView page={{ ...n4, due: 6 }} />, { wrapper: MemoryRouter });
+    expect(water()).toMatchObject({ low: 0.36, high: 0.66, at: 0.2 });
+  });
+
+  it("rests at low tide when none is due here, and stops rising above 30 while showing the real count", () => {
+    render(<LevelView page={{ ...n4, due: 0 }} />, { wrapper: MemoryRouter });
+    expect(water()).toMatchObject({ at: 0 });
+    cleanup();
+    render(<LevelView page={{ ...n4, due: 44 }} />, { wrapper: MemoryRouter });
+    expect(water()).toMatchObject({ at: 1 });
+    expect(screen.getAllByText("44").length).toBeGreaterThan(0);
   });
 });
 

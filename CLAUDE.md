@@ -1,5 +1,19 @@
 @AGENTS.md
 
+# Workflow for an issue
+
+The owner does not review or babysit PRs. Take an issue from start to a PR that is ready to merge without them.
+
+1. **Own worktree, always.** Never edit the main checkout: it holds the owner's own uncommitted work. Run `git fetch origin main`, then `git worktree add -b slice/<issue>-<slug> .claude/worktrees/issue-<issue> origin/main`, and install there (`pnpm install --frozen-lockfile --offline`). Do all work from that worktree.
+2. **Read the issue's blockers and recent `origin/main` first.** `origin/main` moves quickly; a PR merged after your last fetch can change the files you are about to edit.
+3. **Work in ub-mode, tests first.** Run the slice's tests with `npx vitest run --dir slices/<slice> --exclude '**/.claude/**'` (a bare `vitest run` picks up stale worktree copies), and `npx tsc --noEmit -p .` for types.
+4. **Update the slice's `verify-ibbun/features/` file** in the same PR.
+5. **Commit only your own files, push the branch, open the PR**, and link it to the thread. Put `Closes #<issue>` in the PR description so merging it closes the ticket. Never push to `main`.
+6. **Watch the PR** (`watch_pull_request`) so CI failures and review comments come back to you. Fix them, push, and end the turn. Don't poll.
+7. **After the merge, confirm the ticket closed.** When the watch reports the PR merged, run `gh issue view <issue> --json state`. If it is still open, close it with `gh issue close <issue> --comment "Done in #<pr>"`. Then remove the worktree (`git worktree remove .claude/worktrees/issue-<issue>`).
+8. **When the owner says to merge open PRs, do it and close the tickets.** List them with `gh pr list --state open`. Merge a PR only when every required check is green: `gh pr merge <pr> --squash`. A red check is a failure to fix first, not to merge past or work around. After each merge, close the issue it resolves (`gh issue close <issue> --comment "Done in #<pr>"`), then confirm with `gh issue view <issue> --json state`. Auto-merge and `Closes #<issue>` have left tickets open before.
+9. **Report what is not done.** If crapper, dryer, mutator, or the separate verifier agent's evidence is still missing, say so in the PR description and the final message instead of ticking the box.
+
 <!-- BEGIN AWS Agent Toolkit rules -->
 # AWS Guidance for the new AWS experience
 

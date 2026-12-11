@@ -28,17 +28,6 @@ export const PracticeGenerate = defineJob(
   }),
 );
 
-/** Audio for a Sentence or for every line of a dialogue (listening.md#audio-files). */
-export const ListeningSynthesise = defineJob(
-  "listening.synthesise",
-  z.object({
-    target: z.discriminatedUnion("kind", [
-      z.object({ kind: z.literal("sentence"), sentenceId: z.uuid() }).strict(),
-      z.object({ kind: z.literal("dialogue"), passageId: z.uuid() }).strict(),
-    ]),
-  }),
-);
-
 /** Draft the next attempt of a Generation Request; `feedback` is the last rejection reason (content-approval.md). */
 export const ContentGenerate = defineJob(
   "content.generate",

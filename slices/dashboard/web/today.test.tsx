@@ -1,11 +1,19 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
-import { onGoTo } from "@ibbun/ui";
+import { onGoTo, Screen } from "@ibbun/ui";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Today } from "../contract.ts";
 import slice from "../register.ts";
 import { MasteryByLevel, TodayHero, TodayWidget, useRollUp } from "./today.tsx";
+
+vi.mock("@ibbun/ui", async (original) => {
+  const ui = await original<typeof import("@ibbun/ui")>();
+  return { ...ui, Screen: vi.fn(ui.Screen) };
+});
+
+/** The water the last render asked of the sea. */
+const water = () => vi.mocked(Screen).mock.lastCall![0].water;
 
 // happy-dom claims every CSS feature but can't run NumberFlow's element, so the count would stay at the 0 it rolls up
 // from. These tests run as a Learner who asked for reduced motion: the count is the real number from the start.
@@ -18,8 +26,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const NOW = new Date("2026-03-10T18:00:00Z");
+
 const today: Today = {
-  due: { total: 18, kanji: 11, word: 5, grammarPoint: 2 },
+  due: 18,
+  nextDue: null,
+  unread: { next: null, more: 0 },
   streakDays: 42,
   levels: [
     { level: "N5", known: 92, total: 100 },
@@ -40,51 +52,116 @@ const figText = (fig: Element | undefined) => {
 
 const answer = (status: number, body?: unknown) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
 
+describe("TodayHero's sea", () => {
+  it("rises with the Reviews due on a gauge of 0 to 30, and rests at low tide when none is due", () => {
+    render(<TodayHero today={{ ...today, due: 15 }} hour={9} />, { wrapper: MemoryRouter });
+    expect(water()).toMatchObject({ at: 0.5 });
+    cleanup();
+    render(<TodayHero today={{ ...today, due: 0 }} hour={9} />, { wrapper: MemoryRouter });
+    expect(water()).toMatchObject({ at: 0 });
+  });
+
+  it("stops rising above 30 while the number shows the real count", () => {
+    render(<TodayHero today={{ ...today, due: 47 }} hour={9} />, { wrapper: MemoryRouter });
+    expect(water()).toMatchObject({ at: 1 });
+    expect(figText(screen.getByRole("heading", { level: 1 }))).toBe("47 reviews due");
+  });
+
+  it("prints the number on the surface and puts the next step in the seabed", () => {
+    render(<TodayHero today={today} hour={9} />, { wrapper: MemoryRouter });
+    expect(figText(document.querySelector(".tide-dry h1")!)).toBe("18 reviews due");
+    expect(document.querySelector(".tide-seabed .btn--primary")?.textContent).toContain("Start Reviews");
+  });
+});
+
 describe("TodayHero", () => {
   const heading = () => figText(screen.getByRole("heading", { level: 1 }));
   const accent = () => document.querySelector(".btn--primary");
 
   it("greets the Learner, shows the streak and how many Reviews are waiting", () => {
-    render(<TodayHero today={today} hour={19} />);
+    render(<TodayHero today={today} hour={19} />, { wrapper: MemoryRouter });
     expect(screen.getByText("Good evening · 42 days in a row")).toBeTruthy();
     expect(heading()).toBe("18 reviews due");
     expect(screen.getByText("reviews wait for you.")).toBeTruthy();
-    expect(screen.getByText("11 kanji, 5 words and 2 grammar points.")).toBeTruthy();
+  });
+
+  it("leaves Unread Batch Texts out of the number and shows the oldest as a way in, with how many more wait", () => {
+    const unread = { next: { id: "t-4", episode: 4, title: "Morning tea" }, more: 2 };
+    render(<TodayHero today={{ ...today, due: 0, unread }} hour={9} />, { wrapper: MemoryRouter });
+    expect(heading()).toBe("0 reviews due");
+    const link = screen.getByRole("link", { name: "Episode 4 waits: Morning tea →" });
+    expect(link.getAttribute("href")).toBe("/reading/texts/t-4");
+    expect(screen.getByText("+2 more")).toBeTruthy();
+  });
+
+  it("counts a single further Unread text as one more", () => {
+    render(<TodayHero today={{ ...today, unread: { next: { id: "t-4", episode: 4, title: "Morning tea" }, more: 1 } }} hour={9} />, { wrapper: MemoryRouter });
+    expect(screen.getByText("+1 more")).toBeTruthy();
+  });
+
+  it("leaves the title out when an Unread text has none", () => {
+    render(<TodayHero today={{ ...today, unread: { next: { id: "t-9", episode: 9, title: "" }, more: 0 } }} hour={9} />, { wrapper: MemoryRouter });
+    expect(screen.getByRole("link", { name: "Episode 9 waits →" }).getAttribute("href")).toBe("/reading/texts/t-9");
+  });
+
+  it("shows no Unread line when no Batch Text waits, and no more-count when only one does", () => {
+    render(<TodayHero today={today} hour={9} />, { wrapper: MemoryRouter });
+    expect(screen.queryByText(/waits:/)).toBeNull();
+    cleanup();
+    render(<TodayHero today={{ ...today, unread: { next: { id: "t-1", episode: 1, title: "Tea" }, more: 0 } }} hour={9} />, { wrapper: MemoryRouter });
+    expect(screen.getByRole("link", { name: "Episode 1 waits: Tea →" })).toBeTruthy();
+    expect(screen.queryByText(/more$/)).toBeNull();
   });
 
   it("makes Start Reviews the accent button while anything is due, with a Learn batch beside it", () => {
-    render(<TodayHero today={today} hour={19} />);
+    render(<TodayHero today={today} hour={19} />, { wrapper: MemoryRouter });
     expect(accent()?.textContent).toMatch(/^Start Reviews/);
     expect(accent()?.getAttribute("href")).toBe("/reviews");
     expect(screen.getByRole("link", { name: "Learn 5 new" }).getAttribute("href")).toBe("/learn");
   });
 
-  it("makes the Learn batch the accent button once nothing is due, sized as the Learner set it", () => {
-    render(<TodayHero today={{ ...today, batchSize: 8, due: { total: 0, kanji: 0, word: 0, grammarPoint: 0 } }} hour={19} />);
+  it("makes Read episode N the accent button when no Review is due but a Batch Text is Unread", () => {
+    render(<TodayHero today={{ ...today, due: 0, unread: { next: { id: "t-4", episode: 4, title: "Morning tea" }, more: 0 } }} hour={19} />, { wrapper: MemoryRouter });
+    expect(accent()?.textContent).toMatch(/^Read episode 4/);
+    expect(accent()?.getAttribute("href")).toBe("/reading/texts/t-4");
+    expect(screen.getByRole("link", { name: "Learn 5 new" }).getAttribute("href")).toBe("/learn");
+  });
+
+  it("makes the Learn batch the only action once nothing is due or Unread, sized as the Learner set it", () => {
+    render(<TodayHero today={{ ...today, batchSize: 8, due: 0 }} hour={19} />, { wrapper: MemoryRouter });
     expect(accent()?.textContent).toMatch(/^Learn 8 new/);
     expect(accent()?.getAttribute("href")).toBe("/learn");
-    expect(screen.getByRole("link", { name: "Start Reviews" }).getAttribute("href")).toBe("/reviews");
+    expect(screen.queryByRole("link", { name: "Start Reviews" })).toBeNull();
+    expect(document.querySelectorAll(".tide-seabed .btn")).toHaveLength(1);
   });
 
-  it("says nothing is due when nothing is", () => {
-    render(<TodayHero today={{ ...today, due: { total: 0, kanji: 0, word: 0, grammarPoint: 0 }, streakDays: 1 }} hour={8} />);
+  it("shows 0 and when the next Reviews come due, when none is due", () => {
+    const nextDue = new Date(NOW.getTime() + 5 * 3_600_000).toISOString();
+    render(<TodayHero today={{ ...today, due: 0, nextDue, streakDays: 1 }} hour={8} now={NOW} />, { wrapper: MemoryRouter });
     expect(screen.getByText("Good morning · 1 day in a row")).toBeTruthy();
-    expect(screen.getByText("Nothing waits for you today.")).toBeTruthy();
-    expect(screen.getByText("You're all caught up.")).toBeTruthy();
+    expect(heading()).toBe("0 reviews due");
+    expect(screen.getByText("No Reviews are due.")).toBeTruthy();
+    expect(screen.getByText("Your next Reviews come due in 5 hours.")).toBeTruthy();
   });
 
-  it("leaves out the types with nothing due, uses the singular, and drops a zero streak", () => {
-    render(<TodayHero today={{ ...today, due: { total: 1, kanji: 0, word: 1, grammarPoint: 0 }, streakDays: 0 }} hour={13} />);
+  it("says so when nothing is scheduled at all", () => {
+    render(<TodayHero today={{ ...today, due: 0, nextDue: null }} hour={8} now={NOW} />, { wrapper: MemoryRouter });
+    expect(screen.getByText("No Reviews are due.")).toBeTruthy();
+    expect(screen.getByText("Learn a batch and its Reviews will come due here.")).toBeTruthy();
+  });
+
+  it("uses the singular for one Review, and drops a zero streak", () => {
+    render(<TodayHero today={{ ...today, due: 1, streakDays: 0 }} hour={13} />, { wrapper: MemoryRouter });
     expect(screen.getByText("Good afternoon")).toBeTruthy();
     expect(heading()).toBe("1 review due");
     expect(screen.getByText("review waits for you.")).toBeTruthy();
-    expect(screen.getByText("1 word.")).toBeTruthy();
+    expect(screen.queryByText(/come due/)).toBeNull();
   });
 
   it("opens the command menu from Where to?", () => {
     const open = vi.fn();
     const stop = onGoTo(open);
-    render(<TodayHero today={today} hour={9} />);
+    render(<TodayHero today={today} hour={9} />, { wrapper: MemoryRouter });
     fireEvent.click(screen.getByRole("button", { name: /Where to\?/ }));
     stop();
     expect(open).toHaveBeenCalledOnce();
@@ -92,18 +169,18 @@ describe("TodayHero", () => {
 });
 
 describe("TodayHero's greeting and actions", () => {
-  const caps = () => document.querySelector(".today .caps")!.textContent;
+  const caps = () => document.querySelector(".today-sky .caps")!.textContent;
   it("says good afternoon from noon and good evening from six", () => {
-    render(<TodayHero today={today} hour={12} />);
+    render(<TodayHero today={today} hour={12} />, { wrapper: MemoryRouter });
     expect(caps()).toMatch(/^Good afternoon/);
     cleanup();
-    render(<TodayHero today={today} hour={18} />);
+    render(<TodayHero today={today} hour={18} />, { wrapper: MemoryRouter });
     expect(caps()).toMatch(/^Good evening/);
   });
 
-  it("draws both next steps as large buttons", () => {
-    render(<TodayHero today={today} hour={9} />);
-    expect(document.querySelectorAll(".today-actions .btn--big")).toHaveLength(2);
+  it("draws the next steps as large buttons", () => {
+    render(<TodayHero today={today} hour={9} />, { wrapper: MemoryRouter });
+    expect(document.querySelectorAll(".tide-seabed .btn--big")).toHaveLength(2);
   });
 });
 

@@ -20,6 +20,10 @@ export const createContentGraph = (db: DbOrTx): ContentGraph => ({
     return (await readerOver(db, await loadPassage(db, id))).readingPassage(id);
   },
 
+  async word(id) {
+    return reader(await loadItems(db, [id]), new Map()).word(id);
+  },
+
   async successorOf(id) {
     const [link] = await db
       .select({ id: t.wordSupersededBy.wordId })
@@ -43,7 +47,7 @@ export const createContentGraph = (db: DbOrTx): ContentGraph => ({
     return (await readerOver(db, await loadItems(db, [...ids]))).atLevel(ids, level);
   },
 
-  async search(query, { limit = DEFAULT_SEARCH_LIMIT } = {}) {
+  async search(query, { limit = DEFAULT_SEARCH_LIMIT, type } = {}) {
     const terms = searchTerms(query);
     if (!terms.length) return [];
     const likes = terms.map((term) => term.replace(/[\\%_]/g, (c) => `\\${c}`));
@@ -57,18 +61,16 @@ export const createContentGraph = (db: DbOrTx): ContentGraph => ({
                          WHERE lc.study_item_id = search_text.study_item_id AND lc.approval = 'approved' AND NOT lc.retired) AS unlevelled
       FROM content_graph.search_text
       WHERE ${any((like) => sql`lower(text) LIKE '%' || ${like} || '%'`)}
+        ${type ? sql`AND study_item_id IN (SELECT id FROM content_graph.study_item WHERE type = ${type})` : sql``}
       GROUP BY study_item_id
       ORDER BY tier, unlevelled, study_item_id
       LIMIT ${limit}`);
-    return (await readerOver(db, await loadItems(db, rows.map((r) => r.study_item_id)))).search(query, limit);
+    return (await readerOver(db, await loadItems(db, rows.map((r) => r.study_item_id)))).search(query, limit, type);
   },
 
   async credits() {
-    const [importRun, provenance] = await Promise.all([
-      db.select().from(t.importRun).where(isNotNull(t.importRun.appliedAt)),
-      db.select().from(t.provenance).where(eq(t.provenance.licence, "voicevox")),
-    ]);
-    return creditsOf({ importRun, provenance });
+    const importRun = await db.select().from(t.importRun).where(isNotNull(t.importRun.appliedAt));
+    return creditsOf({ importRun });
   },
 
   async pathItems() {
@@ -97,7 +99,7 @@ const PATH_WORDS = sql`(SELECT study_item_id FROM content_graph.level_candidate 
  * the dictionary is twenty times the path. Every override comes along, since the path has more records than one query can name.
  */
 const loadPath = async (db: DbOrTx): Promise<Graph> => {
-  const [studyItem, levelCandidate, wordForm, example, sentence, wordContainsKanji, sentenceUsesWord, sentenceDemonstratesGrammar, clipVoicesSentence, kanji, word, override] =
+  const [studyItem, levelCandidate, wordForm, example, sentence, wordContainsKanji, sentenceUsesWord, sentenceDemonstratesGrammar, clipVoicesSentence, kanji, word, override, japaneseExplanation] =
     await Promise.all([
       db.select().from(t.studyItem).where(and(visible(t.studyItem), or(ne(t.studyItem.type, "word"), sql`${t.studyItem.id} IN ${PATH_WORDS}`))),
       db.select().from(t.levelCandidate).where(visible(t.levelCandidate)),
@@ -111,8 +113,9 @@ const loadPath = async (db: DbOrTx): Promise<Graph> => {
       db.select().from(t.kanji),
       db.select().from(t.word).where(sql`${t.word.studyItemId} IN ${PATH_WORDS}`),
       db.select().from(t.override),
+      db.select().from(t.japaneseExplanation).where(and(visible(t.japaneseExplanation), isNotNull(t.japaneseExplanation.grammarPointId))),
     ]);
-  return { ...emptyGraph(), studyItem, levelCandidate, wordForm, example, sentence, wordContainsKanji, sentenceUsesWord, sentenceDemonstratesGrammar, clipVoicesSentence, kanji, word, override };
+  return { ...emptyGraph(), studyItem, levelCandidate, wordForm, example, sentence, wordContainsKanji, sentenceUsesWord, sentenceDemonstratesGrammar, clipVoicesSentence, kanji, word, override, japaneseExplanation };
 };
 
 const visible = (table: { approval: PgColumn; retired: PgColumn }) =>
@@ -166,19 +169,21 @@ const loadPage = async (db: DbOrTx, id: string): Promise<Graph> => {
   return loadItems(db, ends, { ...emptyGraph(), example, exampleAnswer, sentence, wordContainsKanji, grammarRelatesTo, clipVoicesSentence });
 };
 
-/** The rows a Reading Passage needs: it, its Sentence links, the Sentences, and the Words they use. */
+/** The rows a Reading Passage needs: it, its Sentence links, the Sentences, and the Words and Grammar Points they use. */
 const loadPassage = async (db: DbOrTx, id: string): Promise<Graph> => {
   const [readingPassage, passageContainsSentence] = await Promise.all([
     db.select().from(t.readingPassage).where(eq(t.readingPassage.id, id)),
     db.select().from(t.passageContainsSentence).where(eq(t.passageContainsSentence.passageId, id)),
   ]);
   const sentenceIds = passageContainsSentence.map((l) => l.sentenceId);
-  const [sentence, sentenceUsesWord] = await Promise.all([
+  const [sentence, sentenceUsesWord, sentenceDemonstratesGrammar] = await Promise.all([
     db.select().from(t.sentence).where(inArray(t.sentence.id, sentenceIds)),
     db.select().from(t.sentenceUsesWord).where(inArray(t.sentenceUsesWord.sentenceId, sentenceIds)),
+    db.select().from(t.sentenceDemonstratesGrammar).where(inArray(t.sentenceDemonstratesGrammar.sentenceId, sentenceIds)),
   ]);
-  const studyItem = await db.select().from(t.studyItem).where(inArray(t.studyItem.id, unique(sentenceUsesWord.map((u) => u.wordId))));
-  return withOverrides(db, { ...emptyGraph(), readingPassage, passageContainsSentence, sentence, sentenceUsesWord, studyItem });
+  const itemIds = unique([...sentenceUsesWord.map((u) => u.wordId), ...sentenceDemonstratesGrammar.map((d) => d.grammarPointId)]);
+  const studyItem = await db.select().from(t.studyItem).where(inArray(t.studyItem.id, itemIds));
+  return withOverrides(db, { ...emptyGraph(), readingPassage, passageContainsSentence, sentence, sentenceUsesWord, sentenceDemonstratesGrammar, studyItem });
 };
 
 const withOverrides = async (db: DbOrTx, graph: Graph): Promise<Graph> => {

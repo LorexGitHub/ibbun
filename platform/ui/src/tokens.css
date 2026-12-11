@@ -25,7 +25,6 @@
   --color-accent-2: var(--p-accent);
   --color-accent-3: var(--p-accent);
   --color-focus: var(--p-accent);
-  --color-glass: var(--p-glass);
   /* Meaning, not decoration: growth and a wrong answer stay the same hue in every look */
   --color-mint: color-mix(in oklab, oklch(72% 0.14 155), var(--p-bg) 20%);
   --color-mint-deep: oklch(52% 0.12 155);

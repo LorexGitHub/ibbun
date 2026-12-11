@@ -1,5 +1,7 @@
 # ADR 0016: Local LLM providers for content generation
 
+> **Changed 2026-11-30** by [ADR 0019](0019-grammar-points-are-the-only-study-item.md) and [ADR 0022](0022-grammar-points-made-studyable-level-by-level.md): Listening Clips are gone. Grammar Point content is generated on these local providers one JLPT Level at a time, N5 first.
+
 - Status: Accepted
 - Date: 2026-11-13
 

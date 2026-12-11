@@ -1,8 +1,11 @@
 # Learners generate their own practice once a level is cleared
+- Status: Accepted- Date: 2026-11-05
 
 > **Amended 2026-11-30** by [What clears a level once Kanji are gone](https://github.com/LorexGitHub/ibbun/issues/324): Kanji are no longer Study Items ([ADR 0019](0019-grammar-points-are-the-only-study-item.md)), so a Cleared Level is now a JLPT Level whose every levelled Grammar Point is Known, leaving out Suspended and Retired ones. Listening dialogues are gone, so Practice Texts are Reading Passages only. See [Amendment: Grammar Points clear a level](#amendment-grammar-points-clear-a-level).
 
-Once a Learner has a **Cleared Level** (every levelled Kanji of it Known), they can generate Reading Passages and listening dialogues for that level whenever they like, up to 5 in any rolling 24 h ([listening.md](../listening.md#practice-texts)). This is a supervisor requirement. A Learner who has finished a level's Kanji has run out of new material at that level, but should keep reading and listening at it, and the shared pool of passages and clips is finite.
+> **Changed 2026-11-30** by [ADR 0020](0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md): the Batch Text is the main-flow text; the Practice Text stays the Learner-requested extra. Practice Texts and Cleared Level are now specified in [batch-text.md](../batch-text.md#practice-texts).
+
+Once a Learner has a **Cleared Level** (every levelled Kanji of it Known), they can generate Reading Passages and listening dialogues for that level whenever they like, up to 5 in any rolling 24 h ([batch-text.md](../batch-text.md#practice-texts), formerly listening.md). This is a supervisor requirement. A Learner who has finished a level's Kanji has run out of new material at that level, but should keep reading and listening at it, and the shared pool of passages and clips is finite.
 
 A Practice Text is practice only. It is not a Study Item, has no Mastery and never feeds the scheduler. It goes through normal Content Approval, exactly as a Batch Text does ([ADR 0008](0008-batch-texts-generated-per-learner.md)), so there is still one trust level for everything shown to Learners.
 
