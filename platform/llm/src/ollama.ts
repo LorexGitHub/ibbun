@@ -43,7 +43,8 @@ export const createOllamaLlm = ({ config, url = DEFAULT_URL, fetch = globalThis.
     const body: unknown = await response.json();
     const answer = parseProviderResponse("ollama", ChatAnswer, body);
     // why: Ollama leaves the counts out when it reuses a cached prompt or stops before sampling.
-    const usage = { inputTokens: answer.prompt_eval_count ?? 0, outputTokens: answer.eval_count ?? 0 };
+    const { prompt_eval_count: inputTokens = 0, eval_count: outputTokens = 0 } = answer;
+    const usage = { inputTokens, outputTokens };
     const spent = { model, usage, costUsd: costUsd(model, usage) };
 
     if (answer.done_reason !== "stop") throw failedCall(spent, `stopped with ${answer.done_reason}`);

@@ -22,7 +22,7 @@ export const createFakeLlm = ({
     const received = { role, system, prompt };
     seen.push(received);
     // why: a real model answers with JSON text, so the fake's answer takes the same trip.
-    const text = JSON.stringify(answer(received)) ?? "";
+    const text = JSON.stringify(answer(received));
     const model = modelFor(config, role);
     const usage = { inputTokens: system.length + prompt.length, outputTokens: text.length };
     return shapeAnswer({ model, usage, costUsd: costUsd(model, usage) }, parseJson(text), output);

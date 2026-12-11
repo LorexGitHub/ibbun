@@ -63,6 +63,13 @@ describe("Ollama llm, replaying /api/chat answers", () => {
     expect((await llm.review(reviewRequest)).usage).toEqual({ inputTokens: 0, outputTokens: 0 });
   });
 
+  it("rejects a response that is not a chat answer, at no cost", async () => {
+    const { llm } = ollama(() => ({ message: 5 }));
+    const error = (await llm.generate(draftRequest).catch((e: unknown) => e)) as LlmError;
+    expect(error).toBeInstanceOf(LlmError);
+    expect([error.usage, error.costUsd]).toEqual([{ inputTokens: 0, outputTokens: 0 }, 0]);
+  });
+
   it("rejects an answer outside the requested shape", async () => {
     const { llm } = ollama(() => says({ sentence: "" }));
     await expect(llm.generate(draftRequest)).rejects.toThrow("gemma4:12b answered outside the requested shape");

@@ -35,7 +35,7 @@ export const createAnthropicLlm = ({ config, client = new Anthropic() }: Anthrop
     const spent = { model: response.model, usage, costUsd: costUsd(response.model, usage) };
 
     if (response.stop_reason !== "end_turn") throw failedCall(spent, `stopped with ${response.stop_reason}`);
-    const text = response.content.flatMap((block) => (block.type === "text" && block.text !== undefined ? [block.text] : [])).join("");
+    const text = response.content.filter((block) => block.type === "text").map((block) => block.text).join("");
     return shapeAnswer(spent, parseJson(text), output);
   };
 

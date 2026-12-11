@@ -28,7 +28,7 @@ export const runCommand =
       const child = execFile(command, [...args], { maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) =>
         error ? reject(new Error(`${command} failed: ${stderr || error.message}`)) : resolve(stdout),
       );
-      child.stdin?.end(stdin);
+      child.stdin!.end(stdin);
     });
 
 export const createClaudeCodeLlm = ({ config, run = runCommand("claude") }: ClaudeCodeLlmOptions): Llm => {
