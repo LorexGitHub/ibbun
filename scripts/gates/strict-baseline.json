@@ -99,10 +99,6 @@
     "strict-object": 2,
     "unsafe-cast": 3
   },
-  "platform/shared": {
-    "comment-jsdoc": 7,
-    "parse-without-400": 2
-  },
   "platform/slice": {
     "comment-count": 1,
     "comment-jsdoc": 11
