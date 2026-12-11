@@ -21,6 +21,21 @@ describe("learnerConfigFromEnv", () => {
     expect(learnerConfigFromEnv({ ...env, AUTH_SECRET: "鍵".repeat(11) }).secret).toBe("鍵".repeat(11));
   });
 
+  it("ignores environment variables that are not its own", () => {
+    expect(learnerConfigFromEnv({ ...env, PATH: "/bin", DATABASE_URL: "postgres://x" }).appUrl).toBe("http://localhost:5173");
+  });
+
+  it.each([
+    ["an empty SIGNUP_OPEN", { SIGNUP_OPEN: "" }],
+    ["an empty AUTH_SECRET", { AUTH_SECRET: "" }],
+    ["an empty APP_URL", { APP_URL: "" }],
+    ["a SHOWCASE other than 0 or 1", { SHOWCASE: "true" }],
+    ["a secret over 512 characters", { AUTH_SECRET: "k".repeat(513) }],
+    ["an APP_URL over 2048 characters", { APP_URL: `http://localhost/${"p".repeat(2048)}` }],
+  ])("refuses %s", (_, bad) => {
+    expect(() => learnerConfigFromEnv({ ...env, ...bad })).toThrow();
+  });
+
   it("refuses a missing app URL and an unknown SIGNUP_OPEN value", () => {
     expect(() => learnerConfigFromEnv({ AUTH_SECRET: env.AUTH_SECRET })).toThrow("APP_URL must be a URL");
     expect(() => learnerConfigFromEnv({ ...env, SIGNUP_OPEN: "yes" })).toThrow();

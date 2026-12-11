@@ -33,6 +33,16 @@ describe("changePreferences", () => {
     [{ theme: "dark" }],
     [{ examMode: true }],
     [{ slowAudio: true }],
+    [{ furigana: null }],
+    [{ batchSize: "5" }],
+    [{ batchSize: Number.NaN }],
+    [{ batchSize: Infinity }],
+    [{ furigana: "on", extra: 1 }],
+    [null],
+    [[]],
+    ["on"],
+    [5],
+    [undefined],
   ])("refuses %j", (change) => {
     expect(() => changePreferences(current, change)).toThrow();
   });

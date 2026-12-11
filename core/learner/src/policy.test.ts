@@ -18,6 +18,11 @@ describe("oldEmailOfChange", () => {
     ["a link without a query", { path: "/verify-email" }, "new@x.test"],
     ["a sign-up verification, which keeps the address", { path: "/verify-email", query: { token: jwt({ email: "a@x.test" }) } }, "a@x.test"],
     ["a token with no email claim", { path: "/verify-email", query: { token: jwt({}) } }, "a@x.test"],
+    ["a token whose email claim is not a string", { path: "/verify-email", query: { token: jwt({ email: 5 }) } }, "a@x.test"],
+    ["a token whose email claim is not an address", { path: "/verify-email", query: { token: jwt({ email: "nope" }) } }, "a@x.test"],
+    ["a token whose payload is not JSON", { path: "/verify-email", query: { token: "h.bm90IGpzb24.s" } }, "a@x.test"],
+    ["a token whose payload is a JSON array", { path: "/verify-email", query: { token: `h.${Buffer.from("[]").toString("base64url")}.s` } }, "a@x.test"],
+    ["a token with no payload part", { path: "/verify-email", query: { token: "abc" } }, "a@x.test"],
   ])("names nothing for %s", (_, ctx, newEmail) => {
     expect(oldEmailOfChange(ctx, newEmail)).toBeUndefined();
   });
@@ -56,6 +61,14 @@ describe("ipOf", () => {
     expect(ipOf(over(new Headers({ "x-forwarded-for": "" })))).toBeNull();
   });
 
+  it.each([["not-an-ip"], ["999.1.1.1"], ["10.0.0.1:80"], ["<script>"]])("answers null for the address %s", (address) => {
+    expect(ipOf(over(new Headers({ "x-forwarded-for": address })))).toBeNull();
+  });
+
+  it("reads an IPv6 address", () => {
+    expect(ipOf(over(new Headers({ "x-forwarded-for": "2001:db8::1" })))).toBe("2001:db8::1");
+  });
+
   it("answers null for a call that did not come in over HTTP", () => {
     expect(ipOf(undefined)).toBeNull();
     expect(ipOf(null)).toBeNull();
@@ -64,7 +77,6 @@ describe("ipOf", () => {
 });
 
 describe("guardRequest", () => {
-  // Without an IP or an email no limit applies, so the database is never reached.
   const deps = { db: undefined as never, now: () => new Date() };
 
   it.each([
@@ -72,5 +84,21 @@ describe("guardRequest", () => {
     ["no password", { path: "/delete-user", body: {} }],
   ])("asks for the password to delete an account when the request has %s", async (_, ctx) => {
     await expect(guardRequest(ctx, deps)).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it.each([["an empty password", ""], ["a number", 5], ["a password over 128 characters", "p".repeat(129)]])(
+    "refuses to delete an account with %s as the password",
+    async (_, password) => {
+      await expect(guardRequest({ path: "/delete-user", body: { password } }, deps)).rejects.toMatchObject({ statusCode: 400 });
+    },
+  );
+
+  it.each([
+    ["no body", undefined],
+    ["an unknown field", { email: "a@ibbun.test", password: "p", name: "n", role: "supervisor" }],
+    ["no name", { email: "a@ibbun.test", password: "p" }],
+    ["a bad email", { email: "nope", password: "p", name: "n" }],
+  ])("refuses a sign-up with %s", async (_, body) => {
+    await expect(guardRequest({ path: "/sign-up/email", body }, deps)).rejects.toMatchObject({ statusCode: 400 });
   });
 });

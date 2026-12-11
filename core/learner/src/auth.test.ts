@@ -15,7 +15,6 @@ const WRONG_LOGIN = { ok: false, status: 401, message: "email or password is wro
 
 const pg = useLearnerDb();
 
-/** Have I Been Pwned's range API, answering that BREACHED is breached. Records each prefix asked for. */
 const pwnedPrefixes: string[] = [];
 beforeEach(() => {
   pwnedPrefixes.length = 0;
@@ -48,7 +47,6 @@ const world = (overrides: { signupOpen?: boolean; showcase?: boolean } = {}): Wo
   return { auth, mail, events, clock };
 };
 
-/** One browser: its own cookie jar and IP, talking to the auth handler in-process. */
 type Browser = { client: LearnerClient; fetch: typeof fetch; cookies: Map<string, string> };
 
 const browser = (auth: LearnerAuth, ip = `10.${rand()}.${rand()}.${rand()}`): Browser => {
@@ -81,7 +79,6 @@ const linkIn = (mail: FakeMail, to: string) => {
 
 const follow = async (b: Browser, url: string) => b.fetch(url, { redirect: "manual" });
 
-/** Signs up, verifies and logs in. Returns the logged-in browser. */
 const verifiedLearner = async (w: World, email = newEmail(), password = GOOD) => {
   const b = browser(w.auth);
   expect(await b.client.signUp(email, password)).toEqual({ ok: true, data: null });
@@ -108,14 +105,40 @@ describe("sign-up and verification", () => {
     expect(await whoAmI(w, b)).toEqual({ learnerId: learner!.id, role: "learner" });
   });
 
-  it("ignores a role or deactivation sent with the sign-up", async () => {
+  const signUpBody = (email: string, extra: object = {}) => ({ email, password: GOOD, name: "Mika", ...extra });
+  const longEmail = `${"a".repeat(250)}@ibbun.test`;
+
+  it.each([
+    ["a role", { role: "supervisor" }],
+    ["a deactivation", { deactivated: true }],
+    ["an unknown field", { bogus: 1 }],
+    ["an empty name", { name: "" }],
+    ["a name over 254 characters", { name: "n".repeat(255) }],
+    ["a password over 128 characters", { password: "p".repeat(129) }],
+    ["an email with spaces around it", { email: ` ${newEmail()} ` }],
+    ["an email over 254 characters", { email: longEmail }],
+    ["a callbackURL over 2048 characters", { callbackURL: `/${"c".repeat(2048)}` }],
+  ])("refuses a sign-up with %s and creates no account", async (_, extra) => {
     const w = world();
     const b = browser(w.auth);
     const email = newEmail();
     const response = await b.fetch(`${APP}/api/auth/sign-up/email`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password: GOOD, name: "", role: "supervisor", deactivated: true }),
+      body: JSON.stringify(signUpBody(email, extra)),
+    });
+    expect(response.status).toBe(400);
+    expect(await w.auth.learners.findByEmail(email)).toBeNull();
+  });
+
+  it("accepts a sign-up with only the known fields, and the Learner is plain", async () => {
+    const w = world();
+    const b = browser(w.auth);
+    const email = newEmail();
+    const response = await b.fetch(`${APP}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(signUpBody(email)),
     });
     expect(response.status).toBe(200);
     expect(await w.auth.learners.findByEmail(email)).toMatchObject({ role: "learner", deactivated: false });
@@ -525,9 +548,41 @@ describe("preferences over the client", () => {
       }),
     );
     expect(foreign.status).toBe(403);
-    const bad = await b.fetch(`${APP}/api/auth/preferences`, { method: "PUT", body: "not json" });
-    expect(bad.status).toBe(400);
     expect(await b.client.preferences()).toMatchObject({ data: { convertRomaji: true, batchSize: 5 } });
+  });
+
+  describe("request shape", () => {
+    const put = (b: Browser, init: RequestInit, query = "") =>
+      b.fetch(`${APP}/api/auth/preferences${query}`, { method: "PUT", ...init });
+    const json = { "content-type": "application/json" };
+
+    it.each([
+      ["text that is not JSON", { headers: json, body: "not json" }, 400],
+      ["a JSON array", { headers: json, body: "[]" }, 400],
+      ["JSON null", { headers: json, body: "null" }, 400],
+      ["a missing content type", { body: "{}" }, 415],
+      ["another content type", { headers: { "content-type": "text/plain" }, body: "{}" }, 415],
+      ["a body over 1024 bytes", { headers: json, body: JSON.stringify({ furigana: "x".repeat(2000) }) }, 413],
+    ])("refuses %s and changes nothing", async (_, init, status) => {
+      const b = await verifiedLearner(world());
+      expect((await put(b, init)).status).toBe(status);
+      expect(await b.client.preferences()).toMatchObject({ data: { batchSize: 5 } });
+    });
+
+    it("answers an error with a message", async () => {
+      const b = await verifiedLearner(world());
+      expect(await (await put(b, { headers: json, body: "nope" })).json()).toEqual({ message: expect.any(String) });
+    });
+
+    it.each([
+      ["PUT", "?batchSize=8"],
+      ["GET", "?x=1"],
+      ["GET", "?x=1&x=2"],
+    ])("refuses a %s with the query %s", async (method, query) => {
+      const b = await verifiedLearner(world());
+      const response = await b.fetch(`${APP}/api/auth/preferences${query}`, { method, headers: json, body: method === "PUT" ? "{}" : undefined });
+      expect(response.status).toBe(400);
+    });
   });
 
   it("needs a session, and answers only GET and PUT", async () => {
