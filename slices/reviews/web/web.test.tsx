@@ -46,7 +46,7 @@ const prefs = (over: Partial<DueResponse["preferences"]> = {}): DueResponse["pre
 const ONE = { of: 1, left: (result: SubmitResponse | null) => (result ? 0 : 1) };
 
 const mount = (prompt = cloze, preferences = prefs(), result: SubmitResponse = PASS) => {
-  const submit = vi.fn(async (_: SubmitRequest) => result);
+  const submit = vi.fn(async (_: Omit<SubmitRequest, "kind">) => result);
   const onDone = vi.fn();
   render(<ReviewCard prompt={prompt} preferences={preferences} submit={submit} count={ONE} onDone={onDone} />);
   return { submit, onDone };
