@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { parseStrict } from "../parse.ts";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
 import type { NewBatchText, NewPracticeText, Texts } from "../texts.ts";
 
-const learner = () => LearnerId.parse(randomUUID());
+const learner = () => parseStrict(LearnerId, randomUUID(), "id");
 const HOUR = 3_600_000;
 const T0 = Date.parse("2026-11-01T00:00:00.000Z");
 const hour = (n: number) => new Date(T0 + n * HOUR).toISOString();
@@ -13,7 +14,7 @@ const batch = (learnerId: LearnerId, at: string, episode = 1): NewBatchText => (
   learnerId,
   level: "N4",
   episode,
-  studyItemIds: [StudyItemId.parse(randomUUID()), StudyItemId.parse(randomUUID())],
+  studyItemIds: [parseStrict(StudyItemId, randomUUID(), "id"), parseStrict(StudyItemId, randomUUID(), "id")],
   passageId: randomUUID(),
   episodeSummary: "ゆきが駅で友だちに会った。",
   cast: ["ゆき", "たろう"],
@@ -31,7 +32,6 @@ const practice = (learnerId: LearnerId, at: string): NewPracticeText => ({
   at,
 });
 
-/** Behaviour the real Texts and the fake share. */
 export const textsContract = (make: () => Promise<Texts>) => {
   describe("Batch Text and Practice Text records", () => {
     it("records Batch Texts and reads them back oldest first, for that Learner only", async () => {
@@ -116,6 +116,46 @@ export const textsContract = (make: () => Promise<Texts>) => {
       expect(await texts.countLast24h(l, "batch", new Date(T0 + 24 * HOUR - 1))).toBe(3);
       expect(await texts.countLast24h(l, "batch", new Date(T0 + 10 * HOUR))).toBe(2);
       expect(await texts.countLast24h(learner(), "practice", at)).toBe(0);
+    });
+  });
+
+  describe("rejected Texts", () => {
+    const rejects = async (text: Record<string, unknown>) => {
+      const texts = await make();
+      await expect(texts.record(text as never)).rejects.toThrow();
+    };
+    const l = () => learner();
+
+    it("rejects an unknown key on a Batch Text", () => rejects({ ...batch(l(), hour(0)), extra: 1 }));
+    it("rejects an unknown key on a Practice Text", () => rejects({ ...practice(l(), hour(0)), extra: 1 }));
+    it("rejects an episode summary over the bound", () => rejects({ ...batch(l(), hour(0)), episodeSummary: "あ".repeat(4001) }));
+    it("rejects a blank cast name", () => rejects({ ...batch(l(), hour(0)), cast: [" "] }));
+    it("rejects a cast over the bound", () => rejects({ ...batch(l(), hour(0)), cast: Array.from({ length: 51 }, () => "ゆき") }));
+    it("rejects a batch with no Study Items", () => rejects({ ...batch(l(), hour(0)), studyItemIds: [] }));
+    it("rejects a batch with more Study Items than the bound", () =>
+      rejects({ ...batch(l(), hour(0)), studyItemIds: Array.from({ length: 501 }, () => randomUUID()) }));
+    it("rejects an episode over the bound", () => rejects({ ...batch(l(), hour(0)), episode: 100_001 }));
+    it("rejects a blank passage type", () => rejects({ ...batch(l(), hour(0)), passageType: "" }));
+    it("rejects a blank Practice Text topic", () => rejects({ ...practice(l(), hour(0)), topic: "   " }));
+    it("rejects a Practice Text length that is not offered", () => rejects({ ...practice(l(), hour(0)), length: "long" }));
+    it("rejects a timestamp with no offset", () => rejects({ ...practice(l(), hour(0)), at: "2026-11-01T00:00:00" }));
+  });
+
+  describe("rejected reads and writes", () => {
+    it("rejects a text id that is not a UUID", async () => {
+      const texts = await make();
+      const l = learner();
+      await expect(texts.markRead(l, "nope", new Date(hour(1)))).rejects.toThrow();
+      await expect(texts.readAt(l, "nope")).rejects.toThrow();
+    });
+
+    it("rejects an invalid date", async () => {
+      const texts = await make();
+      const l = learner();
+      const mine = await texts.record(batch(l, hour(0)));
+      await expect(texts.markRead(l, mine.id, new Date(Number.NaN))).rejects.toThrow();
+      await expect(texts.countLast24h(l, "batch", new Date(Number.NaN))).rejects.toThrow();
+      expect(await texts.unreadBatchTexts(l)).toEqual([mine]);
     });
   });
 };
