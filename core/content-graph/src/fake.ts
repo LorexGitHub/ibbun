@@ -1,10 +1,10 @@
 import type { Graph } from "./graph.ts";
+import { guarded } from "./read-input.ts";
 import { reader, type ContentGraph } from "./read.ts";
 
-/** The read interface over rows held in memory. Same behaviour as the Postgres one (see the contract tests). */
 export const createFakeContentGraph = (graph: Graph): ContentGraph => {
   const read = reader(graph);
-  return {
+  return guarded({
     studyItem: async (id) => read.studyItem(id),
     readingPassage: async (id) => read.readingPassage(id),
     word: async (id) => read.word(id),
@@ -15,5 +15,5 @@ export const createFakeContentGraph = (graph: Graph): ContentGraph => {
     search: async (query, { limit, type } = {}) => read.search(query, limit, type),
     credits: async () => read.credits(),
     pathItems: async () => read.pathItems(),
-  };
+  });
 };

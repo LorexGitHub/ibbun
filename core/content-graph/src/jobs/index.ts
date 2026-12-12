@@ -2,25 +2,19 @@ import { defineJob } from "@ibbun/jobs";
 import { JlptLevel, LearnerId, StudyItemId } from "@ibbun/shared";
 import { z } from "zod";
 
-/**
- * Job contracts that live in core so a Learner-facing slice can enqueue work an admin slice handles
- * (architecture.md#dependency-rules). Handlers live in the slices, never here.
- */
 
-/** `learn` asks for the Batch Text of a picked batch (ADR 0008, batch-text.md). `level` is the batch's hardest; "unlevelled" counts as hardest. */
 export const BatchTextGenerate = defineJob(
   "batch-text.generate",
-  z.object({
+  z.strictObject({
     learnerId: LearnerId,
     level: z.union([JlptLevel, z.literal("unlevelled")]),
     itemIds: z.array(StudyItemId).nonempty(),
   }),
 );
 
-/** `reading` or `listening` asks for a Practice Text of a Cleared Level (ADR 0013, listening.md#practice-texts). */
 export const PracticeGenerate = defineJob(
   "practice.generate",
-  z.object({
+  z.strictObject({
     learnerId: LearnerId,
     practiceTextId: z.uuid(),
     level: JlptLevel,
@@ -28,11 +22,9 @@ export const PracticeGenerate = defineJob(
   }),
 );
 
-/** Draft the next attempt of a Generation Request; `feedback` is the last rejection reason (content-approval.md). */
 export const ContentGenerate = defineJob(
   "content.generate",
-  z.object({ requestId: z.uuid(), feedback: z.string().min(1).optional() }),
+  z.strictObject({ requestId: z.uuid(), feedback: z.string().min(1).optional() }),
 );
 
-/** Check and review the draft a Generation Run produced (content-approval.md#wiring). */
-export const ContentReview = defineJob("content.review", z.object({ requestId: z.uuid(), runId: z.uuid() }));
+export const ContentReview = defineJob("content.review", z.strictObject({ requestId: z.uuid(), runId: z.uuid() }));

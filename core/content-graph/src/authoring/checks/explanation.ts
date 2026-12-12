@@ -2,15 +2,12 @@ import type { Token } from "../../schema.ts";
 import { matchRule, type MatcherRule } from "./matcher.ts";
 import { fail, type Failure, type Level } from "./types.ts";
 
-/** What the checks know about one Kanji: its current level and whether it is jōyō. */
 export type KanjiFacts = { level: Level; joyo: boolean };
 
 const KANJI = /\p{Script=Han}/u;
 
-/** The distinct Kanji of `text`, in the order they first appear. */
 export const kanjiIn = (text: string): string[] => [...new Set([...text].filter((ch) => KANJI.test(ch)))];
 
-/** Japanese Explanation checks: no Latin script, no headword, every Kanji levelled or jōyō. */
 export const checkJapaneseExplanation = (
   text: string,
   headwords: readonly string[],
@@ -23,7 +20,6 @@ export const checkJapaneseExplanation = (
     .map((ch) => fail("kanji", `「${ch}」 is neither levelled nor jōyō. Use kana or a common Kanji.`)),
 ];
 
-/** Matcher Rule check: the rule matches every one of its Grammar Point's own example Sentences. */
 export const checkMatcherRule = (rule: MatcherRule, examples: readonly { text: string; tokens: readonly Token[] }[]): Failure[] =>
   examples
     .filter((example) => matchRule(rule, example.tokens).length === 0)

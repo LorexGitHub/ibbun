@@ -8,6 +8,7 @@ import { emptyGraph, type Graph } from "../graph.ts";
 import type { Approval } from "../schema.ts";
 import { createFakeLevels, migrateContentGraph, seedContentGraph } from "../testing.ts";
 import { createLevels, currentLevel, derivedLevel, hardest, PROCESS, type Levels } from "./index.ts";
+import { levels as levelsOn } from "./levels.ts";
 
 type Kind = "editorial" | "list" | "derived";
 const cand = (level: JlptLevel, kind: Kind, approval: Approval = "approved", retired = false, id: string = randomUUID()) =>
@@ -43,7 +44,6 @@ describe("level rules", () => {
   });
 });
 
-/** Fresh IDs each call, so tests share one Postgres database. */
 const world = () => {
   const graph = emptyGraph();
   const provenanceId = randomUUID();
@@ -80,7 +80,7 @@ const world = () => {
     for (const wordId of words)
       graph.sentenceUsesWord.push({ id: randomUUID(), sentenceId: id, wordId, formId: null, readingId: null, senseId: null, spanStart: 0, spanEnd: 1, ...life(linkApproval) });
     for (const grammarPointId of grammars)
-      graph.sentenceDemonstratesGrammar.push({ id: randomUUID(), sentenceId: id, grammarPointId, spanStart: 0, spanEnd: 1, ...life() });
+      graph.sentenceDemonstratesGrammar.push({ id: randomUUID(), sentenceId: id, grammarPointId, spanStart: 0, spanEnd: 1, ...life(linkApproval) });
     return id;
   };
   const passage = (sentences: string[]) => {
@@ -100,6 +100,54 @@ const world = () => {
   return { graph, kanji, word, grammar, level, sentence, passage, clip };
 };
 
+describe("a rebuild's writes and counts", () => {
+  const counted = (graph: Graph) => {
+    const store = memoryStore(graph);
+    const writes: string[] = [];
+    const spy: Store = {
+      ...store,
+      insert: async (name, rows) => (writes.push(`insert ${name}`), store.insert(name, rows)),
+      update: async (name, where, patch) => (writes.push(`update ${name}`), store.update(name, where, patch)),
+    };
+    return { levels: levelsOn(spy), writes };
+  };
+
+  it("counts the levels a first rebuild sets, and a second rebuild with nothing changed writes nothing and counts nothing", async () => {
+    const w = world();
+    const taberu = w.word();
+    w.level(taberu, "N5", "list");
+    w.passage([w.sentence([taberu])]);
+    const { levels, writes } = counted(w.graph);
+    expect((await levels.rebuild()).changedLevels).toBeGreaterThan(0);
+    writes.length = 0;
+    expect(await levels.rebuild()).toEqual({ full: true, changedLevels: 0, derivedAdded: 0, derivedRetired: 0, disagreements: 0 });
+    expect(writes).toEqual([]);
+  });
+
+  it("caches a Study Item's level with no unlevelled Words, and ignores a draft Grammar Point link", async () => {
+    const w = world();
+    const n1 = w.grammar();
+    w.level(n1, "N1", "list");
+    const sentence = w.sentence([], [n1], "draft");
+    await counted(w.graph).levels.rebuild();
+    expect(w.graph.computedLevel.find((c) => c.recordId === n1)).toMatchObject({ level: "N1", unlevelledWordCount: 0 });
+    expect(w.graph.computedLevel.find((c) => c.recordId === sentence)).toMatchObject({ level: null });
+  });
+
+  it("re-levels a passage whose Sentence an incremental rebuild touches", async () => {
+    const w = world();
+    const taberu = w.word();
+    w.level(taberu, "N5", "list");
+    const sentence = w.sentence([taberu]);
+    const passage = w.passage([sentence]);
+    const { levels } = counted(w.graph);
+    await levels.rebuild();
+    w.level(taberu, "N3", "editorial");
+    await levels.rebuild({ studyItemIds: [taberu] });
+    expect(w.graph.computedLevel.find((c) => c.recordId === passage)).toMatchObject({ level: "N3" });
+  });
+});
+
 type Harness = { levels: Levels; store: Store; seed: (graph: Graph) => Promise<void> };
 
 const contract = (make: () => Promise<Harness>) => {
@@ -110,6 +158,13 @@ const contract = (make: () => Promise<Harness>) => {
   const cached = async (recordId: string) => (await h.store.rows("computedLevel", { recordId }))[0];
   const candidatesOf = async (studyItemId: string) => h.store.rows("levelCandidate", { studyItemId });
   const disagreements = async (recordId: string) => h.store.rows("queueEntry", { recordId, reason: "level disagreement" });
+
+  it.each([
+    ["an unknown key", { x: [] }],
+    ["an id that is not a uuid", { studyItemIds: ["x"] }],
+  ])("rebuild rejects %s", async (_, changed) => {
+    await expect(h.levels.rebuild(changed as never)).rejects.toThrow(/invalid changed/);
+  });
 
   it("caches the current level of each Study Item, or Unlevelled", async () => {
     const w = world();
