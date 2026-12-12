@@ -3,7 +3,6 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { anonymous } from "better-auth/plugins/anonymous";
 import { haveIBeenPwned } from "better-auth/plugins/haveibeenpwned";
-import { z } from "zod";
 import type { SessionResolver } from "@ibbun/auth";
 import type { Db } from "@ibbun/db";
 import type { Mail } from "@ibbun/mail";
@@ -12,6 +11,8 @@ import * as t from "../db/learner-tables.ts";
 import type { LearnerConfig } from "./config.ts";
 import { consoleAuthLog, type AuthLog } from "./events.ts";
 import { createLearners, type Learners } from "./learners.ts";
+import { parseOrThrow } from "./parse.ts";
+import { PASSWORD_MAX, PASSWORD_MIN, RoleName } from "./schemas.ts";
 import { hashPassword, verifyPassword } from "./password.ts";
 import { purgeGuests } from "./guests.ts";
 import { answerFailedLogin, GUEST, guardRequest, ipOf, oldEmailOfChange } from "./policy.ts";
@@ -22,25 +23,21 @@ export type LearnerAuthOptions = {
   mail: Mail;
   config: LearnerConfig;
   log?: AuthLog;
-  /** The clock for rate limits. */
   now?: () => Date;
 };
 
 export type LearnerAuth = {
-  /** Handles every request under `/api/auth/*`. The api shell mounts it there. */
   authHandler: (request: Request) => Promise<Response>;
   sessions: SessionResolver;
   learners: Learners;
 };
 
-const Role = z.enum(["learner", "supervisor"]);
 const DAY = 24 * 3600;
 const BREACHED = "This password appears in a known data breach. Choose a different one.";
-const id = (raw: string) => LearnerId.parse(raw);
+const id = (raw: string) => parseOrThrow(LearnerId, raw);
 
 type Deps = { db: Db; mail: Mail; config: LearnerConfig; log: AuthLog; now: () => Date; learners: Learners };
 
-/** Where Better Auth keeps its rows: the learner schema, under ibbun's names. */
 const storage = (db: Db) =>
   ({
   database: drizzleAdapter(db, {
@@ -52,7 +49,6 @@ const storage = (db: Db) =>
     verification: { modelName: "verifications", storeIdentifier: "hashed" },
   }) satisfies BetterAuthOptions;
 
-/** Accounts: who they are, how they verify, reset and delete, and which mail each step sends. */
 const accounts = ({ mail, config, log }: Deps) =>
   ({
   user: {
@@ -74,8 +70,8 @@ const accounts = ({ mail, config, log }: Deps) =>
     enabled: true,
     disableSignUp: !config.signupOpen || config.showcase,
     requireEmailVerification: true,
-    minPasswordLength: 12,
-    maxPasswordLength: 128,
+    minPasswordLength: PASSWORD_MIN,
+    maxPasswordLength: PASSWORD_MAX,
     password: { hash: hashPassword, verify: verifyPassword },
     resetPasswordTokenExpiresIn: 3600,
     revokeSessionsOnPasswordReset: true,
@@ -94,7 +90,6 @@ const accounts = ({ mail, config, log }: Deps) =>
   },
   }) satisfies BetterAuthOptions;
 
-/** Hooks on rows: log sign-ups and logins, tell the old address about a new one, keep deactivated Learners out. */
 const rowHooks = ({ mail, log, learners }: Deps): BetterAuthOptions["databaseHooks"] => ({
   user: {
     create: { after: async (user, ctx) => log({ type: "signed-up", learnerId: id(user.id), ip: ipOf(ctx) }) },
@@ -138,10 +133,10 @@ export const createLearnerAuth = ({ db, mail, config, log = consoleAuthLog, now 
       haveIBeenPwned({ customPasswordCompromisedMessage: BREACHED }),
       ...(config.showcase ? [anonymous({ emailDomainName: "guest.invalid", disableDeleteAnonymousUser: true })] : []),
     ],
-    // Rate limits live in policy.ts, so Better Auth's own are off.
+    // why: rate limits live in policy.ts, so Better Auth's own are off.
     rateLimit: { enabled: false },
     advanced: {
-      // Better Auth skips the origin check under test runners unless told otherwise.
+      // why: Better Auth skips the origin check under test runners unless told otherwise.
       disableOriginCheck: false,
       useSecureCookies: true,
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax" },
@@ -152,7 +147,7 @@ export const createLearnerAuth = ({ db, mail, config, log = consoleAuthLog, now 
   const sessions: SessionResolver = {
     async resolve(headers) {
       const found = await auth.api.getSession({ headers });
-      return found ? { learnerId: id(found.user.id), role: Role.parse(found.user.role) } : null;
+      return found ? { learnerId: id(found.user.id), role: parseOrThrow(RoleName, found.user.role) } : null;
     },
   };
 

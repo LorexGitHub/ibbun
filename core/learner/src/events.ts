@@ -1,10 +1,7 @@
 import type { LearnerId } from "@ibbun/shared";
 import type { Role } from "@ibbun/auth";
 
-/**
- * An auth event, logged with the Learner ID and IP (accounts.md#security-standards).
- * Never carries a password, token, session ID or email.
- */
+// why: an event never carries a password, token, session ID or email.
 export type AuthEvent =
   | { type: "signed-up"; learnerId: LearnerId; ip: string | null }
   | { type: "logged-in"; learnerId: LearnerId; ip: string | null }

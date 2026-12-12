@@ -19,13 +19,6 @@
     "comment-not-why": 3,
     "strict-object": 4
   },
-  "core/learner": {
-    "comment-count": 5,
-    "comment-jsdoc": 61,
-    "comment-not-why": 16,
-    "parse-without-400": 7,
-    "strict-object": 2
-  },
   "e2e": {
     "comment-not-why": 7,
     "comment-reference": 1
@@ -39,8 +32,8 @@
   },
   "slices/import": {
     "comment-count": 12,
-    "comment-jsdoc": 180,
-    "comment-not-why": 16,
+    "comment-jsdoc": 175,
+    "comment-not-why": 15,
     "comment-reference": 3,
     "parse-without-400": 11,
     "strict-object": 26,

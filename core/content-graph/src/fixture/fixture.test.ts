@@ -19,6 +19,16 @@ describe("the N5 fixture graph", () => {
     expect((await createFakeContentGraph(graph).search("日本")).map((s) => s.label)).toContain("日本");
   });
 
+  it("numbers its ids from 1, after the Provenance's 0", () => {
+    expect(graph.provenance[0]!.id).toBe("00000058-0000-7000-8000-000000000000");
+    expect(graph.studyItem[0]!.id).toBe("00000058-0000-7000-8000-000000000001");
+  });
+
+  it("starts every Word's form, reading and sense at position 0, and every Sentence with no unlevelled Words", () => {
+    expect(new Set([...graph.wordForm, ...graph.wordReading, ...graph.wordSense].map((row) => row.position))).toEqual(new Set([0]));
+    expect(new Set(graph.sentence.map((s) => s.unlevelledWordCount))).toEqual(new Set([0]));
+  });
+
   it("is ibbun-owned content with fixture Provenance", () => {
     expect(graph.provenance).toEqual([expect.objectContaining({ source: { kind: "fixture" }, licence: "ibbun" })]);
   });

@@ -1,5 +1,5 @@
 import type { Authoring } from "@ibbun/content-graph/authoring";
-import { clipVoicesSentence, sentenceUsesWord, supersededBy, wordContainsKanji, type Inputs } from "./derive.ts";
+import { sentenceUsesWord, supersededBy, wordContainsKanji, type Inputs } from "./derive.ts";
 import { replaceDerivedLinks, type Changes } from "./replace.ts";
 
 /** Bump when a derivation's rules change, or SudachiDict is upgraded: the next rebuild replaces every derived link. */
@@ -50,7 +50,6 @@ export const rebuildDerivedLinks = async ({ authoring }: { authoring: Authoring 
   const results = [
     await replaceDerivedLinks(authoring, "wordContainsKanji", { name: "word-contains-kanji", version, licence: "edrdg" }, wordContainsKanji(inputs)),
     await replaceDerivedLinks(authoring, "sentenceUsesWord", { name: "sentence-uses-word", version, licence: "ibbun", keeps: [JPN_INDICES_PROCESS] }, sentenceUsesWord(inputs)),
-    await replaceDerivedLinks(authoring, "clipVoicesSentence", { name: "clip-voices-sentence", version, licence: "ibbun" }, clipVoicesSentence(inputs)),
     await replaceDerivedLinks(authoring, "wordSupersededBy", { name: "superseded-by", version, licence: "edrdg" }, supersededBy(inputs)),
   ];
   return { added: results.reduce((n, r) => n + r.added, 0), removed: results.reduce((n, r) => n + r.removed, 0) };

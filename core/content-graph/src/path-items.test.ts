@@ -23,7 +23,7 @@ const pathFixture = () => {
   };
   const sentence = (approval?: Approval) => {
     const id = next();
-    graph.sentence.push({ id, text: "s", translationEn: null, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life(approval) });
+    graph.sentence.push({ id, text: "s", translationEn: null, tokens: [], unlevelledWordCount: 0, ...life(approval) });
     return id;
   };
   const example = (studyItemId: string, sentenceId: string, approval?: Approval) =>
@@ -81,7 +81,7 @@ const pathFixture = () => {
 
   const clip = item("listening_clip", null);
   const clipSentence = sentence();
-  graph.clipVoicesSentence.push({ id: next(), clipId: clip, sentenceId: clipSentence, position: 0, speaker: "男", voice: "v", audioKey: null, ...life() });
+  graph.clipVoicesSentence.push({ id: next(), clipId: clip, sentenceId: clipSentence, position: 0, speaker: "男", voice: "v", ...life() });
   graph.sentenceUsesWord.push({ id: next(), sentenceId: clipSentence, wordId: taberu, formId: null, readingId: null, senseId: null, spanStart: 0, spanEnd: 1, ...life() });
   demonstrates(clipSentence, masu);
 

@@ -76,7 +76,7 @@ const world = () => {
   };
   const sentence = (words: string[], grammars: string[] = [], linkApproval?: Approval) => {
     const id = randomUUID();
-    graph.sentence.push({ id, text: "文", translationEn: null, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life() });
+    graph.sentence.push({ id, text: "文", translationEn: null, tokens: [], unlevelledWordCount: 0, ...life() });
     for (const wordId of words)
       graph.sentenceUsesWord.push({ id: randomUUID(), sentenceId: id, wordId, formId: null, readingId: null, senseId: null, spanStart: 0, spanEnd: 1, ...life(linkApproval) });
     for (const grammarPointId of grammars)
@@ -93,7 +93,7 @@ const world = () => {
     const id = item("listening_clip");
     graph.listeningClip.push({ studyItemId: id, kind: "dialogue" });
     sentences.forEach((sentenceId, position) =>
-      graph.clipVoicesSentence.push({ id: randomUUID(), clipId: id, sentenceId, position, speaker: "男", voice: "v", audioKey: null, ...life() }),
+      graph.clipVoicesSentence.push({ id: randomUUID(), clipId: id, sentenceId, position, speaker: "男", voice: "v", ...life() }),
     );
     return id;
   };

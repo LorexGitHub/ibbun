@@ -73,7 +73,7 @@ describe("itemPageOf", () => {
           { kind: "relates_to", relation: "contrast", comparison: "negative", grammarPoint: related },
           { kind: "relates_to", relation: "see_also", comparison: null, grammarPoint: summary({ id: id(6), type: "word" }) },
           { kind: "contains_kanji", position: 0, kanji: summary({ type: "kanji" }) },
-          { kind: "voices", position: 0, speaker: "女", voice: "v", audioKey: null, sentence: { id: "s", text: "t", translationEn: null, tokens: [], audio: null, attribution: [] } },
+          { kind: "voices", position: 0, speaker: "女", voice: "v", sentence: { id: "s", text: "t", translationEn: null, tokens: [], attribution: [] } },
         ],
       },
       learner,
@@ -82,7 +82,7 @@ describe("itemPageOf", () => {
   });
 
   it("shows each Example with its translation and the credits it owes", () => {
-    const sentence = { id: "s1", text: "私は学生です。", translationEn: "I am a student.", tokens: [], audio: null, attribution: [credit({})] };
+    const sentence = { id: "s1", text: "私は学生です。", translationEn: "I am a student.", tokens: [], attribution: [credit({})] };
     const example = { id: "e1", sentence, target: { start: 1, end: 2 }, targetSenseId: null, hint: null, comprehensionQuestion: null, accepted: [], alternates: [], knownWrong: [], attribution: [credit({})] };
     expect(itemPageOf({ ...point, examples: [example], attribution: [credit({ author: "page author" })] }, learner)).toMatchObject({
       examples: [{ id: "e1", text: "私は学生です。", translation: "I am a student.", credits: [{ text: "CK · Tatoeba", href: "https://tatoeba.org/sentences/show/1" }] }],
