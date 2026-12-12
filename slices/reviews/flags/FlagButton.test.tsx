@@ -1,14 +1,15 @@
-// @vitest-environment happy-dom
+// why: @vitest-environment happy-dom renders React
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
 import type { ReviewPrompt, SubmitResponse } from "../contract.ts";
 import { ReviewCard } from "../web/ReviewCard.tsx";
 import { flagAnswer, flaggableFacet } from "./FlagButton.tsx";
+import { parsed } from "../parse.ts";
 
 afterEach(cleanup);
 
-const GRAMMAR_POINT = StudyItemId.parse("00000000-0000-4000-8000-000000000001");
+const GRAMMAR_POINT = parsed(StudyItemId, "00000000-0000-4000-8000-000000000001");
 const prompt: ReviewPrompt = {
   studyItemId: GRAMMAR_POINT,
   exampleId: "ex-1",

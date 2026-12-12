@@ -56,6 +56,11 @@ export const textItems = async (a: Authoring, ids: readonly string[]): Promise<T
 
 export const itemLabel = (item: TextItem): string => `Grammar Point ${item.title ?? item.id}`;
 
+export const TextPlan = z.strictObject({
+  givenIds: z.array(z.string().min(1).max(100)).max(500),
+  length: z.strictObject({ min: z.number().int().nonnegative().max(100_000), max: z.number().int().nonnegative().max(100_000) }),
+});
+
 export const contextOf = <S extends z.ZodType>(prefix: string, schema: S, reason: string): z.output<S> | null => {
   if (!reason.startsWith(prefix)) return null;
   let json: unknown;

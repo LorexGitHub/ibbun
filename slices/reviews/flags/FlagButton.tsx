@@ -5,13 +5,11 @@ import type { FlagRequest } from "./contract.ts";
 
 export type Flag = (request: FlagRequest) => Promise<void>;
 
-/** The facet of a wrong, typed answer the Learner may say was right, or null when there is none. */
 export const flaggableFacet = (result: SubmitResponse, revealed: boolean): Facet | null => {
   const wrong = revealed ? undefined : result.facets.find((f) => f.outcome === "fail");
   return wrong === undefined ? null : wrong.facet;
 };
 
-/** Sends the flag to the reviews API. */
 export const flagAnswer: Flag = async (request) => {
   const response = await fetch("/api/reviews/flag", {
     method: "POST",
@@ -24,7 +22,6 @@ export const flagAnswer: Flag = async (request) => {
 
 type State = "idle" | "sending" | "sent" | "failed";
 
-/** "My answer was right": sends the graded facet to Content Approval. It never changes the grade just given. */
 export const FlagButton = ({ request, flag }: { request: FlagRequest; flag: Flag }) => {
   const [state, setState] = useState<State>("idle");
   const send = () => {

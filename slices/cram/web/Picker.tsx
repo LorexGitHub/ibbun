@@ -20,7 +20,6 @@ const gloss = (item: CramItem) => [item.reading, item.meaning].filter(Boolean).j
 
 type Filter = { level: JlptLevel; mastery: CramMastery | ""; search: string };
 
-/** A search looks through every level; without one the list is the chosen level. */
 export const queryFor = ({ level, mastery, search }: Filter): ItemQuery => ({
   ...(search.trim() ? { q: search.trim() } : { level }),
   mastery: mastery || undefined,
@@ -38,7 +37,6 @@ const Chooser = <T extends string>({ name, value, options, onChange }: { name: s
 
 const LEVELS = JLPT_LEVELS.map((level) => ({ value: level, label: level }));
 
-/** Level, Mastery and the search in one row. A chooser lists again at once; the search waits for Enter. */
 const Filters = ({ filter, onChange }: { filter: Filter; onChange: (filter: Filter) => void }) => {
   const [typed, setTyped] = useState(filter.search);
   const find = (event: FormEvent) => {
@@ -56,7 +54,6 @@ const Filters = ({ filter, onChange }: { filter: Filter; onChange: (filter: Filt
 
 type Choice = Map<string, CramItem>;
 
-/** The Study Items in the basket, kept across lists. */
 const useBasket = () => {
   const [chosen, setChosen] = useState<Choice>(new Map());
   return {
@@ -130,7 +127,6 @@ const Basket = ({ chosen, toggle, clear, onStart }: BasketProps) => (
   </aside>
 );
 
-/** The list for a filter, and why it failed when it did. */
 const useItems = (client: CramClient, filter: Filter) => {
   const [shown, setShown] = useState<CramItem[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -148,7 +144,6 @@ const useItems = (client: CramClient, filter: Filter) => {
   return { shown, error };
 };
 
-/** The filter starts at the level in the address, and follows it when the header's level filter moves. */
 const useFilter = () => {
   const inAddress = useLevelFilter();
   const [filter, setFilter] = useState<Filter>({ level: inAddress ? inAddress : "N5", mastery: "", search: "" });
@@ -158,7 +153,6 @@ const useFilter = () => {
   return [filter, setFilter] as const;
 };
 
-/** Choose Grammar Points into a basket, by level, Mastery or search. Locked ones are listed: Cram practises any Grammar Point. */
 export const Picker = ({ client, onStart }: { client: CramClient; onStart: (items: CramItem[]) => void }) => {
   const [filter, setFilter] = useFilter();
   const { shown, error } = useItems(client, filter);

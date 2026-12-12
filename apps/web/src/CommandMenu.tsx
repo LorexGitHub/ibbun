@@ -7,10 +7,6 @@ import { doorPath, groups, levelPath, LEVELS, type Level, type Who } from "./pla
 
 const onMac = () => typeof navigator !== "undefined" && /Mac|iP(hone|ad)/.test(navigator.userAgent);
 
-/**
- * A screen matches by its name, or by a word in its description that starts with the search.
- * No fuzzy or mid-word matching: "read" must find Reading, not Today or "already".
- */
 export const matchScore = (value: string, search: string, keywords: string[] = []) => {
   const q = search.trim().toLowerCase();
   if (!q || value.toLowerCase().includes(q)) return 1;
@@ -21,7 +17,6 @@ export const matchScore = (value: string, search: string, keywords: string[] = [
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
-/** Opens the menu on ⌘K or Ctrl+K anywhere, and on "/" when the Learner isn't typing an answer. */
 export const useCommandKey = (open: () => void) => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -42,13 +37,15 @@ export const CommandTrigger = ({ onOpen }: { onOpen: () => void }) => (
   </button>
 );
 
-const Glyph = ({ entry }: { entry: NavEntry }) => (
-  <span className="cmd-glyph jp" lang="ja" aria-hidden>
-    {entry.glyph ?? entry.label[0]}
-  </span>
-);
+const Glyph = ({ entry }: { entry: NavEntry }) => {
+  const { glyph = entry.label[0] } = entry;
+  return (
+    <span className="cmd-glyph jp" lang="ja" aria-hidden>
+      {glyph}
+    </span>
+  );
+};
 
-/** "All" and the five levels beside the doors. Choosing one opens the study and practice doors for that level. */
 const LevelPane = ({ level, onPick }: { level?: Level; onPick: (level?: Level) => void }) => (
   <div role="radiogroup" aria-label="Level" className="cmd-levels">
     <button type="button" role="radio" aria-checked={!level} className="cmd-level" onClick={() => onPick()}>
@@ -80,7 +77,6 @@ export const CommandMenu = ({
 }) => {
   const navigate = useNavigate();
   const [level, setLevel] = useState<Level>();
-  // The level is never remembered: the next time the menu opens it is on All
   const change = (next: boolean) => {
     setLevel(undefined);
     onOpenChange(next);
@@ -97,7 +93,6 @@ export const CommandMenu = ({
       description="Jump to any screen in ibbun, for every level or for one."
       className="cmd zoom-in-100 zoom-out-100 sm:max-w-3xl"
     >
-      {/* The doors come first in the document so the search field takes the focus; the levels show on the left */}
       <Command filter={matchScore} className="cmd-doors">
         <CommandInput placeholder="Where to? Try “listen” or “kanji”" />
         <CommandList className="max-h-[min(60vh,28rem)]">

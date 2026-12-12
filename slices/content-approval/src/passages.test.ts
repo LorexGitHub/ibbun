@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
 import type { MatcherRule } from "@ibbun/content-graph/authoring";
-import { itemLabel, questionFailures, textItems } from "./passages.ts";
+import { TextPlan, itemLabel, questionFailures, textItems } from "./passages.ts";
 
 const world = () => {
   const graph = emptyGraph();
@@ -79,5 +79,27 @@ describe("questionFailures", () => {
   it("rejects an answer that points outside the choices", () => {
     expect(checks([good, { choices: ["a", "b", "c", "d"], answer: 4 }])).toEqual(["Question 2 needs four different choices."]);
     expect(checks([good, { choices: ["a", "b", "c", "d"], answer: -1 }])).toEqual(["Question 2 needs four different choices."]);
+  });
+});
+
+describe("TextPlan", () => {
+  const ok = { givenIds: ["a"], length: { min: 0, max: 100_000 } };
+
+  it("accepts a plan at its bounds", () => {
+    expect(TextPlan.safeParse(ok).success).toBe(true);
+    expect(TextPlan.safeParse({ ...ok, givenIds: Array.from({ length: 500 }, () => "x".repeat(100)) }).success).toBe(true);
+  });
+
+  it.each([
+    ["an empty id", { ...ok, givenIds: [""] }],
+    ["an id over 100 characters", { ...ok, givenIds: ["x".repeat(101)] }],
+    ["more than 500 ids", { ...ok, givenIds: Array.from({ length: 501 }, () => "x") }],
+    ["a negative length", { ...ok, length: { min: -1, max: 10 } }],
+    ["a fractional length", { ...ok, length: { min: 1.5, max: 10 } }],
+    ["a length over 100000", { ...ok, length: { min: 0, max: 100_001 } }],
+    ["a minimum over 100000", { ...ok, length: { min: 100_001, max: 100_001 } }],
+    ["an unknown key", { ...ok, extra: 1 }],
+  ])("refuses %s", (_, plan) => {
+    expect(TextPlan.safeParse(plan).success).toBe(false);
   });
 });

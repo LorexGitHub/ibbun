@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { z } from "zod";
 import { StudyItemId } from "@ibbun/shared";
 import { STILL, useWater } from "@ibbun/ui";
 import { createCramClient, type CramClient } from "./client.ts";
@@ -7,22 +8,27 @@ import { Practice, type PracticeItem } from "./Practice.tsx";
 
 const defaultClient = createCramClient();
 
-/** The Study Items a link asked for, as in `/cram?items=<id>,<id>`. A link carries no label, so they share one. */
-export const askedFor = (search: string): PracticeItem[] =>
-  new URLSearchParams(search)
-    .getAll("items")
-    .flatMap((ids) => ids.split(","))
-    .flatMap((id) => {
-      const parsed = StudyItemId.safeParse(id);
-      return parsed.success ? [{ id: parsed.data, label: "a Study Item from your Reviews" }] : [];
-    });
+const LinkedItems = z.array(StudyItemId).min(1).max(100);
 
-/** Cram runs on still water: nothing here changes Mastery, so no number sets the tide (ADR 0024). */
+export type Linked = { items: PracticeItem[]; error: string | null };
+
+export const askedFor = (search: string): Linked => {
+  const given = new URLSearchParams(search).getAll("items");
+  if (given.length === 0) return { items: [], error: null };
+  const ids = LinkedItems.safeParse(given.length === 1 ? given[0]!.split(",") : []);
+  if (!ids.success) return { items: [], error: "This link does not name Study Items we can practise. Choose them here instead." };
+  return { items: ids.data.map((id) => ({ id, label: "a Study Item from your Reviews" })), error: null };
+};
+
 export const CramScreen = ({ client = defaultClient }: { client?: CramClient }) => {
   useWater(STILL);
-  const [items, setItems] = useState<PracticeItem[] | null>(() => {
-    const linked = askedFor(window.location.search);
-    return linked.length ? linked : null;
-  });
-  return items ? <Practice items={items} client={client} onDone={() => setItems(null)} /> : <Picker client={client} onStart={setItems} />;
+  const [linked] = useState(() => askedFor(window.location.search));
+  const [items, setItems] = useState<PracticeItem[] | null>(linked.items.length ? linked.items : null);
+  if (items) return <Practice items={items} client={client} onDone={() => setItems(null)} />;
+  return (
+    <>
+      {linked.error && <p role="alert">{linked.error}</p>}
+      <Picker client={client} onStart={setItems} />
+    </>
+  );
 };

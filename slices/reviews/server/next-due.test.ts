@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { ItemProgress } from "@ibbun/progress";
 import { StudyItemId } from "@ibbun/shared";
 import { nextDueOf } from "./next-due.ts";
+import { parsed } from "../parse.ts";
 
 const NOW = new Date("2026-11-06T09:00:00.000Z");
-const item = (due: string | null): ItemProgress => ({ studyItemId: StudyItemId.parse("00000000-0000-4000-8000-000000000001"), mastery: "learning", known: false, introduced: true, due: due ? new Date(due) : null }) as ItemProgress;
+const item = (due: string | null): ItemProgress => ({ studyItemId: parsed(StudyItemId, "00000000-0000-4000-8000-000000000001"), mastery: "learning", known: false, introduced: true, due: due ? new Date(due) : null }) as ItemProgress;
 
 describe("when the next Review falls due", () => {
   it("is the soonest time after now", () => {

@@ -1,17 +1,24 @@
-import { checkBatchItemsAppear, checkWithinReach, type Authoring, type CheckedSentence, type Failure, type TextItem } from "@ibbun/content-graph/authoring";
+import { checkBatchItemsAppear, checkHalfUsed, checkTextLength, checkWithinReach, type Authoring, type CheckedSentence, type Failure, type LengthRange, type TextItem } from "@ibbun/content-graph/authoring";
 import type { Nlp } from "@ibbun/nlp";
 import type { BatchText, Progress, Texts } from "@ibbun/progress";
 import { JlptLevel, LearnerId, StudyItemId } from "@ibbun/shared";
 import { z } from "zod";
-import { contextOf, itemLabel, passageUnit, requestOfRun, sentenceLines, textItems, tokenise, type PassageUnit } from "../../src/passages.ts";
+import { TextPlan, contextOf, itemLabel, passageUnit, requestOfRun, sentenceLines, textItems, tokenise, type PassageUnit } from "../../src/passages.ts";
 
-const BatchContext = z.strictObject({ learnerId: LearnerId, level: z.union([JlptLevel, z.literal("unlevelled")]), itemIds: z.array(StudyItemId).min(1).max(500) });
+const BatchContext = z.strictObject({
+  learnerId: LearnerId,
+  level: z.union([JlptLevel, z.literal("unlevelled")]),
+  itemIds: z.array(StudyItemId).min(1).max(500),
+  plan: TextPlan.optional(),
+});
 
 export type BatchTextDraft = PassageUnit & {
   kind: "reading-passage";
   learnerId: string;
   level: string | null;
   items: TextItem[];
+  earlier: TextItem[] | undefined;
+  length: LengthRange | undefined;
   record: BatchText | undefined;
   previous: BatchText | undefined;
 };
@@ -27,14 +34,21 @@ export const batchTextDrafts = async (a: Authoring, texts: Texts, runId: string)
   const record = mine.find((t) => t.passageId === request.targetId);
   const previous = record && mine.filter((t) => t.level === record.level && t.episode === record.episode - 1).at(-1);
   const level = context.level === "unlevelled" ? null : context.level;
-  return [{ kind: "reading-passage", ...unit, learnerId: context.learnerId, level, items: await textItems(a, context.itemIds), record, previous }];
+  const { plan } = context;
+  const earlier = plan && (await textItems(a, plan.givenIds));
+  return [{ kind: "reading-passage", ...unit, learnerId: context.learnerId, level, items: await textItems(a, context.itemIds), earlier, length: plan?.length, record, previous }];
 };
 
 export const checkBatchText = async (a: Authoring, nlp: Nlp, progress: Progress, draft: BatchTextDraft): Promise<BatchTextCheck> => {
   const sentences = await tokenise(a, nlp, draft.lines);
   const known = new Set<string>(await progress.known(draft.learnerId as BatchText["learnerId"]));
   const level = draft.level as Parameters<typeof checkWithinReach>[2];
-  const failures = [...checkBatchItemsAppear(sentences, draft.items, known), ...checkWithinReach(sentences, draft.items, level, known)];
+  const failures = [
+    ...checkBatchItemsAppear(sentences, draft.items, known),
+    ...checkWithinReach(sentences, draft.items, level, known),
+    ...(draft.earlier ? checkHalfUsed(sentences, draft.earlier) : []),
+    ...(draft.length ? checkTextLength(sentences, draft.length) : []),
+  ];
   return { failures, sentences, items: draft.items.map(itemLabel) };
 };
 

@@ -1,6 +1,5 @@
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
-// Toasts follow the Learner's look and mode, and use no stock icons.
 const Toaster = ({ ...props }: ToasterProps) => (
   <Sonner
     className="toaster group"
