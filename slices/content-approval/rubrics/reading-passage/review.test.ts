@@ -319,7 +319,7 @@ describe("what the reviewer is told of a recorded text", () => {
     const w = await world("practice-text");
     const [draft] = await practiceTextDrafts(w.a, w.texts, w.run.id);
     expect(practiceTextValues(draft!)).toMatchObject({ topic: "food" });
-    expect(practiceTextValues({ ...draft!, record: { ...draft!.record, topic: null } })).toMatchObject({ topic: "none chosen" });
+    expect(practiceTextValues({ ...draft!, record: { ...draft!.record, topic: undefined } })).toMatchObject({ topic: "none chosen" });
   });
 
   it("skips a Practice Text request whose record is gone", async () => {
