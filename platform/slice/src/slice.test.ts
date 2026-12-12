@@ -41,6 +41,7 @@ describe("slices", () => {
     ["a whitespace-only label", { ...nav, label: "   " }],
     ["a padded label", { ...nav, label: " Learn" }],
     ["an empty blurb", { ...nav, blurb: "" }],
+    ["an empty label", { ...nav, label: "" }],
     ["a relative path", { ...nav, path: "learn" }],
     ["a fractional rank", { ...nav, rank: 1.5 }],
     ["an oversized label", { ...nav, label: "x".repeat(41) }],
@@ -79,9 +80,16 @@ describe("web parts", () => {
     expect(parseWebPart(slice, part)).toEqual(part);
   });
 
+  it("accepts a wrapped component such as a memo", () => {
+    const memo = { $$typeof: Symbol.for("react.memo") };
+    expect(parseWebPart(slice, { routes: [{ path: "/x", component: memo }] }).routes).toHaveLength(1);
+  });
+
   it.each([
     ["an unknown key", { pages: [] }],
     ["a route without a component", { routes: [{ path: "/x", component: 1 }] }],
+    ["a route whose component is null", { routes: [{ path: "/x", component: null }] }],
+    ["a route whose component is a plain object", { routes: [{ path: "/x", component: {} }] }],
     ["a relative route path", { routes: [{ path: "x", component }] }],
     ["a route with an unknown key", { routes: [{ path: "/x", component, exact: true }] }],
     ["a blank widget slot", { widgets: [{ slot: " ", component }] }],

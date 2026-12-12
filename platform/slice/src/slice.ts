@@ -8,7 +8,7 @@ import type { JobHandler } from "@ibbun/jobs";
 const PLACES = ["home", "study", "practice", "library", "account", "supervisor"] as const;
 export type Place = (typeof PLACES)[number];
 
-const text = (max: number) => z.string().min(1).max(max).refine((s) => s.trim() === s && s.length > 0, "must not be blank or padded");
+const text = (max: number) => z.string().min(1).max(max).refine((s) => s.trim() === s, "must not be blank or padded");
 
 const NavEntrySchema = z.strictObject({
   label: text(40),
