@@ -1,4 +1,3 @@
-// `pnpm --filter @ibbun/learner seed` and `... grant-supervisor <email>`. Needs DATABASE_URL.
 import { createDb } from "@ibbun/db";
 import { consoleAuthLog } from "./events.ts";
 import { createLearners } from "./learners.ts";

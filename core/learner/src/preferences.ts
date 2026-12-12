@@ -1,28 +1,21 @@
 import { z } from "zod";
+import { parseOrThrow } from "./parse.ts";
 
-/** Furigana on every Word with kanji, on none, or only on Words still New to the Learner (batch-text.md#furigana). */
 export const Furigana = z.enum(["on", "off", "mixed"]);
 export type Furigana = z.infer<typeof Furigana>;
 
-/**
- * Which explanations a prompt shows (review-answer-model.md#toggles). The two
- * toggles are one value, so "both off" cannot be stored.
- */
 export const Explanations = z.enum(["english", "japanese", "both"]);
 export type Explanations = z.infer<typeof Explanations>;
 
-export const Preferences = z.object({
+export const Preferences = z.strictObject({
   furigana: Furigana,
-  /** Convert romaji to kana as the Learner types. */
   convertRomaji: z.boolean(),
   explanations: Explanations,
-  /** Study Items per Learn batch. */
   batchSize: z.number().int().min(1).max(20),
 });
 export type Preferences = z.infer<typeof Preferences>;
 
-/** A change to some preferences. Unknown keys are refused. */
-export const PreferencesChange = Preferences.partial().strict();
+export const PreferencesChange = Preferences.partial();
 export type PreferencesChange = z.infer<typeof PreferencesChange>;
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -32,8 +25,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   batchSize: 5,
 };
 
-/** The preferences after `change`. Throws when the change is not valid. */
 export const changePreferences = (current: Preferences, change: unknown): Preferences => ({
   ...current,
-  ...PreferencesChange.parse(change),
+  ...parseOrThrow(PreferencesChange, change),
 });

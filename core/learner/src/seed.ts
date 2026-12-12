@@ -7,7 +7,6 @@ export type SeedEnv = {
   NODE_ENV?: string;
   SEED_LEARNER_PASSWORD?: string;
   SEED_SUPERVISOR_PASSWORD?: string;
-  /** The account the seed makes a Supervisor, in every environment. */
   SUPERVISOR_EMAIL?: string;
 };
 
@@ -24,14 +23,10 @@ const seedDevAccounts = async (db: DbOrTx, learners: Learners, env: SeedEnv) => 
   });
   for (const [i, account] of DEV_ACCOUNTS.entries()) {
     if (await learners.findByEmail(account.email, db)) continue;
-    await addLearner(db, { ...account, emailVerified: true, passwordHash: await hashPassword(passwords[i]!) });
+    await addLearner(db, { email: account.email, role: account.role, emailVerified: true, passwordHash: await hashPassword(passwords[i]!) });
   }
 };
 
-/**
- * Creates `learner@ibbun.test` and `supervisor@ibbun.test` outside production, and makes
- * SUPERVISOR_EMAIL a Supervisor. Safe to run again. Returns what it did, one line each.
- */
 export const seedAccounts = async (db: DbOrTx, learners: Learners, env: SeedEnv): Promise<string[]> => {
   const report: string[] = [];
   if (env.NODE_ENV === "production") report.push("dev accounts: refused in production");
@@ -51,7 +46,6 @@ export const seedAccounts = async (db: DbOrTx, learners: Learners, env: SeedEnv)
   return report;
 };
 
-/** `pnpm --filter @ibbun/learner grant-supervisor <email>`. Logged like every role change. */
 export const grantSupervisor = async (learners: Learners, email: string): Promise<void> => {
   const learner = await learners.findByEmail(email);
   if (!learner) throw new Error(`no account for ${normalizeEmail(email)}`);

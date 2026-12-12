@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { LearnerId } from "@ibbun/shared";
 import type { AuthEvent } from "./events.ts";
 import type { Learner, Learners, NewLearner } from "./learners.ts";
+import { parseOrThrow } from "./parse.ts";
 import { DEFAULT_PREFERENCES } from "./preferences.ts";
 
-/** One Learners implementation under test, with a way to make accounts and see what it logged. */
 export type LearnersHarness = {
   learners: Learners;
   add: (learner: NewLearner) => Promise<Learner>;
@@ -13,9 +13,8 @@ export type LearnersHarness = {
 };
 
 const email = () => `${randomUUID()}@ibbun.test`;
-const unknownId = () => LearnerId.parse(randomUUID());
+const unknownId = () => parseOrThrow(LearnerId, randomUUID());
 
-/** Behaviour the real module and the fake share. */
 export const learnersContract = (make: () => Promise<LearnersHarness>) => {
   describe("identity", () => {
     it("reads a Learner by ID and by email, new accounts as plain Learners", async () => {
@@ -32,6 +31,28 @@ export const learnersContract = (make: () => Promise<LearnersHarness>) => {
       const added = await add({ email: "Mika.Tanaka@Ibbun.test" });
       expect(added.email).toBe("mika.tanaka@ibbun.test");
       expect((await learners.findByEmail("MIKA.tanaka@ibbun.TEST"))!.id).toBe(added.id);
+    });
+
+    it.each([
+      ["an empty string", ""],
+      ["only spaces", "   "],
+      ["no at sign", "mika.ibbun.test"],
+      ["spaces around it", " mika@ibbun.test "],
+      ["more than 254 characters", `${"a".repeat(250)}@ibbun.test`],
+    ])("refuses an email that is %s, when adding and when finding", async (_, bad) => {
+      const { learners, add } = await make();
+      await expect(add({ email: bad })).rejects.toThrow();
+      await expect(learners.findByEmail(bad)).rejects.toThrow();
+    });
+
+    it.each([
+      ["an unknown role", { email: "a@ibbun.test", role: "admin" }],
+      ["an unknown field", { email: "a@ibbun.test", isAdmin: true }],
+      ["a non-boolean emailVerified", { email: "a@ibbun.test", emailVerified: "yes" }],
+      ["an empty password hash", { email: "a@ibbun.test", passwordHash: "" }],
+    ])("refuses a new Learner with %s", async (_, bad) => {
+      const { add } = await make();
+      await expect(add(bad as never)).rejects.toThrow();
     });
 
     it("answers null for an unknown Learner", async () => {
@@ -55,6 +76,14 @@ export const learnersContract = (make: () => Promise<LearnersHarness>) => {
       ]);
     });
 
+    it.each([["admin"], [""], ["Supervisor"], [null], [1]])("refuses the role %j, changes nothing and logs nothing", async (role) => {
+      const { learners, add, events } = await make();
+      const added = await add({ email: email() });
+      await expect(learners.setRole(added.id, role as never)).rejects.toThrow();
+      expect((await learners.get(added.id))!.role).toBe("learner");
+      expect(events.filter((e) => e.type === "role-changed")).toEqual([]);
+    });
+
     it("refuses to change the role of an unknown Learner", async () => {
       const { learners } = await make();
       await expect(learners.setRole(unknownId(), "supervisor")).rejects.toThrow(/no Learner/);
@@ -73,6 +102,16 @@ export const learnersContract = (make: () => Promise<LearnersHarness>) => {
         { type: "deactivated", learnerId: added.id },
         { type: "reactivated", learnerId: added.id },
       ]);
+    });
+  });
+
+  describe("deactivation input", () => {
+    it.each([["true"], [1], [null], [undefined]])("refuses %j as the flag, changes nothing and logs nothing", async (flag) => {
+      const { learners, add, events } = await make();
+      const added = await add({ email: email() });
+      await expect(learners.setDeactivated(added.id, flag as never)).rejects.toThrow();
+      expect((await learners.get(added.id))!.deactivated).toBe(false);
+      expect(events).toEqual([]);
     });
   });
 
@@ -115,6 +154,23 @@ export const learnersContract = (make: () => Promise<LearnersHarness>) => {
       await learners.changePreferences(added.id, { batchSize: 9 });
       await expect(learners.changePreferences(added.id, { batchSize: 0 })).rejects.toThrow();
       expect((await learners.preferences(added.id)).batchSize).toBe(9);
+    });
+
+    it.each([
+      ["an unknown key", { theme: "dark" }],
+      ["a known key with an unknown one", { batchSize: 8, theme: "dark" }],
+      ["a wrong type", { convertRomaji: "no" }],
+      ["a number out of range", { batchSize: 21 }],
+      ["a fraction", { batchSize: 2.5 }],
+      ["null", null],
+      ["an array", []],
+      ["a string", "furigana"],
+    ])("refuses a change with %s and keeps what was there", async (_, change) => {
+      const { learners, add } = await make();
+      const added = await add({ email: email() });
+      await learners.changePreferences(added.id, { batchSize: 9 });
+      await expect(learners.changePreferences(added.id, change)).rejects.toThrow();
+      expect(await learners.preferences(added.id)).toEqual({ ...DEFAULT_PREFERENCES, batchSize: 9 });
     });
 
     it("refuses preferences of an unknown Learner", async () => {
