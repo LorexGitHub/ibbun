@@ -24,12 +24,6 @@
     "comment-not-why": 7,
     "comment-reference": 1
   },
-  "platform/db": {
-    "comment-count": 1,
-    "comment-jsdoc": 11,
-    "comment-not-why": 6,
-    "unsafe-cast": 2
-  },
   "platform/ui": {
     "comment-count": 10,
     "comment-jsdoc": 76,
@@ -67,14 +61,5 @@
     "parse-without-400": 11,
     "strict-object": 26,
     "unsafe-cast": 2
-  },
-  "slices/reviews": {
-    "comment-count": 4,
-    "comment-jsdoc": 67,
-    "comment-not-why": 14,
-    "parse-without-400": 16,
-    "safe-parse-data": 1,
-    "strict-object": 12,
-    "unsafe-cast": 13
   }
 }

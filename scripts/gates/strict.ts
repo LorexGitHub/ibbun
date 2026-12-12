@@ -23,8 +23,10 @@ if (process.argv.includes("--write-baseline")) {
     console.log(`\n${folder}: ${rule} ${count} > baseline ${allowed}`);
     for (const v of violations.filter((v) => v.rule === rule && countByFolder([v])[folder])) console.log(`  ${v.file}:${v.line}  ${v.rule}`);
   }
-  for (const { folder, rule, allowed, actual: count } of improvements(actual, baseline))
-    console.log(`note: ${folder} ${rule} is ${count}, baseline ${allowed}; run pnpm gate:strict --write-baseline to lock it in`);
-  console.log(failed.length ? `\nstrict gate failed: ${failed.length} folder/rule pairs over baseline` : `strict gate passed: ${violations.length} violations, none over baseline`);
-  process.exitCode = failed.length ? 1 : 0;
+  const stale = improvements(actual, baseline);
+  for (const { folder, rule, allowed, actual: count } of stale) console.log(`stale: ${folder} ${rule} is ${count}, baseline ${allowed}`);
+  if (failed.length) console.log(`\nstrict gate failed: ${failed.length} folder/rule pairs over baseline`);
+  if (stale.length) console.log(`\nstrict gate failed: ${stale.length} folder/rule pairs under baseline; run pnpm gate:strict --write-baseline and commit it`);
+  if (!failed.length && !stale.length) console.log(`strict gate passed: ${violations.length} violations, matching the baseline`);
+  process.exitCode = failed.length || stale.length ? 1 : 0;
 }

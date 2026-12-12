@@ -1,14 +1,13 @@
 import type pg from "pg";
 import type { Migration } from "./collect.ts";
 
+const SCHEMA = /^[a-z][a-z0-9_]*$/;
 const LOCK_KEY = 7_340_001;
 
-/**
- * Applies the migrations that have not run yet, in order, each in its own
- * transaction and inside its package's schema. Safe to run twice, and safe to
- * run from two processes at once. Returns the ids it applied.
- */
 export const migrate = async (pool: pg.Pool, migrations: Migration[]): Promise<string[]> => {
+  for (const m of migrations) {
+    if (!SCHEMA.test(m.schema)) throw new Error(`migration ${m.id}: "${m.schema}" is not a valid schema name`);
+  }
   const client = await pool.connect();
   const applied: string[] = [];
   try {
@@ -16,7 +15,6 @@ export const migrate = async (pool: pg.Pool, migrations: Migration[]): Promise<s
     await client.query(
       "CREATE TABLE IF NOT EXISTS public.ibbun_migrations (id text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())",
     );
-    // A database made before the project was called ibbun keeps its record under the old name
     if ((await client.query("SELECT to_regclass('public.mojibun_migrations') AS old")).rows[0].old) {
       await client.query(
         "INSERT INTO public.ibbun_migrations (id, applied_at) SELECT id, applied_at FROM public.mojibun_migrations ON CONFLICT (id) DO NOTHING",

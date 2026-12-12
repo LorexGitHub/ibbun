@@ -3,7 +3,6 @@ import { SessionCount } from "@ibbun/ui";
 import type { DueResponse, ReviewPrompt, SubmitResponse } from "../contract.ts";
 import { ReviewCard, type Submit } from "./ReviewCard.tsx";
 
-/** Works through prompts one after another, telling `onResult` how each went and `onFinish` when the last is done. Every answer is one fewer left. */
 export const Run = (props: {
   prompts: ReviewPrompt[];
   preferences: DueResponse["preferences"];
