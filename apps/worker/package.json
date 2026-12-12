@@ -12,7 +12,8 @@
     "@aws-sdk/client-ssm": "^3.1168.0",
     "@ibbun/db": "workspace:*",
     "@ibbun/jobs": "workspace:*",
-    "@ibbun/slice": "workspace:*"
+    "@ibbun/slice": "workspace:*",
+    "zod": "^4.1.0"
   },
   "devDependencies": {
     "@aws-sdk/client-sqs": "^3.1167.0",
