@@ -14,7 +14,7 @@ type ButtonProps = ButtonLook &
 
 export const Button = ({ variant, big, hotkey, children, ...rest }: ButtonProps) => {
   const button = useRef<HTMLButtonElement>(null);
-  useKey(hotkey, () => button.current?.click());
+  useKey(hotkey, () => button.current!.click());
   return (
     <button type="button" aria-keyshortcuts={hotkey} {...rest} ref={button} className={buttonClass({ variant, big })}>
       {children}

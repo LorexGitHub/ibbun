@@ -20,6 +20,8 @@ const subscribe = (notify: () => void) => {
   };
 };
 
+const CHOICES: { label: string; level: JlptLevel | undefined }[] = [{ label: "All", level: undefined }, ...JLPT_LEVELS.map((level) => ({ label: level, level }))];
+
 export const useLevelFilter = (): JlptLevel | undefined =>
   useSyncExternalStore(
     subscribe,
@@ -46,9 +48,9 @@ export const LevelFilter = () => {
   };
   return (
     <nav aria-label="Level filter" className="level-filter">
-      {[undefined, ...JLPT_LEVELS].map((level) => (
-        <a key={level ?? "all"} href={addressFor(level)} aria-current={level === active ? "true" : undefined} onClick={choose(level)}>
-          {level ?? "All"}
+      {CHOICES.map(({ label, level }) => (
+        <a key={label} href={addressFor(level)} aria-current={level === active ? "true" : undefined} onClick={choose(level)}>
+          {label}
         </a>
       ))}
     </nav>
