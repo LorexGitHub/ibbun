@@ -52,6 +52,14 @@ describe("loading the Credits page", () => {
     expect(await loadCredits(reply({ credits: [jmdict] }))).toEqual([jmdict]);
   });
 
+  it("fails on an unknown key, a blank name, a non-http url and an oversized list", async () => {
+    expect(await loadCredits(reply({ credits: [jmdict], extra: 1 }))).toBe("failed");
+    expect(await loadCredits(reply({ credits: [{ ...jmdict, extra: 1 }] }))).toBe("failed");
+    expect(await loadCredits(reply({ credits: [{ ...jmdict, name: "  " }] }))).toBe("failed");
+    expect(await loadCredits(reply({ credits: [{ ...jmdict, url: "javascript:alert(1)" }] }))).toBe("failed");
+    expect(await loadCredits(reply({ credits: Array.from({ length: 101 }, () => jmdict) }))).toBe("failed");
+  });
+
   it("fails on an error status, a malformed body and a network error", async () => {
     expect(await loadCredits(reply({}, 500))).toBe("failed");
     expect(await loadCredits(reply({ credits: [{ name: 1 }] }))).toBe("failed");

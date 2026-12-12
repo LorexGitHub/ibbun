@@ -11,7 +11,6 @@
 .session-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); padding-block: var(--space-sm); border-top: 1px solid var(--color-rule); }
 .session-list { display: grid; padding: 0; margin: 0; list-style: none; }
 
-/* Visitors: the line upright on the accent, the form beside it */
 .account-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); max-width: 920px; margin-inline: auto; border-radius: var(--radius-card); overflow: hidden; box-shadow: inset 0 0 0 1px var(--color-rule); }
 .account-panel { display: grid; justify-items: center; align-content: center; gap: var(--space-lg); min-height: 460px; padding: var(--space-xl); background: var(--color-accent); color: var(--color-accent-ink); }
 .account-panel p { margin: 0; }
@@ -20,13 +19,11 @@
 .account-side h1 { font-size: var(--text-section); }
 .try-sentence { margin: 0; font: 500 var(--text-section) var(--font-jp); }
 
-/* Settings: three columns and the Devices pane */
 .settings { display: grid; gap: var(--space-xl); }
 .settings-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr); gap: var(--space-lg); align-items: start; }
 .settings-column { display: grid; gap: var(--space-lg); min-width: 0; padding-top: var(--space-md); border-top: 1px solid var(--color-rule); }
 .settings-column h2, .settings-devices h2 { font-size: var(--text-title); }
 .settings-column > .btn { justify-self: start; }
-/* A long address breaks inside the column instead of running into the Devices pane. */
 .settings-email { overflow-wrap: anywhere; }
 .settings-column h3 { font: 700 var(--text-md) var(--font-display); }
 .settings-column .theme-looks { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }

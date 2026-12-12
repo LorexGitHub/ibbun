@@ -6,7 +6,6 @@ import { SourceChooser } from "./SourceChooser.tsx";
 
 type Props = { state: State; batch: Batch; filter?: JlptLevel; onLevels: (levels: Level[]) => void; onStart: () => void };
 
-/** Where a batch starts, with the sea at low tide: what Learn draws from in the sky, the Grammar Points that come next and one button in the seabed. */
 export const StartPage = ({ state, batch, filter, onLevels, onStart }: Props) => (
   <Screen
     water={batchWater(0)}
