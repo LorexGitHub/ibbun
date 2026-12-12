@@ -211,6 +211,10 @@ describe("details the mutation check pins down", () => {
     expect(rulesOf("// @ts-expect-error x\nconst a: number = 'x';")).toEqual([]);
   });
 
+  it("accepts the vitest environment directive with its environment", () => {
+    expect(rulesOf("// @vitest-environment happy-dom\nconst a = 1;")).toEqual([]);
+  });
+
   it("does not take a cast of a local call for external data", () => {
     expect(rulesOf("const a = load() as Row;")).toEqual([]);
   });

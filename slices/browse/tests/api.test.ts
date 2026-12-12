@@ -1,3 +1,4 @@
+import { parsed } from "./parsed.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createFakeSessionResolver, type LearnerSession } from "@ibbun/auth";
 import { createFakeContentGraph, n5Fixture } from "@ibbun/content-graph/testing";
@@ -7,8 +8,8 @@ import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { ItemPage, LevelList, SearchResults } from "../contract.ts";
 import { createBrowseApi } from "../server/api.ts";
 
-const learner: LearnerSession = { learnerId: LearnerId.parse("4f1c2a3e-0000-4000-8000-000000000001"), role: "learner" };
-const OTHER = LearnerId.parse("4f1c2a3e-0000-4000-8000-000000000002");
+const learner: LearnerSession = { learnerId: parsed(LearnerId, "4f1c2a3e-0000-4000-8000-000000000001"), role: "learner" };
+const OTHER = parsed(LearnerId, "4f1c2a3e-0000-4000-8000-000000000002");
 
 const setup = () => {
   const { graph, ids } = n5Fixture();
@@ -30,13 +31,13 @@ describe("browse api", () => {
     s = setup();
   });
 
-  it.each(["/levels/N5", "/search?q=day", `/items/${StudyItemId.parse("00000058-0000-7000-8000-000000000001")}`])("answers 401 on %s without a session", async (path) => {
+  it.each(["/levels/N5", "/search?q=day", `/items/${parsed(StudyItemId, "00000058-0000-7000-8000-000000000001")}`])("answers 401 on %s without a session", async (path) => {
     expect((await s.api.request(path)).status).toBe(401);
   });
 
   describe("level lists", () => {
     it("lists the Grammar Points of a level, and no Kanji or Words", async () => {
-      const body = LevelList.parse(await (await s.get("/levels/N5")).json());
+      const body = parsed(LevelList, await (await s.get("/levels/N5")).json());
       expect(body.level).toBe("N5");
       expect(body.items.map((i) => i.id).sort()).toEqual(Object.values(s.ids.grammar).sort());
       expect(new Set(body.items.map((i) => i.type))).toEqual(new Set(["grammar_point"]));
@@ -48,25 +49,27 @@ describe("browse api", () => {
       const mine = (await s.progress.item(learner.learnerId, topic)).mastery;
       expect(mine).not.toBe("new");
 
-      const { items } = LevelList.parse(await (await s.get("/levels/N5")).json());
+      const { items } = parsed(LevelList, await (await s.get("/levels/N5")).json());
       expect(items.find((i) => i.id === topic)!.mastery).toBe(mine);
       expect(new Set(items.filter((i) => i.id !== topic).map((i) => i.mastery))).toEqual(new Set(["new"]));
 
       const other = await s.api.request("/levels/N5", { headers: s.sessions.signIn({ ...learner, learnerId: OTHER }) });
-      expect(new Set(LevelList.parse(await other.json()).items.map((i) => i.mastery))).toEqual(new Set(["new"]));
+      expect(new Set(parsed(LevelList, await other.json()).items.map((i) => i.mastery))).toEqual(new Set(["new"]));
     });
 
     it("lists nothing for a level with no content", async () => {
-      expect(LevelList.parse(await (await s.get("/levels/N1")).json()).items).toEqual([]);
+      expect(parsed(LevelList, await (await s.get("/levels/N1")).json()).items).toEqual([]);
     });
 
-    it("answers 404 for a level that does not exist", async () => {
-      expect((await s.get("/levels/N9")).status).toBe(404);
+    it.each(["/levels/N9", "/levels/n5", "/levels/N5?x=1", "/levels/N5?level=N4"])("answers 400 on %s", async (path) => {
+      const res = await s.get(path);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ message: expect.any(String) });
     });
   });
 
   describe("search", () => {
-    const found = async (q: string) => SearchResults.parse(await (await s.get(`/search?q=${encodeURIComponent(q)}`)).json());
+    const found = async (q: string) => parsed(SearchResults, await (await s.get(`/search?q=${encodeURIComponent(q)}`)).json());
 
     it("finds a Grammar Point by its pattern or its meaning", async () => {
       expect((await found("〜を")).items.map((i) => i.label)).toContain("〜を");
@@ -91,14 +94,28 @@ describe("browse api", () => {
       expect((await found("topic marker")).items[0]!.mastery).toBe((await s.progress.item(learner.learnerId, topic)).mastery);
     });
 
-    it("finds nothing for a blank or missing query", async () => {
-      expect((await found(" ")).items).toEqual([]);
-      expect(SearchResults.parse(await (await s.get("/search")).json())).toEqual({ query: "", items: [] });
+    it.each([
+      "/search",
+      "/search?q=",
+      "/search?q=%20",
+      "/search?q=%20day",
+      "/search?q=day%20",
+      "/search?q=day&q=night",
+      "/search?q=day&extra=1",
+      `/search?q=${"a".repeat(101)}`,
+    ])("answers 400 on %s", async (path) => {
+      const res = await s.get(path);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ message: expect.any(String) });
+    });
+
+    it("accepts a query of exactly the longest allowed length", async () => {
+      expect((await s.get(`/search?q=${"a".repeat(100)}`)).status).toBe(200);
     });
   });
 
   describe("item pages", () => {
-    const page = async (id: string) => ItemPage.parse(await (await s.get(`/items/${id}`)).json());
+    const page = async (id: string) => parsed(ItemPage, await (await s.get(`/items/${id}`)).json());
 
     it("shows a Grammar Point with its pattern, forms, formation, register, meaning and Japanese Explanation", async () => {
       const body = await page(s.ids.grammar["〜は"]!);
@@ -122,15 +139,21 @@ describe("browse api", () => {
       expect((await page(topic)).related).toEqual([{ summary: expect.objectContaining({ id: subject, label: "〜が", type: "grammar_point" }), note: "は sets the topic; が marks the subject." }]);
     });
 
-    it("answers 404 for a Kanji, a Word, an unknown id and a malformed one", async () => {
-      for (const id of [s.ids.kanji["日"], s.ids.words["日本"], "00000058-0000-7000-8000-0000000fffff", "not-an-id"]) {
+    it("answers 404 for a Kanji, a Word and an unknown id", async () => {
+      for (const id of [s.ids.kanji["日"], s.ids.words["日本"], "00000058-0000-7000-8000-0000000fffff"]) {
         expect((await s.get(`/items/${id}`)).status).toBe(404);
       }
+    });
+
+    it.each(["/items/not-an-id", `/items/${"a".repeat(300)}`, "/items/00000058-0000-7000-8000-000000000001?x=1"])("answers 400 on %s", async (path) => {
+      const res = await s.get(path);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ message: expect.any(String) });
     });
   });
 
   describe("Mastery, locking and Learn now", () => {
-    const pageOf = async (id: string) => ItemPage.parse(await (await s.get(`/items/${id}`)).json());
+    const pageOf = async (id: string) => parsed(ItemPage, await (await s.get(`/items/${id}`)).json());
 
     it("starts every point at New and not introduced", async () => {
       expect(await pageOf(s.ids.grammar["〜は"]!)).toMatchObject({ mastery: "new", introduced: false });
