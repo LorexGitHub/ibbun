@@ -173,16 +173,20 @@ const bsdNotice = (ctx: RunCtx) => {
 const toHiragana = (text: string) => text.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 
 /** The live readings of live Words by `form\treading`: every form of a Word, or the reading itself when the Word has no form. */
+const push = <V>(map: Map<string, V[]>, key: string, value: V) => {
+  const own = map.get(key);
+  if (own) own.push(value);
+  else map.set(key, [value]);
+};
+
 const readingsByKey = async (ctx: RunCtx) => {
   const words = new Set((await ctx.tx.rows("studyItem", { type: "word", retired: false })).map((w) => w.id));
   const formsOf = new Map<string, string[]>();
-  for (const { wordId, text } of await ctx.tx.rows("wordForm", { retired: false })) formsOf.set(wordId, [...(formsOf.get(wordId) ?? []), text]);
+  for (const { wordId, text } of await ctx.tx.rows("wordForm", { retired: false })) push(formsOf, wordId, text);
   const keys = new Map<string, string[]>();
   for (const r of (await ctx.tx.rows("wordReading", { retired: false })).filter((r) => words.has(r.wordId))) {
-    for (const form of formsOf.get(r.wordId) ?? [r.text]) {
-      const key = `${form}\t${toHiragana(r.text)}`;
-      keys.set(key, [...(keys.get(key) ?? []), r.id]);
-    }
+    const forms = formsOf.get(r.wordId);
+    for (const form of forms ? forms : [r.text]) push(keys, `${form}\t${toHiragana(r.text)}`, r.id);
   }
   return keys;
 };
@@ -190,7 +194,8 @@ const readingsByKey = async (ctx: RunCtx) => {
 const indexes = new WeakMap<RunCtx, ReturnType<typeof readingsByKey>>();
 const readingsOf = async (ctx: RunCtx, key: string) => {
   if (!indexes.has(ctx)) indexes.set(ctx, readingsByKey(ctx));
-  return [...new Set((await indexes.get(ctx)!).get(key) ?? [])];
+  const found = (await indexes.get(ctx)!).get(key);
+  return found ? [...new Set(found)] : [];
 };
 
 const readingOf = async (ctx: RunCtx, id: string) => ((await ctx.tx.rows("wordReading", { id })) as [Row<"wordReading">])[0];
