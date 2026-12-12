@@ -3,11 +3,6 @@ import { Footer } from "./attribution.tsx";
 import { Mark } from "./mark.tsx";
 import { Sea, TideProvider } from "./tide.tsx";
 
-/**
- * Every screen's frame in Tide (ADR 0024): the one sea behind everything, which outlives the screens,
- * a quiet top line in the sky with the seal as the way home, what the app puts beside it (the levels, or a session's name)
- * and an aside (search, account), the screen, and in the seabed the dock when there is one and the EDRDG footer.
- */
 export const Layout = ({ nav, aside, dock, children }: { nav?: ReactNode; aside?: ReactNode; dock?: ReactNode; children: ReactNode }) => (
   <TideProvider>
     <Sea />

@@ -3,23 +3,17 @@ import { Button } from "./paper.tsx";
 
 type StateProps = {
   title: ReactNode;
-  /** The heading level: 1 when the state is the whole screen, 3 inside a section. */
   heading?: 1 | 2 | 3;
-  /** One large Mincho mark above the heading, faint: the place's glyph. Inline states leave it out. */
   mark?: string;
-  /** A result's score, drawn in ink where the mark would be. */
   score?: { right: number; of: number };
   label?: ReactNode;
   fact?: ReactNode;
   note?: ReactNode;
-  /** A part of a screen, such as an empty list, rather than the whole of it. */
   inline?: boolean;
-  /** Makes the state a failed load: an alert labelled "Not loaded" that offers Try again. */
   onRetry?: () => void;
   children?: ReactNode;
 };
 
-/** The large mark above a whole-screen state: a result's score in ink, or the place's glyph. */
 const Mark = ({ mark, score }: Pick<StateProps, "mark" | "score">) => {
   if (score) {
     return (
@@ -45,7 +39,6 @@ const Actions = ({ inline, onRetry, children }: Pick<StateProps, "inline" | "onR
 const classOf = (inline: boolean, failed: boolean) =>
   ["state", inline && "state--inline", failed && "state--error"].filter(Boolean).join(" ");
 
-/** A result, an empty place or a failed load, centred under the screen's heading (#239). */
 export const State = ({ title, heading = 2, mark, score, label, fact, note, inline = false, onRetry, children }: StateProps) => {
   const Heading = `h${heading}` as const;
   const failed = onRetry !== undefined;
@@ -62,10 +55,6 @@ export const State = ({ title, heading = 2, mark, score, label, fact, note, inli
   );
 };
 
-/**
- * Something on its way: hidden for the first 400 ms so a fast answer never flashes, then a hairline with an ink
- * stroke crossing it and the words. `status` makes it a live region, for screens whose loading is announced.
- */
 export const Loading = ({ children = "Loading…", status = false }: { children?: ReactNode; status?: boolean }) => (
   <div className="loading">
     <span className="loading-line" aria-hidden="true" />

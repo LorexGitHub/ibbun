@@ -1,9 +1,5 @@
 import { Fragment } from "react";
 
-/**
- * EDRDG's sample acknowledgement (docs/licensing.md#where-attribution-appears, item 1).
- * Shown on every Learner screen, so it lives in the Layout and no screen decides it.
- */
 export const Footer = ({ creditsHref = "/credits" }: { creditsHref?: string }) => (
   <footer className="app-footer">
     <div className="wrap">
@@ -19,13 +15,8 @@ export const Footer = ({ creditsHref = "/credits" }: { creditsHref?: string }) =
   </footer>
 );
 
-/** One credit a licence asks for, already computed from Provenance by content-graph. Never typed by hand. */
 export type Credit = { text: string; href?: string };
 
-/**
- * The inline Attribution for one record. Slices show it on the answer and result side, in Browse and in
- * detail views, and never on a prompt. An empty list means the licence asks for no inline credit.
- */
 export const Attribution = ({ credits }: { credits: readonly Credit[] }) =>
   credits.length === 0 ? null : (
     <p className="attribution">

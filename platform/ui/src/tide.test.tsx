@@ -6,7 +6,6 @@ import { Layout, Screen, useSwell, type Water } from "./index.ts";
 import { BAND_QUERY, seaPath, step, waves } from "./sea.ts";
 import { useBand } from "./tide.tsx";
 
-/** Frames run only when the test says so. */
 let frames: FrameRequestCallback[] = [];
 const frame = (now = 1000) =>
   act(() => {
@@ -15,11 +14,9 @@ const frame = (now = 1000) =>
     due.forEach((f) => f(now));
   });
 
-/** Where things are on the page: a box per selector, everything else has no size. */
 let boxes: [string, Partial<DOMRect>][] = [];
 const place = (selector: string, box: Partial<DOMRect>) => (boxes = [...boxes.filter(([s]) => s !== selector), [selector, box]]);
 
-/** Which media the window matches: reduced motion by default, the band when asked. */
 let band = false;
 const motion = (reduced: boolean) =>
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === BAND_QUERY ? band : reduced, addEventListener: () => {}, removeEventListener: () => {} }));
@@ -47,11 +44,8 @@ afterEach(() => {
 });
 
 const front = (c: HTMLElement) => c.querySelector(".tide-front")!.getAttribute("d")!;
-/** The front wave's heights, left to right. */
 const heights = (c: HTMLElement) => front(c).split(" L").slice(1, -1).map((p) => Number(p.split(" ")[1]));
-/** Where the front wave meets the left edge. */
 const surface = (c: HTMLElement) => heights(c)[0]!;
-/** How far the front wave swings from its lowest to its highest point. */
 const spread = (c: HTMLElement) => Math.max(...heights(c)) - Math.min(...heights(c));
 const page = (water?: Water, extra?: React.ReactNode) => (
   <Layout>{water ? <Screen water={water} sky={<h1>Reviews</h1>} surface={<b>18</b>} seabed={<button>Start</button>} /> : <h1>Credits</h1>}{extra}</Layout>

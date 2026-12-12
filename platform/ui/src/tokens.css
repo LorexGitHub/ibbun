@@ -1,4 +1,3 @@
-/* The Ma tokens (ADR 0014). palettes.css sets six roles per look and mode; every colour here is derived from them, so any screen that uses these tokens follows the Learner's chosen look. */
 @import url("./palettes.css");
 
 :root { color-scheme: light; --lift: 55%; }
@@ -6,26 +5,22 @@
 @media (prefers-color-scheme: dark) { :root:not([data-mode]) { color-scheme: dark; --lift: 5%; } }
 
 :root {
-  /* Surfaces: the page, then two steps toward the ink, and a card lifted toward white */
   --color-paper: var(--p-bg);
   --color-paper-2: color-mix(in oklab, var(--p-bg), var(--p-ink) 4%);
   --color-paper-3: color-mix(in oklab, var(--p-bg), var(--p-ink) 9%);
   --color-card: color-mix(in oklab, var(--p-bg), oklch(100% 0 0) var(--lift));
   --color-fringe: var(--p-bg);
-  /* Ink and the lines drawn with it */
   --color-ink: var(--p-ink);
   --color-ink-2: color-mix(in oklab, var(--p-ink), var(--p-bg) 22%);
   --color-muted: color-mix(in oklab, var(--p-ink), var(--p-bg) 42%);
   --color-rule: color-mix(in oklab, var(--p-ink), var(--p-bg) 84%);
   --color-edge: var(--p-quiet);
-  /* The one strong colour, used for the primary action, links and focus */
   --color-accent: var(--p-accent);
   --color-accent-deep: color-mix(in oklab, var(--p-accent), var(--p-ink) 25%);
   --color-accent-ink: var(--p-on-accent);
   --color-accent-2: var(--p-accent);
   --color-accent-3: var(--p-accent);
   --color-focus: var(--p-accent);
-  /* Meaning, not decoration: growth and a wrong answer stay the same hue in every look */
   --color-mint: color-mix(in oklab, oklch(72% 0.14 155), var(--p-bg) 20%);
   --color-mint-deep: oklch(52% 0.12 155);
   --color-error: oklch(58% 0.19 27);
@@ -42,18 +37,14 @@
   --font-jp: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
 
   --radius-card: 20px; --radius-button: 6px; --radius-input: 12px; --radius-pill: 999px; --radius-seal: 22%; --rule-hair: 1px;
-  /* Depth is a hairline and a 1px offset, never a soft halo (no glows: they read as generated) */
   --shadow-card: 0 1px 0 oklch(0% 0 0 / 0.05);
   --shadow-accent: none;
   --shadow-paper: none; --shadow-tile: var(--shadow-card);
   --tracking-display: -0.01em; --tracking-caps: 0.3em; --display-weight: 700;
-  /* Motion (motion.css). Arrivals decelerate (expo out), exits accelerate and are shorter, moves are sine in-out. No bounce. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.37, 0, 0.63, 1);
   --ease-snap: var(--ease-out);
   --dur-micro: 120ms; --dur-short: 200ms; --dur-long: 360ms; --dur-focal: 900ms;
-  /* How far an arriving thing rises; reduced motion sets it to 0 so arrivals only fade */
   --rise: 10px; --stagger: 70ms;
-  /* Ma has no paper texture; kept as no-ops for screens that still layer them */
   --grain: none; --fibre: none;
 
   --text-hero: clamp(88px, 14vw, 168px); --text-display: clamp(44px, 5.5vw, 72px); --text-section: clamp(30px, 3.4vw, 44px);

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { pillClass } from "./paper.tsx";
 import { PALETTES, parseTheme } from "./theme.tsx";
 
-// ADR 0014: every look sets the same five roles in light and dark; tokens.css derives the rest from them. ADR 0024 dropped the glass.
 const palettes = readFileSync(new URL("./palettes.css", import.meta.url), "utf8");
 const ROLES = ["--p-bg", "--p-ink", "--p-accent", "--p-on-accent", "--p-quiet"];
 
@@ -65,11 +64,17 @@ describe("parseTheme", () => {
     expect(parseTheme('{"palette":"matcha","mode":"dark"}')).toEqual({ palette: "matcha", mode: "dark" });
   });
 
-  it("falls back to Ai following the device for anything it can't read", () => {
-    expect(parseTheme(null)).toEqual({ palette: "ai", mode: "system" });
-    expect(parseTheme("not json")).toEqual({ palette: "ai", mode: "system" });
-    expect(parseTheme('{"palette":"neon","mode":"sepia"}')).toEqual({ palette: "ai", mode: "system" });
-  });
+  it.each(["1", "null", "[]", '{"palette":"ai"}', '{"palette":"ai","mode":"dark","extra":1}', '{"palette":"ai","shade":"dark"}', '{"tint":"ai","mode":"dark"}'])(
+    "refuses %s as not a theme",
+    (raw) => expect(() => parseTheme(raw)).toThrow("Saved theme is not a theme"),
+  );
+
+  it.each(['{"palette":"neon","mode":"dark"}', '{"palette":"ai","mode":"sepia"}'])(
+    "refuses %s as naming an unknown palette or mode",
+    (raw) => expect(() => parseTheme(raw)).toThrow("Saved theme names an unknown palette or mode"),
+  );
+
+  it("refuses text that is not JSON", () => expect(() => parseTheme("not json")).toThrow(SyntaxError));
 });
 
 describe("motion.css", () => {
