@@ -2,7 +2,6 @@ import type { Example } from "@ibbun/content-graph";
 import type { Lesson } from "../contract.ts";
 import type { TaughtPage } from "./prompt.ts";
 
-/** What the lesson says about a Grammar Point: its meaning, formation and casual forms, with the Example that shows it. */
 export const lessonOf = ({ item }: TaughtPage, example: Example): Lesson => ({
   studyItemId: item.id,
   title: item.title,

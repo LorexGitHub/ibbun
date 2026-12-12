@@ -48,4 +48,17 @@ describe("secrets from SSM", () => {
   it("reads an empty path as no parameters", async () => {
     expect(await ssmParameters({ send: async () => ({}) } as never)("/empty")).toEqual([]);
   });
+
+  it.each(["", "relative/path", "/has space", "/p/"+ "a".repeat(1100)])("stops on the malformed path %j", async (path) => {
+    await expect(withSecrets({ SSM_PARAMETER_PATH: path }, store)).rejects.toThrow();
+  });
+
+  it.each([
+    ["a name that is not an upper-case variable", { Name: "/p/lower", Value: "1" }],
+    ["no name", { Value: "1" }],
+    ["no value", { Name: "/p/A" }],
+    ["an empty value", { Name: "/p/A", Value: "" }],
+  ])("stops on a parameter with %s", async (_name, parameter) => {
+    await expect(ssmParameters({ send: async () => ({ Parameters: [parameter] }) } as never)("/p")).rejects.toThrow();
+  });
 });
