@@ -40,12 +40,12 @@ const JobHandlerSchema = z.custom<JobHandler>(
   "must be a job handler",
 );
 
-// why: a slice hands over its whole server module, whose other exports are test hooks, so unknown keys are allowed.
+// why: a slice hands over its whole server or web module, whose other exports are test hooks or screens, so unknown keys are allowed.
 const ServerPartSchema = z.looseObject({
   api: z.custom<Hono>((v) => typeof v === "object" && v !== null && isFunction((v as { fetch: unknown }).fetch), "must be a Hono app").optional(),
   jobs: z.array(JobHandlerSchema).max(100).optional(),
 });
-const WebPartSchema = z.strictObject({
+const WebPartSchema = z.looseObject({
   routes: z.array(WebRouteSchema).max(100).optional(),
   widgets: z.array(WidgetSchema).max(100).optional(),
 });

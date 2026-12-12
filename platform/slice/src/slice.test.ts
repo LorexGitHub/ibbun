@@ -80,13 +80,17 @@ describe("web parts", () => {
     expect(parseWebPart(slice, part)).toEqual(part);
   });
 
+  it("allows the other exports of a web module", () => {
+    const part = { routes: [{ path: "/x", component }], QueueScreen: component };
+    expect(parseWebPart(slice, part).routes).toHaveLength(1);
+  });
+
   it("accepts a wrapped component such as a memo", () => {
     const memo = { $$typeof: Symbol.for("react.memo") };
     expect(parseWebPart(slice, { routes: [{ path: "/x", component: memo }] }).routes).toHaveLength(1);
   });
 
   it.each([
-    ["an unknown key", { pages: [] }],
     ["a route without a component", { routes: [{ path: "/x", component: 1 }] }],
     ["a route whose component is null", { routes: [{ path: "/x", component: null }] }],
     ["a route whose component is a plain object", { routes: [{ path: "/x", component: {} }] }],
