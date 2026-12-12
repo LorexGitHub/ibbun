@@ -26,7 +26,7 @@ const world = (...examples: Approval[]) => {
   graph.studyItem.push({ id: item, type: "word", ...life() });
   graph.word.push({ studyItemId: item, priorityTags: [], usuallyKana: false });
   const sentence = randomUUID();
-  graph.sentence.push({ id: sentence, text: "パンを食べる。", translationEn: null, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life() });
+  graph.sentence.push({ id: sentence, text: "パンを食べる。", translationEn: null, tokens: [], unlevelledWordCount: 0, ...life() });
   const exampleIds = examples.map((approval) => {
     const id = randomUUID();
     graph.example.push({ id, sentenceId: sentence, studyItemId: item, spanStart: 3, spanEnd: 6, targetSenseId: null, hint: null, comprehensionQuestion: null, ...life(approval) });
@@ -55,7 +55,7 @@ const grammarWorld = ({ examples = [], explanations = [] }: { examples?: Approva
   graph.grammarPoint.push({ studyItemId: item, title: "〜ている", forms: [{ text: "ている", register: "casual" }], formation: ["V-て", "いる"], register: "neutral", meaning: "is doing", notes: null, matcherRule: TE_IRU });
   const sentence = (text: string, tokens: Token[] = TABETEIRU) => {
     const id = randomUUID();
-    graph.sentence.push({ id, text, translationEn: null, tokens, audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life() });
+    graph.sentence.push({ id, text, translationEn: null, tokens, unlevelledWordCount: 0, ...life() });
     return id;
   };
   const exampleIds = examples.map((approval) => {

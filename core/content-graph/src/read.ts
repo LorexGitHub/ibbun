@@ -70,7 +70,6 @@ export type Sentence = {
   text: string;
   translationEn: string | null;
   tokens: Token[];
-  audio: { key: string; voice: string | null } | null;
   attribution: Attribution;
 };
 
@@ -91,7 +90,7 @@ export type StudyItemLink =
   | { kind: "contains_kanji"; position: number; kanji: StudyItemSummary }
   | { kind: "contained_in_word"; position: number; word: StudyItemSummary }
   | { kind: "relates_to"; relation: "see_also" | "contrast"; comparison: string | null; grammarPoint: StudyItemSummary }
-  | { kind: "voices"; position: number; speaker: "男" | "女"; voice: string; audioKey: string | null; sentence: Sentence };
+  | { kind: "voices"; position: number; speaker: "男" | "女"; voice: string; sentence: Sentence };
 
 export type StudyItemPage = { item: StudyItem; examples: Example[]; links: StudyItemLink[]; attribution: Attribution };
 
@@ -289,8 +288,7 @@ const sentenceOf = (ctx: Ctx, id: string): Sentence | null => {
   const row = where(ctx, ctx.graph.sentence, "id", id).find(visible);
   if (!row) return null;
   const s = current(ctx, row, row.id);
-  const audio = s.audioKey ? { key: s.audioKey, voice: s.audioVoice } : null;
-  return { id: s.id, text: s.text, translationEn: s.translationEn, tokens: s.tokens, audio, attribution: attributionOf(ctx, [s.id]) };
+  return { id: s.id, text: s.text, translationEn: s.translationEn, tokens: s.tokens, attribution: attributionOf(ctx, [s.id]) };
 };
 
 const answersOf = (ctx: Ctx, exampleId: string, kind: Row<"exampleAnswer">["kind"]) =>
@@ -353,7 +351,7 @@ const linksOf = (ctx: Ctx, item: StudyItem): StudyItemLink[] => {
     listening_clip: (c) =>
       linked(ctx.graph.clipVoicesSentence, (l) => l.clipId === c.id, byPosition, (l) => {
         const sentence = sentenceOf(ctx, l.sentenceId);
-        return sentence && { kind: "voices", position: l.position, speaker: l.speaker, voice: l.voice, audioKey: l.audioKey, sentence };
+        return sentence && { kind: "voices", position: l.position, speaker: l.speaker, voice: l.voice, sentence };
       }),
   };
   return byType(links, item);

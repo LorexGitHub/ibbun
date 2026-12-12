@@ -87,9 +87,9 @@ export const fixture = () => {
     { surface: "。", reading: "。", lemma: "。", partOfSpeech: ["補助記号"], conjugationForm: null, start: 6, end: 7 },
   ];
   const sentence = next();
-  graph.sentence.push({ id: sentence, text: "パンを食べる。", translationEn: "I eat bread.", tokens, audioKey: "audio/s1.ogg", audioVoice: "四国めたん", unlevelledWordCount: 0, ...life() });
+  graph.sentence.push({ id: sentence, text: "パンを食べる。", translationEn: "I eat bread.", tokens, unlevelledWordCount: 0, ...life() });
   const draftSentence = next();
-  graph.sentence.push({ id: draftSentence, text: "水を飲む。", translationEn: "I drink water.", tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life("draft") });
+  graph.sentence.push({ id: draftSentence, text: "水を飲む。", translationEn: "I drink water.", tokens: [], unlevelledWordCount: 0, ...life("draft") });
 
   const exampleOf = (studyItemId: string, sentenceId: string, approval?: Approval) => {
     const exId = next();
@@ -109,7 +109,6 @@ export const fixture = () => {
   const knownWrong = answer("known_wrong", "飲む", null, "飲む is to drink.");
   answer("accepted", "たべる", "たべる", null, "draft");
   graph.sentenceUsesWord.push({ id: next(), sentenceId: sentence, wordId: taberu.id, formId: taberu.formId, readingId: taberu.readingId, senseId: taberu.senseId, spanStart: 3, spanEnd: 6, ...life() });
-  graph.override.push({ id: next(), recordId: sentence, field: "audioKey", value: "audio/s1.ogg", basedOn: null, state: "active", ...life() });
 
   const grammar = (title: string, meaning: string, explanation: string | null, otherForms: string[] = []) => {
     const gid = item("grammar_point");
@@ -131,8 +130,8 @@ export const fixture = () => {
   const clip = item("listening_clip");
   graph.listeningClip.push({ studyItemId: clip, kind: "sentence" });
   graph.clipVoicesSentence.push(
-    { id: next(), clipId: clip, sentenceId: sentence, position: 0, speaker: "女", voice: "四国めたん", audioKey: "audio/clip.ogg", ...life() },
-    { id: next(), clipId: clip, sentenceId: draftSentence, position: 1, speaker: "男", voice: "玄野武宏", audioKey: null, ...life() },
+    { id: next(), clipId: clip, sentenceId: sentence, position: 0, speaker: "女", voice: "四国めたん", ...life() },
+    { id: next(), clipId: clip, sentenceId: draftSentence, position: 1, speaker: "男", voice: "玄野武宏", ...life() },
   );
 
   const clipAtN5 = item("listening_clip");

@@ -34,7 +34,7 @@ const build = () => {
     const id = randomUUID();
     let at = 0;
     const full = tokens.map((t) => ({ ...t, reading: "", partOfSpeech: [], conjugationForm: null, start: at, end: (at += t.surface.length) }));
-    graph.sentence.push({ id, text, translationEn: null, tokens: full, audioKey: "a.wav", audioVoice: "v1", unlevelledWordCount: 0, ...life });
+    graph.sentence.push({ id, text, translationEn: null, tokens: full, unlevelledWordCount: 0, ...life });
     return id;
   };
   const clip = (sentenceId: string) => {
@@ -175,33 +175,6 @@ describe("Sudachi Sentence uses Word", () => {
   });
 });
 
-describe("Listening Clip voices Sentence", () => {
-  it("links a single-Sentence clip to its Example's Sentence with the Sentence Audio's voice and key", async () => {
-    const s = w.sentence("パン", []);
-    const clip = w.clip(s);
-    await rebuild();
-    expect((await authoring.rows("clipVoicesSentence")).map(({ clipId, sentenceId, position, voice, audioKey }) => ({ clipId, sentenceId, position, voice, audioKey }))).toEqual([
-      { clipId: clip, sentenceId: s, position: 0, voice: "v1", audioKey: "a.wav" },
-    ]);
-  });
-
-  it("links nothing for a clip whose Sentence is retired", async () => {
-    const s = w.sentence("パン", []);
-    w.clip(s);
-    w.graph.sentence.find((x) => x.id === s)!.retired = true;
-    await rebuild();
-    expect(await authoring.rows("clipVoicesSentence")).toEqual([]);
-  });
-
-  it("links nothing for a Sentence without audio", async () => {
-    const s = w.sentence("パン", []);
-    w.graph.sentence.find((x) => x.id === s)!.audioVoice = null;
-    w.clip(s);
-    await rebuild();
-    expect(await authoring.rows("clipVoicesSentence")).toEqual([]);
-  });
-});
-
 describe("superseded by", () => {
   it("links a retired Word to the one surviving Word that holds all its form and reading pairs", async () => {
     const old = w.word(["御飯"], ["ごはん"], true);
@@ -234,7 +207,7 @@ describe("superseded by", () => {
 });
 
 describe("rebuilds", () => {
-  const links = async () => JSON.stringify([await authoring.rows("wordContainsKanji"), await authoring.rows("sentenceUsesWord"), await authoring.rows("clipVoicesSentence"), await authoring.rows("wordSupersededBy")]);
+  const links = async () => JSON.stringify([await authoring.rows("wordContainsKanji"), await authoring.rows("sentenceUsesWord"), await authoring.rows("wordSupersededBy")]);
 
   it("leaves every link untouched when nothing changed, and reports no writes", async () => {
     w.kanji("食");
@@ -292,7 +265,7 @@ describe("rebuilds", () => {
     w.kanji("飲");
     w.word(["飲"], []);
     await rebuild();
-    expect(w.graph.provenance.flatMap((p) => (p.source.kind === "derived" && p.source.process !== "refresh" ? [p.source.process] : [])).sort()).toEqual(["clip-voices-sentence", "sentence-uses-word", "superseded-by", "word-contains-kanji"]);
+    expect(w.graph.provenance.flatMap((p) => (p.source.kind === "derived" && p.source.process !== "refresh" ? [p.source.process] : [])).sort()).toEqual(["sentence-uses-word", "superseded-by", "word-contains-kanji"]);
   });
 });
 

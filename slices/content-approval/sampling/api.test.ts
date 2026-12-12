@@ -22,7 +22,7 @@ const setup = async () => {
   graph.provenance.push({ id: provenanceId, source: { kind: "generated", model: "sonnet", promptTemplateVersion: "p1", generationRunId: randomUUID() }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
   const life = { approval: "approved" as const, retired: false, provenanceId };
   const [sentenceId, exampleId] = [randomUUID(), randomUUID()];
-  graph.sentence.push({ id: sentenceId, text: "水を飲む。", translationEn: "I drink water.", tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life });
+  graph.sentence.push({ id: sentenceId, text: "水を飲む。", translationEn: "I drink water.", tokens: [], unlevelledWordCount: 0, ...life });
   graph.example.push({ id: exampleId, sentenceId, studyItemId: randomUUID(), spanStart: 0, spanEnd: 1, targetSenseId: null, hint: null, comprehensionQuestion: null, ...life });
   const explanationId = randomUUID();
   graph.japaneseExplanation.push({ id: explanationId, wordSenseId: null, grammarPointId: randomUUID(), text: "水を口にいれる。", ...life });

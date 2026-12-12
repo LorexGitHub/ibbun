@@ -257,7 +257,7 @@ const buildGraph = (): Graph => {
   graph.sentence.push({
     id: ID(2), text: "食べて見る。", translationEn: "I eat and see.",
     tokens: [token("食べて", "タベテ", 0), token("見る", "ミル", 3), token("。", "。", 5)],
-    audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life,
+    unlevelledWordCount: 0, ...life,
   });
   const word = (id: string, form: string, level: "N5" | "N3" | null, n: number) => {
     graph.studyItem.push({ id, type: "word", ...life });

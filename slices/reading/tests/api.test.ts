@@ -29,8 +29,8 @@ const token = (surface: string, reading: string, start: number): Token => ({
 const buildGraph = (): Graph => {
   const graph = emptyGraph();
   graph.sentence.push(
-    { id: ID(2), text: "パンを食べる。", translationEn: "I eat bread.", tokens: [token("パン", "パン", 0), token("を", "ヲ", 2), token("食べる", "タベル", 3), token("。", "。", 6)], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life },
-    { id: ID(3), text: "本を見る。", translationEn: null, tokens: [token("本", "ホン", 0), token("を", "ヲ", 1), token("見る", "ミル", 2), token("。", "。", 4)], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life },
+    { id: ID(2), text: "パンを食べる。", translationEn: "I eat bread.", tokens: [token("パン", "パン", 0), token("を", "ヲ", 2), token("食べる", "タベル", 3), token("。", "。", 6)], unlevelledWordCount: 0, ...life },
+    { id: ID(3), text: "本を見る。", translationEn: null, tokens: [token("本", "ホン", 0), token("を", "ヲ", 1), token("見る", "ミル", 2), token("。", "。", 4)], unlevelledWordCount: 0, ...life },
   );
   const word = (id: string, form: string, reading: string, gloss: string, level: "N5" | "N4", n: number) => {
     graph.studyItem.push({ id, type: "word", ...life });

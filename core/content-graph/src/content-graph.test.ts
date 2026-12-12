@@ -74,7 +74,6 @@ const contract = (make: () => Promise<ContentGraph>) => {
             text: "パンを食べる。",
             translationEn: "I eat bread.",
             tokens: g.tokens,
-            audio: { key: "audio/s1.ogg", voice: "四国めたん" },
             attribution: [],
           },
           target: { start: 3, end: 6 },
@@ -146,7 +145,6 @@ const contract = (make: () => Promise<ContentGraph>) => {
           position: 0,
           speaker: "女",
           voice: "四国めたん",
-          audioKey: "audio/clip.ogg",
           sentence: expect.objectContaining({ id: g.ids.sentence, text: "パンを食べる。" }),
         },
       ]);

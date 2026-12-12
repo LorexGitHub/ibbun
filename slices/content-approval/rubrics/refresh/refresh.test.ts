@@ -41,7 +41,7 @@ const world = () => {
   const example = async () => {
     const sentence = randomUUID();
     const id = randomUUID();
-    graph.sentence.push({ id: sentence, text: "水を飲む。", translationEn: "I drink water.", tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life("draft") });
+    graph.sentence.push({ id: sentence, text: "水を飲む。", translationEn: "I drink water.", tokens: [], unlevelledWordCount: 0, ...life("draft") });
     graph.example.push({ id, sentenceId: sentence, studyItemId: word, spanStart: 0, spanEnd: 1, targetSenseId: null, hint: null, comprehensionQuestion: null, ...life("draft") });
     return id;
   };

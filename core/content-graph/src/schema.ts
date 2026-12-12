@@ -150,8 +150,6 @@ export const sentence = contentGraph.table("sentence", {
   text: text("text").notNull(),
   translationEn: text("translation_en"),
   tokens: jsonb("tokens").$type<Token[]>().notNull(),
-  audioKey: text("audio_key"),
-  audioVoice: text("audio_voice"),
   unlevelledWordCount: integer("unlevelled_word_count").notNull().default(0),
   ...lifecycle(),
 });
@@ -224,7 +222,6 @@ export const clipVoicesSentence = contentGraph.table("clip_voices_sentence", {
   position: integer("position").notNull(),
   speaker: text("speaker").$type<"男" | "女">().notNull(),
   voice: text("voice").notNull(),
-  audioKey: text("audio_key"),
   ...lifecycle(),
 });
 

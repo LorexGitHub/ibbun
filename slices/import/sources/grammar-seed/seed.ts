@@ -37,7 +37,7 @@ const checksum = (points: SeedPoint[]) => createHash("sha256").update(JSON.strin
 const seedExample = async (auth: Authoring, provenanceId: string, pointId: string, example: SeedExample) => {
   const id = randomUUID();
   const { text, translationEn, tokens } = example;
-  await auth.insert("sentence", [{ id, text, translationEn, tokens, audioKey: null, audioVoice: null, unlevelledWordCount: 0, approval: "draft", retired: false, provenanceId }]);
+  await auth.insert("sentence", [{ id, text, translationEn, tokens, unlevelledWordCount: 0, approval: "draft", retired: false, provenanceId }]);
   // hanabira gives no span, so the draft link covers the whole Sentence until the reviewer agent narrows it.
   await auth.insert("sentenceDemonstratesGrammar", [
     { id: randomUUID(), sentenceId: id, grammarPointId: pointId, spanStart: 0, spanEnd: text.length, approval: "draft", retired: false, provenanceId },

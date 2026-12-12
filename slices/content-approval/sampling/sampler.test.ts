@@ -27,7 +27,7 @@ const setup = (config: Partial<SamplingConfig> = {}, random = () => 0.99) => {
     const { id: provenanceId, generationRunId } = provenance(over.run);
     const [sentenceId, exampleId, studyItemId] = [randomUUID(), randomUUID(), over.studyItemId ?? randomUUID()];
     const life = { approval: "draft" as const, retired: false, provenanceId };
-    graph.sentence.push({ id: sentenceId, text: "水を飲む。", translationEn: "I drink water.", tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life });
+    graph.sentence.push({ id: sentenceId, text: "水を飲む。", translationEn: "I drink water.", tokens: [], unlevelledWordCount: 0, ...life });
     graph.example.push({ id: exampleId, sentenceId, studyItemId, spanStart: 0, spanEnd: 1, targetSenseId: null, hint: null, comprehensionQuestion: null, ...life });
     const answerId = randomUUID();
     graph.exampleAnswer.push({ id: answerId, exampleId, kind: "accepted", written: "水", reading: "みず", message: null, ...life });
