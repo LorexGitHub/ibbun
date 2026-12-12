@@ -12,5 +12,4 @@ export const routes: WebRoute[] = [
   { path: "/settings", component: Settings },
 ];
 
-/** A visitor's first screen is the sign-up split; the shell shows it in its `welcome` slot. */
 export const widgets: Widget[] = [{ slot: "welcome", component: SignUp }];

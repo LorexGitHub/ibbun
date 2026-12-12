@@ -6,7 +6,8 @@ import { createFakeLearningPath } from "@ibbun/learning-path/testing";
 import { createFakeJobs } from "@ibbun/jobs";
 import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { StudyItemId, type LearnerId } from "@ibbun/shared";
-import type { Batch, CompleteRequest, QuizPrompt } from "../contract.ts";
+import { Batch, type CompleteRequest, type QuizPrompt } from "../contract.ts";
+import { parsed } from "../server/parsed.ts";
 import { createLearnApi } from "../server/learn-api.ts";
 
 const NOW = new Date("2026-11-06T09:00:00.000Z");
@@ -27,7 +28,7 @@ const setup = async () => {
       headers: new Headers([...headers, ["content-type", "application/json"]]),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  const get = async <T>(path: string) => (await api.request(path, { headers })).json() as Promise<T>;
+  const get = async (path: string) => parsed(Batch, await (await api.request(path, { headers })).json());
   return { fixture, learner: learner.id as LearnerId, learners, learningPath, progress, send, get, api, headers };
 };
 
@@ -41,10 +42,9 @@ const correct = (prompt: QuizPrompt): CompleteRequest["answers"][number] => ({
   facets: prompt.facets.map((f) => ({ facet: f.facet, input: answerFor(f), attempts: [] })),
 });
 
-/** A Study Item that is locked: the Learning Path would not offer it first. */
 const lockedItem = async (t: Awaited<ReturnType<typeof setup>>) => {
   const [first] = await t.learningPath.next(t.learner, 1);
-  const pending = (await t.get<Batch>("/batch")).items.map((i) => i.lesson.studyItemId);
+  const pending = (await t.get("/batch")).items.map((i) => i.lesson.studyItemId);
   const all = await Promise.all(pending.map(async (id) => ((await t.learningPath.isLocked(t.learner, id)) ? id : null)));
   return all.find((id) => id !== null && id !== first) ?? null;
 };
@@ -52,9 +52,9 @@ const lockedItem = async (t: Awaited<ReturnType<typeof setup>>) => {
 describe("Learn now", () => {
   it("teaches a Grammar Point with its dependencies pulled in, as forItem() says", async () => {
     const t = await setup();
-    const id = (await t.get<Batch>("/batch")).items[0]!.lesson.studyItemId;
+    const id = (await t.get("/batch")).items[0]!.lesson.studyItemId;
     const expected = await t.learningPath.forItem(t.learner, id);
-    const batch = await t.get<Batch>(`/now/${id}`);
+    const batch = await t.get(`/now/${id}`);
     expect(batch.items.map((i) => i.lesson.studyItemId)).toEqual(expected);
     expect(batch.items.map((i) => i.lesson.studyItemId)).toContain(id);
     expect(batch.items[0]).toHaveProperty("prompt");
@@ -71,13 +71,13 @@ describe("Learn now", () => {
     const t = await setup();
     const id = await lockedItem(t);
     expect(id).not.toBeNull();
-    const batch = await t.get<Batch>(`/now/${id}`);
+    const batch = await t.get(`/now/${id}`);
     expect(batch.items.map((i) => i.lesson.studyItemId)).toContain(id);
   });
 
   it("refuses an item that does not exist, and an id that is not one", async () => {
     const t = await setup();
-    const missing = StudyItemId.parse("00000000-0000-4000-8000-000000000999");
+    const missing = parsed(StudyItemId, "00000000-0000-4000-8000-000000000999");
     expect((await t.send("GET", `/now/${missing}`)).status).toBe(404);
     expect((await t.send("GET", "/now/nope")).status).toBe(400);
     expect((await t.api.request("/now/x")).status).toBe(401);
@@ -86,10 +86,10 @@ describe("Learn now", () => {
   it("counts a passed item as introduced, so its Track skips it", async () => {
     const t = await setup();
     const id = await lockedItem(t);
-    const batch = await t.get<Batch>(`/now/${id}`);
+    const batch = await t.get(`/now/${id}`);
     await t.send("POST", "/complete", { now: true, answers: batch.items.map((i) => correct(i.prompt)) });
     expect(await t.progress.item(t.learner, id!)).toMatchObject({ introduced: true });
-    const offered = (await t.get<Batch>("/batch")).items.map((i) => i.lesson.studyItemId);
+    const offered = (await t.get("/batch")).items.map((i) => i.lesson.studyItemId);
     expect(offered).not.toContain(id);
   });
 
