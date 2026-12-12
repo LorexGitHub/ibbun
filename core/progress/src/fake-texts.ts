@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createTextsOver, type Text, type Texts } from "./texts.ts";
 
-/** An in-memory Texts that passes the same contract as the real one. */
 export const createFakeTexts = (): Texts => {
   const all: Text[] = [];
   const reads = new Map<string, { learnerId: string; at: string }>();

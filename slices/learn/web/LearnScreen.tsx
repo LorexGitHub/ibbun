@@ -8,10 +8,8 @@ import { StartPage } from "./StartPage.tsx";
 import { Ending, type Story } from "./TallyScreen.tsx";
 import "./learn.css";
 
-/** The Study Item Learn now was asked for: `/learn?now=<id>`, which Browse links to. */
 const nowFromUrl = () => new URLSearchParams(globalThis.location.search).get("now");
 
-/** Learn now: one item and its dependencies through the normal lesson and quiz. */
 const LearnNow = ({ id, api, onBegin, onFinished }: { id: string; api: LearnApi; onBegin: (batch: Batch) => void; onFinished: (tally: Tally) => void }) => {
   const [batch, setBatch] = useState<Batch | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -32,7 +30,6 @@ const LearnNow = ({ id, api, onBegin, onFinished }: { id: string; api: LearnApi;
   return <Session batch={batch} api={api} now onFinished={onFinished} />;
 };
 
-/** Before a batch, and when it cannot start, the sea waits at low tide, where the lessons begin. */
 const Waiting = ({ sky, seabed }: { sky: ReactNode; seabed?: ReactNode }) => <Screen water={batchWater(0)} sky={sky} seabed={seabed} />;
 
 const Failed = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
@@ -52,10 +49,8 @@ const NothingToTeach = () => (
 
 type Asked = { ids: string[]; enqueued: boolean } | null;
 
-/** The batch to read about once a quiz is passed: only a passed batch whose text was requested. */
 const readingFor = (learned: number, asked: Asked): Story | null => (learned > 0 && asked !== null && asked.enqueued ? { ids: asked.ids } : null);
 
-/** The Learn screen: choose where to draw from, take a batch, learn it, pass the quiz, read its text and go on from the Tally. */
 export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: LearnApi; nowId?: string | null }) => {
   const [now, setNow] = useState(nowId);
   const [loaded, setLoaded] = useState<{ state: State; batch: Batch } | null>(null);
@@ -75,16 +70,14 @@ export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: Le
     setEnded({ tally, story: readingFor(tally.learned, asked) });
     setStarted(false);
     setNow(null);
-    // The batch just learned is not the next one, so "Keep going" waits for the load.
     setLoaded(null);
     void load();
   };
-  /** Asks for the batch's text, as Learn and Learn now both do. */
   const askText = useCallback(
     (batch: Batch) => {
       const ids = batch.items.map((i) => i.lesson.studyItemId);
       setAsked({ ids, enqueued: false });
-      // The batch is still learnable without a text, so a failed request only means there is none to offer.
+      // why: a failed request only means there is no text to offer
       void api.startText(ids).then((enqueued) => setAsked({ ids, enqueued }), () => undefined);
     },
     [api],

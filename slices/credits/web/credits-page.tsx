@@ -40,7 +40,6 @@ export const CreditsView = ({ credits }: { credits: readonly CreditEntry[] }) =>
 
 export type Loaded = CreditEntry[] | "failed" | null;
 
-/** What the page shows for each stage of loading. */
 export const CreditsState = ({ credits, onRetry }: { credits: Loaded; onRetry: () => void }) => {
   if (credits === null) return <Loading>Loading credits…</Loading>;
   if (credits === "failed") return <State heading={1} mark="文" title="The credits did not load" onRetry={onRetry} />;
@@ -50,13 +49,14 @@ export const CreditsState = ({ credits, onRetry }: { credits: Loaded; onRetry: (
 export const loadCredits = async (get: typeof fetch = fetch): Promise<CreditEntry[] | "failed"> => {
   try {
     const res = await get("/api/credits");
-    return res.ok ? CreditsResponse.parse(await res.json()).credits : "failed";
+    if (!res.ok) return "failed";
+    const body = CreditsResponse.safeParse(await res.json());
+    return body.success ? body.data.credits : "failed";
   } catch {
     return "failed";
   }
 };
 
-/** The public Credits page: fetches `/api/credits` and shows it. */
 export const CreditsPage = () => {
   const [credits, setCredits] = useState<Loaded>(null);
   const load = () => {

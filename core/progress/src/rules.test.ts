@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { parseStrict } from "./parse.ts";
 import { StudyItemId } from "@ibbun/shared";
 import { isLevelCleared } from "./cleared-levels.ts";
 
-const ids = (n: number) => Array.from({ length: n }, () => StudyItemId.parse(randomUUID()));
+const ids = (n: number) => Array.from({ length: n }, () => parseStrict(StudyItemId, randomUUID(), "id"));
 
 describe("isLevelCleared", () => {
   const [a, b, other] = ids(3);

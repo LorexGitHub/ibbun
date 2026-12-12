@@ -19,3 +19,4 @@ Needs a deployed showcase stage and AWS credentials. Open the output URL, check 
 
 - There is no local emulator. Locally the app runs on `docker compose`.
 - The jobs side (queue, worker, schedules, Sudachi, imports, SES) is not in Terraform yet.
+- The API answers every error as `{ message }`. A body over 1 MiB gets 413 and a body that is not `application/json` gets 415, before any route runs. The Lambda entry answers 400 to an event that is not a function URL payload 2.0, and `API_PORT`, `DATABASE_URL`, `APP_URL` and `SHOWCASE` are parsed at startup, so a malformed value stops the process.
