@@ -1,5 +1,3 @@
-/* A JLPT Level's own page in Tide (ADR 0024): the name in the sky, this level's Reviews due on the surface, the doors and progress in the seabed.
-   The seabed is printed in on-accent, so what sits in it follows currentColor. */
 .level-sky { padding-top: 4vh; }
 .level-name { margin: 0; font-size: var(--text-hero); font-weight: 800; line-height: 0.9; }
 .level-due { margin: 0; font: 800 var(--text-hero) / 0.9 var(--font-display); }

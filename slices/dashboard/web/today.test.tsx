@@ -12,11 +12,8 @@ vi.mock("@ibbun/ui", async (original) => {
   return { ...ui, Screen: vi.fn(ui.Screen) };
 });
 
-/** The water the last render asked of the sea. */
 const water = () => vi.mocked(Screen).mock.lastCall![0].water;
 
-// happy-dom claims every CSS feature but can't run NumberFlow's element, so the count would stay at the 0 it rolls up
-// from. These tests run as a Learner who asked for reduced motion: the count is the real number from the start.
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduced-motion"), media: query, addEventListener() {}, removeEventListener() {} }));
 });
@@ -43,7 +40,6 @@ const today: Today = {
   batchSize: 5,
 };
 
-/** A figure's text without the stylesheet NumberFlow puts inside it. */
 const figText = (fig: Element | undefined) => {
   const copy = fig?.cloneNode(true) as Element | undefined;
   copy?.querySelectorAll("style").forEach((s) => s.remove());
