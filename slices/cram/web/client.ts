@@ -1,25 +1,30 @@
-import type { CramItem, ItemQuery, Question, Submission, Verdict } from "../contract.ts";
+import { z } from "zod";
+import { CramItems, ErrorBody, Question, Verdict, type CramItem, type ItemQuery, type Submission } from "../contract.ts";
+import type { StudyItemId } from "@ibbun/shared";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; status: number; message: string };
 
-/** Cram's HTTP API, as the screen sees it. Tests hand the screen a fake. */
 export type CramClient = {
   items(query: ItemQuery): Promise<Result<CramItem[]>>;
-  question(studyItemId: string, after?: string): Promise<Result<Question>>;
+  question(studyItemId: StudyItemId, after?: string): Promise<Result<Question>>;
   submit(submission: Submission): Promise<Result<Verdict>>;
 };
 
 const BASE = "/api/cram";
 
-const send = async <T>(send: typeof fetch, path: string, init?: RequestInit): Promise<Result<T>> => {
-  const response = await send(`${BASE}${path}`, { credentials: "same-origin", ...init });
-  const json = await response.json().catch(() => null);
-  return response.ok ? { ok: true, data: json as T } : { ok: false, status: response.status, message: json?.message || response.statusText };
+const send = async <S extends z.ZodType>(fetcher: typeof fetch, path: string, schema: S, init?: RequestInit): Promise<Result<z.infer<S>>> => {
+  const response = await fetcher(`${BASE}${path}`, { credentials: "same-origin", ...init });
+  const json: unknown = await response.json().catch(() => null);
+  if (response.ok) {
+    const parsed = schema.safeParse(json);
+    return parsed.success ? { ok: true, data: parsed.data } : { ok: false, status: response.status, message: "The server sent an answer this page does not understand." };
+  }
+  const error = ErrorBody.safeParse(json);
+  return { ok: false, status: response.status, message: error.success ? error.data.message : response.statusText };
 };
 
 export const createCramClient = (fetcher: typeof fetch = globalThis.fetch.bind(globalThis)): CramClient => ({
-  items: (query) => send(fetcher, `/items?${new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => !!e[1]))}`),
-  question: (id, after) => send(fetcher, `/items/${id}/question${after ? `?after=${encodeURIComponent(after)}` : ""}`),
-  submit: (submission) =>
-    send(fetcher, "/answers", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(submission) }),
+  items: (query) => send(fetcher, `/items?${new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => !!e[1]))}`, CramItems),
+  question: (id, after) => send(fetcher, `/items/${id}/question${after ? `?after=${encodeURIComponent(after)}` : ""}`, Question),
+  submit: (submission) => send(fetcher, "/answers", Verdict, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(submission) }),
 });

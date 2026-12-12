@@ -8,7 +8,7 @@ import { createProgress } from "@ibbun/progress";
 import { migrateProgress } from "@ibbun/progress/testing";
 import { LearnerId } from "@ibbun/shared";
 import { createCramApi } from "./api.ts";
-import type { Question, Verdict } from "../contract.ts";
+import { CramItems, Question, Verdict } from "../contract.ts";
 
 const learnerId = LearnerId.parse("00000000-0000-4000-8000-0000000000b1");
 const { graph, ids } = n5Fixture();
@@ -37,11 +37,14 @@ describe("Cram against the real Postgres stores", () => {
     const call = (path: string, body?: object) =>
       app.request(path, { method: body ? "POST" : "GET", headers: new Headers({ ...Object.fromEntries(headers), "content-type": "application/json" }), body: body ? JSON.stringify(body) : undefined });
 
-    const points = await (await call("/items?level=N5")).json();
-    expect(points.map((p: { id: string }) => p.id)).toContain(ids.grammar["〜です"]);
+    const points = CramItems.parse(await (await call("/items?level=N5")).json());
+    expect(points.map((p) => p.id)).toContain(ids.grammar["〜です"]);
+    expect((await call("/items?level=N5&type=kanji")).status).toBe(400);
 
-    const q = (await (await call(`/items/${ids.grammar["〜です"]}/question`)).json()) as Question;
-    const verdict = (await (await call("/answers", { studyItemId: q.studyItemId, exampleId: q.exampleId, facets: [{ facet: "japanese", input: "です" }] })).json()) as Verdict;
+    const q = Question.parse(await (await call(`/items/${ids.grammar["〜です"]}/question`)).json());
+    const verdict = Verdict.parse(
+      await (await call("/answers", { studyItemId: q.studyItemId, exampleId: q.exampleId, facets: [{ facet: "japanese", input: "です" }], attempts: [], hintsOpened: [], revealed: false })).json(),
+    );
     expect(verdict).toMatchObject({ status: "graded", passed: true });
 
     expect(await progress.log(learnerId)).toMatchObject([{ kind: "cram", passed: true, studyItemId: ids.grammar["〜です"], exampleId: q.exampleId }]);

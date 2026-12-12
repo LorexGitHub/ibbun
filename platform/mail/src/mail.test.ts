@@ -1,9 +1,8 @@
 import { createServer, type Server } from "node:http";
 import { SMTPServer } from "smtp-server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createFakeMail, createMail, mailConfigFromEnv, render, type Mail, type Message } from "./index.ts";
+import { createFakeMail, createMail, mailConfigFromEnv, parseMessage, render, type Mail, type Message } from "./index.ts";
 
-/** The body of a raw mail, quoted-printable decoded, with CRLF as LF. */
 const quotedPrintableBody = (raw: string) =>
   raw
     .slice(raw.indexOf("\r\n\r\n") + 4)
@@ -29,6 +28,35 @@ describe("render", () => {
 
   it("gives each template its own subject", () => {
     expect(new Set(every.map((m) => render(m).subject)).size).toBe(every.length);
+  });
+});
+
+describe("message parsing", () => {
+  const ok = every[0]!;
+  it.each([
+    ["an address with a header injection", { ...ok, to: "a@x.test\r\nBcc: evil@x.test" }],
+    ["a malformed address", { ...ok, to: "nope" }],
+    ["an empty address", { ...ok, to: "" }],
+    ["an address over 254 characters", { ...ok, to: `${"a".repeat(250)}@x.test` }],
+    ["an unknown template", { ...ok, template: "spam" }],
+    ["an unknown key on the message", { ...ok, cc: "b@x.test" }],
+    ["an unknown key in the data", { ...ok, data: { url: "https://m.test/", extra: 1 } }],
+    ["missing data", { to: "a@x.test", template: "verify-email" }],
+    ["a non-url link", { ...ok, data: { url: "javascript:alert(1)" } }],
+    ["a link with a newline", { ...ok, data: { url: "https://m.test/\nBcc: x" } }],
+    ["an empty link", { ...ok, data: { url: "" } }],
+    ["a link over 2048 characters", { ...ok, data: { url: `https://m.test/${"a".repeat(2048)}` } }],
+    ["data on a template without any", { to: "a@x.test", template: "account-deleted", data: { x: 1 } }],
+    ["a bad new address", { to: "a@x.test", template: "email-changed", data: { newEmail: "x\ny@x.test" } }],
+    ["a non-object", "verify-email"],
+  ])("rejects %s", (_, input) => {
+    expect(() => parseMessage(input)).toThrow(/invalid mail/);
+  });
+
+  it("rejects a bad message at the fake and at render", async () => {
+    const bad = { ...ok, to: "nope" };
+    await expect(createFakeMail().send(bad)).rejects.toThrow(/invalid mail/);
+    expect(() => render(bad)).toThrow(/invalid mail/);
   });
 });
 
@@ -121,8 +149,32 @@ describe("ses mail", () => {
 });
 
 describe("mail config", () => {
-  it.each([{}, { MAIL_TRANSPORT: "", MAIL_FROM: "", SMTP_URL: "" }])("defaults to Mailpit over SMTP when unset or empty", (env) => {
-    expect(mailConfigFromEnv(env)).toEqual({ transport: "smtp", from: "ibbun <noreply@ibbun.test>", url: "smtp://localhost:1025" });
+  it("defaults to Mailpit over SMTP when unset", () => {
+    expect(mailConfigFromEnv({})).toEqual({ transport: "smtp", from: "ibbun <noreply@ibbun.test>", url: "smtp://localhost:1025" });
+  });
+
+  it.each([{ MAIL_TRANSPORT: "" }, { MAIL_FROM: "" }, { SMTP_URL: "" }, { AWS_REGION: "" }, { SES_ENDPOINT: "" }])(
+    "rejects an empty value %o instead of defaulting",
+    (env) => {
+      expect(() => mailConfigFromEnv(env)).toThrow(/invalid mail config/);
+    },
+  );
+
+  it.each([
+    { MAIL_FROM: "a@x.test\r\nBcc: evil@x.test" },
+    { MAIL_FROM: "not an address" },
+    { SMTP_URL: "http://localhost:1025" },
+    { SMTP_URL: "localhost:1025" },
+    { AWS_REGION: "mars" },
+    { SES_ENDPOINT: "ftp://x.test" },
+    { MAIL_TRANSPORT: "SES" },
+  ])("rejects malformed config %o", (env) => {
+    expect(() => mailConfigFromEnv(env)).toThrow(/invalid mail config/);
+  });
+
+  it("accepts a bare address and a named sender", () => {
+    expect(mailConfigFromEnv({ MAIL_FROM: "a@x.test" }).from).toBe("a@x.test");
+    expect(mailConfigFromEnv({ MAIL_FROM: "ibbun <a@x.test>" }).from).toBe("ibbun <a@x.test>");
   });
 
   it("rejects an unknown transport instead of silently using SMTP", () => {

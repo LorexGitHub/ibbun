@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "exports": { ".": "./src/slice.ts" },
-  "dependencies": { "@ibbun/auth": "workspace:*", "@ibbun/db": "workspace:*", "@ibbun/jobs": "workspace:*" },
+  "dependencies": { "@ibbun/auth": "workspace:*", "@ibbun/db": "workspace:*", "@ibbun/jobs": "workspace:*", "zod": "^4.1.0" },
   "devDependencies": {
     "@types/react": "^19.1.0",
     "hono": "^4.9.0"

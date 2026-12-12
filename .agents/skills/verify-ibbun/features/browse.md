@@ -12,7 +12,7 @@ Where a logged-in Learner reads about Grammar Points without studying them. `/br
 - `browse-locked` shows the **Locked** badge on a page when `learning-path` says the point is locked for this Learner.
 - `browse-still-water` holds the sea still at one fixed tide on both screens.
 - `browse-level-labels` prints the level as plain `N5`..`N1` or `Unlevelled`, with no estimate marker.
-- `browse-api` answers `GET /api/browse/levels/:level`, `/search?q=` and `/items/:id` for a logged-in Learner only: 401 without a session, 404 for an unknown level, a malformed id, or any id that is not a Grammar Point. Each item of a level list or a search carries the Learner's `mastery`, `new` for anything not yet taught.
+- `browse-api` answers `GET /api/browse/levels/:level`, `/search?q=` and `/items/:id` for a logged-in Learner only: 401 without a session; 400 `{ message }` for an unknown level, a malformed id, an unknown or duplicate query key, or a `q` that is missing, empty, padded with whitespace or over 100 characters; 404 for a well-formed id that is not a Grammar Point. The web screen shows "There is no such Grammar Point." for a malformed id without calling the API, and "The Library could not load this." when a reply does not match the contract. Each item of a level list or a search carries the Learner's `mastery`, `new` for anything not yet taught.
 
 ## How to get to it (user POV)
 
@@ -37,6 +37,7 @@ Preconditions:
 - **Cram this.** **Cram this** goes to `/cram?items=<id>` and starts a Cram of that one point.
 - **Still water.** `document.querySelectorAll("svg.tide-sea").length` is 1 on `/browse` and on a page, the `.tide-screen` carries `--tide-low` and `--tide-high` of `0.2`, and the `.tide-front` path sits at the same level as on `/cram` and `/settings`.
 - **No position numbers.** Read the text and ARIA snapshot of a locked page: no rank, order or "#N" appears.
+- **Strict input.** `curl -s -w '%{http_code}' -b <cookie> 'http://localhost:5173/api/browse/search?q=%20'`, `...search?q=a&q=b`, `.../levels/N9` and `.../items/not-an-id` each print a `{ message }` body and `400`.
 - **Logged out.** In a fresh context open `/browse`. The page reads "Log in to open the Library." and `curl -s -o /dev/null -w '%{http_code}' http://localhost:5173/api/browse/levels/N5` prints `401`.
 - **Spec.** `pnpm exec playwright test --project=learner slices/browse/tests` passes.
 

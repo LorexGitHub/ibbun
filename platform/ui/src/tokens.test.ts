@@ -71,3 +71,20 @@ describe("parseTheme", () => {
     expect(parseTheme('{"palette":"neon","mode":"sepia"}')).toEqual({ palette: "ai", mode: "system" });
   });
 });
+
+describe("motion.css", () => {
+  it("leaves no transform on a screen once it has arrived, so its fixed seabed stays pinned to the window", () => {
+    const motion = readFileSync(new URL("./motion.css", import.meta.url), "utf8");
+    const rule = motion.split(/\r?\n/).find((line) => line.startsWith(".app-main > *"));
+    expect(rule).toContain("ma-rise");
+    expect(rule).toMatch(/\bbackwards;/);
+    expect(rule).not.toMatch(/\b(both|forwards)\b/);
+  });
+});
+
+describe("tide.css band", () => {
+  it("lets clicks through the footer to the band's primary action", () => {
+    const tide = readFileSync(new URL("./tide.css", import.meta.url), "utf8");
+    expect(tide).toContain(".app-dock .app-footer { pointer-events: none; }");
+  });
+});

@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-// Runs in the `learner` project, so the Learner is already logged in (playwright.config.ts).
-// Needs the N5 fixture graph loaded (`pnpm --filter @ibbun/content-graph seed:fixture`).
 test("a Learner browses the Grammar Points of a level, searches them, and opens one with Learn now", async ({ page }) => {
   await page.goto("/browse");
   await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();

@@ -1,7 +1,5 @@
 import { motion } from "motion/react"
 
-// Magic UI's Blur Fade (magicui.design/docs/components/blur-fade), cut to the one entrance the app uses:
-// rise a few pixels out of a soft blur. Reduced motion is handled by the MotionConfig around the app.
 export function BlurFade({ children, delay = 0, className }: { children: React.ReactNode; delay?: number; className?: string }) {
   return (
     <motion.div

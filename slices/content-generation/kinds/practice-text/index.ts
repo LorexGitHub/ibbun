@@ -7,6 +7,7 @@ import { JlptLevel, LearnerId } from "@ibbun/shared";
 import { parseStrict, text } from "../../parse.ts";
 import { definePlan, type Kind, type Services } from "../kind.ts";
 import { factsOf, subjects, writePassageDraft, type PassageDraft } from "../passage/draft.ts";
+import { idsOf, lengthRange, savePlan, TextPlan } from "../passage/plan.ts";
 import { reasonCodec } from "../passage/reason.ts";
 import { earlierItems, levelsByItem } from "../reading-passage/earlier.ts";
 import { passageShape, type Shape } from "./plan-numbers.ts";
@@ -18,8 +19,8 @@ const Line = z.strictObject({ text: text(500), translationEn: text(1000) });
 
 export const PracticePassage = z.strictObject({ title: text(200), sentences: z.array(Line).min(1).max(200) });
 
-const PracticeContext = z.strictObject({ learnerId: LearnerId, practiceTextId: z.uuid() });
-const PracticePayload = z.strictObject({ ...PracticeContext.shape, level: JlptLevel, kind: z.enum(["passage", "dialogue"]) });
+const PracticeContext = z.strictObject({ learnerId: LearnerId, practiceTextId: z.uuid(), plan: TextPlan.optional() });
+const PracticePayload = z.strictObject({ learnerId: LearnerId, practiceTextId: z.uuid(), level: JlptLevel, kind: z.enum(["passage", "dialogue"]) });
 type PracticeContext = z.output<typeof PracticeContext>;
 const { reasonOf, contextOf } = reasonCodec(`${KIND} `, PracticeContext);
 
@@ -53,6 +54,7 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
 
   const shape = form.shape(text);
   const weakest = await weakestKnown(auth, services, text, shape.weakest);
+  await savePlan(auth, request, reasonOf({ ...context, plan: { givenIds: idsOf(weakest), length: lengthRange(shape.size) } }));
   const prompt = [
     ...form.ask(text, shape),
     ...(text.topic ? [`Topic: ${text.topic}`] : []),

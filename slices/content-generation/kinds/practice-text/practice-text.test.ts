@@ -150,6 +150,17 @@ describe("practice.generate for a passage", () => {
     expect(provenance!.inputs).toEqual(expect.arrayContaining(t.graph.wordSense.filter((s) => [strong, lapsed].includes(s.wordId)).map((s) => s.id)));
   });
 
+  it("keeps the weakest items it was given and the target length range on the request's context", async () => {
+    const t = setup();
+    const lapsed = t.addWord("つくえ");
+    await t.review(lapsed, true, false);
+    await t.generate({ length: "short" });
+    const [request] = await t.auth.rows("generationRequest");
+    const plan = JSON.parse(request!.reason.slice("practice-text ".length)).plan;
+    expect(plan.givenIds).toEqual([lapsed]);
+    expect(plan.length.min).toBeLessThan(plan.length.max);
+  });
+
   it("gives about one weakest item per 50 characters", async () => {
     const t = setup();
     for (const text of ["あ", "い", "う", "え"]) await t.review(t.addWord(text), true);

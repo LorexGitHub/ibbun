@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
+import { z } from "zod";
 import { buttonClass, Screen } from "@ibbun/ui";
+import type { JlptLevel } from "@ibbun/shared";
 import { LevelPage, type Mastery } from "../contract.ts";
 import { levelDoors } from "./doors.ts";
 import { waterFor } from "./gauge.ts";
@@ -8,7 +10,6 @@ import { percentKnown } from "./path.ts";
 import "./level.css";
 import { Loading } from "@ibbun/ui";
 
-/** The Grammar track's count, or, when the level has none of it yet, where to look instead. */
 const TrackCount = ({ mastery, level }: { mastery: Mastery; level: string }) =>
   mastery.total ? (
     <small>
@@ -75,12 +76,17 @@ export const LevelView = ({ page }: { page: LevelPage }) => {
   );
 };
 
+const LEVEL_OF_SLUG = { n5: "N5", n4: "N4", n3: "N3", n2: "N2", n1: "N1" } as const satisfies Record<string, JlptLevel>;
+const LevelSlug = z.enum(["n5", "n4", "n3", "n2", "n1"]).transform((slug) => LEVEL_OF_SLUG[slug]);
+
 type Load = { state: "loading" } | { state: "failed"; status?: number } | { state: "ready"; page: LevelPage };
 
-const loadLevel = async (slug: string): Promise<Load> => {
-  const response = await fetch(`/api/dashboard/levels/${slug}`, { credentials: "same-origin" });
+const loadLevel = async (level: JlptLevel): Promise<Load> => {
+  const response = await fetch(`/api/dashboard/levels/${level}`, { credentials: "same-origin" });
   if (!response.ok) return { state: "failed", status: response.status };
-  return { state: "ready", page: LevelPage.parse(await response.json()) };
+  const parsed = LevelPage.safeParse(await response.json());
+  if (!parsed.success) throw new Error(z.prettifyError(parsed.error));
+  return { state: "ready", page: parsed.data };
 };
 
 const failure = (status: number | undefined, name: string) =>
@@ -88,23 +94,26 @@ const failure = (status: number | undefined, name: string) =>
 
 const LevelLoader = ({ slug }: { slug: string }) => {
   const [load, setLoad] = useState<Load>({ state: "loading" });
-  const name = slug.toUpperCase();
+  const level = LevelSlug.safeParse(slug);
+  const name = level.success ? level.data : slug;
   useEffect(() => {
-    loadLevel(slug).then(setLoad, () => setLoad({ state: "failed" }));
-  }, [slug]);
+    if (!level.success) return;
+    loadLevel(level.data).then(setLoad, () => setLoad({ state: "failed" }));
+  }, [level.success, level.data]);
+  if (!level.success) return <LevelFailure status={404} name={name} />;
   if (load.state === "loading") return <Loading status>Loading {name}…</Loading>;
   if (load.state === "ready") return <LevelView page={load.page} />;
-  return (
-    <div className="level-page">
-      <p role="alert">{failure(load.status, name)}</p>
-      <Link to="/">Back to Today</Link>
-    </div>
-  );
+  return <LevelFailure status={load.status} name={name} />;
 };
 
-/** One JLPT Level's own page at `/level/n5`: its name, the Grammar progress, the texts read, and its doors. */
+const LevelFailure = ({ status, name }: { status: number | undefined; name: string }) => (
+  <div className="level-page">
+    <p role="alert">{failure(status, name)}</p>
+    <Link to="/">Back to Today</Link>
+  </div>
+);
+
 export const LevelScreen = () => {
   const { level = "" } = useParams();
-  // Keyed by level, so moving from one level to another starts over instead of showing the last one
   return <LevelLoader key={level} slug={level} />;
 };
