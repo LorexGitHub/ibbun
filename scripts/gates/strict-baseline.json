@@ -74,10 +74,10 @@
     "unsafe-cast": 2
   },
   "scripts": {
-    "comment-count": 6,
-    "comment-jsdoc": 13,
-    "comment-not-why": 78,
-    "comment-reference": 5,
+    "comment-count": 4,
+    "comment-jsdoc": 9,
+    "comment-not-why": 59,
+    "comment-reference": 3,
     "strict-object": 1
   },
   "slices/browse": {
