@@ -35,15 +35,14 @@ const reject = (error: z.ZodError): never => {
 const pick = (env: NodeJS.ProcessEnv, schema: { shape: object }) =>
   Object.fromEntries(Object.entries(env).filter(([key]) => key in schema.shape));
 
-export const parseDbEnv = (env: NodeJS.ProcessEnv): DbEnv => {
-  const parsed = DbEnv.safeParse(pick(env, DbEnv));
+const parseEnv = <S extends z.ZodType & { shape: object }>(schema: S, env: NodeJS.ProcessEnv): z.output<S> => {
+  const parsed = schema.safeParse(pick(env, schema));
   return parsed.success ? parsed.data : reject(parsed.error);
 };
 
-export const parseTuningEnv = (env: NodeJS.ProcessEnv) => {
-  const parsed = TuningEnv.safeParse(pick(env, TuningEnv));
-  return parsed.success ? parsed.data : reject(parsed.error);
-};
+export const parseDbEnv = (env: NodeJS.ProcessEnv): DbEnv => parseEnv(DbEnv, env);
+
+export const parseTuningEnv = (env: NodeJS.ProcessEnv) => parseEnv(TuningEnv, env);
 
 export const parseCliArgs = (args: string[]): void => {
   const parsed = z.tuple([]).safeParse(args);

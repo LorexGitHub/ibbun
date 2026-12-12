@@ -14,4 +14,10 @@ describe("learningPathConfigFromEnv", () => {
   it("names an invalid strategy, including the retired frequency-v1", () => {
     expect(() => learningPathConfigFromEnv({ LEARNING_PATH_STRATEGY: "frequency-v1" })).toThrow(/LEARNING_PATH_STRATEGY: /);
   });
+
+  it("rejects an empty, padded or differently cased strategy", () => {
+    for (const value of ["", " ", " grammar-v2", "grammar-v2 ", "GRAMMAR-V2"]) {
+      expect(() => learningPathConfigFromEnv({ LEARNING_PATH_STRATEGY: value })).toThrow(/LEARNING_PATH_STRATEGY: /);
+    }
+  });
 });
