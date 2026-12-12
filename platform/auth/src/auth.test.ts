@@ -121,6 +121,27 @@ describe("cookie parsing", () => {
     expect((await app.request("/me", { headers: { cookie: `${cookie}; pad=${"x".repeat(5000)}` } })).status).toBe(401);
   });
 
+  it("accepts a cookie header of exactly the size limit", async () => {
+    const { app, sessions } = appWith();
+    const cookie = sessions.signIn(learner).get("cookie")!;
+    const padding = "; pad=";
+    const header = `${cookie}${padding}${"x".repeat(4096 - cookie.length - padding.length)}`;
+    expect(header).toHaveLength(4096);
+    expect((await app.request("/me", { headers: { cookie: header } })).status).toBe(200);
+    expect((await app.request("/me", { headers: { cookie: `${header}x` } })).status).toBe(401);
+  });
+
+  it("skips a cookie part with no name", async () => {
+    const { app, sessions } = appWith();
+    const cookie = sessions.signIn(learner).get("cookie");
+    expect((await app.request("/me", { headers: { cookie: `=junk; ${cookie}` } })).status).toBe(200);
+  });
+
+  it("answers 401 for a token the resolver never issued", async () => {
+    const { app } = appWith();
+    expect((await app.request("/me", { headers: { cookie: "fake_session=never-issued" } })).status).toBe(401);
+  });
+
   it("accepts the session cookie next to unrelated cookies", async () => {
     const { app, sessions } = appWith();
     const cookie = sessions.signIn(learner).get("cookie");

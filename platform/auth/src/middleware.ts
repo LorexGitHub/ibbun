@@ -8,7 +8,6 @@ export const createAuthGuards = (sessions: SessionResolver) => {
     (role: Role): MiddlewareHandler<AuthEnv> =>
     async (c, next) => {
       const resolved = await sessions.resolve(c.req.raw.headers);
-      if (resolved === null || resolved === undefined) return c.json({ message: "log in first" }, 401);
       const session = LearnerSession.safeParse(resolved);
       if (!session.success) return c.json({ message: "log in first" }, 401);
       if (!holdsRole(session.data.role, role)) return c.json({ message: "not allowed" }, 403);

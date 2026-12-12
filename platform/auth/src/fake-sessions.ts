@@ -27,7 +27,7 @@ export const createFakeSessionResolver = (): FakeSessionResolver => {
   return {
     async resolve(headers) {
       const token = tokenOf(headers);
-      return token === null ? null : (sessions.get(token) ?? null);
+      return token === null ? null : sessions.get(token);
     },
     signIn(session) {
       const token = randomUUID();
