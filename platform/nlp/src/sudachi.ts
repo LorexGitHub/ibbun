@@ -1,17 +1,21 @@
 import { fromNodeProviderChain } from "@aws-sdk/credential-providers";
 import { AwsClient } from "aws4fetch";
 import { z } from "zod";
-import type { Nlp, Token } from "./nlp.ts";
+import { assertText, NlpError, type Nlp, type Token } from "./nlp.ts";
 
 const UNSET = "*";
+const FIELD_MAX = 200;
+const TOKENS_MAX = 20_000;
 
-/** Sudachi's six part-of-speech fields: four POS levels, then 活用型 and 活用形, with "*" for unused ones. */
+const Field = z.string().min(1).max(FIELD_MAX);
+
+// why: Sudachi's six part-of-speech fields are four POS levels, then 活用型 and 活用形, "*" for unused
 const SidecarToken = z
-  .object({
-    surface: z.string(),
-    lemma: z.string(),
-    reading: z.string(),
-    pos: z.tuple([z.string(), z.string(), z.string(), z.string(), z.string(), z.string()]),
+  .strictObject({
+    surface: Field,
+    lemma: Field,
+    reading: Field,
+    pos: z.tuple([Field, Field, Field, Field, Field, Field]),
   })
   .transform(
     ({ pos, ...rest }): Token => ({
@@ -21,30 +25,26 @@ const SidecarToken = z
     }),
   );
 
-const SidecarResponse = z.object({ tokens: z.array(SidecarToken) });
+const SidecarResponse = z.strictObject({ tokens: z.array(SidecarToken).max(TOKENS_MAX) });
 
-/** The Sudachi sidecar (docker/sudachi) answered with something other than tokens. */
-export class NlpError extends Error {
-  override readonly name = "NlpError";
-}
+const parseResponse = (body: unknown, text: string): Token[] => {
+  const parsed = SidecarResponse.safeParse(body);
+  if (!parsed.success) throw new NlpError(`Sudachi sidecar answered an invalid body: ${z.prettifyError(parsed.error)}`);
+  if (text.trim() !== "" && parsed.data.tokens.length === 0) throw new NlpError("Sudachi sidecar answered no tokens for non-empty text");
+  return parsed.data.tokens;
+};
 
 export type AwsCredentials = { readonly accessKeyId: string; readonly secretAccessKey: string; readonly sessionToken?: string };
 
 export type SudachiOptions = {
-  /** Base URL of the sidecar: http://localhost:8000 locally, a Lambda function URL on AWS. */
   readonly url: string;
   readonly fetch?: typeof fetch;
-  /**
-   * Where a function URL's IAM credentials come from. The default is the AWS SDK's chain: the environment in a Lambda,
-   * the container credentials endpoint in a Fargate task (#258).
-   */
   readonly credentials?: () => Promise<AwsCredentials>;
 };
 
-/** A Lambda function URL's host names its region: <id>.lambda-url.<region>.on.aws. */
+// why: a Lambda function URL's host names its region: <id>.lambda-url.<region>.on.aws
 const FUNCTION_URL_HOST = /\.lambda-url\.([a-z0-9-]+)\.on\.aws$/;
 
-/** On AWS, Sudachi is a function URL with AWS_IAM auth, so each call is signed with SigV4 (ADR 0015). Locally it is plain HTTP. */
 const signerFor = (url: string, credentials: () => Promise<AwsCredentials>) => {
   const region = FUNCTION_URL_HOST.exec(new URL(url).hostname)?.[1];
   if (!region) return null;
@@ -57,16 +57,23 @@ const signerFor = (url: string, credentials: () => Promise<AwsCredentials>) => {
   };
 };
 
-/** The Sudachi sidecar client. */
 export const createSudachiNlp = ({ url, fetch: send = fetch, credentials = fromNodeProviderChain() }: SudachiOptions): Nlp => {
   const sign = signerFor(url, credentials);
   return {
     async tokenize(text) {
+      assertText(text);
       const endpoint = new URL("/tokenize", url);
       const init: RequestInit = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) };
       const response = await send(endpoint, sign ? await sign(endpoint, init) : init);
       if (!response.ok) throw new NlpError(`Sudachi sidecar answered ${response.status}: ${await response.text()}`);
-      return SidecarResponse.parse(await response.json()).tokens;
+      const raw = await response.text();
+      let body: unknown;
+      try {
+        body = JSON.parse(raw);
+      } catch (cause) {
+        throw new NlpError("Sudachi sidecar answered a body that is not JSON", { cause });
+      }
+      return parseResponse(body, text);
     },
   };
 };

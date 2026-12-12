@@ -1,32 +1,42 @@
+import { z } from "zod";
 import { createAnthropicLlm } from "./anthropic.ts";
 import { createClaudeCodeLlm } from "./claude-code.ts";
 import { loadLlmConfig, type LlmConfig } from "./config.ts";
 import type { Llm } from "./llm.ts";
 import { createOllamaLlm } from "./ollama.ts";
 
+type Env = Readonly<Record<string, string | undefined>>;
+
 const PROVIDERS = {
   anthropic: (config: LlmConfig) => createAnthropicLlm({ config }),
-  ollama: (config: LlmConfig, env: Env) => createOllamaLlm({ config, url: env.OLLAMA_HOST || undefined }),
+  ollama: (config: LlmConfig, host: string | undefined) => createOllamaLlm({ config, url: host }),
   "claude-code": (config: LlmConfig) => createClaudeCodeLlm({ config }),
-} satisfies Record<string, (config: LlmConfig, env: Env) => Llm>;
+} satisfies Record<string, (config: LlmConfig, host: string | undefined) => Llm>;
 
-type Env = Record<string, string | undefined>;
-type Provider = keyof typeof PROVIDERS;
+const ProviderName = z.enum(["anthropic", "ollama", "claude-code"]);
 
-const isProvider = (name: string): name is Provider => name in PROVIDERS;
+const ProviderEnv = z.strictObject({
+  LLM_PROVIDER: z
+    .string()
+    .max(100)
+    .transform((value) => value.split(","))
+    .pipe(z.array(ProviderName).min(1).max(2))
+    .default(["anthropic"]),
+  OLLAMA_HOST: z
+    .url({ protocol: /^https?$/, normalize: false })
+    .max(2048)
+    .optional(),
+});
 
-/**
- * The Llm the env asks for. LLM_PROVIDER names one provider for both roles, or
- * `generator,reviewer`, e.g. `ollama,claude-code` (ADR 0016). Unset, it is the
- * Anthropic API, which production uses.
- */
 export const createLlmFromEnv = (env: Env): Llm => {
   const config = loadLlmConfig(env);
-  const names = (env.LLM_PROVIDER || "anthropic").split(",").map((name) => name.trim());
-  const [generator, reviewer = generator] = names;
-  const unknown = names.find((name) => !isProvider(name));
-  if (names.length > 2 || unknown !== undefined) throw new Error(`LLM_PROVIDER must be one or two of ${Object.keys(PROVIDERS).join(", ")}`);
-  const drafts = PROVIDERS[generator as Provider](config, env);
-  const reviews = PROVIDERS[reviewer as Provider](config, env);
+  const read = ProviderEnv.safeParse(
+    Object.fromEntries(["LLM_PROVIDER", "OLLAMA_HOST"].flatMap((name) => (env[name] === undefined ? [] : [[name, env[name]]]))),
+  );
+  if (!read.success) throw new Error(`LLM_PROVIDER must be one or two of ${ProviderName.options.join(", ")}: ${z.prettifyError(read.error)}`);
+  const [generator = "anthropic", reviewer = generator] = read.data.LLM_PROVIDER;
+  const host = read.data.OLLAMA_HOST;
+  const drafts = PROVIDERS[generator](config, host);
+  const reviews = PROVIDERS[reviewer](config, host);
   return { generate: (request) => drafts.generate(request), review: (request) => reviews.review(request) };
 };

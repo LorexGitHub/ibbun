@@ -12,14 +12,9 @@ export type FacetOutcome = {
   matchedAnswerId?: string;
 };
 
-/** Whether the request answers exactly the facets this question asks. */
 export const coversFacets = (expected: FacetData[], given: Given[]) =>
   given.length === expected.length && expected.every((e) => given.some((g) => g.facet === e.facet));
 
-/**
- * Grades every facet again from the stored answer data, so a forged pass is never stored.
- * Returns null when a facet's try is not an answer: the quiz asks again before it is submitted.
- */
 export const regrade = (expected: FacetData[], given: Given[]): FacetOutcome[] | null => {
   const graded = expected.map(({ facet, answerData }) => {
     const { input } = given.find((g) => g.facet === facet)!;

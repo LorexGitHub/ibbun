@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// why: these tests render React and need a DOM, @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Screen, STILL, useWater } from "@ibbun/ui";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -23,7 +23,6 @@ afterEach(() => {
   vi.mocked(useWater).mockClear();
 });
 
-/** A text that scrolls: every element reports a height and a visible height, and scrollBy is recorded. */
 const scrolling = ({ height, visible }: { height: number; visible: number }) => {
   const scrollBy = vi.fn();
   for (const [key, value] of Object.entries({ scrollHeight: height, clientHeight: visible })) Object.defineProperty(HTMLElement.prototype, key, { configurable: true, get: () => value });
