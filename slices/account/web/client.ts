@@ -1,13 +1,11 @@
 import { createContext, useContext } from "react";
 import { createLearnerClient, type LearnerClient, type Result } from "@ibbun/learner/client";
-import type { ActiveLevels } from "../contract.ts";
+import { ActiveLevels, ErrorBody } from "../contract.ts";
 
-/** Screens read the client from here, so tests can hand them a fake. */
 export const ClientContext = createContext<LearnerClient>(createLearnerClient());
 
 export const useClient = (): LearnerClient => useContext(ClientContext);
 
-/** The Learner's Active Levels, as the account slice's own API gives them. */
 export type LevelsClient = {
   get(): Promise<Result<ActiveLevels>>;
   save(levels: ActiveLevels["levels"]): Promise<Result<ActiveLevels>>;
@@ -16,7 +14,12 @@ export type LevelsClient = {
 const call = async (fetcher: typeof fetch, init?: RequestInit): Promise<Result<ActiveLevels>> => {
   const response = await fetcher("/api/account/active-levels", { credentials: "same-origin", ...init });
   const json = await response.json().catch(() => null);
-  return response.ok ? { ok: true, data: json as ActiveLevels } : { ok: false, status: response.status, message: json?.message || response.statusText };
+  if (response.ok) {
+    const parsed = ActiveLevels.safeParse(json);
+    return parsed.success ? { ok: true, data: parsed.data } : { ok: false, status: 502, message: "the server sent levels in an unexpected shape" };
+  }
+  const error = ErrorBody.safeParse(json);
+  return { ok: false, status: response.status, message: error.success ? error.data.message : response.statusText };
 };
 
 export const createLevelsClient = (fetcher: typeof fetch = globalThis.fetch.bind(globalThis)): LevelsClient => ({
