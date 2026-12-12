@@ -1,4 +1,3 @@
-/** The one Review a visitor can answer before signing up: a Grammar Point in a sentence with a gap, asked for the word that fills it. */
 export type Sample = { sentence: string; prompt: string; point: string; explanation: string; accepted: string[] };
 
 export const SAMPLE: Sample = {

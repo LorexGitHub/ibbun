@@ -6,7 +6,6 @@ import { answered, isFinished, startQuiz } from "./queue.ts";
 
 type Preferences = { convertRomaji: boolean; explanations: "english" | "japanese" | "both" };
 
-/** Asks every question; one answered wrong comes round again until all are right, then hands back the correct answers. */
 export const Quiz = ({ prompts, preferences, failed, water, onPassed }: { prompts: QuizPrompt[]; preferences: Preferences; failed: string | null; water: Water; onPassed: (answers: QuizAnswer[]) => void }) => {
   const [quiz, setQuiz] = useState(() => startQuiz(prompts));
   const prompt = quiz.queue[0];

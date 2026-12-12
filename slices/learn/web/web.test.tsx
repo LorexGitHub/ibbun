@@ -1,9 +1,10 @@
-// @vitest-environment happy-dom
+// why: @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Screen } from "@ibbun/ui";
 import { StudyItemId } from "@ibbun/shared";
 import type { Batch, QuizAnswer, QuizPrompt, State, TextView } from "../contract.ts";
+import { parsed } from "../server/parsed.ts";
 import { learnApi, type LearnApi } from "./learn-client.ts";
 import { notAnswers, shownByDefault, SWITCH_TO_JAPANESE } from "./check.ts";
 import { batchWater, faceOf, glyphSize, HIGH_WATER, isOver, metShare, tallyOf } from "./batch-view.ts";
@@ -22,7 +23,7 @@ const water = () => vi.mocked(Screen).mock.lastCall![0].water;
 afterEach(cleanup);
 
 const answer = (id: string, written: string, extra: object = {}) => ({ id, written, reading: null, message: null, ...extra });
-const idOf = (n: number) => StudyItemId.parse(`00000000-0000-4000-8000-00000000000${n}`);
+const idOf = (n: number) => parsed(StudyItemId, `00000000-0000-4000-8000-00000000000${n}`);
 const TEXT_ID = "00000000-0000-4000-8000-0000000000f1";
 
 const gaIru: QuizPrompt = {
@@ -110,7 +111,6 @@ const apiOf = (over: Partial<LearnApi> = {}): LearnApi => ({
   ...over,
 });
 
-/** An API whose Learner has a Batch Text waiting for every batch. */
 const withText = (over: Partial<LearnApi> = {}) =>
   apiOf({ startText: vi.fn(async () => true), text: vi.fn(async () => ({ status: "ready" as const, textId: TEXT_ID, text: story })), ...over });
 
@@ -146,7 +146,6 @@ const lessons = async () => {
   press("Start");
   await screen.findByText("1 / 2");
 };
-/** Turns both cards of `twoItems` and starts the quiz. */
 const bothLessons = () => {
   press("Not yet");
   press("Next");
