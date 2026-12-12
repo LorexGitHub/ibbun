@@ -7,7 +7,7 @@ import { createProgress, createTexts } from "@ibbun/progress";
 import { loadGenerationConfig } from "./config.ts";
 import { contentGeneration, type ContentGeneration } from "./generate.ts";
 
-// apps/api loads this module too, so nothing connects until the worker runs a job.
+// why: apps/api loads this module too, so nothing may connect until the worker runs a job
 let generation: Promise<ContentGeneration> | undefined;
 const connect = async (): Promise<ContentGeneration> => {
   const url = process.env.DATABASE_URL;

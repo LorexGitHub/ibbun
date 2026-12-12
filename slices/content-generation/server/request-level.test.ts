@@ -16,7 +16,6 @@ const setup = () => {
   const jobs = createFakeJobs();
   const life = (approval: "draft" | "approved" | "rejected") => ({ approval, retired: false, provenanceId: w.life.provenanceId });
 
-  /** A seeded Grammar Point: Draft, with a Draft List candidate. */
   const addGrammar = (level: JlptLevel, approval: "draft" | "approved" = "draft") => {
     const id = randomUUID();
     w.graph.studyItem.push({ id, type: "grammar_point", ...life(approval) });
@@ -37,7 +36,6 @@ const setup = () => {
   const addExplanation = (grammarPointId: string, approval: "draft" | "rejected") =>
     w.graph.japaneseExplanation.push({ id: randomUUID(), wordSenseId: null, grammarPointId, text: "説明", ...life(approval) });
 
-  /** A hanabira Sentence linked to the point: `approval` is the link's and the Sentence's. */
   const addLinked = (grammarPointId: string, approval: "draft" | "approved" = "approved") => {
     const sentenceId = randomUUID();
     w.graph.sentence.push({
@@ -164,6 +162,18 @@ describe("requestLevel", () => {
   });
 });
 
+describe("a merge proposal in the queue", () => {
+  it.each([
+    ["not an object", "not a proposal"],
+    ["missing the confidence", { hanabiraId: "a", tanosId: null, reason: "same" }],
+    ["carrying a key it should not", { hanabiraId: "a", tanosId: null, confidence: "high", reason: "same", extra: 1 }],
+  ])("fails the held-back check when its detail is %s", async (_, detail) => {
+    const t = setup();
+    await t.auth.enqueue({ reason: "merge proposal", recordId: randomUUID(), detail });
+    await expect(requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" })).rejects.toThrow(/merge proposal detail/);
+  });
+});
+
 describe("a Tanos point with an open merge proposal", () => {
   it("is held back from grammar-fields until the proposal is resolved", async () => {
     const t = setup();
@@ -171,7 +181,6 @@ describe("a Tanos point with an open merge proposal", () => {
     const free = t.addGrammar("N5");
     const entry = await t.openMerge(randomUUID(), tanos);
     await t.openMerge(randomUUID(), null);
-    await t.auth.enqueue({ reason: "merge proposal", recordId: randomUUID(), detail: "not a proposal" });
 
     await requestLevel({ auth: t.auth, jobs: t.jobs }, { level: "N5" });
     expect(await t.targets("grammar-fields")).toEqual([free].sort());
@@ -272,6 +281,22 @@ describe("nextLevel", () => {
 describe("optionsOf", () => {
   it("reads the level, the Learner and the counts from the command line", () => {
     expect(optionsOf({ level: "N4", learner: learnerId, points: "20", texts: "7" })).toEqual({ level: "N4", learnerId, points: 20, texts: 7 });
+  });
+
+  it.each([
+    ["a count with trailing text", { level: "N5", points: "12abc" }],
+    ["a zero count", { level: "N5", texts: "0" }],
+    ["a negative count", { level: "N5", points: "-3" }],
+    ["a fractional count", { level: "N5", texts: "1.5" }],
+    ["an empty count", { level: "N5", points: "" }],
+    ["a count with spaces", { level: "N5", points: " 5" }],
+    ["a count that is too large", { level: "N5", points: "1234567890" }],
+    ["an unknown level", { level: "N9" }],
+    ["a lower-case level", { level: "n5" }],
+    ["a Learner that is not an id", { level: "N5", learner: "me" }],
+    ["an option it does not know", { level: "N5", extra: "1" }],
+  ])("refuses %s", (_, values) => {
+    expect(() => optionsOf(values)).toThrow();
   });
 
   it("leaves out what was not given, and refuses a missing level", () => {

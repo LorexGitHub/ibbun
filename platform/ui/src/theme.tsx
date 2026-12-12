@@ -1,6 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
 
-/** The five looks in palettes.css (ADR 0014). Ai, the first, is the default. */
 export const PALETTES = [
   { key: "ai", name: "Ai", glyph: "藍", note: "Indigo dye on undyed cotton." },
   { key: "shu", name: "Shu", glyph: "朱", note: "Washi paper, sumi ink, a vermilion seal." },
@@ -13,7 +12,6 @@ export type PaletteKey = (typeof PALETTES)[number]["key"];
 export type ThemeMode = "light" | "dark" | "system";
 export type Theme = { palette: PaletteKey; mode: ThemeMode };
 
-/** `short` is what the segment shows; `label` is its accessible name. */
 export const MODES: { key: ThemeMode; label: string; short: string; glyph: string }[] = [
   { key: "light", label: "Light", short: "Light", glyph: "明" },
   { key: "dark", label: "Dark", short: "Dark", glyph: "暗" },
@@ -23,23 +21,22 @@ export const MODES: { key: ThemeMode; label: string; short: string; glyph: strin
 const KEY = "ibbun.theme";
 const DEFAULT: Theme = { palette: "ai", mode: "system" };
 
-/** Reads the saved theme; anything unreadable or unknown falls back to the default. */
-export const parseTheme = (raw: string | null): Theme => {
-  if (raw === null) return DEFAULT;
-  try {
-    const t = JSON.parse(raw) as Partial<Theme>;
-    return {
-      palette: PALETTES.some((p) => p.key === t.palette) ? t.palette! : DEFAULT.palette,
-      mode: MODES.some((m) => m.key === t.mode) ? t.mode! : DEFAULT.mode,
-    };
-  } catch {
-    return DEFAULT;
-  }
+const paletteKey = (value: unknown) => PALETTES.find((p) => p.key === value)?.key;
+const modeKey = (value: unknown) => MODES.find((m) => m.key === value)?.key;
+
+export const parseTheme = (raw: string): Theme => {
+  const saved: unknown = JSON.parse(raw);
+  if (typeof saved !== "object" || saved === null || !("palette" in saved) || !("mode" in saved) || Object.keys(saved).length !== 2) throw new Error("Saved theme is not a theme");
+  const palette = paletteKey(saved.palette);
+  const mode = modeKey(saved.mode);
+  if (palette === undefined || mode === undefined) throw new Error("Saved theme names an unknown palette or mode");
+  return { palette, mode };
 };
 
 const read = (): Theme => {
   try {
-    return parseTheme(localStorage.getItem(KEY));
+    const raw = localStorage.getItem(KEY);
+    return raw === null ? DEFAULT : parseTheme(raw);
   } catch {
     return DEFAULT;
   }
@@ -49,7 +46,6 @@ let current: Theme = typeof window === "undefined" ? DEFAULT : read();
 const listeners = new Set<() => void>();
 const dark = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches;
 
-/** Puts the theme on <html>, where palettes.css reads it. "system" follows the device. */
 export const applyTheme = (theme: Theme = current) => {
   const root = document.documentElement;
   root.dataset.palette = theme.palette;
@@ -61,7 +57,6 @@ export const setTheme = (change: Partial<Theme>) => {
   try {
     localStorage.setItem(KEY, JSON.stringify(current));
   } catch {
-    // A private window may refuse storage; the theme still applies for this visit.
   }
   applyTheme();
   listeners.forEach((l) => l());
@@ -69,10 +64,6 @@ export const setTheme = (change: Partial<Theme>) => {
 
 type ViewTransitions = { startViewTransition?: (update: () => void) => unknown };
 
-/**
- * Changes the theme with the new look spreading from `from` (motion.css, ::view-transition). Where the browser has no
- * view transitions it simply changes; reduced motion turns the spread into a short fade in CSS.
- */
 export const revealTheme = (change: Partial<Theme>, from?: Element) => {
   const doc = document as Document & ViewTransitions;
   if (!doc.startViewTransition || !from) return setTheme(change);
@@ -89,7 +80,6 @@ const subscribe = (l: () => void) => {
 
 export const useTheme = (): Theme => useSyncExternalStore(subscribe, () => current, () => DEFAULT);
 
-/** Keeps "Match my device" in step when the device switches between light and dark. */
 export const useSystemModeSync = () => {
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
@@ -99,7 +89,6 @@ export const useSystemModeSync = () => {
   }, []);
 };
 
-/** A small preview of one look: the page, a line of ink and the accent seal, drawn by palettes.css itself. */
 const Swatch = ({ palette, mode }: { palette: PaletteKey; mode: "light" | "dark" }) => (
   <span className="swatch" data-palette={palette} data-mode={mode} aria-hidden="true">
     <span className="swatch-seal" lang="ja">文</span>
@@ -107,7 +96,6 @@ const Swatch = ({ palette, mode }: { palette: PaletteKey; mode: "light" | "dark"
   </span>
 );
 
-/** Settings → Appearance: one of the five looks, and light, dark or the device's choice. */
 export const ThemePicker = () => {
   const theme = useTheme();
   const shown = theme.mode === "dark" || (theme.mode === "system" && dark()) ? "dark" : "light";

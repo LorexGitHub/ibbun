@@ -1,3 +1,4 @@
+import { text } from "../../parse.ts";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { Authoring, GenerationRequest } from "@ibbun/content-graph/authoring";
@@ -11,19 +12,16 @@ import { earlierItemCount, passageType, targetLength } from "./plan-numbers.ts";
 
 export const TEMPLATE_VERSION = "reading-passage/1";
 
-export const Passage = z.object({
-  title: z.string().min(1),
-  sentences: z.array(z.object({ text: z.string().min(1), translationEn: z.string().min(1) })).min(1),
-  /** The recurring cast and setting, unchanged from the last episode unless the story needs more. */
-  cast: z.array(z.string().min(1)).min(1),
-  /** The whole story so far, this episode included. */
-  episodeSummary: z.string().min(1),
+export const Passage = z.strictObject({
+  title: text(200),
+  sentences: z.array(z.strictObject({ text: text(500), translationEn: text(1000) })).min(1).max(200),
+  cast: z.array(text(300)).min(1).max(20),
+  episodeSummary: text(5000),
 });
 type Passage = z.output<typeof Passage>;
 
 const SYSTEM = `You write short Japanese reading passages for JLPT learners, as episodes of a continuing story. Use only vocabulary and grammar at or below the stated JLPT level, apart from the items you are asked to use. Give every sentence an accurate English translation. Answer only in the requested JSON shape.`;
 
-/** The same batch always gets the same passage id, so a redelivered job finds the work it already did. */
 export const passageIdOf = ({ learnerId, itemIds }: BatchContext): string => {
   const bytes = createHash("sha256").update(`${learnerId}\n${[...itemIds].sort().join("\n")}`).digest().subarray(0, 16);
   bytes[6] = (bytes[6]! & 0x0f) | 0x40;
@@ -39,7 +37,6 @@ const story = (previous: { cast: string[]; episodeSummary: string } | undefined)
 
 type Attempt = { texts: Texts; now: () => Date; request: GenerationRequest; context: BatchContext; episode: number; type: string };
 
-/** The Batch Text record is written once, with the first attempt; retries rewrite only the passage. */
 const recordBatchText = async ({ texts, now, request, context, episode, type }: Attempt, { cast, episodeSummary }: Passage) => {
   const recorded = (await texts.batchTexts(context.learnerId)).some((t) => t.passageId === request.targetId);
   if (recorded) return;
@@ -102,5 +99,4 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
   });
 };
 
-/** A Batch Text's Reading Passage (batch-text.md#flow), requested by the `batch-text.generate` handler. */
 export const readingPassage: Kind = { name: "batch-text", plan };

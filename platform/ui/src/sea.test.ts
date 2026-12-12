@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BAND_QUERY, clipPolygon, inDockOrder, levelOf, seaPath, STILL, step, surfaceAt, swell, waves, type Measure, type Sea } from "./sea.ts";
 
-// A stage 1000px tall from the top of the window, with nothing on it yet.
 const bare: Measure = { top: 0, height: 1000, sky: null, floor: null, band: false };
 const fresh: Sea = { level: 0, y: null, amp: 0, kick: 0 };
 const run = (frames: number, sea: Sea, input: Parameters<typeof step>[1]) => {

@@ -4,8 +4,8 @@ import type { Subject } from "../example-sentence/subject.ts";
 import { LENGTH_TOLERANCE } from "../reading-passage/config.ts";
 
 export const TextPlan = z.strictObject({
-  givenIds: z.array(z.string()),
-  length: z.strictObject({ min: z.number(), max: z.number() }),
+  givenIds: z.array(z.string().min(1).max(100)).max(500),
+  length: z.strictObject({ min: z.number().int().nonnegative().max(100_000), max: z.number().int().nonnegative().max(100_000) }),
 });
 export type TextPlan = z.output<typeof TextPlan>;
 

@@ -30,13 +30,6 @@
     "comment-not-why": 7,
     "comment-reference": 1
   },
-  "platform/ui": {
-    "comment-count": 10,
-    "comment-jsdoc": 76,
-    "comment-not-why": 43,
-    "comment-reference": 9,
-    "unsafe-cast": 2
-  },
   "scripts": {
     "comment-count": 4,
     "comment-jsdoc": 9,
@@ -52,11 +45,13 @@
     "strict-object": 7,
     "unsafe-cast": 13
   },
-  "slices/content-generation": {
-    "comment-count": 3,
-    "comment-jsdoc": 97,
-    "comment-not-why": 10,
-    "parse-without-400": 9,
-    "strict-object": 20
+  "slices/import": {
+    "comment-count": 12,
+    "comment-jsdoc": 180,
+    "comment-not-why": 16,
+    "comment-reference": 3,
+    "parse-without-400": 11,
+    "strict-object": 26,
+    "unsafe-cast": 2
   }
 }

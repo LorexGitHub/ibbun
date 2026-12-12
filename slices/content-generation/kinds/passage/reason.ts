@@ -1,18 +1,22 @@
 import type { z } from "zod";
+import { parseStrict } from "../../parse.ts";
 
-/**
- * Carries a kind's context on the Generation Request's `reason`, from the job that opened it to every attempt:
- * the prefix, then the context as JSON.
- */
+export class InvalidReason extends Error {}
+
 export const reasonCodec = <S extends z.ZodType>(prefix: string, schema: S) => ({
   reasonOf: (context: z.output<S>): string => prefix + JSON.stringify(context),
-  /** The context a request was opened with, or null if its reason is not this kind's. */
   contextOf: (reason: string): z.output<S> | null => {
     if (!reason.startsWith(prefix)) return null;
+    let json: unknown;
     try {
-      return schema.parse(JSON.parse(reason.slice(prefix.length)));
+      json = JSON.parse(reason.slice(prefix.length));
     } catch {
-      return null;
+      throw new InvalidReason(`${prefix.trim()} context is not JSON`);
+    }
+    try {
+      return parseStrict(schema, json, `${prefix.trim()} context`);
+    } catch (error) {
+      throw new InvalidReason(error instanceof Error ? error.message : String(error));
     }
   },
 });
