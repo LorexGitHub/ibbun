@@ -43,10 +43,6 @@
     "comment-not-why": 7,
     "comment-reference": 1
   },
-  "platform/auth": {
-    "comment-jsdoc": 10,
-    "parse-without-400": 2
-  },
   "platform/db": {
     "comment-count": 1,
     "comment-jsdoc": 11,
