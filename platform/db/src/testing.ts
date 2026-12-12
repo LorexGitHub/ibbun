@@ -5,12 +5,6 @@ import pg from "pg";
 
 export type TestPostgres = { url: string; stop: () => Promise<void> };
 
-/**
- * A fresh, empty Postgres database for one test file. With `TEST_DATABASE_URL`
- * set (CI sets it to its Postgres service) it is a new database on that real
- * server, dropped on `stop()`. Without it, an in-process PGlite on a free local
- * port: single connection, so use `max: 1`.
- */
 export const startTestPostgres = async (): Promise<TestPostgres> => {
   const server = process.env.TEST_DATABASE_URL;
   return server ? createDatabaseOn(server) : startPglite();

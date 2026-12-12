@@ -1,10 +1,11 @@
 import { resolve } from "node:path";
 import { createDb } from "./client.ts";
 import { collectMigrations, workspacePackageDirs } from "./collect.ts";
+import { parseCliArgs, parseDbEnv } from "./env.ts";
 import { migrate } from "./migrate.ts";
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL is not set");
+parseCliArgs(process.argv.slice(2));
+const { DATABASE_URL: url } = parseDbEnv(process.env);
 
 const root = resolve(import.meta.dirname, "../../..");
 const db = createDb(url, { max: 2 });
