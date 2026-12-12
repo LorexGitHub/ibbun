@@ -3,7 +3,6 @@ import { createDb, type Db } from "@ibbun/db";
 import { startTestPostgres, type TestPostgres } from "@ibbun/db/testing";
 import { migrateLearningPath } from "../testing.ts";
 
-/** A fresh database with the learning_path tables for the calling test file. Read `.db` inside tests. */
 export const useLearningPathDb = (): { db: Db } => {
   const ref = {} as { db: Db; pg: TestPostgres };
   beforeAll(async () => {

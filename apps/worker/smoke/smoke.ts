@@ -1,10 +1,25 @@
-// The half of the smoke test that stands in for AWS: a Claude stub, and the SQS trigger that the
-// Runtime Interface Emulator lacks, which hands queued jobs to the Lambda one at a time.
 import { DeleteMessageCommand, ReceiveMessageCommand, SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { createServer } from "node:http";
 import pg from "pg";
+import { z } from "zod";
+import { strict } from "../src/strict.ts";
 
-const { QUEUE_URL, LAMBDA_URL, CLAUDE_STUB_PORT, DATABASE_URL } = process.env as Record<string, string>;
+const Env = z.strictObject({
+  QUEUE_URL: z.url(),
+  LAMBDA_URL: z.url(),
+  CLAUDE_STUB_PORT: z.string().regex(/^[0-9]{1,5}$/),
+  DATABASE_URL: z.string().min(1),
+});
+const { QUEUE_URL, LAMBDA_URL, CLAUDE_STUB_PORT, DATABASE_URL } = strict(Env, {
+  QUEUE_URL: process.env.QUEUE_URL,
+  LAMBDA_URL: process.env.LAMBDA_URL,
+  CLAUDE_STUB_PORT: process.env.CLAUDE_STUB_PORT,
+  DATABASE_URL: process.env.DATABASE_URL,
+});
+const Invocation = z.looseObject({ batchItemFailures: z.array(z.unknown()).optional(), errorMessage: z.string().optional() });
+const Queued = z.looseObject({ name: z.string().min(1) });
+const Received = z.looseObject({ MessageId: z.string().min(1), Body: z.string().min(1), ReceiptHandle: z.string().min(1) });
+const Request = z.looseObject({ model: z.string().min(1) });
 const learnerId = "00000257-0000-7000-8000-000000000001";
 
 const passage = {
@@ -19,7 +34,7 @@ const claude = createServer((req, res) => {
   let body = "";
   req.on("data", (chunk) => (body += chunk));
   req.on("end", () => {
-    const { model } = JSON.parse(body);
+    const { model } = strict(Request, JSON.parse(body));
     const answer = model.includes("opus") ? review : passage;
     console.log(`claude stub: ${model}`);
     res.setHeader("content-type", "application/json");
@@ -45,7 +60,7 @@ console.log(`enqueued batch-text.generate for ${itemIds.length} items`);
 
 const invoke = async (record: { messageId: string; body: string }) => {
   const response = await fetch(`${LAMBDA_URL}/2015-03-31/functions/function/invocations`, { method: "POST", body: JSON.stringify({ Records: [record] }) });
-  return (await response.json()) as { batchItemFailures?: unknown[]; errorMessage?: string };
+  return strict(Invocation, await response.json());
 };
 
 const batchText = async () => {
@@ -57,11 +72,12 @@ const deadline = Date.now() + 120_000;
 let found;
 while (!(found = await batchText()) && Date.now() < deadline) {
   const { Messages = [] } = await sqs.send(new ReceiveMessageCommand({ QueueUrl: QUEUE_URL, MaxNumberOfMessages: 1, WaitTimeSeconds: 2 }));
-  for (const m of Messages) {
-    const { name } = JSON.parse(m.Body!);
-    const result = await invoke({ messageId: m.MessageId!, body: m.Body! });
+  for (const message of Messages) {
+    const m = strict(Received, message);
+    const { name } = strict(Queued, JSON.parse(m.Body));
+    const result = await invoke({ messageId: m.MessageId, body: m.Body });
     console.log(`lambda ran ${name}: ${JSON.stringify(result)}`);
-    if (!result.errorMessage && !result.batchItemFailures?.length) await sqs.send(new DeleteMessageCommand({ QueueUrl: QUEUE_URL, ReceiptHandle: m.ReceiptHandle! }));
+    if (!result.errorMessage && !result.batchItemFailures?.length) await sqs.send(new DeleteMessageCommand({ QueueUrl: QUEUE_URL, ReceiptHandle: m.ReceiptHandle }));
   }
 }
 claude.close();
