@@ -29,3 +29,5 @@ export const PASSAGE_TYPES: Record<JlptLevel | "unlevelled", readonly string[]> 
   N1: ADVANCED,
   unlevelled: ADVANCED,
 };
+
+export const LENGTH_TOLERANCE = 0.5;
