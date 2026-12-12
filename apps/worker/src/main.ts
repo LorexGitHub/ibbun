@@ -1,14 +1,14 @@
 import { collectMigrations, createDb, migrate, workspacePackageDirs } from "@ibbun/db";
 import { createSqsJobsFromEnv } from "@ibbun/jobs";
 import { resolve } from "node:path";
+import { parseConfig } from "./config.ts";
 import { startWorker } from "./worker.ts";
 import { slices } from "./slices.generated.ts";
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL is not set");
+const { DATABASE_URL } = parseConfig(process.env);
 
 const root = resolve(import.meta.dirname, "../../..");
-const db = createDb(url);
+const db = createDb(DATABASE_URL);
 await migrate(db.$client, await collectMigrations(await workspacePackageDirs(root)));
 
 const jobs = createSqsJobsFromEnv(process.env);
