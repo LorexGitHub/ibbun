@@ -7,12 +7,6 @@
   ".agents": {
     "comment-not-why": 1
   },
-  "apps/api": {
-    "comment-count": 2,
-    "comment-jsdoc": 9,
-    "comment-not-why": 20,
-    "comment-reference": 2
-  },
   "apps/web": {
     "comment-count": 3,
     "comment-jsdoc": 29,
@@ -52,13 +46,6 @@
     "parse-without-400": 7,
     "strict-object": 1
   },
-  "core/progress": {
-    "comment-count": 5,
-    "comment-jsdoc": 66,
-    "comment-not-why": 1,
-    "parse-without-400": 22,
-    "strict-object": 6
-  },
   "e2e": {
     "comment-not-why": 7,
     "comment-reference": 1
@@ -78,14 +65,6 @@
     "comment-jsdoc": 28,
     "parse-without-400": 1,
     "strict-object": 3
-  },
-  "platform/llm": {
-    "comment-count": 1,
-    "comment-jsdoc": 31,
-    "comment-not-why": 4,
-    "parse-without-400": 1,
-    "strict-object": 6,
-    "unsafe-cast": 5
   },
   "platform/mail": {
     "comment-jsdoc": 8
@@ -110,12 +89,6 @@
     "comment-jsdoc": 13,
     "comment-not-why": 78,
     "comment-reference": 5,
-    "strict-object": 1
-  },
-  "slices/account": {
-    "comment-count": 2,
-    "comment-jsdoc": 31,
-    "comment-not-why": 10,
     "strict-object": 1
   },
   "slices/browse": {
@@ -171,15 +144,6 @@
     "comment-not-why": 6,
     "parse-without-400": 5,
     "strict-object": 6
-  },
-  "slices/reading": {
-    "comment-count": 6,
-    "comment-jsdoc": 73,
-    "comment-not-why": 11,
-    "comment-reference": 1,
-    "parse-without-400": 19,
-    "safe-parse-data": 1,
-    "strict-object": 21
   },
   "slices/reviews": {
     "comment-count": 4,

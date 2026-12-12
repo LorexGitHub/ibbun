@@ -1,31 +1,29 @@
 import { z } from "zod";
 import { costUsd, modelFor, type LlmConfig } from "./config.ts";
-import { LlmError, parseJson, type Llm, type LlmRequest, type LlmRole } from "./llm.ts";
+import { failedCall, parseJson, parseProviderResponse, parseRequest, shapeAnswer, Tokens, type Llm, type LlmRequest, type LlmRole } from "./llm.ts";
 
 const DEFAULT_MAX_TOKENS = 16_000;
+const DEFAULT_URL = "http://localhost:11434";
+const MAX_ERROR_BODY = 500;
 
 export type OllamaLlmOptions = {
   readonly config: LlmConfig;
-  /** Defaults to OLLAMA_HOST's usual value. */
   readonly url?: string;
   readonly fetch?: typeof globalThis.fetch;
 };
 
-/** The part of an /api/chat answer this adapter reads. */
-type ChatResponse = {
-  readonly model: string;
-  readonly message: { readonly content: string };
-  readonly done_reason?: string;
-  readonly prompt_eval_count?: number;
-  readonly eval_count?: number;
-};
+// why: Ollama sends more fields than ibbun reads; each field it does read is checked.
+const ChatAnswer = z.looseObject({
+  model: z.string().min(1).max(200),
+  message: z.looseObject({ content: z.string().max(10_000_000) }),
+  done_reason: z.string().max(100).optional(),
+  prompt_eval_count: Tokens.optional(),
+  eval_count: Tokens.optional(),
+});
 
-/**
- * A local model behind Ollama (ADR 0016), for local and development runs only.
- * The request's JSON Schema goes in `format`, which Ollama enforces while sampling.
- */
-export const createOllamaLlm = ({ config, url = "http://localhost:11434", fetch = globalThis.fetch }: OllamaLlmOptions): Llm => {
-  const call = async <S extends z.ZodType>(role: LlmRole, { system, prompt, output, maxTokens = DEFAULT_MAX_TOKENS }: LlmRequest<S>) => {
+export const createOllamaLlm = ({ config, url = DEFAULT_URL, fetch = globalThis.fetch }: OllamaLlmOptions): Llm => {
+  const call = async <S extends z.ZodType>(role: LlmRole, request: LlmRequest<S>) => {
+    const { system, prompt, output, maxTokens = DEFAULT_MAX_TOKENS } = parseRequest(request);
     const model = modelFor(config, role);
     const response = await fetch(`${url}/api/chat`, {
       method: "POST",
@@ -41,20 +39,19 @@ export const createOllamaLlm = ({ config, url = "http://localhost:11434", fetch 
         ],
       }),
     });
-    if (!response.ok) throw new Error(`ollama answered ${response.status}: ${await response.text()}`);
-    const answer = (await response.json()) as ChatResponse;
-    const usage = { inputTokens: answer.prompt_eval_count || 0, outputTokens: answer.eval_count || 0 };
+    if (!response.ok) throw new Error(`ollama answered ${response.status}: ${(await response.text()).slice(0, MAX_ERROR_BODY)}`);
+    const body: unknown = await response.json();
+    const answer = parseProviderResponse("ollama", ChatAnswer, body);
+    // why: Ollama leaves the counts out when it reuses a cached prompt or stops before sampling.
+    const { prompt_eval_count: inputTokens = 0, eval_count: outputTokens = 0 } = answer;
+    const usage = { inputTokens, outputTokens };
     const spent = { model, usage, costUsd: costUsd(model, usage) };
-    const fail = (why: string) => new LlmError(`${model} ${why}`, model, usage, spent.costUsd);
 
-    if (answer.done_reason !== "stop") throw fail(`stopped with ${answer.done_reason}`);
-    const parsed = output.safeParse(parseJson(answer.message.content));
-    if (!parsed.success) throw fail(`answered outside the requested shape: ${parsed.error.message}`);
-    return { ...spent, output: parsed.data as z.output<S> };
+    if (answer.done_reason !== "stop") throw failedCall(spent, `stopped with ${answer.done_reason}`);
+    return shapeAnswer(spent, parseJson(answer.message.content), output);
   };
 
-  // Ollama answers one request at a time and sends no headers until a request's turn starts, so
-  // concurrent jobs would wait in its queue past fetch's 300 s headers timeout. They wait here instead.
+  // why: Ollama answers one request at a time and sends no headers until a request's turn starts, so concurrent jobs would wait in its queue past fetch's 300 s headers timeout. They wait here instead.
   let turn: Promise<unknown> = Promise.resolve();
   const oneAtATime = <T>(run: () => Promise<T>): Promise<T> => {
     const result = turn.then(run);

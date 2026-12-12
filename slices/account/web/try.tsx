@@ -4,7 +4,6 @@ import { buttonClass } from "@ibbun/ui";
 import { Field, Form, Split } from "./form.tsx";
 import { passes, SAMPLE } from "./sample.ts";
 
-/** One Review for a visitor. Nothing is saved; the result leads back to sign-up. */
 export const TryReview = () => {
   const [answer, setAnswer] = useState("");
   const [passed, setPassed] = useState<boolean | null>(null);

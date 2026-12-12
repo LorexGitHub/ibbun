@@ -5,14 +5,13 @@ import { costUsd, createAnthropicLlm, createFakeLlm, LlmError, loadLlmConfig, ty
 
 const config = loadLlmConfig({});
 
-const Draft = z.object({ sentence: z.string().min(1), level: z.enum(["N5", "N4"]) });
-const Verdict = z.object({ approved: z.boolean() });
+const Draft = z.strictObject({ sentence: z.string().min(1), level: z.enum(["N5", "N4"]) });
+const Verdict = z.strictObject({ approved: z.boolean() });
 
 const DRAFT = { sentence: "猫が魚を食べました。", level: "N5" } as const;
 const draftRequest: LlmRequest<typeof Draft> = { system: "Write one N5 Sentence.", prompt: "Use 猫 and 食べる.", output: Draft };
 const reviewRequest: LlmRequest<typeof Verdict> = { system: "Judge the draft.", prompt: JSON.stringify(DRAFT), output: Verdict };
 
-/** Behaviour every Llm shares, given one that drafts DRAFT and approves it. */
 const llmContract = (make: () => Llm) => {
   it("sends a draft to the generator model and parses its answer", async () => {
     const result = await make().generate(draftRequest);
@@ -35,7 +34,7 @@ const llmContract = (make: () => Llm) => {
 
   it("rejects an answer outside the requested shape, still reporting what it cost", async () => {
     const error = await make()
-      .generate({ ...draftRequest, output: z.object({ sentence: z.string(), level: z.literal("N1") }) })
+      .generate({ ...draftRequest, output: z.strictObject({ sentence: z.string(), level: z.literal("N1") }) })
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(LlmError);
     expect(error).toMatchObject({ name: "LlmError", model: "claude-sonnet-5-5", message: expect.stringContaining("outside the requested shape") });
@@ -56,8 +55,9 @@ describe("loadLlmConfig", () => {
     });
   });
 
-  it("treats an empty variable as unset", () => {
-    expect(loadLlmConfig({ LLM_GENERATOR_MODEL: "", LLM_REVIEWER_MODEL: "" })).toEqual(config);
+  it("rejects an empty variable instead of treating it as unset", () => {
+    expect(() => loadLlmConfig({ LLM_GENERATOR_MODEL: "" })).toThrow("invalid LLM config");
+    expect(() => loadLlmConfig({ LLM_REVIEWER_MODEL: "" })).toThrow("invalid LLM config");
   });
 
   it("refuses one model for both roles", () => {
@@ -96,13 +96,24 @@ describe("fake llm", () => {
   });
 });
 
-type MessageBody = Anthropic.MessageCreateParamsNonStreaming;
+const MessageBodySchema = z.looseObject({
+  model: z.string(),
+  max_tokens: z.number(),
+  system: z.string(),
+  messages: z.array(z.looseObject({ role: z.string(), content: z.string() })),
+  output_config: z.looseObject({ format: z.unknown() }),
+});
+const read = <S extends z.ZodType>(schema: S, value: unknown): z.output<S> => {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw new Error(z.prettifyError(parsed.error));
+  return parsed.data;
+};
+type MessageBody = z.infer<typeof MessageBodySchema>;
 
-/** Answers like the Messages API, and records each request body. */
 const replay = (respond: (body: MessageBody) => Partial<Anthropic.Message>) => {
   const seen: MessageBody[] = [];
   const fetch = async (_url: string | URL | Request, init: RequestInit = {}) => {
-    const body = JSON.parse(String(init.body)) as MessageBody;
+    const body: MessageBody = read(MessageBodySchema, JSON.parse(String(init.body)));
     seen.push(body);
     return Response.json({
       id: "msg_replay",
@@ -136,7 +147,7 @@ describe("Anthropic llm, replaying Messages API answers", () => {
       ["claude-opus-5-5", 500],
     ]);
     expect(seen[0]).toMatchObject({ system: draftRequest.system, messages: [{ role: "user", content: draftRequest.prompt }] });
-    expect(seen[0]!.output_config!.format).toMatchObject({
+    expect(seen[0]?.output_config.format).toMatchObject({
       type: "json_schema",
       schema: {
         type: "object",
