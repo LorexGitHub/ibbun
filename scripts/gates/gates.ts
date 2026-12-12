@@ -17,7 +17,10 @@ export const changedFiles = (status: string): string[] =>
 
 export type MutationRun = { files: string[]; testCommand: string };
 
+const TEST_SUPPORT = /(\.contract|(^|[/.])testing)\.tsx?$/;
+
 const ownTests = (file: string, vitest: string): string | undefined => {
+  if (TEST_SUPPORT.test(file)) return undefined;
   if (file.endsWith(".py")) return `python3 -m unittest discover -s ${dirname(file)}`;
   if (!/\.tsx?$/.test(file)) return undefined;
   const dir = packageOf(file);

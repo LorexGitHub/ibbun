@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// why: @vitest-environment happy-dom renders React
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
@@ -6,8 +6,8 @@ import type { DueResponse, ReviewPrompt, SubmitRequest, SubmitResponse } from ".
 import { ReviewCard } from "./ReviewCard.tsx";
 import { loadDue, ReviewsScreen, submitAnswer } from "./ReviewsScreen.tsx";
 import { notAnswers, shownByDefault } from "./check.ts";
+import { parsed } from "../parse.ts";
 
-/** Whether the window is short or narrow enough for the sea to be a band at the bottom. */
 let band = false;
 beforeEach(() => {
   band = false;
@@ -21,7 +21,7 @@ afterEach(() => {
 const answer = (id: string, written: string, extra: object = {}) => ({ id, written, reading: null, message: null, ...extra });
 
 const cloze: ReviewPrompt = {
-  studyItemId: StudyItemId.parse("00000000-0000-4000-8000-000000000001"),
+  studyItemId: parsed(StudyItemId, "00000000-0000-4000-8000-000000000001"),
   exampleId: "ex-1",
   sentence: { before: "私は", target: "水", after: "を飲む。" },
   translationEn: "I drink water.",
@@ -43,11 +43,10 @@ const cloze: ReviewPrompt = {
 const PASS: SubmitResponse = { passed: true, facets: [{ facet: "cloze", outcome: "pass" }] };
 const prefs = (over: Partial<DueResponse["preferences"]> = {}): DueResponse["preferences"] => ({ convertRomaji: true, explanations: "english", ...over });
 
-/** A run of one: one Review left until it is answered. */
 const ONE = { of: 1, left: (result: SubmitResponse | null) => (result ? 0 : 1) };
 
 const mount = (prompt = cloze, preferences = prefs(), result: SubmitResponse = PASS) => {
-  const submit = vi.fn(async (_: SubmitRequest) => result);
+  const submit = vi.fn(async (_: Omit<SubmitRequest, "kind">) => result);
   const onDone = vi.fn();
   render(<ReviewCard prompt={prompt} preferences={preferences} submit={submit} count={ONE} onDone={onDone} />);
   return { submit, onDone };
@@ -92,7 +91,7 @@ describe("a cloze Review", () => {
     expect(submit).not.toHaveBeenCalled();
   });
 
-  it("keeps a try that is not an answer or matches an alternate as an attempt, never graded, and clears the field", async () => {
+  it("keeps a try that matches an alternate as an attempt, never graded, clears the field, and leaves an empty try out of the attempts", async () => {
     const { submit } = mount();
     press("Check");
     expect((await screen.findByRole("alert")).textContent).toBe("type an answer first");
@@ -104,7 +103,7 @@ describe("a cloze Review", () => {
     type("Answer", "みず");
     press("Check");
     await waitFor(() => expect(submit).toHaveBeenCalledOnce());
-    expect(lastRequest(submit).facets[0]!.attempts).toEqual(["", "お水"]);
+    expect(lastRequest(submit).facets[0]!.attempts).toEqual(["お水"]);
   });
 
   it("has no Undo once answered: the input is locked and only Next is left", async () => {
@@ -283,7 +282,7 @@ describe("talking to the API", () => {
 
   it("posts an answer as JSON and reads the result", async () => {
     reply(PASS);
-    const request: SubmitRequest = { studyItemId: cloze.studyItemId, exampleId: "ex-1", facets: [{ facet: "cloze", input: "みず" }] };
+    const request: SubmitRequest = { kind: "srs", studyItemId: cloze.studyItemId, exampleId: "ex-1", facets: [{ facet: "cloze", input: "みず", attempts: [] }], hintsOpened: [], revealed: false };
     expect(await submitAnswer(request)).toEqual(PASS);
     const [url, init] = vi.mocked(fetch).mock.calls[0]!;
     expect(url).toBe("/api/reviews/answer");

@@ -2,16 +2,15 @@ import { Hono } from "hono";
 import { createAuthGuards, type AuthEnv, type SessionResolver } from "@ibbun/auth";
 import type { AnswerFlags } from "@ibbun/content-graph/flags";
 import type { Progress, Review } from "@ibbun/progress";
+import { limitBody, parseBody } from "../server/boundary.ts";
 import { FlagRequest } from "./contract.ts";
 
 export type FlagsDeps = { sessions: SessionResolver; progress: Progress; answerFlags: AnswerFlags };
 
-/** The Review kinds a Learner answered in a session, whether scheduled, in Wrap-Up or as a Ghost. */
 const ASKED: readonly string[] = ["srs", "wrap-up", "ghost"];
 
 type Flaggable = { input: string };
 
-/** The wrong, typed input of a graded facet, or why it cannot be flagged. */
 const flaggable = (review: Review, facet: string): Flaggable | { refusal: string } => {
   const graded = review.facets.find((f) => f.facet === facet);
   if (!graded) return { refusal: "that facet was not graded" };
@@ -20,15 +19,11 @@ const flaggable = (review: Review, facet: string): Flaggable | { refusal: string
   return { input: graded.rawInput };
 };
 
-/**
- * "My answer was right": queues a graded facet for Content Approval with the input attached.
- * The Review log is append-only and is not touched, so the past Review is never regraded.
- */
 export const createFlagsApi = ({ sessions, progress, answerFlags }: FlagsDeps) =>
-  new Hono<AuthEnv>().use(createAuthGuards(sessions).requireLearner()).post("/flag", async (c) => {
+  new Hono<AuthEnv>().use(createAuthGuards(sessions).requireLearner()).post("/flag", limitBody, async (c) => {
     const { learnerId } = c.get("learner");
-    const request = FlagRequest.safeParse(await c.req.json().catch(() => null));
-    if (!request.success) return c.json({ message: "not a valid flag" }, 400);
+    const request = await parseBody(c, FlagRequest);
+    if (!request.ok) return request.response;
     const { studyItemId, exampleId, facet } = request.data;
 
     const review = (await progress.log(learnerId, studyItemId)).findLast((r) => ASKED.includes(r.kind) && r.exampleId === exampleId);

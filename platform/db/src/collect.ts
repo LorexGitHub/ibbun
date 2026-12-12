@@ -2,16 +2,14 @@ import { readdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 
 export type Migration = {
-  /** Unique across the workspace: `<package>/<file>`. */
   id: string;
-  /** Postgres schema the migration runs in: the package directory name, `-` as `_`. */
   schema: string;
-  /** 14 digits, `YYYYMMDDHHmmss`. Migrations apply in this order. */
   timestamp: string;
   sql: string;
 };
 
 const FILE = /^(\d{14})_[a-z0-9_-]+\.sql$/;
+const PACKAGE_NAME = /^[a-z][a-z0-9-]*$/;
 const PACKAGE_ROOTS = ["apps", "core", "platform", "slices"] as const;
 
 export const parseMigrationFile = (packageDir: string, file: string, sql: string): Migration => {
@@ -20,6 +18,7 @@ export const parseMigrationFile = (packageDir: string, file: string, sql: string
     throw new Error(`${packageDir}: migration "${file}" must be named <YYYYMMDDHHmmss>_<name>.sql`);
   }
   const name = basename(packageDir);
+  if (!PACKAGE_NAME.test(name)) throw new Error(`${packageDir}: package directory "${name}" is not a valid schema name`);
   return { id: `${name}/${file}`, schema: name.replaceAll("-", "_"), timestamp: match[1]!, sql };
 };
 
@@ -33,7 +32,6 @@ const readMigrations = async (packageDir: string): Promise<Migration[]> => {
   );
 };
 
-/** Every migration of every package, in the order they must run. */
 export const collectMigrations = async (packageDirs: string[]): Promise<Migration[]> => {
   const all = (await Promise.all(packageDirs.map(readMigrations))).flat();
   return all.sort((a, b) => a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id));
