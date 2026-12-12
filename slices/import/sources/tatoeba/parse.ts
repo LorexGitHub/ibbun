@@ -21,8 +21,11 @@ export const parseNativeSpeakers = (tsv: string): Set<string> =>
   new Set(rows(tsv).filter(([, level, user]) => level === "5" && user && user !== NULL).map(([, , user]) => user!));
 
 export const chooseTranslation = (translations: string[], owner: (id: string) => string | null, natives: Set<string>): string => {
-  const lowest = (ids: string[]) => ids.reduce((a, b) => (Number(b) < Number(a) ? b : a));
-  const native = translations.filter((id) => natives.has(owner(id) ?? ""));
+  const lowest = (ids: string[]) => String(Math.min(...ids.map(Number)));
+  const native = translations.filter((id) => {
+    const by = owner(id);
+    return by !== null && natives.has(by);
+  });
   return lowest(native.length ? native : translations);
 };
 
@@ -33,12 +36,12 @@ type Item = { headword: string; reading: string | null; entry: string | null; se
 const item = (raw: string): Item | null => {
   const m = ITEM.exec(raw);
   if (!m) return null;
-  const parens = [...(m[2] ?? "").matchAll(/\(([^)]*)\)/g)].map((p) => p[1]!);
+  const parens = [...m[2]!.matchAll(/\(([^)]*)\)/g)].map((p) => p[1]!);
   const entry = parens.find((p) => p.startsWith("#"));
   const reading = parens.find((p) => !p.startsWith("#"));
   return {
     headword: m[1]!,
-    reading: reading ?? null,
+    reading: reading || null,
     entry: entry ? entry.slice(1) : null,
     sense: m[3] ? Number(m[3]) : null,
     surface: m[4] || m[1]!,
@@ -50,8 +53,9 @@ export const parseIndexLine = (line: string, text: string): SentenceLink[] => {
   const links: SentenceLink[] = [];
   for (const raw of line.split(" ")) {
     const parsed = raw ? item(raw) : null;
-    const start = parsed ? text.indexOf(parsed.surface, cursor) : -1;
-    if (!parsed || start < 0) continue;
+    if (!parsed) continue;
+    const start = text.indexOf(parsed.surface, cursor);
+    if (start < 0) continue;
     cursor = start + parsed.surface.length;
     links.push({ entry: parsed.entry, form: parsed.headword, reading: parsed.reading, sense: parsed.sense, start, end: cursor });
   }
@@ -61,7 +65,7 @@ export const parseIndexLine = (line: string, text: string): SentenceLink[] => {
 export const parseIndices = (csv: string): Map<string, { english: string; line: string }[]> => {
   const byJapanese = new Map<string, { english: string; line: string }[]>();
   for (const [english, japanese, line] of rows(csv).filter((r) => r.length >= 3)) {
-    byJapanese.set(japanese!, [...(byJapanese.get(japanese!) ?? []), { english: english!, line: line! }]);
+    byJapanese.set(japanese!, [...(byJapanese.get(japanese!) || []), { english: english!, line: line! }]);
   }
   return byJapanese;
 };

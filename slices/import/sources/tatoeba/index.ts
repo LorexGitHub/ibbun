@@ -42,12 +42,12 @@ type Posts = ReturnType<typeof parseDetailed>;
 
 const translationsOf = (pairs: [string, string][], japanese: Posts, english: Posts): Map<string, string[]> => {
   const translations = new Map<string, string[]>();
-  for (const [jpn, eng] of pairs.filter(([j, e]) => japanese.has(j) && english.has(e))) translations.set(jpn, [...(translations.get(jpn) ?? []), eng]);
+  for (const [jpn, eng] of pairs.filter(([j, e]) => japanese.has(j) && english.has(e))) translations.set(jpn, [...(translations.get(jpn) || []), eng]);
   return translations;
 };
 
 const linksOf = (covering: { english: string; line: string }[] | undefined, translation: string, text: string, tokens: SentenceRecord["tokens"]) => {
-  const line = (covering?.find((c) => c.english === translation) ?? covering?.[0])?.line;
+  const line = (covering?.find((c) => c.english === translation) || covering?.[0])?.line;
   return line ? parseIndexLine(line, text) : sudachiLinks(tokens);
 };
 

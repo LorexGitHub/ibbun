@@ -7,7 +7,7 @@ export const toStoredTokens = (text: string, tokens: readonly NlpToken[]): Store
   let cursor = 0;
   return tokens.map((t) => {
     const found = text.indexOf(t.surface, cursor);
-    const start = found < 0 ? cursor : found;
+    const start = Math.max(found, cursor);
     cursor = start + t.surface.length;
     return {
       surface: t.surface,
@@ -25,7 +25,7 @@ const FUNCTION_WORDS = new Set(["助詞", "助動詞", "補助記号", "記号",
 
 export const sudachiLinks = (tokens: Stored[]): SentenceLink[] =>
   tokens
-    .filter((t) => !FUNCTION_WORDS.has(t.partOfSpeech[0] ?? ""))
+    .filter((t) => !FUNCTION_WORDS.has(t.partOfSpeech[0]!))
     .map((t) => ({ entry: null, form: t.lemma, reading: null, sense: null, start: t.start, end: t.end }));
 
 export const mapLimited = async <T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> => {

@@ -21,15 +21,15 @@ const kanaOnlyEntry = {
 };
 const dictionary = (...words: unknown[]) => JSON.stringify({ version: "3.6.2", words });
 
-const tgz = (name: string, content: string, extra: { name: string; content: string }[] = []) => {
-  const block = (n: string, body: string) => {
+const tgz = (name: string, content: string, extra: { name: string; content: string; type?: string }[] = []) => {
+  const block = (n: string, body: string, type = "0") => {
     const header = Buffer.alloc(512);
     header.write(n, 0, "utf8");
     header.write(`${Buffer.byteLength(body).toString(8).padStart(11, "0")}\0`, 124, "ascii");
-    header.write("0", 156, "ascii");
+    header.write(type, 156, "ascii");
     return Buffer.concat([header, Buffer.from(body), Buffer.alloc((512 - (Buffer.byteLength(body) % 512)) % 512)]);
   };
-  const files = [{ name, content }, ...extra].map((f) => block(f.name, f.content));
+  const files = [{ name, content }, ...extra].map((f) => block(f.name, f.content, f.type));
   return new Uint8Array(gzipSync(Buffer.concat([...files, Buffer.alloc(1024)])));
 };
 
@@ -90,6 +90,11 @@ describe("untgz", () => {
     const files = untgz(tgz("a.json", "alpha", [{ name: "b.txt", content: "x".repeat(600) }]));
     expect(files.map((f) => [f.name, f.bytes.length])).toEqual([["a.json", 5], ["b.txt", 600]]);
     expect(new TextDecoder().decode(files[0]!.bytes)).toBe("alpha");
+  });
+
+  it("reads old-style files with no type flag, and skips directories", () => {
+    const files = untgz(tgz("a.json", "alpha", [{ name: "dir/", content: "", type: "5" }, { name: "old.txt", content: "o", type: "" }]));
+    expect(files.map((f) => f.name)).toEqual(["a.json", "old.txt"]);
   });
 });
 

@@ -23,7 +23,7 @@ const CHUNK = 1000;
 export const postgresSnapshots = (db: Db): Snapshots => ({
   async version(dataset) {
     const [head] = await db.select().from(snapshot).where(eq(snapshot.dataset, dataset));
-    return head?.upstreamVersion ?? null;
+    return head ? head.upstreamVersion : null;
   },
 
   async latest(dataset) {
@@ -59,13 +59,17 @@ export const memorySnapshots = (): Snapshots => {
   const heads = new Map<string, { upstreamVersion: string; records: Map<string, { key: string }> }>();
   const diffs = new Map<string, Counted>();
   return {
-    version: async (dataset) => heads.get(dataset)?.upstreamVersion ?? null,
+    version: async (dataset) => {
+      const head = heads.get(dataset);
+      return head ? head.upstreamVersion : null;
+    },
     latest: async (dataset) => {
       const head = heads.get(dataset);
       return head ? ({ upstreamVersion: head.upstreamVersion, records: structuredClone([...head.records.values()]) } as never) : null;
     },
     apply: async (dataset, upstreamVersion, { upserts, deletes }) => {
-      const records = heads.get(dataset)?.records ?? new Map();
+      const head = heads.get(dataset);
+      const records = head ? head.records : new Map();
       for (const key of deletes) records.delete(key);
       for (const record of upserts) records.set(record.key, structuredClone(record));
       heads.set(dataset, { upstreamVersion, records });

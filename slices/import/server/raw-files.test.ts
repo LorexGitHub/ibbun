@@ -54,6 +54,17 @@ describe("raw files on a directory", () => {
     },
   }));
 
+  it("deletes the oldest runs by time, whatever their names", async () => {
+    const raw = directoryRawFiles(root);
+    for (const [version, daysAgo] of [["z", 9], ["a", 3], ["b", 2], ["c", 1]] as const) {
+      await raw.keep("jmdict", version, [file("a.json", version)]);
+      const when = new Date(Date.now() - daysAgo * 86_400_000);
+      await utimes(join(root, "jmdict", version), when, when);
+    }
+    await raw.keep("jmdict", "y", [file("a.json", "y")]);
+    expect((await readdir(join(root, "jmdict"))).sort()).toEqual(["b", "c", "y"]);
+  });
+
   it("keeps a version with characters a folder name cannot hold", async () => {
     const raw = directoryRawFiles(root);
     await raw.keep("jmdict", "3.6.2+2026/11?02", [file("a.json", "x")]);
@@ -69,6 +80,16 @@ describe("raw files in memory", () => {
 });
 
 const endpoint = process.env.TEST_S3_ENDPOINT;
+describe("raw files in memory, by dataset", () => {
+  it("lists no versions for a dataset it never kept, and every version it keeps for one it did", async () => {
+    const raw = memoryRawFiles();
+    expect(raw.versions("jmdict")).toEqual([]);
+    await raw.keep("jmdict", "v1", [file("a.json", "1")]);
+    await raw.keep("jmdict", "v2", [file("a.json", "2")]);
+    expect(raw.versions("jmdict")).toEqual(["v1", "v2"]);
+  });
+});
+
 describe.runIf(endpoint)("raw files in S3", () => {
   const client = new S3Client({ endpoint, region: "us-east-1", forcePathStyle: true, credentials: { accessKeyId: "test", secretAccessKey: "test" } });
   const bucket = "ibbun-test-raw";

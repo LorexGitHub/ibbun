@@ -26,14 +26,17 @@ export const runImport = async <D extends Dataset>(deps: ImportDeps, source: Sou
   const { authoring, snapshots, raw } = deps;
   const { dataset } = source;
   const upstreamVersion = await source.latest();
-  const done = await settled(deps, dataset, upstreamVersion, options.release ?? false);
+  const { release = false } = options;
+  const done = await settled(deps, dataset, upstreamVersion, release);
   if (done) return done;
 
-  const files = (await raw.read(dataset, upstreamVersion)) ?? (await source.download(upstreamVersion));
+  const kept = await raw.read(dataset, upstreamVersion);
+  const files = kept === null ? await source.download(upstreamVersion) : kept;
   await raw.keep(dataset, upstreamVersion, files);
   const records: Records[D][] = await source.parse(files);
 
-  const changes = diff((await snapshots.latest(dataset))?.records ?? [], records);
+  const latest = await snapshots.latest(dataset);
+  const changes = diff(latest ? latest.records : [], records);
   const report = await authoring.applySnapshot(dataset, { upstreamVersion, checksum: checksum(files) }, records, options);
 
   if (report.status !== "breaker tripped") {

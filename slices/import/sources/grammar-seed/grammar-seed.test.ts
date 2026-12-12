@@ -150,12 +150,12 @@ describe("runGrammarSeed", () => {
     await runGrammarSeed(w.deps);
     expect(w.graph.sentence).toHaveLength(2);
     const [sentence] = w.graph.sentence;
-    expect(sentence).toMatchObject({ text: "寿司が一番好きです。", translationEn: "I like sushi the most.", approval: "draft" });
+    expect(sentence).toMatchObject({ text: "寿司が一番好きです。", translationEn: "I like sushi the most.", approval: "draft", retired: false, unlevelledWordCount: 0 });
     expect(sentence!.tokens).toEqual([expect.objectContaining({ start: 0, end: sentence!.text.length })]);
     const [provenance] = w.graph.provenance.filter((p) => p.id === sentence!.provenanceId);
     expect(provenance).toMatchObject({ licence: "cc-by-4.0", sourceUrl: "https://hanabira.org" });
     expect(w.graph.sentenceDemonstratesGrammar).toHaveLength(2);
-    expect(w.graph.sentenceDemonstratesGrammar[0]).toMatchObject({ sentenceId: sentence!.id, spanStart: 0, spanEnd: sentence!.text.length, approval: "draft" });
+    expect(w.graph.sentenceDemonstratesGrammar[0]).toMatchObject({ sentenceId: sentence!.id, spanStart: 0, spanEnd: sentence!.text.length, approval: "draft", retired: false });
     const point = w.graph.sentenceDemonstratesGrammar[0]!.grammarPointId;
     expect(w.graph.sourceKey.find((k) => k.recordId === point)?.dataset).toBe("hanabira");
   });
@@ -163,7 +163,10 @@ describe("runGrammarSeed", () => {
   it("records one applied Import Run per list with the hanabira commit and the Tanos credit", async () => {
     const w = world();
     await runGrammarSeed(w.deps);
-    expect(w.graph.importRun.map((r) => [r.dataset, r.upstreamVersion, r.status]).sort()).toEqual([["hanabira", "abc123", "applied"], ["tanos-grammar", "2020", "applied"]]);
+    expect(w.graph.importRun.map((r) => [r.dataset, r.upstreamVersion, r.status, r.counts]).sort()).toEqual([
+      ["hanabira", "abc123", "applied", { added: 2, sentences: 2 }],
+      ["tanos-grammar", "2020", "applied", { added: 1, sentences: 0 }],
+    ]);
     const tanos = w.graph.provenance.find((p) => p.licence === "cc-by");
     expect(tanos?.sourceUrl).toBe("https://www.tanos.co.uk/jlpt/");
   });

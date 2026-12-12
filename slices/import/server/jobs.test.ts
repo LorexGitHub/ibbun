@@ -96,6 +96,36 @@ describe("import jobs", () => {
     expect(w.downloads).toEqual([]);
   });
 
+  it("hands a task no release unless the job asks for one", async () => {
+    const started: TaskRequest[] = [];
+    const tasks: ImportTasks = { start: async (request) => (started.push(request), "started") };
+    const w = world("2026-11-19T12:00:00Z", { home: "fargate", tasks });
+    await w.ready();
+    await w.jobs.enqueue(refreshJob("jmdict"), {});
+    await w.jobs.drain();
+    expect(started).toEqual([{ dataset: "jmdict", release: false }]);
+  });
+
+  it("logs nothing for a run whose report has no notes", async () => {
+    const w = world("2026-11-02T12:00:00Z");
+    const { authoring } = w.deps;
+    const applySnapshot: typeof authoring.applySnapshot = async (...args) => {
+      const { notes: _, ...report } = await authoring.applySnapshot(...args);
+      return report;
+    };
+    w.deps.authoring = { ...authoring, applySnapshot };
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      await w.ready();
+      await w.jobs.fire("import.jmdict");
+      await w.jobs.drain();
+      expect(w.downloads).toHaveLength(1);
+      expect(info).not.toHaveBeenCalled();
+    } finally {
+      info.mockRestore();
+    }
+  });
+
   it("starts no task for a monthly refresh that is not due", async () => {
     const started: TaskRequest[] = [];
     const tasks: ImportTasks = { start: async (request) => (started.push(request), "started") };

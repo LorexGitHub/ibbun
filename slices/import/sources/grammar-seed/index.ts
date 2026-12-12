@@ -37,7 +37,8 @@ const proposeMerges = async ({ authoring, jobs }: GrammarSeedDeps, hanabiraIds: 
 };
 
 export const runGrammarSeed = async (deps: GrammarSeedDeps): Promise<boolean> => {
-  const sources = await (deps.download ?? downloadGrammarSources)();
+  const { download = downloadGrammarSources } = deps;
+  const sources = await download();
   const hanabira = await mapLimited(sources.hanabira, TOKENIZE_CONCURRENCY, (point) => hanabiraPoint(deps.nlp, point));
   const tanos = sources.tanos.map(tanosPoint);
   const ids = await deps.transact((authoring) =>

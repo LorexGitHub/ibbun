@@ -25,7 +25,7 @@ export const RunCard = ({ run }: { run: RunReport }) => (
       {COUNT_LABELS.map(([key, label]) => (
         <div key={key}>
           <dt>{label}</dt>
-          <dd>{run.counts[key] ?? 0}</dd>
+          <dd>{run.counts[key] || 0}</dd>
         </div>
       ))}
     </dl>

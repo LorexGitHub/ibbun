@@ -17,7 +17,7 @@ export const createImportServer = ({ db, sessions }: ServerContext, options: { r
   const authoring = createAuthoring(db);
   const snapshots = postgresSnapshots(db);
   const raw = rawFilesAt(options.rawDir);
-  const jobs = [...importJobs({ authoring, snapshots, raw }, options.refreshes, { tasks: options.tasks ?? null }), ...(options.grammarSeed ? [grammarSeedJob(options.grammarSeed)] : []), ...(options.matcherRuns ? [matcherRunsJob(options.matcherRuns)] : [])];
+  const jobs = [...importJobs({ authoring, snapshots, raw }, options.refreshes, { tasks: options.tasks }), ...(options.grammarSeed ? [grammarSeedJob(options.grammarSeed)] : []), ...(options.matcherRuns ? [matcherRunsJob(options.matcherRuns)] : [])];
   return { jobs, api: new Hono().route("/", importApi({ authoring, snapshots, sessions })) };
 };
 

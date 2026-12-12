@@ -46,7 +46,7 @@ export const s3RawFiles = (client: S3Client, bucket: string, prefix: string): Ra
     let ContinuationToken: string | undefined;
     do {
       const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix, ContinuationToken }));
-      keys.push(...(page.Contents ?? []).map((o) => o.Key!));
+      keys.push(...(page.Contents ? page.Contents.map((o) => o.Key!) : []));
       ContinuationToken = page.NextContinuationToken;
     } while (ContinuationToken);
     return keys;
@@ -96,14 +96,14 @@ export const rawFilesAt = (location: string): RawFiles => {
 export const memoryRawFiles = (): RawFiles & { versions(dataset: string): string[] } => {
   const kept = new Map<string, Map<string, RawFile[]>>();
   return {
-    read: async (dataset, version) => kept.get(dataset)?.get(version) ?? null,
+    read: async (dataset, version) => kept.get(dataset)?.get(version) || null,
     keep: async (dataset, version, files) => {
-      const runs = kept.get(dataset) ?? new Map<string, RawFile[]>();
+      const runs = kept.get(dataset) || new Map<string, RawFile[]>();
       runs.delete(version);
       runs.set(version, files);
       for (const old of [...runs.keys()].slice(0, -RAW_RUNS_KEPT)) runs.delete(old);
       kept.set(dataset, runs);
     },
-    versions: (dataset) => [...(kept.get(dataset)?.keys() ?? [])],
+    versions: (dataset) => [...(kept.get(dataset)?.keys() || [])],
   };
 };

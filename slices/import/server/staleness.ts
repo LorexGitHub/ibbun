@@ -15,7 +15,7 @@ export const checkStaleness = async (authoring: Authoring, now: Date): Promise<D
   const stale: Dataset[] = [];
   for (const dataset of EDRDG_DATASETS) {
     const live = await liveRun(authoring, dataset);
-    const open = alarms.filter((a) => (a.detail as Alarm | null)?.dataset === dataset);
+    const open = alarms.filter((a) => (a.detail as Alarm).dataset === dataset);
     if (live && isStale(live.appliedAt!, now)) {
       stale.push(dataset);
       if (!open.length) await authoring.enqueue({ reason: "staleness alarm", importRunId: live.id, detail: { dataset, upstreamVersion: live.upstreamVersion, days: ageInDays(live.appliedAt!, now) } });

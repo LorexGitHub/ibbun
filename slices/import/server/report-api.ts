@@ -19,9 +19,9 @@ export const importApi = (deps: { authoring: Pick<Authoring, "rows">; snapshots:
         dataset: r.dataset,
         upstreamVersion: r.upstreamVersion,
         status: r.status,
-        appliedAt: r.appliedAt?.toISOString() ?? null,
+        appliedAt: r.appliedAt ? r.appliedAt.toISOString() : null,
         counts: r.counts,
-        diff: diffs.get(r.id) ?? null,
+        diff: diffs.get(r.id) || null,
         queuePath: queuePath(r.id),
       })),
     };

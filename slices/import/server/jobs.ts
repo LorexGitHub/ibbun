@@ -21,12 +21,12 @@ export const StalenessCheck = defineJob("import.staleness", z.strictObject({}));
 
 export type Refresh = { source: Source; cron: string; monthly: boolean; home: Home };
 
-export const refreshes = (env: { SUDACHI_URL?: string } = process.env, download: Fetch = patient(fetch)): Refresh[] => [
+export const refreshes = ({ SUDACHI_URL = "http://localhost:8000" }: { SUDACHI_URL?: string } = process.env, download: Fetch = patient(fetch)): Refresh[] => [
   // JMdict: the EDRDG licence wants a refresh at least monthly, so the first Monday, retried daily until it lands.
   { source: jmdictSource(download) as Source, cron: "0 12 * * *", monthly: true, home: "fargate" },
   // KANJIDIC2 and KRADFILE: the same licence and release as JMdict, so the same schedule.
   { source: kanjidicSource(download) as Source, cron: "0 12 * * *", monthly: true, home: "lambda" },
-  { source: tatoebaSource(createSudachiNlp({ url: env.SUDACHI_URL ?? "http://localhost:8000" }), download) as Source, cron: "0 12 * * 6,0", monthly: false, home: "fargate" },
+  { source: tatoebaSource(createSudachiNlp({ url: SUDACHI_URL }), download) as Source, cron: "0 12 * * 6,0", monthly: false, home: "fargate" },
   { source: yomitanSource(download) as Source, cron: "0 8 * * 1", monthly: false, home: "lambda" },
   { source: tanosSource(download) as Source, cron: "0 13 * * *", monthly: false, home: "lambda" },
 ];
@@ -35,7 +35,7 @@ const DAILY_STALENESS_CHECK = "0 7 * * *";
 
 export const refreshNow = async (deps: ImportDeps, source: Source, release: boolean): Promise<void> => {
   const { report } = await runImport(deps, source, { release });
-  for (const note of report.notes ?? []) console.info(`import.${source.dataset}: ${note}`);
+  report.notes?.forEach((note) => console.info(`import.${source.dataset}: ${note}`));
 };
 
 export type ImportJobOptions = {
@@ -50,7 +50,7 @@ export const importJobs = (deps: ImportDeps, list: Refresh[], { now = () => new 
       async ({ scheduled = false, release = false }) => {
         if (scheduled && monthly) {
           const live = await liveRun(deps.authoring, source.dataset);
-          if (!monthlyRefreshDue(now(), live?.appliedAt ?? null)) return;
+          if (!monthlyRefreshDue(now(), live ? live.appliedAt : null)) return;
         }
         if (home === "fargate" && tasks) {
           console.info(`import.${source.dataset}: Fargate task ${await tasks.start({ dataset: source.dataset, release })}`);

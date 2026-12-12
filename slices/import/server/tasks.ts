@@ -50,18 +50,18 @@ export const ecsImportTasks = (client: { send: Send }, config: EcsTaskConfig): I
         overrides: { containerOverrides: [{ name: config.container, environment }] },
       }),
     );
-    if (failures.length > 0) throw new Error(`import.${dataset}: ECS did not start the task: ${failures.map((f) => `${f.arn ?? "task"} ${f.reason}`).join("; ")}`);
+    if (failures.length > 0) throw new Error(`import.${dataset}: ECS did not start the task: ${failures.map((f) => `${f.arn || "task"} ${f.reason}`).join("; ")}`);
     return "started";
   },
 });
 
-const list = (value: string | undefined) => (value ?? "").split(",").filter(Boolean);
+const list = (value: string | undefined) => (value ? value.split(",").filter(Boolean) : []);
 
-export const importTasksFromEnv = (env: Record<string, string | undefined>, client?: { send: Send }): ImportTasks | null => {
+export const importTasksFromEnv = (env: Record<string, string | undefined>, client: { send: Send } = new ECSClient({})): ImportTasks | null => {
   const { IMPORT_TASK_CLUSTER: cluster, IMPORT_TASK_DEFINITION: taskDefinition, IMPORT_TASK_CONTAINER: container = "import" } = env;
   if (!cluster) return null;
   if (!taskDefinition) throw new Error("IMPORT_TASK_CLUSTER is set but IMPORT_TASK_DEFINITION is not");
   const subnets = list(env.IMPORT_TASK_SUBNETS);
   if (subnets.length === 0) throw new Error("IMPORT_TASK_CLUSTER is set but IMPORT_TASK_SUBNETS is not");
-  return ecsImportTasks(client ?? new ECSClient({}), { cluster, taskDefinition, container, subnets, securityGroups: list(env.IMPORT_TASK_SECURITY_GROUPS) });
+  return ecsImportTasks(client, { cluster, taskDefinition, container, subnets, securityGroups: list(env.IMPORT_TASK_SECURITY_GROUPS) });
 };

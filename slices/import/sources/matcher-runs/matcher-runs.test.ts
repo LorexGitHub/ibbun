@@ -135,6 +135,17 @@ describe("runMatchers", () => {
       expect(jobs.pending()).toEqual(["content.generate"]);
     });
 
+    it("waits while a request is in review, and opens a new one once it is done", async () => {
+      const point = w.point();
+      await run();
+      const [first] = await requests();
+      await authoring.setGenerationStatus(first!.id, "in review");
+      expect((await run()).requested).toBe(0);
+      await authoring.setGenerationStatus(first!.id, "done");
+      expect((await run()).requested).toBe(1);
+      expect((await requests()).map((r) => [r.targetId, r.status])).toEqual([[point, "done"], [point, "open"]]);
+    });
+
     it("opens none for an unapproved Grammar Point", async () => {
       w.point(RULE, { approval: "draft" });
       expect((await run()).requested).toBe(0);
