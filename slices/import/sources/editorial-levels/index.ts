@@ -4,7 +4,6 @@ import { EDITORIAL_LEVELS, VERSION, type EditorialLevel } from "./levels.ts";
 
 const AUTHOR = `supervisor: editorial levels v${VERSION}`;
 
-/** The one Provenance row for this version of the list, made on first use. */
 const provenanceOf = async (authoring: Authoring) => {
   const found = (await authoring.rows("provenance")).find(({ source }) => source.kind === "authored" && source.by === AUTHOR);
   if (found) return found.id;
@@ -15,10 +14,6 @@ const provenanceOf = async (authoring: Authoring) => {
 
 export type EditorialResult = { added: number; missing: string[] };
 
-/**
- * Writes each decision as an approved Editorial level candidate on its JMdict Word, unless the Word already has
- * that one. Running it again adds nothing. A Word not in the graph is reported, not an error: JMdict may drop it.
- */
 export const applyEditorialLevels = async (authoring: Authoring, levels: readonly EditorialLevel[] = EDITORIAL_LEVELS): Promise<EditorialResult> => {
   const words = new Map((await authoring.rows("sourceKey", { dataset: "jmdict" })).map((k) => [k.upstreamKey, k.recordId]));
   const provenanceId = await provenanceOf(authoring);

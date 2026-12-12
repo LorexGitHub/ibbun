@@ -1,23 +1,18 @@
 import { z } from "zod";
 
-/** One Import Run as the report screen shows it (import-pipeline.md#one-import-run, step 4). */
-export const RunReport = z.object({
+export const RunReport = z.strictObject({
   id: z.uuid(),
-  dataset: z.string(),
-  upstreamVersion: z.string(),
-  status: z.string(),
-  /** When the run went live; null for a run the circuit breaker holds. */
-  appliedAt: z.string().nullable(),
-  /** What `applySnapshot()` counted: added, changed, retired, superseded, overrides gone Stale or Orphaned, Examples redrafted, Suspended. */
-  counts: z.record(z.string(), z.number()),
-  /** Keys added, changed and gone against the previous snapshot. Null for a run that left no diff. */
-  diff: z.object({ added: z.number(), changed: z.number(), gone: z.number() }).nullable(),
-  /** The Content Approval queue, filtered to this run. */
-  queuePath: z.string(),
+  dataset: z.string().min(1).max(64),
+  upstreamVersion: z.string().min(1).max(256),
+  status: z.string().min(1).max(64),
+  appliedAt: z.string().max(64).nullable(),
+  counts: z.record(z.string().max(64), z.number().int().nonnegative()),
+  diff: z.strictObject({ added: z.number().int().nonnegative(), changed: z.number().int().nonnegative(), gone: z.number().int().nonnegative() }).nullable(),
+  queuePath: z.string().min(1).max(512),
 });
 export type RunReport = z.infer<typeof RunReport>;
 
-export const RunsResponse = z.object({ runs: z.array(RunReport) });
+export const RunsResponse = z.strictObject({ runs: z.array(RunReport).max(1000) });
 export type RunsResponse = z.infer<typeof RunsResponse>;
 
 export const queuePath = (importRunId: string) => `/admin/content-approval?importRun=${importRunId}`;

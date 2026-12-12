@@ -37,6 +37,10 @@ describe("monthlyRefreshDue", () => {
     expect(monthlyRefreshDue(monday, new Date("2026-10-06T12:00:00Z"))).toBe(true);
   });
 
+  it("is not due when the live data went live at the very start of the first Monday", () => {
+    expect(monthlyRefreshDue(monday, latestFirstMonday(monday))).toBe(false);
+  });
+
   it("is not due once this month's run went live", () => {
     expect(monthlyRefreshDue(new Date("2026-11-03T12:00:00Z"), new Date("2026-11-02T12:05:00Z"))).toBe(false);
   });

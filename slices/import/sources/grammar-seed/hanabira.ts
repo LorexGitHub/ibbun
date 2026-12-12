@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { parsed } from "../parsed.ts";
 import type { JlptLevel } from "@ibbun/shared";
 
-const Example = z.object({ jp: z.string().min(1), en: z.string() });
+const Example = z.strictObject({ jp: z.string().min(1), romaji: z.string(), en: z.string() });
 
-const Entry = z.object({
+const Entry = z.strictObject({
   title: z.string().min(1),
   short_explanation: z.string(),
   long_explanation: z.string(),
@@ -11,11 +12,9 @@ const Entry = z.object({
   examples: z.array(Example),
 });
 
-/** One hanabira Grammar Point as seeded (grammar-points.md#inventory). `key` is its place in the level file at the pinned commit. */
 export type HanabiraPoint = {
   key: string;
   level: JlptLevel;
-  /** The pattern in Japanese, without hanabira's romaji in brackets. */
   title: string;
   meaning: string;
   notes: string;
@@ -23,10 +22,8 @@ export type HanabiraPoint = {
   examples: { text: string; translationEn: string }[];
 };
 
-/** hanabira writes "ないではおかない (~ nai de wa okanai)": the Japanese part comes first and the romaji follows in brackets. */
 export const japaneseTitle = (title: string): string => title.replace(/\s*[(（][^()（）]*[)）]\s*$/, "").trim();
 
-/** "Noun + が + いちばん" is a row of slots. */
 const slots = (formation: string): string[] =>
   formation
     .split("+")
@@ -43,9 +40,5 @@ const point = (level: JlptLevel, index: number, entry: z.output<typeof Entry>): 
   examples: entry.examples.map(({ jp, en }) => ({ text: jp, translationEn: en })),
 });
 
-/** Parses one `grammar_json/grammar_ja_<level>_*.json` file. */
 export const parseHanabira = (level: JlptLevel, json: string): HanabiraPoint[] =>
-  z
-    .array(Entry)
-    .parse(JSON.parse(json))
-    .map((entry, index) => point(level, index, entry));
+  parsed(z.array(Entry), JSON.parse(json), `hanabira ${level} grammar file`).map((entry, index) => point(level, index, entry));

@@ -20,7 +20,6 @@ const word = (key: string, text: string, reading: string, gloss: string): WordRe
   priorityTags: [], usuallyKana: false,
 });
 
-/** An upstream whose newest release and contents the test controls, and which counts downloads. */
 const fakeUpstream = () => {
   const state = { version: "v1", words: [] as WordRecord[], downloads: 0 };
   const source: Source<"jmdict"> = {

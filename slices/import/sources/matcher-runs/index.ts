@@ -8,24 +8,20 @@ import { derivedProvenance } from "../derived-provenance.ts";
 export type MatcherRunsDeps = { authoring: Authoring; jobs: Pick<Jobs, "enqueue"> };
 export type MatcherRunsReport = { proposed: number; requested: number };
 
-/** 5 approved Examples per Grammar Point, as a config value (grammar-points.md#sentence-demonstrates-grammar-point). */
 export const EXAMPLES_PER_GRAMMAR_POINT = 5;
 
 const PROCESS = { name: "matcher-run", version: "1" } as const;
 
-/** Started by a person, or by the worker after Grammar Points are approved. */
-export const MatcherRuns = defineJob("import.matcher-runs", z.object({}));
+export const MatcherRuns = defineJob("import.matcher-runs", z.strictObject({}));
 
 const live = { approval: "approved", retired: false } as const;
 const spanKey = (sentenceId: string, grammarPointId: string, start: number, end: number) => `${sentenceId}\0${grammarPointId}\0${start}\0${end}`;
 
-/** Approved Grammar Points that have a Matcher Rule. */
 const rulesToRun = async (authoring: Authoring) => {
   const approved = new Set((await authoring.rows("studyItem", { type: "grammar_point", ...live })).map((i) => i.id));
   return (await authoring.rows("grammarPoint")).flatMap((p) => (approved.has(p.studyItemId) && p.matcherRule ? [{ id: p.studyItemId, rule: p.matcherRule as MatcherRule }] : []));
 };
 
-/** Draft links for every match no decision or earlier proposal covers, whatever the link's state now. */
 const proposeLinks = async (authoring: Authoring): Promise<number> => {
   const [rules, sentences, existing] = await Promise.all([rulesToRun(authoring), authoring.rows("sentence", live), authoring.rows("sentenceDemonstratesGrammar")]);
   const known = new Set(existing.map((l) => spanKey(l.sentenceId, l.grammarPointId, l.spanStart, l.spanEnd)));
@@ -41,7 +37,6 @@ const proposeLinks = async (authoring: Authoring): Promise<number> => {
   return drafts.length;
 };
 
-/** Asks Content Generation for more Examples where a Grammar Point has too few, once per Grammar Point until the request ends. */
 const requestTopUps = async ({ authoring, jobs }: MatcherRunsDeps): Promise<number> => {
   const approved = await authoring.rows("example", live);
   const have = (id: string) => approved.filter((e) => e.studyItemId === id).length;
@@ -54,11 +49,6 @@ const requestTopUps = async ({ authoring, jobs }: MatcherRunsDeps): Promise<numb
   return short.length;
 };
 
-/**
- * Runs every approved Matcher Rule over every approved Sentence and proposes the matches as `draft` demonstrates
- * links (grammar-points.md#matcher-rule). A link keyed by (Sentence, Grammar Point, span) is never proposed twice,
- * so decisions stay and a rerun ends in the same state. Grammar Points still short of Examples open a Generation Request.
- */
 export const runMatchers = async (deps: MatcherRunsDeps): Promise<MatcherRunsReport> => {
   const proposed = await proposeLinks(deps.authoring);
   return { proposed, requested: await requestTopUps(deps) };

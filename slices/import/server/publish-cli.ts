@@ -1,7 +1,3 @@
-// `pnpm content:publish` copies approved content from the local Postgres to the showcase stage's Postgres.
-// Run it again after any import or Approval Decision; a run with nothing new changes nothing (docs/adr/0017-showcase-stage-on-aws.md).
-//   TARGET_DATABASE_URL        the Aurora URL (required). TARGET_DATABASE_IAM_REGION signs an IAM token for it instead of a password.
-//   DATABASE_URL               the local database.
 import { resolve } from "node:path";
 import { collectMigrations, createDb, migrate, workspacePackageDirs } from "@ibbun/db";
 import { required } from "../sources/grammar-seed/connect.ts";

@@ -17,7 +17,6 @@ const taberu = {
     nanori: ["あき"],
   },
 };
-/** A rare character: no grade, no frequency, no readings, no meanings, and two stroke counts. */
 const rare = {
   literal: "丂",
   misc: { grade: null, strokeCounts: [2, 3], variants: [], frequency: null, radicalNames: [] },
@@ -66,7 +65,6 @@ describe("parseKanjidic", () => {
   });
 });
 
-/** A one-file tar archive, gzipped, as upstream publishes them. */
 const tgz = (name: string, body: string) => {
   const header = Buffer.alloc(512);
   header.write(name, 0, "utf8");
@@ -123,5 +121,19 @@ describe("kanjidicSource", () => {
     const files = await kanjidicSource(upstream).download("3.6.2+20261102210542");
     expect(() => kanjidicSource(upstream).parse(files.slice(0, 1))).toThrow(/no kradfile/);
     expect(() => kanjidicSource(upstream).parse([])).toThrow(/no kanjidic2-all/);
+  });
+});
+
+describe("parseKanjidic unknown fields", () => {
+  it("fails the run naming a field upstream added to a character", () => {
+    expect(() => parseKanjidic(kanjidic({ ...taberu, heisig: 1 }), kradfile())).toThrow(/character #0.*heisig/s);
+  });
+
+  it("fails the run naming a field added to misc", () => {
+    expect(() => parseKanjidic(kanjidic({ ...taberu, misc: { ...taberu.misc, newness: 1 } }), kradfile())).toThrow(/newness/);
+  });
+
+  it("fails the run naming a field added to the kradfile", () => {
+    expect(() => parseKanjidic(kanjidic(taberu), JSON.stringify({ kanji: {}, extra: 1 }))).toThrow(/extra/);
   });
 });

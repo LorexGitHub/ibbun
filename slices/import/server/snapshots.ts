@@ -8,12 +8,9 @@ export type Counted = { added: number; changed: number; gone: number };
 
 export type Changes<D extends Dataset> = { upserts: Records[D][]; deletes: string[] };
 
-/** The latest normalised snapshot per dataset, which the next run diffs against, and each run's diff counts. */
 export interface Snapshots {
-  /** The upstream version the latest snapshot of `dataset` holds, without reading its records. */
   version(dataset: Dataset): Promise<string | null>;
   latest<D extends Dataset>(dataset: D): Promise<{ upstreamVersion: string; records: Records[D][] } | null>;
-  /** Moves the latest snapshot of `dataset` to `upstreamVersion` by writing only what changed. */
   apply<D extends Dataset>(dataset: D, upstreamVersion: string, changes: Changes<D>): Promise<void>;
   saveDiff(importRunId: string, diff: Diff): Promise<void>;
   diffs(importRunIds: string[]): Promise<Map<string, Counted>>;
@@ -26,7 +23,7 @@ const CHUNK = 1000;
 export const postgresSnapshots = (db: Db): Snapshots => ({
   async version(dataset) {
     const [head] = await db.select().from(snapshot).where(eq(snapshot.dataset, dataset));
-    return head?.upstreamVersion ?? null;
+    return head ? head.upstreamVersion : null;
   },
 
   async latest(dataset) {
@@ -62,13 +59,17 @@ export const memorySnapshots = (): Snapshots => {
   const heads = new Map<string, { upstreamVersion: string; records: Map<string, { key: string }> }>();
   const diffs = new Map<string, Counted>();
   return {
-    version: async (dataset) => heads.get(dataset)?.upstreamVersion ?? null,
+    version: async (dataset) => {
+      const head = heads.get(dataset);
+      return head ? head.upstreamVersion : null;
+    },
     latest: async (dataset) => {
       const head = heads.get(dataset);
       return head ? ({ upstreamVersion: head.upstreamVersion, records: structuredClone([...head.records.values()]) } as never) : null;
     },
     apply: async (dataset, upstreamVersion, { upserts, deletes }) => {
-      const records = heads.get(dataset)?.records ?? new Map();
+      const head = heads.get(dataset);
+      const records = head ? head.records : new Map();
       for (const key of deletes) records.delete(key);
       for (const record of upserts) records.set(record.key, structuredClone(record));
       heads.set(dataset, { upstreamVersion, records });

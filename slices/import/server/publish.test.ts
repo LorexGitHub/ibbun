@@ -35,7 +35,10 @@ describe("publishing local content to a stage", () => {
   it("changes nothing on a second run, and picks up an edit on the third", async () => {
     const again = await copyContent(source.$client, target.$client);
     expect(again.tables.filter((t) => t.changed > 0)).toEqual([]);
-    expect(again.tables.find((t) => t.table === "sentence")?.copied).toBeGreaterThan(0);
+    const live = (table: string) => count(source, `SELECT count(*) AS n FROM content_graph.${table} WHERE approval = 'approved' AND NOT retired`);
+    expect(again.tables.find((t) => t.table === "sentence")).toMatchObject({ read: await live("sentence"), copied: await live("sentence"), changed: 0 });
+    expect(await count(target, "SELECT count(*) AS n FROM content_graph.example")).toBe(await live("example"));
+    expect(await count(target, "SELECT count(*) AS n FROM content_graph.example WHERE target_sense_id IS NULL")).toBeGreaterThan(0);
 
     await source.$client.query("UPDATE content_graph.sentence SET translation_en = 'edited' WHERE approval = 'approved' AND translation_en IS NOT NULL");
     const edited = await copyContent(source.$client, target.$client);
