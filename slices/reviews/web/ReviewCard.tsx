@@ -4,13 +4,12 @@ import type { DueResponse, Facet, Hint, ReviewPrompt, SubmitRequest, SubmitRespo
 import { FlagButton, flagAnswer, flaggableFacet, type Flag } from "../flags/FlagButton.tsx";
 import { notAnswers, shownByDefault, typedFor, type PromptFacet } from "./check.ts";
 
-export type Submit = (request: SubmitRequest) => Promise<SubmitResponse>;
+export type Submit = (request: Omit<SubmitRequest, "kind">) => Promise<SubmitResponse>;
 type Preferences = DueResponse["preferences"];
 type Notes = Partial<Record<Facet, string>>;
 
 const LABEL: Record<Facet, string> = { cloze: "Answer" };
 
-/** The Example. Once answered, the gap is the right answer, coloured by how the Review went. */
 const Sentence = ({ prompt, result }: { prompt: ReviewPrompt; result: SubmitResponse | null }) => {
   const { before, target, after } = prompt.sentence;
   return (
@@ -22,7 +21,6 @@ const Sentence = ({ prompt, result }: { prompt: ReviewPrompt; result: SubmitResp
   );
 };
 
-/** A line of text that is there only when `show` says so and the Example has the text. */
 const Line = ({ text, show, lang }: { text: string | null; show: boolean; lang: "en" | "ja" }) =>
   show && text ? (
     <p lang={lang} className={lang === "ja" ? "jp" : undefined}>
@@ -60,13 +58,11 @@ const Info = ({ result }: { result: SubmitResponse }) => (
   </div>
 );
 
-/** The tries kept for a facet: none until one is refused. */
 const triedOf = (attempts: Partial<Record<Facet, string[]>>, facet: Facet): string[] => {
   const { [facet]: tried = [] } = attempts;
   return tried;
 };
 
-/** The state of one Review: what is typed, what was tried before, what was opened, and the result. A right answer sends `swell`. */
 const useAnswering = (prompt: ReviewPrompt, preferences: Preferences, submit: Submit, swell: () => void) => {
   const started = useRef(Date.now());
   const attempts = useRef<Partial<Record<Facet, string[]>>>({});
@@ -84,10 +80,9 @@ const useAnswering = (prompt: ReviewPrompt, preferences: Preferences, submit: Su
     setAnswered({ response, revealed: reveal });
   };
 
-  /** Not an answer, or an alternate's nudge: the try is kept in attempts[], never graded, and the field is cleared to try again. */
   const refuse = (refused: ReturnType<typeof notAnswers>) => {
     setNotes(Object.fromEntries(refused.map((r) => [r.facet, r.note])));
-    for (const r of refused) attempts.current[r.facet] = [...triedOf(attempts.current, r.facet), r.input];
+    for (const r of refused) if (r.input.trim() !== "") attempts.current[r.facet] = [...triedOf(attempts.current, r.facet), r.input];
     setInputs((now) => ({ ...now, ...Object.fromEntries(refused.map((r) => [r.facet, ""])) }));
   };
 
@@ -112,7 +107,6 @@ const useAnswering = (prompt: ReviewPrompt, preferences: Preferences, submit: Su
   };
 };
 
-/** The actions beyond Check: open a hint or a line, or give up and see the answer. */
 const Helps = (props: { prompt: ReviewPrompt; preferences: Preferences; busy: boolean; open: (hint: Hint) => void; reveal: () => void }) => {
   const { prompt, preferences, busy, open, reveal } = props;
   const shown = shownByDefault(preferences.explanations);
@@ -128,7 +122,6 @@ const Helps = (props: { prompt: ReviewPrompt; preferences: Preferences; busy: bo
   );
 };
 
-/** The actions beyond Next: the Explanation while it is still closed, and the flag after a typed miss. */
 const AfterHelps = ({ prompt, result, revealed, flag, onExplain }: { prompt: ReviewPrompt; result: SubmitResponse; revealed: boolean; flag: Flag; onExplain?: () => void }) => {
   const flagged = flaggableFacet(result, revealed);
   return (
@@ -139,15 +132,10 @@ const AfterHelps = ({ prompt, result, revealed, flag, onExplain }: { prompt: Rev
   );
 };
 
-/** How many Reviews of a run are left, given how this card went. Whoever runs the cards owns it. */
 export type Count = { of: number; left: (result: SubmitResponse | null) => number };
 
 type ReviewCardProps = { prompt: ReviewPrompt; preferences: Preferences; submit: Submit; count: Count; title?: ReactNode; flag?: Flag; onDone: (result: SubmitResponse) => void };
 
-/**
- * One Review on Tide's sea. The sentence and the answer field are in the sky, Check and then Next in the seabed, and the
- * Reviews left on the surface. The first graded submission is final: there is no Undo.
- */
 export const ReviewCard = ({ prompt, preferences, submit, count, title, flag = flagAnswer, onDone }: ReviewCardProps) => {
   const a = useAnswering(prompt, preferences, submit, useSwell());
   const form = useId();
