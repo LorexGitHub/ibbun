@@ -47,7 +47,7 @@ const setup = (answer: (prompt: string) => unknown = () => fields) => {
   w.graph.grammarPoint.push({ studyItemId: id, title: "〜てしまう", forms: [], formation: [], register: "neutral", meaning: "", notes: "hanabira: long explanation", matcherRule: null });
   const exampleOf = (text: string, tokens = eaten) => {
     const sentenceId = randomUUID();
-    w.graph.sentence.push({ id: sentenceId, text, translationEn: "I ate it all.", tokens, audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...w.life });
+    w.graph.sentence.push({ id: sentenceId, text, translationEn: "I ate it all.", tokens, unlevelledWordCount: 0, ...w.life });
     w.graph.example.push({ id: randomUUID(), sentenceId, studyItemId: id, spanStart: 0, spanEnd: text.length, targetSenseId: null, hint: null, comprehensionQuestion: null, ...w.life });
   };
   const run = async (feedback?: string) => {

@@ -24,7 +24,7 @@ const build = () => {
     const id = randomUUID();
     let at = 0;
     const tokens = lemmas.map((lemma) => ({ surface: lemma, lemma, reading: "", partOfSpeech: [], conjugationForm: null, start: at, end: (at += lemma.length) }));
-    graph.sentence.push({ id, text: lemmas.join(""), translationEn: null, tokens, audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life, ...lifecycle });
+    graph.sentence.push({ id, text: lemmas.join(""), translationEn: null, tokens, unlevelledWordCount: 0, ...life, ...lifecycle });
     return id;
   };
   const example = (studyItemId: string, sentenceId: string, lifecycle: Partial<Lifecycle> = {}) =>

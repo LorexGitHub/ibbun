@@ -29,7 +29,7 @@ const world = () => {
   graph.word.push({ studyItemId: word, priorityTags: [], usuallyKana: false });
   graph.levelCandidate.push({ id: randomUUID(), studyItemId: word, level: "N5", kind: "list", ...life });
   const sentence = randomUUID();
-  graph.sentence.push({ id: sentence, text: "水を飲む。", translationEn: "I drink water.", tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life });
+  graph.sentence.push({ id: sentence, text: "水を飲む。", translationEn: "I drink water.", tokens: [], unlevelledWordCount: 0, ...life });
   const example = randomUUID();
   graph.example.push({ id: example, sentenceId: sentence, studyItemId: word, spanStart: 0, spanEnd: 1, targetSenseId: null, hint: null, comprehensionQuestion: null, ...life });
   graph.exampleAnswer.push({ id: randomUUID(), exampleId: example, kind: "accepted", written: "水", reading: "みず", message: null, ...life });

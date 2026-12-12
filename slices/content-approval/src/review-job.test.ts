@@ -98,7 +98,7 @@ const world = async (options: Options = {}) => {
   const sentence = randomUUID();
   const example = randomUUID();
   const text = options.text ?? "水を飲む。";
-  graph.sentence.push({ id: sentence, text, translationEn: options.translation === undefined ? "I drink water." : options.translation, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life(generated, "draft") });
+  graph.sentence.push({ id: sentence, text, translationEn: options.translation === undefined ? "I drink water." : options.translation, tokens: [], unlevelledWordCount: 0, ...life(generated, "draft") });
   const [spanStart, spanEnd] = options.span ?? [0, 1];
   graph.example.push({ id: example, sentenceId: sentence, studyItemId: targetId, spanStart, spanEnd, targetSenseId: null, hint: "water", comprehensionQuestion: null, ...life(generated, "draft") });
   graph.exampleAnswer.push({ id: randomUUID(), exampleId: example, kind: "accepted", written: "水", reading: options.reading ?? "みず", message: options.answerMessage ?? null, ...life(generated, "draft") });

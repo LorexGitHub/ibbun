@@ -40,7 +40,7 @@ const setup = () => {
     const sentenceId = randomUUID();
     w.graph.sentence.push({
       id: sentenceId, text: "食べます", translationEn: "I eat", tokens: [{ surface: "食べ", reading: "タベ", lemma: "食べる", partOfSpeech: [], conjugationForm: null, start: 0, end: 2 }, { surface: "ます", reading: "マス", lemma: "ます", partOfSpeech: [], conjugationForm: null, start: 2, end: 4 }],
-      audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life(approval),
+      unlevelledWordCount: 0, ...life(approval),
     });
     w.graph.sentenceDemonstratesGrammar.push({ id: randomUUID(), sentenceId, grammarPointId, spanStart: 2, spanEnd: 4, ...life(approval) });
     return sentenceId;
