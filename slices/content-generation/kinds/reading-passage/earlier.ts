@@ -6,16 +6,19 @@ import type { ItemProgress, Mastery } from "@ibbun/progress";
 export const levelsByItem = async (auth: Authoring): Promise<ReadonlyMap<string, JlptLevel | null>> => {
   const candidates = await auth.rows("levelCandidate");
   const grouped = new Map<string, typeof candidates>();
-  for (const c of candidates) grouped.set(c.studyItemId, [...(grouped.get(c.studyItemId) ?? []), c]);
+  for (const c of candidates) {
+    const own = grouped.get(c.studyItemId);
+    grouped.set(c.studyItemId, own ? [...own, c] : [c]);
+  }
   return new Map([...grouped].map(([id, own]) => [id, currentLevel(own)]));
 };
 
 const WEAKNESS: Record<Mastery, number> = { relearning: 0, learning: 1, young: 2, mature: 3, new: 4 };
 
 const inLevel = (levels: ReadonlyMap<string, JlptLevel | null>, level: JlptLevel | "unlevelled") => (id: string) =>
-  (levels.get(id) ?? null) === (level === "unlevelled" ? null : level);
+  (levels.has(id) ? levels.get(id) : null) === (level === "unlevelled" ? null : level);
 
-const dueAt = (p: ItemProgress) => p.due?.getTime() ?? 0;
+const dueAt = (p: ItemProgress) => (p.due ? p.due.getTime() : 0);
 
 export const earlierItems = (
   met: readonly ItemProgress[],

@@ -88,6 +88,25 @@ describe("grammar-fields generation", () => {
     expect(prompt).toContain("the meaning was empty");
   });
 
+  it("gives each token as surface, lemma, part of speech and conjugation form, with a dash for none", async () => {
+    let prompt = "";
+    const t = setup((p) => ((prompt = p), fields));
+    t.exampleOf("全部食べてしまった。");
+    await t.run();
+
+    expect(prompt).toContain("食べ/食べる/動詞/連用形");
+    expect(prompt).toContain("て/て/助詞/-");
+    expect(prompt).toContain("しまっ/しまう/動詞-非自立可能/連用形");
+  });
+
+  it("checks the rule against a Sentence that has a single token", async () => {
+    const t = setup(() => ({ ...fields, matcherRule: { pattern: [{ lemma: "ちゃう" }] } }));
+    t.exampleOf("食べ", [token("食べ", "食べる", ["動詞"], null, 0)]);
+    await t.run();
+
+    expect((await t.point()).matcherRule).toBeNull();
+  });
+
   it("rejects a Matcher Rule that misses one of the point's own example Sentences until the attempts run out", async () => {
     const t = setup(() => ({ ...fields, matcherRule: { pattern: [{ lemma: "ちゃう" }] } }));
     t.exampleOf("全部食べてしまった。");

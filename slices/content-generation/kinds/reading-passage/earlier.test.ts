@@ -29,6 +29,14 @@ describe("earlier items", () => {
     expect(order).toEqual([relearning, learning, youngSoon, youngLate, mature].map((p) => p.studyItemId));
   });
 
+  it("put an item with no due date level with one due at the epoch, keeping the order given", () => {
+    const undated = progress("young");
+    const epoch: ItemProgress = { ...progress("young"), due: new Date(0) };
+    const levels = levelsOf([undated, "N4"], [epoch, "N4"]);
+    expect(earlierItems([undated, epoch], levels, "N4", [], 5)).toEqual([undated.studyItemId, epoch.studyItemId]);
+    expect(earlierItems([epoch, undated], levels, "N4", [], 5)).toEqual([epoch.studyItemId, undated.studyItemId]);
+  });
+
   it("are at most the count asked for, of the batch's level, and never the batch itself", () => {
     const here = [progress("young", 1), progress("young", 2), progress("young", 3)];
     const other = progress("learning", 1);
@@ -38,6 +46,21 @@ describe("earlier items", () => {
     expect(earlierItems(met, levels, "N5", [here[0]!.studyItemId], 5)).toEqual([here[1]!, here[2]!].map((p) => p.studyItemId));
     expect(earlierItems(met, levels, "N5", [], 2)).toEqual([here[0]!, here[1]!].map((p) => p.studyItemId));
     expect(earlierItems(met, levels, "unlevelled", [], 5)).toEqual([unlevelled.studyItemId]);
+  });
+});
+
+describe("levels by item", () => {
+  it("gathers each Study Item's level candidates under it", async () => {
+    const { createFakeAuthoring, emptyGraph } = await import("@ibbun/content-graph/testing");
+    const { levelsByItem } = await import("./earlier.ts");
+    const graph = emptyGraph();
+    const provenanceId = randomUUID();
+    const life = { approval: "approved" as const, retired: false, provenanceId };
+    const item = randomUUID();
+    graph.levelCandidate.push({ id: randomUUID(), studyItemId: item, level: "N3", kind: "list", ...life });
+    graph.levelCandidate.push({ id: randomUUID(), studyItemId: item, level: "N5", kind: "list", ...life });
+    const levels = await levelsByItem(createFakeAuthoring(graph));
+    expect([...levels.keys()]).toEqual([item]);
   });
 });
 

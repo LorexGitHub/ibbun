@@ -10,7 +10,7 @@ export const passageType = (level: BatchLevel, episode: number): string => {
 
 export const targetLength = (level: BatchLevel, progress: number): number => {
   if (level === "unlevelled") {
-    const band = Math.min(Math.floor(progress / UNLEVELLED_BAND_SIZE), UNLEVELLED_BANDS - 1);
+    const band = Math.floor(progress / UNLEVELLED_BAND_SIZE);
     return along(LENGTHS.N1, band / (UNLEVELLED_BANDS - 1));
   }
   return along(LENGTHS[level], progress);

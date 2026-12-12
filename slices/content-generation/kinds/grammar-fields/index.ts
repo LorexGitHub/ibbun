@@ -36,7 +36,7 @@ const fieldsFor = (examples: readonly { text: string; tokens: readonly Token[] }
 const SYSTEM = `You complete the record of one Japanese grammar point for JLPT learners. Give the pattern as its title, every surface form tagged casual or polite, the formation as structured slots (such as "V-て", "しまう"), the register, a short English meaning like a dictionary gloss, and a Matcher Rule.
 A Matcher Rule is a pattern over Sudachi tokens: a list of steps, each requiring a lemma, a part of speech (a prefix of the token's part-of-speech list) or a conjugation form, with optional { "gap": n } steps that skip up to n tokens. It must start with a token and must match every example sentence given. Answer only in the requested JSON shape.`;
 
-const tokenLine = (t: Token) => `${t.surface}/${t.lemma}/${t.partOfSpeech.join("-")}/${t.conjugationForm ?? "-"}`;
+const tokenLine = (t: Token) => `${t.surface}/${t.lemma}/${t.partOfSpeech.join("-")}/${t.conjugationForm === null ? "-" : t.conjugationForm}`;
 
 const tokenisedExamples = async (auth: Authoring, studyItemId: string) => {
   const examples = (await auth.rows("example", { studyItemId, retired: false })).filter((e) => e.approval !== "rejected");

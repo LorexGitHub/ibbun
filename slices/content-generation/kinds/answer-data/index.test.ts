@@ -57,8 +57,8 @@ describe("content.generate for answer data", () => {
     expect(genRun).toMatchObject({ promptTemplateVersion: "answer-data/1" });
     const answers = await t.generated();
     expect(answers).toMatchObject([
-      { kind: "alternate", written: "食べます", reading: "たべます", message: "That works, but we want the plain form.", approval: "draft" },
-      { kind: "known_wrong", written: "食べた", reading: "たべた", message: "That is the past tense; the sentence is in the present.", approval: "draft" },
+      { kind: "alternate", written: "食べます", reading: "たべます", message: "That works, but we want the plain form.", approval: "draft", retired: false },
+      { kind: "known_wrong", written: "食べた", reading: "たべた", message: "That is the past tense; the sentence is in the present.", approval: "draft", retired: false },
     ]);
     const [provenance] = await t.auth.rows("provenance", { id: answers[0]!.provenanceId });
     expect(provenance).toMatchObject({ source: { kind: "generated", generationRunId: genRun!.id }, licence: "ibbun" });
