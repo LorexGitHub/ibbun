@@ -37,19 +37,29 @@ const TEXT_ENUMS: Record<string, readonly [string, ...string[]]> = {
   "generationRequest.status": GENERATION_STATUSES,
 };
 
+const SCALARS: Record<string, z.ZodType> = {
+  PgUUID: Uuid,
+  PgInteger: z.number().int().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
+  string: z.string().max(MAX_TEXT),
+  number: z.number().finite(),
+  boolean: z.boolean(),
+  date: z.date().refine((d) => !Number.isNaN(d.getTime()), "invalid date"),
+  json,
+};
+
+const enumValuesOf = (column: PgColumn, table: string) => column.enumValues ?? (column.name === "approval" ? APPROVALS : TEXT_ENUMS[`${table}.${column.name}`]);
+
+const valueSchema = (column: PgColumn, table: string): z.ZodType => {
+  const enumValues = enumValuesOf(column, table);
+  if (enumValues) return z.enum(enumValues as [string, ...string[]]);
+  if (column.dataType === "array") return z.array(columnSchema((column as unknown as { baseColumn: PgColumn }).baseColumn)).max(MAX_ROWS);
+  const kind = Object.hasOwn(SCALARS, column.columnType) ? column.columnType : column.dataType;
+  if (!Object.hasOwn(SCALARS, kind)) throw new Error(`no input schema for ${column.columnType}`);
+  return SCALARS[kind]!;
+};
+
 const columnSchema = (column: PgColumn, table = ""): z.ZodType => {
-  let schema: z.ZodType;
-  const enumValues = column.enumValues ?? (column.name === "approval" ? APPROVALS : TEXT_ENUMS[`${table}.${column.name}`]);
-  if (enumValues) schema = z.enum(enumValues as [string, ...string[]]);
-  else if (column.columnType === "PgUUID") schema = Uuid;
-  else if (column.dataType === "string") schema = z.string().max(MAX_TEXT);
-  else if (column.columnType === "PgInteger") schema = z.number().int().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER);
-  else if (column.dataType === "number") schema = z.number().finite();
-  else if (column.dataType === "boolean") schema = z.boolean();
-  else if (column.dataType === "date") schema = z.date().refine((d) => !Number.isNaN(d.getTime()), "invalid date");
-  else if (column.dataType === "json") schema = json;
-  else if (column.dataType === "array") schema = z.array(columnSchema((column as unknown as { baseColumn: PgColumn }).baseColumn)).max(MAX_ROWS);
-  else throw new Error(`no input schema for ${column.columnType}`);
+  const schema = valueSchema(column, table);
   return column.notNull ? schema : schema.nullable();
 };
 
