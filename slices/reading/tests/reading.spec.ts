@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-// Runs as a logged-in Learner (playwright.config.ts, project `learner`). A fresh Learner has no Batch Texts yet,
-// so the journey accepts the honest empty state, or reads the next Unread text when the stack has one.
 test("a Learner reads their next Unread text, or is told there are none yet", async ({ page }) => {
   await page.goto("/reading");
   await expect(page.getByRole("heading", { level: 1, name: "Reading" })).toBeVisible();

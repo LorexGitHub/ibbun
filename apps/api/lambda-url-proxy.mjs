@@ -1,8 +1,3 @@
-// Stands in for the Lambda function URL in front of the API running under the
-// Lambda Runtime Interface Emulator (lambda.Dockerfile). Each HTTP request becomes
-// a function URL event (payload 2.0), and the function's result becomes the response.
-//   node apps/api/lambda-url-proxy.mjs [port] [invoke URL]
-// Defaults: port 3000, http://localhost:9000/2015-03-31/functions/function/invocations.
 import { createServer } from "node:http";
 
 const port = Number(process.argv[2] ?? 3000);
@@ -26,8 +21,7 @@ const toEvent = (req, body) => {
 const reply = (res, { statusCode, headers, cookies = [], body = "", isBase64Encoded }) =>
   res.writeHead(statusCode, { ...headers, "set-cookie": cookies }).end(Buffer.from(body, isBase64Encoded ? "base64" : "utf8"));
 
-// The emulator runs one invocation at a time and drops the others, where Lambda would
-// start another instance. Queue them instead.
+// why: the emulator runs one invocation at a time and drops the others, so they are queued.
 let queue = Promise.resolve();
 const invokeInTurn = (event) => {
   const result = queue.then(() => fetch(invoke, { method: "POST", body: JSON.stringify(event) }).then((r) => r.json()));

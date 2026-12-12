@@ -5,7 +5,6 @@ import type { EpisodeLists, TextLevel, UnreadEpisode } from "../contract.ts";
 
 const LEVEL_ORDER: TextLevel[] = [...JLPT_LEVELS, "unlevelled"];
 
-/** The texts whose passage is approved, with its title: a text reaches the Learner only once approved (batch-text.md#approval). */
 export const readyTexts = async (
   texts: BatchText[],
   passageOf: (id: string) => Promise<ReadingPassage | null>,
@@ -14,10 +13,6 @@ export const readyTexts = async (
     passage ? [{ text, title: passage.title }] : [],
   );
 
-/**
- * The Learner's Batch Texts for Reading: the Unread ones first, oldest first, then the ones already read
- * as earlier episodes per level, easiest level first.
- */
 export const episodeLists = async (
   texts: BatchText[],
   unread: ReadonlySet<string>,
