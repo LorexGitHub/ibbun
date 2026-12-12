@@ -51,6 +51,11 @@ describe("revealedAnswer", () => {
     expect(revealedAnswer({ facet: "japanese", accepted: [], alternates: [], knownWrong: [] })).toBe("");
   });
 
+  it("reveals only the first of several accepted forms", () => {
+    const two = { facet: "japanese" as const, accepted: [{ id: "a", written: "山" }, { id: "b", written: "お山" }], alternates: [], knownWrong: [] };
+    expect(revealedAnswer(two)).toBe("山");
+  });
+
   it("reveals every meaning", () => {
     expect(revealedAnswer(meaning.answerData)).toBe("mountain, hill");
   });

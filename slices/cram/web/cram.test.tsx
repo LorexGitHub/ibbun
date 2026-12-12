@@ -425,6 +425,8 @@ describe("the HTTP client", () => {
     await createCramClient(fetcher as never).items({ q: "山", mastery: "young" });
     expect(fetcher).toHaveBeenLastCalledWith("/api/cram/items?q=%E5%B1%B1&mastery=young", expect.anything());
     expect(fetcher).toHaveBeenCalledWith("/api/cram/items?level=N5", expect.objectContaining({ credentials: "same-origin" }));
+    await createCramClient(fetcher as never).items({ level: "N5", q: "" });
+    expect(fetcher).toHaveBeenLastCalledWith("/api/cram/items?level=N5", expect.anything());
   });
 
   it("asks for the Example after the one just seen", async () => {
