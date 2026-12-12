@@ -50,11 +50,14 @@ export const parseCliArgs = (args: string[]): void => {
   if (!parsed.success) throw new Error(`migrate takes no arguments, got: ${args.join(" ")}`);
 };
 
-export const parseOptions = (options: { max?: number; iamRegion?: string }) => {
-  const max = options.max === undefined ? undefined : PoolMax.safeParse(options.max);
-  if (max && !max.success) throw new Error(`pool max must be an integer from 1 to ${POOL_MAX_LIMIT}, got ${options.max}`);
-  const iamRegion = options.iamRegion || undefined;
-  const region = iamRegion === undefined ? undefined : IamRegion.safeParse(iamRegion);
-  if (region && !region.success) throw new Error(`iamRegion ${z.prettifyError(region.error)}`);
-  return { max: max?.data, iamRegion: region?.data };
+const optional = <T>(schema: z.ZodType<T>, value: unknown, message: (error: z.ZodError) => string): T | undefined => {
+  if (value === undefined) return undefined;
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw new Error(message(parsed.error));
+  return parsed.data;
 };
+
+export const parseOptions = (options: { max?: number; iamRegion?: string }) => ({
+  max: optional(PoolMax, options.max, () => `pool max must be an integer from 1 to ${POOL_MAX_LIMIT}, got ${options.max}`),
+  iamRegion: optional(IamRegion, options.iamRegion || undefined, (error) => `iamRegion ${z.prettifyError(error)}`),
+});
