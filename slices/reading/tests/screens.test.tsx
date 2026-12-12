@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// why: these tests render React and need a DOM, @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";

@@ -6,10 +6,6 @@ import type { LearnApi } from "./learn-client.ts";
 import { LessonCard } from "./LessonCard.tsx";
 import { Quiz } from "./Quiz.tsx";
 
-/**
- * The lessons of a batch one by one, counted against the batch's fixed size, then the quiz. An item marked as
- * Known keeps its place in the count and skips the quiz.
- */
 export const Session = ({ batch, api, now, onFinished }: { batch: Batch; api: LearnApi; now: boolean; onFinished: (tally: Tally) => void }) => {
   const { items } = batch;
   const [at, setAt] = useState(0);

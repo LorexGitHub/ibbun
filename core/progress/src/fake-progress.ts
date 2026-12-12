@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { createProgressOver, type Progress, type ReviewStore } from "./progress.ts";
+import { createProgressOver, type Progress, type ReviewStore, type StudyItemExists } from "./progress.ts";
 import type { Review } from "./review.ts";
 
-/** An in-memory Progress that passes the same contract as the real one. */
-export const createFakeProgress = (): Progress => {
+export const createFakeProgress = (studyItemExists?: StudyItemExists): Progress => {
   const log: Review[] = [];
   const store: ReviewStore = {
     async append(review) {
@@ -17,5 +16,5 @@ export const createFakeProgress = (): Progress => {
       return log.some((r) => ("exampleId" in target ? r.exampleId === target.exampleId : r.studyItemId === target.studyItemId));
     },
   };
-  return createProgressOver(store, randomUUID);
+  return createProgressOver(store, randomUUID, studyItemExists);
 };

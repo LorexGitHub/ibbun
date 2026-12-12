@@ -8,7 +8,8 @@ import { createFakeLearners } from "@ibbun/learner/testing";
 import { createFakeLearningPath } from "@ibbun/learning-path/testing";
 import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { StudyItemId, type LearnerId } from "@ibbun/shared";
-import { BATCH_TEXT_LIMIT_24H, type Batch, type BatchTextStatus, type CompleteRequest, type QuizPrompt, type State } from "../contract.ts";
+import { Batch, BatchTextStatus, BATCH_TEXT_LIMIT_24H, State, type CompleteRequest, type QuizPrompt } from "../contract.ts";
+import { parsed } from "./parsed.ts";
 import { createLearnApi } from "./learn-api.ts";
 
 import { lookupView } from "./reading.ts";
@@ -34,10 +35,10 @@ const setup = async (mutate: (graph: ReturnType<typeof n5Fixture>["graph"]) => v
       body: body === undefined || method === "GET" ? undefined : JSON.stringify(body),
     });
   const get = (path: string, as: Headers = headers) => api.request(path, { headers: as });
-  const batch = async () => (await (await get("/batch")).json()) as Batch;
-  const state = async () => (await (await get("/state")).json()) as State;
+  const batch = async () => parsed(Batch, await (await get("/batch")).json());
+  const state = async () => parsed(State, await (await get("/state")).json());
   const prefer = (change: object) => learners.changePreferences(learner.id, change);
-  return { fixture, learner: learner.id as LearnerId, learningPath, progress, send, get, batch, state, prefer };
+  return { fixture, api, headers, learner: learner.id as LearnerId, learningPath, progress, send, get, batch, state, prefer };
 };
 
 const answerFor = (facet: QuizPrompt["facets"][number]) => {
@@ -62,12 +63,12 @@ describe("the learn API", () => {
       const moved = graph.studyItem.find((i) => i.type === "grammar_point")!.id;
       for (const c of graph.levelCandidate) if (c.studyItemId === moved) c.level = "N3";
     });
-    const idsOf = async (path: string) => ((await (await levelled.get(path)).json()) as Batch).items.map((i) => i.lesson.studyItemId);
+    const idsOf = async (path: string) => parsed(Batch, await (await levelled.get(path)).json()).items.map((i) => i.lesson.studyItemId);
     const n3 = await idsOf("/batch?level=N3");
     expect(n3).toHaveLength(1);
     expect(await idsOf("/batch")).not.toContain(n3[0]);
     expect(await idsOf("/batch?level=N2")).toEqual([]);
-    expect(await idsOf("/batch?level=everything")).toEqual(await idsOf("/batch"));
+    expect((await levelled.get("/batch?level=everything")).status).toBe(400);
   });
 
   it("refuses a request with no session", async () => {
@@ -83,7 +84,7 @@ describe("the learn API", () => {
 
     it("are replaced, in level order", async () => {
       const response = await t.send("PUT", "/levels", { levels: ["N3", "N4"] });
-      expect(((await response.json()) as State).activeLevels).toEqual(["N4", "N3"]);
+      expect(parsed(State, await response.json()).activeLevels).toEqual(["N4", "N3"]);
       expect(await t.learningPath.activeLevels(t.learner)).toEqual(["N4", "N3"]);
     });
 
@@ -150,7 +151,7 @@ describe("the learn API", () => {
     it("leaves out a Study Item with no approved Example", async () => {
       let bareId: StudyItemId | undefined;
       const bare = await setup((graph) => {
-        bareId = StudyItemId.parse(graph.studyItem.find((s) => s.type === "grammar_point")!.id);
+        bareId = parsed(StudyItemId, graph.studyItem.find((s) => s.type === "grammar_point")!.id);
         graph.example = graph.example.filter((e) => e.studyItemId !== bareId);
       });
       await bare.prefer({ batchSize: 20 });
@@ -204,7 +205,7 @@ describe("the learn API", () => {
     it("refuses an input that is not an answer", async () => {
       const answers = (await quiz()).map(correct);
       answers[0]!.facets[0]!.input = "";
-      expect((await t.send("POST", "/complete", { answers })).status).toBe(422);
+      expect((await t.send("POST", "/complete", { answers })).status).toBe(400);
     });
 
     it("refuses an Example that is not the Study Item's, and a malformed body", async () => {
@@ -226,13 +227,13 @@ describe("the learn API", () => {
     });
 
     it("refuses a Study Item that does not exist, and a malformed body", async () => {
-      const missing = StudyItemId.parse("00000000-0000-4000-8000-000000000999");
+      const missing = parsed(StudyItemId, "00000000-0000-4000-8000-000000000999");
       expect((await t.send("POST", "/skip", { studyItemId: missing })).status).toBe(404);
       expect((await t.send("POST", "/skip", { studyItemId: "nope" })).status).toBe(400);
     });
 
     it("refuses a Word or a Kanji, which Learn does not teach", async () => {
-      const other = StudyItemId.parse(t.fixture.graph.studyItem.find((i) => i.type !== "grammar_point")!.id);
+      const other = parsed(StudyItemId, t.fixture.graph.studyItem.find((i) => i.type !== "grammar_point")!.id);
       expect((await t.send("POST", "/skip", { studyItemId: other })).status).toBe(404);
       expect(await t.progress.log(t.learner, other)).toEqual([]);
     });
@@ -294,9 +295,9 @@ const textSetup = async () => {
   });
   const post = (path: string, body: unknown) =>
     api.request(path, { method: "POST", headers: new Headers([...headers, ["content-type", "application/json"]]), body: JSON.stringify(body) });
-  const status = async (ids: string[]) => (await (await api.request(`/batch-text?ids=${ids.join(",")}`, { headers })).json()) as BatchTextStatus;
+  const status = async (ids: string[]) => parsed(BatchTextStatus, await (await api.request(`/batch-text?ids=${ids.join(",")}`, { headers })).json());
   const record = (studyItemIds: string[], passageId = PASSAGE, at = TEXT_NOW.toISOString()) =>
-    texts.record({ kind: "batch", learnerId: learner.id, passageId, at, level: "N5", episode: 1, studyItemIds: studyItemIds.map((i) => StudyItemId.parse(i)), episodeSummary: "", cast: ["たろう"] });
+    texts.record({ kind: "batch", learnerId: learner.id, passageId, at, level: "N5", episode: 1, studyItemIds: studyItemIds.map((i) => parsed(StudyItemId, i)), episodeSummary: "", cast: ["たろう"] });
   return { learner, learners, progress, texts, jobs, post, status, record };
 };
 
@@ -368,7 +369,7 @@ describe("the Batch Text hand-off", () => {
 
     it("returns the approved text, batch Words and earlier Words highlighted differently", async () => {
       const recorded = await t.record([TABERU]);
-      await t.progress.record({ learnerId: t.learner.id, studyItemId: StudyItemId.parse(MIRU), kind: "learn", passed: true, at: "2026-02-01T10:00:00Z" });
+      await t.progress.record({ learnerId: t.learner.id, studyItemId: parsed(StudyItemId, MIRU), kind: "learn", passed: true, at: "2026-02-01T10:00:00Z" });
       const status = await t.status([TABERU]);
       if (status.status !== "ready") throw new Error("not ready");
       expect(status.textId).toBe(recorded.id);
@@ -426,6 +427,115 @@ describe("the Batch Text hand-off", () => {
 
     it("shows what it has of a Word with no forms, readings or glosses", () => {
       expect(lookupView({ forms: [], readings: [], senses: [] } as unknown as Word)).toEqual({ label: "", reading: null, meanings: [] });
+    });
+  });
+});
+
+describe("input at the boundary", () => {
+  const ID = "00000000-0000-4000-8000-000000000001";
+  const OTHER = "00000000-0000-4000-8000-000000000002";
+  let t: Awaited<ReturnType<typeof setup>>;
+  beforeEach(async () => {
+    t = await setup();
+  });
+
+  const statusOf = async (response: Response | Promise<Response>) => (await response).status;
+  const raw = (method: string, path: string, body: string, contentType = "application/json") =>
+    t.api.request(path, { method, headers: new Headers([...t.headers, ["content-type", contentType]]), body });
+
+  describe("query", () => {
+    it("rejects a level that is not a JLPT level, an empty level and an unknown key", async () => {
+      expect(await statusOf(t.get("/batch?level=N9"))).toBe(400);
+      expect(await statusOf(t.get("/batch?level="))).toBe(400);
+      expect(await statusOf(t.get("/batch?lvl=N5"))).toBe(400);
+    });
+
+    it("rejects a key given twice", async () => {
+      expect(await statusOf(t.get("/batch?level=N5&level=N4"))).toBe(400);
+      expect(await statusOf(t.get(`/batch-text?ids=${ID}&ids=${OTHER}`))).toBe(400);
+    });
+
+    it("rejects batch-text ids that are missing, empty, not Study Item ids, repeated or too many", async () => {
+      const many = Array.from({ length: 21 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+      for (const ids of ["", `${ID},`, `${ID},nope`, `${ID},${ID}`, many.join(",")]) {
+        expect(await statusOf(t.get(`/batch-text?ids=${ids}`)), ids).toBe(400);
+      }
+      expect(await statusOf(t.get("/batch-text"))).toBe(400);
+      expect(await statusOf(t.get(`/batch-text?ids=${ID},${OTHER}`))).toBe(200);
+    });
+
+    it("rejects an unknown key on batch-text", async () => {
+      expect(await statusOf(t.get(`/batch-text?ids=${ID}&extra=1`))).toBe(400);
+    });
+  });
+
+  describe("path", () => {
+    it("rejects a Study Item id that is not one", async () => {
+      expect(await statusOf(t.get("/now/%20"))).toBe(400);
+      expect(await statusOf(t.get("/now/1"))).toBe(400);
+    });
+  });
+
+  describe("body", () => {
+    it("rejects a body that is not JSON", async () => {
+      for (const path of ["/skip", "/complete", "/batch-text", "/batch-text/read", "/lookups"]) {
+        expect(await statusOf(raw("POST", path, "{")), path).toBe(400);
+      }
+      expect(await statusOf(raw("PUT", "/levels", "{"))).toBe(400);
+    });
+
+    it("rejects a body that is not sent as JSON with 415", async () => {
+      expect(await statusOf(raw("POST", "/skip", JSON.stringify({ studyItemId: ID }), "text/plain"))).toBe(415);
+      expect(await statusOf(raw("PUT", "/levels", JSON.stringify({ levels: [] }), "application/x-www-form-urlencoded"))).toBe(415);
+    });
+
+    it("rejects a body over the limit with 413", async () => {
+      const huge = JSON.stringify({ studyItemId: ID, pad: "x".repeat(70_000) });
+      expect(await statusOf(raw("POST", "/skip", huge))).toBe(413);
+    });
+
+    it("rejects a key the request does not know", async () => {
+      expect(await statusOf(t.send("POST", "/skip", { studyItemId: ID, extra: true }))).toBe(400);
+      expect(await statusOf(t.send("PUT", "/levels", { levels: ["N5"], extra: true }))).toBe(400);
+      expect(await statusOf(t.send("POST", "/lookups", { wordId: ID, extra: true }))).toBe(400);
+      expect(await statusOf(t.send("POST", "/batch-text/read", { textId: ID, extra: true }))).toBe(400);
+      expect(await statusOf(t.send("POST", "/batch-text", { studyItemIds: [ID], extra: true }))).toBe(400);
+    });
+
+    it("rejects a batch that repeats a Study Item or is too big", async () => {
+      expect(await statusOf(t.send("POST", "/batch-text", { studyItemIds: [ID, ID] }))).toBe(400);
+      const many = Array.from({ length: 21 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+      expect(await statusOf(t.send("POST", "/batch-text", { studyItemIds: many }))).toBe(400);
+    });
+
+    it("rejects levels that repeat past the number there are", async () => {
+      expect(await statusOf(t.send("PUT", "/levels", { levels: Array.from({ length: 8 }, () => "N5") }))).toBe(400);
+    });
+
+    describe("a quiz", () => {
+      const quiz = async () => {
+        const [first] = (await t.batch()).items;
+        return correct(first!.prompt);
+      };
+      const complete = async (change: (answer: Awaited<ReturnType<typeof quiz>>) => object) => t.send("POST", "/complete", { answers: [change(await quiz())] });
+
+      it("rejects an unknown key on an answer or a facet", async () => {
+        expect((await complete((a) => ({ ...a, extra: 1 }))).status).toBe(400);
+        expect((await complete((a) => ({ ...a, facets: [{ ...a.facets[0], extra: 1 }] }))).status).toBe(400);
+      });
+
+      it("rejects an answer with no attempts list, an empty input or an input that is too long", async () => {
+        expect((await complete((a) => ({ ...a, facets: [{ facet: "cloze", input: "x" }] }))).status).toBe(400);
+        expect((await complete((a) => ({ ...a, facets: [{ facet: "cloze", input: "", attempts: [] }] }))).status).toBe(400);
+        expect((await complete((a) => ({ ...a, facets: [{ facet: "cloze", input: "x".repeat(501), attempts: [] }] }))).status).toBe(400);
+      });
+
+      it("rejects too many tries, a negative time and more answers than a batch", async () => {
+        expect((await complete((a) => ({ ...a, facets: [{ facet: "cloze", input: "x", attempts: Array.from({ length: 101 }, () => "x") }] }))).status).toBe(400);
+        expect((await complete((a) => ({ ...a, timeToAnswerMs: -1 }))).status).toBe(400);
+        const answer = await quiz();
+        expect((await t.send("POST", "/complete", { answers: Array.from({ length: 21 }, () => answer) })).status).toBe(400);
+      });
     });
   });
 });
