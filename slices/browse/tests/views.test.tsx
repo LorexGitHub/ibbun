@@ -1,3 +1,4 @@
+import { parsed } from "./parsed.ts";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
@@ -5,7 +6,7 @@ import { StudyItemId } from "@ibbun/shared";
 import type { ItemPage, Summary } from "../contract.ts";
 import { ItemView, cramHref, learnNowHref } from "../web/ItemView.tsx";
 
-const id = (n: number) => StudyItemId.parse(`00000058-0000-7000-8000-${n.toString().padStart(12, "0")}`);
+const id = (n: number) => parsed(StudyItemId, `00000058-0000-7000-8000-${n.toString().padStart(12, "0")}`);
 
 const summary = (over: Partial<Summary> = {}): Summary => ({ id: id(1), type: "grammar_point", level: "N5", label: "〜ません", reading: null, meaning: "do not", ...over });
 

@@ -4,7 +4,8 @@ import type { Authoring, GenerationRequest } from "@ibbun/content-graph/authorin
 import type { Texts } from "@ibbun/progress";
 import { definePlan, type Kind, type Services } from "../kind.ts";
 import { factsOf, subjects, writePassageDraft } from "../passage/draft.ts";
-import { contextOf, type BatchContext } from "./context.ts";
+import { idsOf, lengthRange, savePlan } from "../passage/plan.ts";
+import { contextOf, reasonOf, type BatchContext } from "./context.ts";
 import { earlierItems, levelProgress, levelsByItem } from "./earlier.ts";
 import { earlierItemCount, passageType, targetLength } from "./plan-numbers.ts";
 
@@ -68,6 +69,7 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
   const length = targetLength(context.level, levelProgress(met, levels, context.level));
   const type = passageType(context.level, episode);
   const earlier = await subjects(auth, earlierItems(met, levels, context.level, context.itemIds, earlierItemCount(length)));
+  await savePlan(auth, request, reasonOf({ ...context, plan: { givenIds: idsOf(earlier), length: lengthRange(length) } }));
   const level = context.level === "unlevelled" ? "N1 (anything the Learner knows or that has a JLPT level)" : context.level;
 
   const prompt = [

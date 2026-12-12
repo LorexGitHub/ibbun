@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Button, Card, KanaInput } from "@ibbun/ui";
-import type { FacetName, Question, Verdict } from "../contract.ts";
+import type { FacetName, Question, Submission, Verdict } from "../contract.ts";
 import { checkLocally, retryMessage, revealedAnswer, type Inputs } from "./check.ts";
 import type { CramClient } from "./client.ts";
 
@@ -61,7 +61,6 @@ const Controls = ({ check, reveal, openHint }: Actions) => (
   </p>
 );
 
-/** The Learner's typing, tries and hints for one question, and how they are sent. */
 const useAnswering = (question: Question, client: CramClient) => {
   const [inputs, setInputs] = useState<Inputs>({});
   const [attempts, setAttempts] = useState<Attempt[]>([]);
@@ -72,13 +71,15 @@ const useAnswering = (question: Question, client: CramClient) => {
   const startedAt = useRef(Date.now());
   const typed = question.facets.map(({ facet }) => ({ facet, input: inputs[facet] || "" }));
 
+  const hints: Submission["hintsOpened"] = hintOpen ? ["hint"] : [];
+
   const send = async (revealed: boolean) => {
     const result = await client.submit({
       studyItemId: question.studyItemId,
       exampleId: question.exampleId,
       facets: typed,
       attempts,
-      hintsOpened: hintOpen ? ["hint"] : [],
+      hintsOpened: hints,
       revealed,
       timeToAnswerMs: Date.now() - startedAt.current,
     });
@@ -92,7 +93,7 @@ const useAnswering = (question: Question, client: CramClient) => {
     const message = retryMessage(checkLocally(question.facets, inputs));
     if (message === null) return send(false);
     setNudge(message);
-    setAttempts((tries) => [...tries, ...typed]);
+    setAttempts((tries) => [...tries, ...typed.filter((t) => t.input.trim() !== "")]);
   };
 
   return {
@@ -106,7 +107,6 @@ const useAnswering = (question: Question, client: CramClient) => {
   };
 };
 
-/** One Example, its facets, and the feedback after the Learner answers. */
 export const QuestionCard = ({ question, client, onNext }: { question: Question; client: CramClient; onNext: (passed: boolean) => void }) => {
   const a = useAnswering(question, client);
   return (

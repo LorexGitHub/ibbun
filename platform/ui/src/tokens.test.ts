@@ -64,8 +64,32 @@ describe("parseTheme", () => {
     expect(parseTheme('{"palette":"matcha","mode":"dark"}')).toEqual({ palette: "matcha", mode: "dark" });
   });
 
-  it.each(["not json", "null", "[]", '{"palette":"ai"}', '{"palette":"neon","mode":"dark"}', '{"palette":"ai","mode":"sepia"}', '{"palette":"ai","mode":"dark","extra":1}', '{"palette":"ai","shade":"dark"}', '{"tint":"ai","mode":"dark"}'])(
-    "refuses %s",
-    (raw) => expect(() => parseTheme(raw)).toThrow(),
+  it.each(["1", "null", "[]", '{"palette":"ai"}', '{"palette":"ai","mode":"dark","extra":1}', '{"palette":"ai","shade":"dark"}', '{"tint":"ai","mode":"dark"}'])(
+    "refuses %s as not a theme",
+    (raw) => expect(() => parseTheme(raw)).toThrow("Saved theme is not a theme"),
   );
+
+  it.each(['{"palette":"neon","mode":"dark"}', '{"palette":"ai","mode":"sepia"}'])(
+    "refuses %s as naming an unknown palette or mode",
+    (raw) => expect(() => parseTheme(raw)).toThrow("Saved theme names an unknown palette or mode"),
+  );
+
+  it("refuses text that is not JSON", () => expect(() => parseTheme("not json")).toThrow(SyntaxError));
+});
+
+describe("motion.css", () => {
+  it("leaves no transform on a screen once it has arrived, so its fixed seabed stays pinned to the window", () => {
+    const motion = readFileSync(new URL("./motion.css", import.meta.url), "utf8");
+    const rule = motion.split(/\r?\n/).find((line) => line.startsWith(".app-main > *"));
+    expect(rule).toContain("ma-rise");
+    expect(rule).toMatch(/\bbackwards;/);
+    expect(rule).not.toMatch(/\b(both|forwards)\b/);
+  });
+});
+
+describe("tide.css band", () => {
+  it("lets clicks through the footer to the band's primary action", () => {
+    const tide = readFileSync(new URL("./tide.css", import.meta.url), "utf8");
+    expect(tide).toContain(".app-dock .app-footer { pointer-events: none; }");
+  });
 });

@@ -5,12 +5,12 @@
 @keyframes ma-draw { from { scale: 0 1; } }
 @keyframes ma-sweep { from { translate: -100% 0; } to { translate: 250% 0; } }
 
-.app-main > * { animation: ma-rise var(--dur-long) var(--ease-out) both; }
+.app-main > * { animation: ma-rise var(--dur-long) var(--ease-out) backwards; }
 
 .btn { transition: scale var(--dur-micro) var(--ease-out), background-color var(--dur-short), color var(--dur-short), box-shadow var(--dur-short) var(--ease-out); }
 .btn:active:not(:disabled) { scale: 0.97; transition-duration: 60ms; }
 
-[role="status"] { animation: ma-rise var(--dur-short) var(--ease-out) both; }
+[role="status"] { animation: ma-rise var(--dur-short) var(--ease-out) backwards; }
 [role="status"] .pill--ink { animation: ma-stamp 420ms var(--ease-out) 80ms both; transform-origin: 50% 60%; }
 
 .loading { display: grid; justify-items: center; gap: var(--space-md); padding-block: var(--space-3xl); color: var(--color-muted); font-size: var(--text-sm); animation: ma-fade var(--dur-long) var(--ease-out) 400ms both; }
@@ -18,7 +18,7 @@
 .loading-line::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--color-ink); animation: ma-sweep 1.4s var(--ease-in-out) infinite; }
 
 .app-dock > * { animation: ma-rise var(--dur-long) var(--ease-out) 120ms both; --rise: 24px; }
-.dock-link.active::after { animation: ma-stamp 360ms var(--ease-out) both; }
+.dock-link.active::after { animation: ma-stamp 360ms var(--ease-out) backwards; }
 
 ::view-transition-old(root) { animation: none; }
 ::view-transition-new(root) { animation: ma-reveal 620ms var(--ease-in-out) both; }

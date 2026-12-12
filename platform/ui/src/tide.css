@@ -30,6 +30,8 @@
   .tide-seabed { position: fixed; inset: auto 0 0; z-index: 39; height: var(--tide-band); min-height: 0; padding-bottom: var(--tide-dock, 6rem); }
   .tide-number { font: 600 var(--text-display) / 1.1 var(--font-display); }
   .tide-more { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); }
+  .app-dock .app-footer { pointer-events: none; }
+  .app-dock .app-footer a { pointer-events: auto; }
 }
 
 @media (max-height: 639px) {
