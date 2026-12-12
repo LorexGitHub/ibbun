@@ -10,16 +10,10 @@ const showcase = () => isShowcase(import.meta.env.VITE_SHOWCASE);
 
 const CHECK_YOUR_EMAIL = "Check your email. If the address can sign up, we sent a link to finish.";
 
-/** What the email fields say on the showcase, where they are shown but locked (ADR 0017). */
 const UNAVAILABLE = "Unavailable in the showcase";
 
-/** A field's lock on the showcase: disabled, saying why. Elsewhere, nothing. */
 const locked = () => (showcase() ? { disabled: true, placeholder: UNAVAILABLE } : {});
 
-/**
- * The showcase's way in, above Sign up and Log in: a new guest Learner, deleted by the server after a
- * day, then Today. Elsewhere, nothing.
- */
 const TryShowcase = () => {
   const client = useClient();
   const { outcome, run } = useOutcome();
@@ -80,7 +74,6 @@ export const SignUp = () => {
   );
 };
 
-/** Where a log in returns to: a path in this app, never another site. */
 const returnPath = (next: string | null) => (next?.startsWith("/") && !next.startsWith("//") ? next : "/");
 
 export const Login = () => {

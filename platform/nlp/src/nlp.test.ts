@@ -1,10 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { createFakeNlp, createSudachiNlp, NlpError, type Nlp, type Token } from "./index.ts";
+import { z } from "zod";
+import { createFakeNlp, createSudachiNlp, MAX_TEXT_LENGTH, NlpError, type Nlp, type Token } from "./index.ts";
+
+const read = <S extends z.ZodType>(schema: S, value: unknown): z.infer<S> => {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw new Error(z.prettifyError(parsed.error));
+  return parsed.data;
+};
 
 const SENTENCE = "昨日、猫が魚を食べました。";
-
-/** What the sidecar (SudachiDict-core 20250129, mode C) makes of SENTENCE and of 打合せ. */
 const noun = (surface: string, reading: string, kind = "一般"): Token => ({
   surface,
   lemma: surface,
@@ -51,8 +56,6 @@ const EXPECTED: Token[] = [
   symbol("。", "句点"),
 ];
 const UCHIAWASE: Token = noun("打合せ", "ウチアワセ", "サ変可能");
-
-/** Behaviour every Nlp shares. */
 const nlpContract = (make: () => Nlp) => {
   it("splits a sentence into tokens with lemma, reading, part of speech and conjugation", async () => {
     expect(await make().tokenize(SENTENCE)).toEqual(EXPECTED);
@@ -77,6 +80,14 @@ describe("fake nlp", () => {
     expect((await createFakeNlp(lexicon).tokenize("子猫猫子")).map((t) => t.surface)).toEqual(["子猫", "猫", "子"]);
   });
 
+  it("rejects text over the length bound, like the real adapter", async () => {
+    await expect(createFakeNlp([noun("あ", "ア")]).tokenize("あ".repeat(MAX_TEXT_LENGTH + 1))).rejects.toBeInstanceOf(NlpError);
+  });
+
+  it("accepts text exactly at the length bound", async () => {
+    await expect(createFakeNlp([noun("あ", "ア")]).tokenize("あ".repeat(MAX_TEXT_LENGTH))).resolves.toHaveLength(MAX_TEXT_LENGTH);
+  });
+
   it("rejects text it has no token for, naming where it stopped", async () => {
     await expect(createFakeNlp(EXPECTED).tokenize("猫が犬を")).rejects.toThrow('fake nlp has no token for "犬を"');
     await expect(createFakeNlp([]).tokenize("猫")).rejects.toThrow('"猫"');
@@ -87,14 +98,12 @@ const recorded = readFileSync(new URL("./fixtures/sentence.json", import.meta.ur
 const UCHIAWASE_RECORDED = {
   tokens: [{ surface: "打合せ", reading: "ウチアワセ", lemma: "打合せ", pos: ["名詞", "普通名詞", "サ変可能", "*", "*", "*"] }],
 };
-
-/** Answers like the sidecar did when the fixtures were recorded, and records each request. */
 const replay = (answer?: Response) => {
   const seen: { url: string; init: RequestInit }[] = [];
   const fetch = async (url: string | URL | Request, init: RequestInit = {}) => {
     seen.push({ url: String(url), init });
     if (answer) return answer;
-    const { text } = JSON.parse(String(init.body)) as { text: string };
+    const { text } = read(z.strictObject({ text: z.string() }), JSON.parse(String(init.body)));
     const answers: Record<string, string> = { [SENTENCE]: recorded, 打合せ: JSON.stringify(UCHIAWASE_RECORDED), "": '{"tokens": []}' };
     return new Response(answers[text]);
   };
@@ -122,6 +131,34 @@ describe("Sudachi nlp, replaying recorded answers", () => {
     expect(error).toMatchObject({ name: "NlpError", message: "Sudachi sidecar answered 500: boom" });
   });
 
+  const answerWith = (body: string) => createSudachiNlp({ url: "http://sudachi.test", fetch: replay(new Response(body)).fetch });
+  const recordedToken = UCHIAWASE_RECORDED.tokens[0]!;
+  const tooLong = "あ".repeat(MAX_TEXT_LENGTH + 1);
+
+  it.each([
+    ["an unknown key on the response", JSON.stringify({ ...UCHIAWASE_RECORDED, extra: 1 })],
+    ["an unknown key on a token", JSON.stringify({ tokens: [{ ...recordedToken, extra: 1 }] })],
+    ["an empty surface", JSON.stringify({ tokens: [{ ...recordedToken, surface: "" }] })],
+    ["an empty reading", JSON.stringify({ tokens: [{ ...recordedToken, reading: "" }] })],
+    ["an empty part-of-speech level", JSON.stringify({ tokens: [{ ...recordedToken, pos: ["名詞", "", "*", "*", "*", "*"] }] })],
+    ["an overlong field", JSON.stringify({ tokens: [{ ...recordedToken, lemma: "あ".repeat(201) }] })],
+    ["too many tokens", JSON.stringify({ tokens: Array.from({ length: 20_001 }, () => recordedToken) })],
+    ["no tokens for non-empty text", '{"tokens": []}'],
+    ["a body that is not JSON", "<html>"],
+  ])("rejects %s with an NlpError", async (_, body) => {
+    await expect(answerWith(body).tokenize("打合せ")).rejects.toBeInstanceOf(NlpError);
+  });
+
+  it("rejects text over the length bound without calling the sidecar", async () => {
+    const sidecar = replay();
+    await expect(createSudachiNlp({ url: "http://sudachi.test", fetch: sidecar.fetch }).tokenize(tooLong)).rejects.toBeInstanceOf(NlpError);
+    expect(sidecar.seen).toEqual([]);
+  });
+
+  it("accepts text exactly at the length bound", async () => {
+    await expect(answerWith(JSON.stringify(UCHIAWASE_RECORDED)).tokenize("あ".repeat(MAX_TEXT_LENGTH))).resolves.toHaveLength(1);
+  });
+
   it("rejects an answer that is not Sudachi's token shape", async () => {
     const fivePos = JSON.stringify({ tokens: [{ ...UCHIAWASE_RECORDED.tokens[0], pos: ["名詞", "*", "*", "*", "*"] }] });
     await expect(createSudachiNlp({ url: "http://sudachi.test", fetch: replay(new Response(fivePos)).fetch }).tokenize("打合せ")).rejects.toThrow();
@@ -129,7 +166,7 @@ describe("Sudachi nlp, replaying recorded answers", () => {
 });
 
 describe.runIf(process.env.SUDACHI_URL)("Sudachi nlp, against the sidecar at SUDACHI_URL", () => {
-  nlpContract(() => createSudachiNlp({ url: process.env.SUDACHI_URL! }));
+  nlpContract(() => createSudachiNlp({ url: read(z.url(), process.env.SUDACHI_URL) }));
 });
 
 describe("Sudachi nlp, on a Lambda function URL", () => {
@@ -177,8 +214,6 @@ describe("Sudachi nlp, on a Lambda function URL", () => {
     expect(sidecar.seen[0]!.init.headers).toEqual({ "Content-Type": "application/json" });
   });
 });
-
-/** What a function URL does on AWS: wrap the HTTP request in a payload 2.0 event, invoke, unwrap the answer. */
 const viaFunctionUrl =
   (invocations: string): typeof fetch =>
   async (url, init = {}) => {
@@ -193,12 +228,10 @@ const viaFunctionUrl =
       body: init.body,
       isBase64Encoded: false,
     };
-    const answer = (await (await fetch(invocations, { method: "POST", body: JSON.stringify(event) })).json()) as { statusCode: number; body: string };
+    const answer = read(z.strictObject({ statusCode: z.number(), body: z.string() }), await (await fetch(invocations, { method: "POST", body: JSON.stringify(event) })).json());
     return new Response(answer.body, { status: answer.statusCode });
   };
 
-// Run the image under the emulator with SUDACHI_RIE_URL=http://localhost:9000, after
-// docker run -p 9000:8080 -v <dir with aws-lambda-rie>:/rie --entrypoint /rie/aws-lambda-rie <docker/sudachi image> python server.py
 describe.runIf(process.env.SUDACHI_RIE_URL)("Sudachi nlp, against the Lambda image under the Runtime Interface Emulator at SUDACHI_RIE_URL", () => {
   nlpContract(() => createSudachiNlp({ url: "http://sudachi.lambda", fetch: viaFunctionUrl(`${process.env.SUDACHI_RIE_URL}/2015-03-31/functions/function/invocations`) }));
 });
