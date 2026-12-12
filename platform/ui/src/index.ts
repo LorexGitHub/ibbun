@@ -1,4 +1,3 @@
-// The kit: Ma's type, buttons and looks (docs/adr/0014-ma-visual-design.md) in Tide's frame (docs/adr/0024-tide-visual-design.md). Import "@ibbun/ui/styles.css" once in the app.
 export { Attribution, Footer, type Credit } from "./attribution.tsx";
 export { Furigana, Input, KanaInput, type FuriganaSegment, type Ime } from "./japanese.tsx";
 export { KeyMark, keyRuns, useKey, type Press } from "./keys.tsx";

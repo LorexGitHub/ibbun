@@ -1,4 +1,3 @@
-/** The logo: 文 in four strokes on an accent seal, like a name stamp (ADR 0014). It takes the Learner's look. */
 export const Mark = ({ size = 32 }: { size?: number }) => (
   <svg className="mark" width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
     <rect width="100" height="100" rx="22" fill="var(--color-accent)" />

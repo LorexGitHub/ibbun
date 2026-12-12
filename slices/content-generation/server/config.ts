@@ -1,14 +1,15 @@
 import { z } from "zod";
+import { parseStrict } from "../parse.ts";
 
-/** The daily token budget and how it splits into pools (content-approval.md#budget). */
-export const GenerationConfig = z.object({
-  /** Tokens per UTC day, generator and reviewer calls together. */
-  dailyTokenBudget: z.number().int().positive(),
-  /** The share of the budget Batch Texts and their reviews may use: at most one half. */
+export const GenerationConfig = z.strictObject({
+  dailyTokenBudget: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   batchTextShare: z.number().positive().max(0.5),
 });
 export type GenerationConfig = z.output<typeof GenerationConfig>;
 
-/** Reads DAILY_TOKEN_BUDGET (default 2,000,000). Batch Texts always get the full 50% share. */
-export const loadGenerationConfig = (env: Record<string, string | undefined>): GenerationConfig =>
-  GenerationConfig.parse({ dailyTokenBudget: Number(env.DAILY_TOKEN_BUDGET || 2_000_000), batchTextShare: 0.5 });
+const Env = z.strictObject({ DAILY_TOKEN_BUDGET: z.string().regex(/^[1-9]\d{0,15}$/, "must be a positive whole number").optional() });
+
+export const loadGenerationConfig = (env: Record<string, string | undefined>): GenerationConfig => {
+  const { DAILY_TOKEN_BUDGET } = parseStrict(Env, { DAILY_TOKEN_BUDGET: env.DAILY_TOKEN_BUDGET }, "environment");
+  return parseStrict(GenerationConfig, { dailyTokenBudget: DAILY_TOKEN_BUDGET === undefined ? 2_000_000 : Number(DAILY_TOKEN_BUDGET), batchTextShare: 0.5 }, "generation config");
+};

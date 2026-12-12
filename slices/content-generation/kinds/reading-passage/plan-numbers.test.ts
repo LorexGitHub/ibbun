@@ -28,6 +28,16 @@ describe("target length", () => {
   });
 });
 
+describe("the Unlevelled target length", () => {
+  it("grows by band and stops at the N1 long length", () => {
+    const longest = targetLength("N1", 1);
+    expect(targetLength("unlevelled", 800)).toBe(longest);
+    expect(targetLength("unlevelled", 5_000)).toBe(longest);
+    expect(targetLength("unlevelled", 799)).toBeLessThan(longest);
+    expect(targetLength("unlevelled", 0)).toBe(targetLength("N1", 0));
+  });
+});
+
 describe("passage type rotation", () => {
   it("cycles through the level's types, one per episode", () => {
     expect([1, 2, 3, 4, 5, 6].map((e) => passageType("N5", e))).toEqual([

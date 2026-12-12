@@ -3,26 +3,23 @@ import { currentLevel } from "@ibbun/content-graph/levels";
 import type { JlptLevel } from "@ibbun/shared";
 import type { ItemProgress, Mastery } from "@ibbun/progress";
 
-/** Each Study Item's current level; Unlevelled items are null, and so are ones with no candidate at all. */
 export const levelsByItem = async (auth: Authoring): Promise<ReadonlyMap<string, JlptLevel | null>> => {
   const candidates = await auth.rows("levelCandidate");
   const grouped = new Map<string, typeof candidates>();
-  for (const c of candidates) grouped.set(c.studyItemId, [...(grouped.get(c.studyItemId) ?? []), c]);
+  for (const c of candidates) {
+    const own = grouped.get(c.studyItemId);
+    grouped.set(c.studyItemId, own ? [...own, c] : [c]);
+  }
   return new Map([...grouped].map(([id, own]) => [id, currentLevel(own)]));
 };
 
-/** Weakest first (batch-text.md#earlier-items). */
 const WEAKNESS: Record<Mastery, number> = { relearning: 0, learning: 1, young: 2, mature: 3, new: 4 };
 
 const inLevel = (levels: ReadonlyMap<string, JlptLevel | null>, level: JlptLevel | "unlevelled") => (id: string) =>
-  (levels.get(id) ?? null) === (level === "unlevelled" ? null : level);
+  (levels.has(id) ? levels.get(id) : null) === (level === "unlevelled" ? null : level);
 
-const dueAt = (p: ItemProgress) => p.due?.getTime() ?? 0;
+const dueAt = (p: ItemProgress) => (p.due ? p.due.getTime() : 0);
 
-/**
- * The Study Items of the batch's level the Learner met in earlier batches, weakest first. `progress` does not
- * expose stability, so within a state the soonest due stands in for the lowest stability.
- */
 export const earlierItems = (
   met: readonly ItemProgress[],
   levels: ReadonlyMap<string, JlptLevel | null>,
@@ -36,10 +33,6 @@ export const earlierItems = (
     .slice(0, count)
     .map((p) => p.studyItemId);
 
-/**
- * How far the Learner is through the batch's level: the share of its Study Items met, from 0 to 1.
- * For Unlevelled, the number of Unlevelled items met.
- */
 export const levelProgress = (
   met: readonly ItemProgress[],
   levels: ReadonlyMap<string, JlptLevel | null>,
