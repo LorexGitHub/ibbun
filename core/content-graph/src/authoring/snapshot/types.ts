@@ -11,24 +11,8 @@ export type WordRecord = {
   usuallyKana: boolean;
 };
 
-/** One KANJIDIC2 character, keyed by its literal. */
-export type KanjiRecord = {
-  key: string;
-  meanings: string[];
-  onReadings: string[];
-  kunReadings: string[];
-  grade: number | null;
-  frequency: number | null;
-  strokeCount: number;
-  components: string[];
-  strokes: string[];
-};
-
-/**
- * KanjiVG stroke data for one character, keyed by its code point as KanjiVG writes it (five lowercase hex digits, `098df`).
- * `strokes` are the SVG path `d` strings in stroke order. They land on the KANJIDIC2 Kanji of the same character.
- */
-export type KanjiStrokesRecord = { key: string; strokes: string[] };
+/** One KANJIDIC2 character, keyed by its literal, with its jōyō grade. */
+export type KanjiRecord = { key: string; grade: number | null };
 
 /**
  * One Sentence-uses-Word link as the source states it: a JMdict `entry` when it knows one (`jpn_indices`), else the
@@ -76,7 +60,6 @@ export type UnidicRecord = { key: string; form: string; reading: string; pitchAc
 export type Records = {
   jmdict: WordRecord;
   kanjidic: KanjiRecord;
-  kanjivg: KanjiStrokesRecord;
   tatoeba: SentenceRecord;
   tanos: KanjiLevelRecord;
   yomitan: WordLevelRecord;

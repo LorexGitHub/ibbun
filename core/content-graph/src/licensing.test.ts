@@ -34,34 +34,31 @@ const licensedGraph = () => {
   const fromJmdict = prov("edrdg", { kind: "import", importRunId: jmdict });
 
   const word = next();
-  graph.studyItem.push({ id: word, type: "word", ...life(fromJmdict) });
-  graph.word.push({ studyItemId: word, priorityTags: [], usuallyKana: false });
+  graph.word.push({ id: word, priorityTags: [], usuallyKana: false, ...life(fromJmdict) });
   const sense = next();
   graph.wordSense.push({ id: sense, wordId: word, position: 0, partsOfSpeech: ["v1"], glosses: ["to eat"], ...life(fromJmdict) });
 
   const wiktionary = next();
   const wiktionaryProv = prov("cc-by-sa-4.0", { kind: "import", importRunId: run("wiktionary-ja", "1", null) }, [], null, "https://ja.wiktionary.org/wiki/食べる");
   graph.japaneseExplanation.push({ id: wiktionary, wordSenseId: sense, grammarPointId: null, text: "原文。", ...life(wiktionaryProv) });
+  const point = next();
+  const authored = prov("ibbun", { kind: "authored", by: "test" });
+  graph.studyItem.push({ id: point, type: "grammar_point", ...life(authored) });
+  graph.grammarPoint.push({ studyItemId: point, title: "〜る", forms: [], formation: [], register: "neutral", meaning: "m", notes: null, matcherRule: null });
   const generated = prov("ibbun", { kind: "generated", model: "m", promptTemplateVersion: "1", generationRunId: next() }, [wiktionary]);
   const explanation = next();
-  graph.japaneseExplanation.push({ id: explanation, wordSenseId: sense, grammarPointId: null, text: "食べること。", ...life(generated) });
+  graph.japaneseExplanation.push({ id: explanation, wordSenseId: null, grammarPointId: point, text: "食べること。", ...life(generated) });
 
   const sentence = next();
   const sentenceProv = prov("cc-by-2.0-fr", { kind: "import", importRunId: tatoeba }, [], "alice", "https://tatoeba.org/sentences/show/1");
   graph.sentence.push({ id: sentence, text: "パンを食べる。", translationEn: null, tokens: [], unlevelledWordCount: 0, ...life(sentenceProv) });
   const example = next();
-  graph.example.push({ id: example, sentenceId: sentence, studyItemId: word, spanStart: 3, spanEnd: 6, targetSenseId: null, hint: null, comprehensionQuestion: null, ...life(prov("ibbun", { kind: "authored", by: "test" }, [sentence])) });
-
-  const clip = next();
-  const clipProv = prov("voicevox", { kind: "derived", process: "tts", version: "1" }, [sentence], "四国めたん");
-  graph.studyItem.push({ id: clip, type: "listening_clip", ...life(clipProv) });
-  graph.listeningClip.push({ studyItemId: clip, kind: "sentence" });
-  graph.clipVoicesSentence.push({ id: next(), clipId: clip, sentenceId: sentence, position: 0, speaker: "女", voice: "四国めたん", ...life(clipProv) });
+  graph.example.push({ id: example, sentenceId: sentence, studyItemId: point, spanStart: 3, spanEnd: 6, targetSenseId: null, hint: null, comprehensionQuestion: null, ...life(prov("ibbun", { kind: "authored", by: "test" }, [sentence])) });
 
   const override = prov("ibbun", { kind: "authored", by: "supervisor" }, [sense]);
-  graph.override.push({ id: next(), recordId: sense, field: "glosses", value: ["to eat", "to have"], basedOn: ["to eat"], state: "active", ...life(override) });
+  graph.override.push({ id: next(), recordId: point, field: "meaning", value: "to eat", basedOn: "m", state: "active", ...life(override) });
 
-  return { graph, ids: { word: word as StudyItemId, clip: clip as StudyItemId, sense, explanation, sentence, example, wiktionary } };
+  return { graph, ids: { word, point: point as StudyItemId, sense, explanation, sentence, example, wiktionary } };
 };
 
 const g = licensedGraph();
@@ -69,7 +66,6 @@ const g = licensedGraph();
 const edrdg: Credit = { licence: "edrdg", licenceName: "EDRDG Licence (CC BY-SA 4.0)", dataset: "jmdict", author: null, url: null, inline: false };
 const tatoeba: Credit = { licence: "cc-by-2.0-fr", licenceName: "CC BY 2.0 FR", dataset: "tatoeba", author: "alice", url: "https://tatoeba.org/sentences/show/1", inline: true };
 const wiktionary: Credit = { licence: "cc-by-sa-4.0", licenceName: "CC BY-SA 4.0", dataset: "wiktionary-ja", author: null, url: "https://ja.wiktionary.org/wiki/食べる", inline: true };
-const voice: Credit = { licence: "voicevox", licenceName: "VOICEVOX voice terms", dataset: null, author: "四国めたん", url: null, inline: true };
 
 describe("closed licence list", () => {
   it("accepts every approved licence and rejects anything else", () => {
@@ -127,18 +123,14 @@ const contract = (make: () => Promise<ContentGraph>) => {
   });
 
   it("returns a Study Item's Attribution, from its records, their overrides and the generation prompt's texts", async () => {
-    const page = await cg.studyItem(g.ids.word);
+    const page = await cg.studyItem(g.ids.point);
     expect(page?.attribution).toEqual([wiktionary, edrdg]);
   });
 
   it("returns an Example's Attribution, and its Sentence's", async () => {
-    const [example] = (await cg.studyItem(g.ids.word))!.examples;
+    const [example] = (await cg.studyItem(g.ids.point))!.examples;
     expect(example?.attribution).toEqual([tatoeba]);
     expect(example?.sentence.attribution).toEqual([tatoeba]);
-  });
-
-  it("credits a Listening Clip's voice and the author of the Sentence it voices", async () => {
-    expect((await cg.studyItem(g.ids.clip))?.attribution).toEqual([tatoeba, voice]);
   });
 
   it("lists every source with its licence, link and live version, and no credit for a voice, KanjiVG, UniDic or ja Wiktionary", async () => {

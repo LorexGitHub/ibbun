@@ -11,5 +11,5 @@ export const loadN5Fixture = async (authoring: Authoring, env: { NODE_ENV?: stri
   if ((await authoring.rows("provenance", { id: FIXTURE_PROVENANCE_ID })).length) return "N5 fixture: already loaded";
   const { graph } = n5Fixture();
   for (const name of Object.keys(tables) as (keyof Graph)[]) await authoring.insert(name, graph[name] as never);
-  return `N5 fixture: ${graph.studyItem.length} Study Items loaded`;
+  return `N5 fixture: ${graph.studyItem.length} Grammar Points and ${graph.word.length} Words loaded`;
 };

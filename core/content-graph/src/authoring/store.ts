@@ -14,7 +14,7 @@ export type Store = {
   update<N extends TableName>(name: N, where: Where<N>, patch: Partial<Row<N>>): Promise<void>;
   /** Conditional update: patches the rows that match, in one statement. Returns whether any did. */
   claim<N extends TableName>(name: N, where: Where<N>, patch: Partial<Row<N>>): Promise<boolean>;
-  /** Hard delete. Only for derived links, which are a cache (docs/adr/0004). */
+  /** Hard delete. Only for derived links, which are a cache (docs/adr/0004), and Kanji facts. */
   remove<N extends TableName>(name: N, where: Where<N>): Promise<void>;
   /** Hard delete of many rows by id, in one statement. Only for derived links. */
   removeByIds<N extends TableName>(name: N, ids: string[]): Promise<void>;

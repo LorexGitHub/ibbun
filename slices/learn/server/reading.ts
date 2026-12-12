@@ -1,4 +1,4 @@
-import { headword, type ContentGraph, type ReadingPassage, type Token, type Word } from "@ibbun/content-graph";
+import { headword, type ContentGraph, type DictionaryWord, type ReadingPassage, type Token } from "@ibbun/content-graph";
 import type { FuriganaSetting } from "@ibbun/content-graph/levels";
 import type { Mastery } from "@ibbun/progress";
 import { JLPT_LEVELS, type StudyItemId } from "@ibbun/shared";
@@ -40,7 +40,7 @@ export const textView = (passage: ReadingPassage, reader: Reader): TextView => (
   sentences: passage.sentences.map((s) => sentenceView(reader, s)),
 });
 
-export const lookupView = (word: Word): LookupView => ({
+export const lookupView = (word: DictionaryWord): LookupView => ({
   label: headword(word),
   reading: word.readings[0]?.text ?? null,
   meanings: word.senses.flatMap((s) => s.glosses).slice(0, 4),

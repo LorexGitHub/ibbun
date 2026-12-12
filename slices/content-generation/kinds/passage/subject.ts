@@ -22,25 +22,9 @@ const wordFacts = async (auth: Authoring, id: string): Promise<Pick<Subject, "fa
   };
 };
 
-const kanjiFacts = async (auth: Authoring, id: string): Promise<Pick<Subject, "facts" | "recordIds"> | null> => {
-  const [kanji] = await auth.rows("kanji", { studyItemId: id });
-  if (!kanji) return null;
-  return {
-    facts: [
-      `Kanji: ${kanji.literal}`,
-      `Meanings: ${kanji.meanings.join(", ")}`,
-      `On readings: ${kanji.onReadings.join("、")}`,
-      `Kun readings: ${kanji.kunReadings.join("、")}`,
-    ],
-    recordIds: [],
-  };
-};
-
 export const subjectOf = async (auth: Authoring, studyItemId: string): Promise<Subject | null> => {
-  const [item] = await auth.rows("studyItem", { id: studyItemId, ...approved });
-  if (!item) return null;
-  if (item.type === "grammar_point") return grammarSubject(auth, studyItemId);
-  const found = item.type === "word" ? await wordFacts(auth, studyItemId) : item.type === "kanji" ? await kanjiFacts(auth, studyItemId) : null;
+  if ((await auth.rows("studyItem", { id: studyItemId, ...approved })).length) return grammarSubject(auth, studyItemId);
+  const found = (await auth.rows("word", { id: studyItemId, ...approved })).length ? await wordFacts(auth, studyItemId) : null;
   if (!found) return null;
   const current = currentLevel(await auth.rows("levelCandidate", { studyItemId }));
   const level = current === null ? "N1" : current;

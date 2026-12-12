@@ -11,7 +11,7 @@ const world = () => {
   const imported = randomUUID();
   graph.provenance.push({ id: imported, source: { kind: "authored", by: "test" }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
   const word = randomUUID();
-  graph.studyItem.push({ id: word, type: "word", approval: "approved", retired: false, provenanceId: imported });
+  graph.word.push({ id: word, priorityTags: [], usuallyKana: false, approval: "approved", retired: false, provenanceId: imported });
   graph.sourceKey.push({ dataset: "jmdict", upstreamKey: "1586820", recordId: word });
   graph.levelCandidate.push({ id: randomUUID(), studyItemId: word, level: "N3", kind: "list", approval: "approved", retired: false, provenanceId: imported });
   return { graph, a, word };

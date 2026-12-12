@@ -40,35 +40,30 @@ const contract = (make: () => Promise<ContentGraph>) => {
   });
 
   describe("studyItem", () => {
-    it("returns a Word with its visible forms, readings and senses in order, overrides applied", async () => {
-      const page = await cg.studyItem(id("taberu"));
-      expect(page?.item).toEqual({
-        type: "word",
-        id: id("taberu"),
-        level: "N5",
-        priorityTags: ["ichi1"],
-        usuallyKana: false,
-        forms: [
-          { id: g.ids.taberuForm, text: "食べる" },
-          { id: g.ids.taberuSecondForm, text: "喰べる" },
-        ],
-        readings: [{ id: g.ids.taberuReading, text: "たべる", pitchAccent: null }],
-        senses: [
-          {
-            id: g.ids.taberuSense,
-            partsOfSpeech: ["v1"],
-            glosses: ["to eat", "to consume"],
-            japaneseExplanation: "食べ物を口に入れて、かんで飲みこむこと。",
-          },
-        ],
+    it("returns a Grammar Point with its Japanese Explanation and related points, overrides applied", async () => {
+      const page = await cg.studyItem(id("teshimau"));
+      expect(page?.item).toMatchObject({
+        type: "grammar_point",
+        title: "〜てしまう",
+        meaning: "to do completely; to do by mistake",
+        japaneseExplanation: "動作が完了したことや、残念な気持ちを表す。",
+        level: "N3",
       });
+      expect(page?.links).toEqual([
+        {
+          kind: "relates_to",
+          relation: "contrast",
+          comparison: "ちゃう is the casual contraction.",
+          grammarPoint: { id: id("chau"), type: "grammar_point", level: null, label: "〜ちゃう", reading: null, meaning: "casual てしまう" },
+        },
+      ]);
     });
 
     it("returns the Examples with their Sentence and approved answer data, nothing unapproved", async () => {
-      const page = await cg.studyItem(id("taberu"));
+      const page = await cg.studyItem(id("teshimau"));
       expect(page?.examples).toEqual([
         {
-          id: g.ids.taberuExample,
+          id: g.ids.example,
           sentence: {
             id: g.ids.sentence,
             text: "パンを食べる。",
@@ -88,80 +83,12 @@ const contract = (make: () => Promise<ContentGraph>) => {
       ]);
     });
 
-    it("links a Word to the Kanji it contains", async () => {
-      const page = await cg.studyItem(id("taberu"));
-      expect(page?.links).toEqual([
-        {
-          kind: "contains_kanji",
-          position: 0,
-          kanji: { id: id("shoku"), type: "kanji", level: "N4", label: "食", reading: "ショク", meaning: "eat" },
-        },
-      ]);
-    });
-
-    it("returns a Kanji with the visible Words that contain it", async () => {
-      const page = await cg.studyItem(id("shoku"));
-      expect(page?.item).toMatchObject({
-        type: "kanji",
-        literal: "食",
-        meanings: ["eat", "food"],
-        knownWrongMeanings: [{ answer: "drink", explanation: "That is 飲." }],
-        level: "N4",
-      });
-      expect(page?.links).toEqual([
-        {
-          kind: "contained_in_word",
-          position: 0,
-          word: { id: id("taberu"), type: "word", level: "N5", label: "食べる", reading: "たべる", meaning: "to eat" },
-        },
-      ]);
-    });
-
-    it("returns a Grammar Point with its Japanese Explanation and related points", async () => {
-      const page = await cg.studyItem(id("teshimau"));
-      expect(page?.item).toMatchObject({
-        type: "grammar_point",
-        title: "〜てしまう",
-        meaning: "to do completely; to do by mistake",
-        japaneseExplanation: "動作が完了したことや、残念な気持ちを表す。",
-        level: "N3",
-      });
-      expect(page?.links).toEqual([
-        {
-          kind: "relates_to",
-          relation: "contrast",
-          comparison: "ちゃう is the casual contraction.",
-          grammarPoint: { id: id("chau"), type: "grammar_point", level: null, label: "〜ちゃう", reading: null, meaning: "casual てしまう" },
-        },
-      ]);
-    });
-
-    it("returns a Listening Clip with the Sentences it voices, in order", async () => {
-      const page = await cg.studyItem(id("clip"));
-      expect(page?.item).toEqual({ type: "listening_clip", id: id("clip"), level: null, kind: "sentence" });
-      expect(page?.links).toEqual([
-        {
-          kind: "voices",
-          position: 0,
-          speaker: "女",
-          voice: "四国めたん",
-          sentence: expect.objectContaining({ id: g.ids.sentence, text: "パンを食べる。" }),
-        },
-      ]);
-    });
-
-    it.each(["draftWord", "rejectedWord", "retiredWord", "missing"] as const)("returns nothing for %s", async (key) => {
+    it.each(["taberu", "draftWord", "missing"] as const)("returns nothing for %s, which is no visible Grammar Point", async (key) => {
       expect(await cg.studyItem(id(key))).toBeNull();
     });
 
     it("leaves out Examples whose Sentence is not approved", async () => {
-      expect((await cg.studyItem(id("nomu")))?.examples).toEqual([]);
-    });
-
-    it("ranks Level Candidates Editorial over List over Derived, ignoring unapproved and retired ones", async () => {
-      expect((await cg.studyItem(id("taberu")))?.item.level).toBe("N5");
-      expect((await cg.studyItem(id("nomu")))?.item.level).toBe("N4");
-      expect((await cg.studyItem(id("chau")))?.item.level).toBeNull();
+      expect((await cg.studyItem(id("chau")))?.examples).toEqual([]);
     });
 
     it("takes the newest of two Level Candidates of the same kind", async () => {
@@ -184,31 +111,27 @@ const contract = (make: () => Promise<ContentGraph>) => {
       });
     });
 
-    it.each(["draftWord", "rejectedWord", "retiredWord", "missing", "shoku", "teshimau", "clip"] as const)("returns nothing for %s", async (key) => {
+    it("ranks Level Candidates Editorial over List over Derived, ignoring unapproved and retired ones", async () => {
+      expect((await cg.word(id("taberu")))?.level).toBe("N5");
+      expect((await cg.word(id("nomu")))?.level).toBe("N4");
+    });
+
+    it.each(["draftWord", "rejectedWord", "retiredWord", "missing", "teshimau"] as const)("returns nothing for %s", async (key) => {
       expect(await cg.word(id(key))).toBeNull();
     });
   });
 
   describe("levelList", () => {
-    it("lists the visible Study Items of one type whose current level is that level", async () => {
-      expect((await cg.levelList("N5", "word")).map((s) => s.label)).toEqual(["食べる"]);
-      expect((await cg.levelList("N4", "word")).map((s) => s.label)).toEqual(["飲む"]);
-      expect((await cg.levelList("N4", "kanji")).map((s) => s.label)).toEqual(["食"]);
-      expect(await cg.levelList("N1", "grammar_point")).toEqual([]);
-    });
-  });
-
-  describe("listeningClips", () => {
-    it("lists the visible Listening Clips whose current level is that level", async () => {
-      expect(await cg.listeningClips("N5")).toEqual([id("clipAtN5")]);
-      expect(await cg.listeningClips("N1")).toEqual([]);
+    it("lists the visible Grammar Points whose current level is that level", async () => {
+      expect((await cg.levelList("N3", "grammar_point")).map((s) => s.label)).toEqual(["〜てしまう"]);
+      expect(await cg.levelList("N4", "grammar_point")).toEqual([]);
     });
   });
 
   describe("atLevel", () => {
-    it("keeps the Study Items whose current level is that level, in the order given", async () => {
-      expect(await cg.atLevel([id("clipAtN5"), id("nomu"), id("missing"), id("taberu"), id("chau")], "N5")).toEqual([id("clipAtN5"), id("taberu")]);
-      expect(await cg.atLevel([id("nomu"), id("taberu")], "N4")).toEqual([id("nomu")]);
+    it("keeps the Grammar Points whose current level is that level, in the order given", async () => {
+      expect(await cg.atLevel([id("chau"), id("missing"), id("teshimau"), id("taberu")], "N3")).toEqual([id("teshimau")]);
+      expect(await cg.atLevel([id("teshimau")], "N4")).toEqual([]);
       expect(await cg.atLevel([], "N5")).toEqual([]);
     });
   });
@@ -216,49 +139,38 @@ const contract = (make: () => Promise<ContentGraph>) => {
   describe("search", () => {
     const labels = async (q: string, limit?: number) => (await cg.search(q, limit === undefined ? undefined : { limit })).map((s) => s.label);
 
-    it("finds by written form, reading, gloss, Kanji meaning and Grammar title", async () => {
-      expect(await labels("食べる")).toEqual(["食べる"]);
-      expect(await labels("のむ")).toEqual(["飲む"]);
-      expect(await labels("CONSUME")).toEqual(["食べる"]);
-      expect(await labels("food")).toEqual(["食"]);
+    it("finds Grammar Points by title and meaning, and never a Word", async () => {
       expect(await labels("〜てしま")).toEqual(["〜てしまう"]);
+      expect(await labels("CASUAL")).toEqual(["〜ちゃう"]);
+      expect(await labels("食べる")).toEqual([]);
     });
 
     it("finds a Grammar Point by any of its forms, not only its title", async () => {
       expect(await labels("ちまいます")).toEqual(["〜てしまう"]);
     });
 
-    it("searches one type only when asked, so the limit is spent on it", async () => {
+    it("searches one type when asked", async () => {
       expect((await cg.search("to", { type: "grammar_point" })).map((s) => s.label)).toEqual(["〜てしまう"]);
-      expect((await cg.search("to", { type: "grammar_point", limit: 0 }))).toEqual([]);
-      expect((await cg.search("food", { type: "grammar_point" }))).toEqual([]);
+      expect(await cg.search("to", { type: "grammar_point", limit: 0 })).toEqual([]);
     });
 
-    it("puts exact matches before prefix matches before the rest", async () => {
-      expect(await labels("eat")).toEqual(["食", "食べる"]);
-      expect(await labels("食")).toEqual(["食", "食べる"]);
-      expect(await labels("飲")).toEqual(["飲", "飲む"]);
+    it("ranks exact matches first, then the Grammar Points on a level", async () => {
+      expect(await labels("〜ちゃう")).toEqual(["〜ちゃう"]);
+      expect(await labels("てしまう")).toEqual(["〜てしまう", "〜ちゃう"]);
     });
 
     it("reads a romaji query as kana too", async () => {
-      expect(await labels("taberu")).toEqual(["食べる"]);
-      expect(await labels(" NOMU ")).toEqual(["飲む"]);
+      expect(await labels("chimaimasu")).toEqual(["〜てしまう"]);
     });
 
     it("matches the overridden text, not the text it replaced", async () => {
-      expect(await labels("to devour")).toEqual([]);
-      expect(await labels("to consume")).toEqual(["食べる"]);
-    });
-
-    it("never finds invisible Study Items or sub-entries", async () => {
-      expect(await labels("draftword")).toEqual([]);
-      expect(await labels("retired form")).toEqual([]);
+      expect(await labels("to do completely; to do by mistake")).toEqual(["〜てしまう"]);
+      expect(await labels("by mistake")).toEqual(["〜てしまう"]);
     });
 
     it("returns nothing for a blank query and honours the limit", async () => {
       expect(await labels("  ")).toEqual([]);
-      expect(await labels("to")).toEqual(["食べる", "飲む", "〜てしまう"]);
-      expect(await labels("to", 1)).toHaveLength(1);
+      expect(await labels("てしまう", 1)).toHaveLength(1);
       expect(await labels("to", 0)).toEqual([]);
     });
   });
@@ -296,7 +208,7 @@ describe.each([
 
   it("reads a list of ids longer than one query can name", async () => {
     const absent = Array.from({ length: 130_000 }, (_, i) => `10000000-0000-4000-8000-${i.toString(16).padStart(12, "0")}` as StudyItemId);
-    expect(await createContentGraph(db).atLevel([...absent, id("taberu")], "N5")).toEqual([id("taberu")]);
+    expect(await createContentGraph(db).atLevel([...absent, id("teshimau")], "N3")).toEqual([id("teshimau")]);
   }, 60_000);
   });
 });

@@ -1,7 +1,7 @@
 import type { Clock } from "../authoring.ts";
 import { rules } from "../authoring.ts";
 import type { Store } from "../store.ts";
-import { kanjidic, kanjivg, tatoeba, unidic, yomitan } from "./datasets.ts";
+import { kanjidic, tatoeba, unidic, yomitan } from "./datasets.ts";
 import { jmdict } from "./jmdict.ts";
 import { wiktionary } from "./wiktionary.ts";
 import { tripped } from "./match.ts";
@@ -16,7 +16,7 @@ type Rules<R> = {
   retire: (ctx: RunCtx, id: string, surviving: R[], idOf: (key: string) => string) => Promise<void>;
 };
 
-const RULES: { [D in Dataset]: Rules<Records[D]> } = { jmdict, kanjidic, kanjivg, tatoeba, tanos, yomitan, "wiktionary-ja": wiktionary, unidic };
+const RULES: { [D in Dataset]: Rules<Records[D]> } = { jmdict, kanjidic, tatoeba, tanos, yomitan, "wiktionary-ja": wiktionary, unidic };
 
 /** Thrown inside the transaction so a tripped run rolls back everything it wrote. */
 class Tripped extends Error {
@@ -32,7 +32,9 @@ class Tripped extends Error {
 }
 
 const isLive = async (ctx: RunCtx, dataset: Dataset, id: string) => {
-  const table = { tatoeba: "sentence", "wiktionary-ja": "japaneseExplanation", tanos: "levelCandidate", yomitan: "levelCandidate", unidic: "wordReading", jmdict: "studyItem", kanjidic: "studyItem", kanjivg: "studyItem" } as const;
+  if (dataset === "kanjidic") return (await ctx.tx.rows("kanji", { id })).length > 0;
+  if (dataset === "tanos") return (await ctx.tx.rows("kanji", { id }))[0]?.level != null;
+  const table = { tatoeba: "sentence", "wiktionary-ja": "japaneseExplanation", yomitan: "levelCandidate", unidic: "wordReading", jmdict: "word" } as const;
   const [row] = await ctx.tx.rows(table[dataset], { id });
   return row !== undefined && !row.retired;
 };

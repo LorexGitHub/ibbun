@@ -19,10 +19,9 @@ const ofStudyItem = (table: string): Spec => ({ table, pk: "study_item_id", life
 
 export const PUBLISHED: Spec[] = [
   own("study_item", () => []),
-  ofStudyItem("kanji"),
-  ofStudyItem("word"),
+  { table: "kanji", pk: "id", lifecycle: false, refs: () => [] },
+  own("word", () => []),
   ofStudyItem("grammar_point"),
-  ofStudyItem("listening_clip"),
   own("word_form", fk(["word_id", "word"])),
   own("word_reading", fk(["word_id", "word"])),
   own("word_sense", fk(["word_id", "word"])),
@@ -31,14 +30,12 @@ export const PUBLISHED: Spec[] = [
   own("reading_passage", () => []),
   own("example", (r) => [["sentence", r.sentence_id], ["study_item", r.study_item_id], ["word_sense", r.target_sense_id]]),
   own("example_answer", fk(["example_id", "example"])),
-  own("word_contains_kanji", fk(["word_id", "word"], ["kanji_id", "kanji"])),
   own("sentence_uses_word", (r) => [["sentence", r.sentence_id], ["word", r.word_id], ["word_form", r.form_id], ["word_reading", r.reading_id], ["word_sense", r.sense_id]]),
   own("sentence_demonstrates_grammar", fk(["sentence_id", "sentence"], ["grammar_point_id", "grammar_point"])),
-  own("clip_voices_sentence", fk(["clip_id", "listening_clip"], ["sentence_id", "sentence"])),
   own("passage_contains_sentence", fk(["passage_id", "reading_passage"], ["sentence_id", "sentence"])),
   own("grammar_relates_to", fk(["from_id", "grammar_point"], ["to_id", "grammar_point"])),
   own("word_superseded_by", fk(["retired_word_id", "word"], ["word_id", "word"])),
-  own("level_candidate", fk(["study_item_id", "study_item"])),
+  own("level_candidate", fk(["study_item_id", "study_item|word"])),
   { table: "computed_level", pk: "record_id", lifecycle: false, refs: (r) => [[String(r.record_table), r.record_id]] },
 ];
 
@@ -104,7 +101,8 @@ type TableJob = { source: Pool; target: Pool; spec: Spec; where: string; copied:
 const copyTable = async ({ source, target, spec, where, copied, ids }: TableJob): Promise<TableReport> => {
   const columns = await columnsOf(target, spec.table);
   const report: TableReport = { table: spec.table, read: 0, copied: 0, changed: 0 };
-  const parentsCopied = (row: Row) => spec.refs(row).every(([table, id]) => id == null || copied.get(table)!.has(String(id)));
+  const parentsCopied = (row: Row) =>
+    spec.refs(row).every(([tables, id]) => id == null || tables.split("|").some((table) => copied.get(table)!.has(String(id))));
   for await (const page of pages(source, spec.table, spec.pk, where)) {
     const keep = page.filter(({ row }) => parentsCopied(row));
     for (const { id, row } of keep) {

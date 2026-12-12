@@ -21,7 +21,7 @@ describe("searchTerms", () => {
 describe("byRank", () => {
   const match = (tier: number, label: string, level: "N5" | "N2" | null, id = label) => ({
     tier,
-    summary: { id: id as StudyItemId, type: "word" as const, level, label, reading: null, meaning: null },
+    summary: { id: id as StudyItemId, type: "grammar_point" as const, level, label, reading: null, meaning: null },
   });
   const order = (...matches: ReturnType<typeof match>[]) => [...matches].sort(byRank).map((m) => m.summary.label);
 

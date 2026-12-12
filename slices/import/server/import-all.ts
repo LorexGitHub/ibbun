@@ -33,7 +33,7 @@ export const importEverything = async ({ imports, refreshes, grammarSeed, matche
   const editorial = await applyEditorialLevels(imports.authoring);
   say(`editorial levels: ${editorial.added} added${editorial.missing.length ? `, not in the graph: ${editorial.missing.join(", ")}` : ""}`);
   const rebuilt = await levels.rebuild();
-  say(`levels: ${rebuilt.changedLevels} changed, ${rebuilt.derivedAdded} derived`);
+  say(`levels: ${rebuilt.changedLevels} changed`);
   const matched = await runMatchers(matcherRuns);
   say(`matchers: ${matched.proposed} links proposed, ${matched.requested} Generation Requests opened`);
 };

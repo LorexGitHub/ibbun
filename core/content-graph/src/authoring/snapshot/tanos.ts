@@ -1,24 +1,22 @@
-import type { Row } from "../store.ts";
-import { settleLevel } from "./datasets.ts";
+import type { JlptLevel } from "@ibbun/shared";
 import type { RunCtx } from "./run.ts";
 import type { KanjiLevelRecord } from "./types.ts";
 
-const TANOS_URL = "https://web.archive.org/web/20200117222855/http://www.tanos.co.uk/jlpt/";
-const provenance = (ctx: RunCtx) => ctx.provenance("cc-by", "Jonathan Waller", TANOS_URL);
-
-/** The live Kanji with this literal, or null. Throws when KANJIDIC2 has not been imported at all, since every record would be skipped. */
 const kanjiFor = async (ctx: RunCtx, literal: string) => {
-  const [key] = await ctx.tx.rows("sourceKey", { dataset: "kanjidic", upstreamKey: literal });
-  const [kanji] = key ? await ctx.tx.rows("studyItem", { id: key.recordId }) : [];
-  if (kanji && !kanji.retired) return kanji;
+  const [kanji] = await ctx.tx.rows("kanji", { literal });
+  if (kanji) return kanji;
   if ((await ctx.tx.rows("sourceKey", { dataset: "kanjidic" })).length === 0) throw new Error("import KANJIDIC2 first: there are no Kanji to attach levels to");
   return null;
 };
 
-/**
- * Tanos kanji lists: each record is one List Level Candidate on the Kanji with that literal. The source key points at
- * the candidate, so a refresh rewrites only this source's candidates and never an Editorial one.
- */
+const setLevel = async (ctx: RunCtx, id: string, level: JlptLevel | null) => {
+  const [kanji] = await ctx.tx.rows("kanji", { id });
+  if (!kanji || kanji.level === level) return false;
+  await ctx.tx.update("kanji", { id }, { level });
+  ctx.counts.levelsChanged++;
+  return true;
+};
+
 export const tanos = {
   add: async (ctx: RunCtx, record: KanjiLevelRecord) => {
     const kanji = await kanjiFor(ctx, record.key);
@@ -26,28 +24,15 @@ export const tanos = {
       ctx.notes.push(`${record.key} is not in KANJIDIC2: skipped`);
       return null;
     }
-    const id = ctx.clock.newId();
-    const provenanceId = await provenance(ctx);
-    await settleLevel(ctx, kanji.id, () =>
-      ctx.tx.insert("levelCandidate", [{ id, studyItemId: kanji.id, level: record.level, kind: "list", approval: "approved", retired: false, provenanceId }]),
-    );
-    await ctx.sourceKey(record.key, id);
-    return id;
+    await setLevel(ctx, kanji.id, record.level);
+    await ctx.sourceKey(record.key, kanji.id);
+    return kanji.id;
   },
 
-  change: async (ctx: RunCtx, id: string, record: KanjiLevelRecord) => {
-    const [old] = (await ctx.tx.rows("levelCandidate", { id })) as [Row<"levelCandidate">];
-    if (!old.retired && old.level === record.level) return false;
-    await settleLevel(ctx, old.studyItemId, async () =>
-      ctx.tx.update("levelCandidate", { id }, { level: record.level, retired: false, provenanceId: await provenance(ctx) }),
-    );
-    return true;
-  },
+  change: (ctx: RunCtx, id: string, record: KanjiLevelRecord) => setLevel(ctx, id, record.level),
 
-  /** The list dropped the Kanji: its List candidate is Retired, and the Kanji keeps whatever level its other candidates give. */
   retire: async (ctx: RunCtx, id: string) => {
-    const [old] = (await ctx.tx.rows("levelCandidate", { id })) as [Row<"levelCandidate">];
     ctx.counts.retired++;
-    await settleLevel(ctx, old.studyItemId, () => ctx.tx.update("levelCandidate", { id }, { retired: true }));
+    await setLevel(ctx, id, null);
   },
 };

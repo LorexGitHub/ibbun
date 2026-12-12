@@ -28,10 +28,8 @@ describe("creditsOf", () => {
 const summary = (over: Partial<StudyItemSummary> = {}): StudyItemSummary => ({ id: id(1), type: "grammar_point", level: "N5", label: "〜は", reading: null, meaning: "topic marker", ...over });
 
 describe("summaryOf", () => {
-  it("keeps a Grammar Point's line, and drops a Kanji or a Word", () => {
+  it("keeps a Grammar Point's line", () => {
     expect(summaryOf(summary())).toEqual({ id: id(1), type: "grammar_point", level: "N5", label: "〜は", reading: null, meaning: "topic marker" });
-    expect(summaryOf(summary({ type: "word" }))).toBeNull();
-    expect(summaryOf(summary({ type: "kanji" }))).toBeNull();
   });
 });
 
@@ -54,26 +52,13 @@ describe("itemPageOf", () => {
     });
   });
 
-  it("shows nothing for a Kanji, a Word or a Listening Clip", () => {
-    const clip: StudyItemPage = { ...point, item: { type: "listening_clip", id: id(2), level: "N5", kind: "sentence" } };
-    const kanji: StudyItemPage = {
-      ...point,
-      item: { type: "kanji", id: id(3), level: "N5", literal: "日", meanings: [], onReadings: [], kunReadings: [], grade: null, frequency: null, strokeCount: 4, components: [], strokes: [], knownWrongMeanings: [] },
-    };
-    expect(itemPageOf(clip, learner)).toBeNull();
-    expect(itemPageOf(kanji, learner)).toBeNull();
-  });
-
-  it("links only the Grammar Points it relates to, with the comparison, and drops other links", () => {
+  it("links the Grammar Points it relates to, with the comparison", () => {
     const related = summary({ id: id(5), label: "〜ません" });
     const page = itemPageOf(
       {
         ...point,
         links: [
           { kind: "relates_to", relation: "contrast", comparison: "negative", grammarPoint: related },
-          { kind: "relates_to", relation: "see_also", comparison: null, grammarPoint: summary({ id: id(6), type: "word" }) },
-          { kind: "contains_kanji", position: 0, kanji: summary({ type: "kanji" }) },
-          { kind: "voices", position: 0, speaker: "女", voice: "v", sentence: { id: "s", text: "t", translationEn: null, tokens: [], attribution: [] } },
         ],
       },
       learner,

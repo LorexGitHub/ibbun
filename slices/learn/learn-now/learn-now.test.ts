@@ -60,9 +60,9 @@ describe("Learn now", () => {
     expect(batch.items[0]).toHaveProperty("prompt");
   });
 
-  it("refuses a Word or a Kanji: only Grammar Points are taught", async () => {
+  it("refuses a Word: only Grammar Points are taught", async () => {
     const t = await setup();
-    const other = t.fixture.graph.studyItem.find((i) => i.type !== "grammar_point")!.id;
+    const other = t.fixture.graph.word[0]!.id;
     expect((await t.send("GET", `/now/${other}`)).status).toBe(404);
     expect((await t.send("POST", "/skip", { studyItemId: other, now: true })).status).toBe(404);
   });

@@ -52,21 +52,6 @@ describe("the subject of a Reading Passage", () => {
     expect(await subjectOf(t.auth, t.wordId)).toBeNull();
   });
 
-  it("describes a Kanji by its literal, meanings and readings", async () => {
-    const t = setup();
-    expect(await subjectOf(t.auth, t.kanjiId)).toEqual({
-      level: "N4",
-      facts: ["Kanji: 食", "Meanings: eat", "On readings: ショク", "Kun readings: た.べる"],
-      recordIds: [t.kanjiId],
-    });
-  });
-
-  it("has nothing to say about a Kanji item without a Kanji row", async () => {
-    const t = setup();
-    t.graph.kanji.length = 0;
-    expect(await subjectOf(t.auth, t.kanjiId)).toBeNull();
-  });
-
   it("delegates a Grammar Point to the example-sentence subject", async () => {
     const t = setup();
     const subject = await subjectOf(t.auth, t.grammarId);
@@ -82,7 +67,7 @@ describe("the subject of a Reading Passage", () => {
   it("has nothing to say about an item that is missing or not approved", async () => {
     const t = setup();
     expect(await subjectOf(t.auth, randomUUID())).toBeNull();
-    t.graph.studyItem.find((i) => i.id === t.wordId)!.approval = "draft";
+    t.graph.word.find((w) => w.id === t.wordId)!.approval = "draft";
     expect(await subjectOf(t.auth, t.wordId)).toBeNull();
   });
 });

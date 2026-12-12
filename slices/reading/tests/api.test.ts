@@ -33,9 +33,8 @@ const buildGraph = (): Graph => {
     { id: ID(3), text: "本を見る。", translationEn: null, tokens: [token("本", "ホン", 0), token("を", "ヲ", 1), token("見る", "ミル", 2), token("。", "。", 4)], unlevelledWordCount: 0, ...life },
   );
   const word = (id: string, form: string, reading: string, gloss: string, level: "N5" | "N4", n: number) => {
-    graph.studyItem.push({ id, type: "word", ...life });
+    graph.word.push({ id, priorityTags: [], usuallyKana: false, ...life });
     graph.levelCandidate.push({ id: ID(n + 3), studyItemId: id, level, kind: "list", ...life });
-    graph.word.push({ studyItemId: id, priorityTags: [], usuallyKana: false });
     graph.wordForm.push({ id: ID(n), wordId: id, position: 0, text: form, ...life });
     graph.wordReading.push({ id: ID(n + 1), wordId: id, position: 0, text: reading, pitchAccent: null, ...life });
     graph.wordSense.push({ id: ID(n + 2), wordId: id, position: 0, partsOfSpeech: ["v1"], glosses: [gloss, "to devour"], ...life });

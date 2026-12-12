@@ -3,61 +3,47 @@ import { emptyGraph, type Graph } from "../graph.ts";
 
 /**
  * The hand-made N5 fixture graph for dev and test (#58): ibbun-owned content, all rights
- * reserved, written by an agent. Every Study Item has two approved Examples that meet the
- * approval rule (docs/review-answer-model.md#approval-rule).
+ * reserved, written by an agent. It holds Grammar Points, Sentences and Words only (ADR 0019).
+ * Every Grammar Point has two approved Examples that meet the approval rule
+ * (docs/review-answer-model.md#approval-rule); each Word has two Sentences that use it.
  */
 
-/** One Example Sentence: `target` is the substring the Example tests, `reading` its kana. */
 type Line = { text: string; en: string; target: string; reading: string; hint: string };
 
-type KanjiData = { literal: string; meanings: string[]; on: string[]; kun: string[]; strokes: number; grade: number };
-type WordData = { form: string; reading: string; glosses: string[]; pos: string[]; explanation: string; kanji: Record<string, string>; lines: [Line, Line] };
+type WordData = { form: string; reading: string; glosses: string[]; pos: string[]; lines: [Line, Line] };
 type GrammarData = { title: string; formation: string[]; meaning: string; explanation: string; lines: [Line, Line] };
-
-const KANJI: KanjiData[] = [
-  { literal: "日", meanings: ["day", "sun", "Japan"], on: ["ニチ", "ジツ"], kun: ["ひ", "-か"], strokes: 4, grade: 1 },
-  { literal: "月", meanings: ["month", "moon"], on: ["ゲツ", "ガツ"], kun: ["つき"], strokes: 4, grade: 1 },
-  { literal: "火", meanings: ["fire"], on: ["カ"], kun: ["ひ"], strokes: 4, grade: 1 },
-  { literal: "水", meanings: ["water"], on: ["スイ"], kun: ["みず"], strokes: 4, grade: 1 },
-  { literal: "木", meanings: ["tree", "wood"], on: ["ボク", "モク"], kun: ["き"], strokes: 4, grade: 1 },
-  { literal: "金", meanings: ["gold", "money"], on: ["キン", "コン"], kun: ["かね"], strokes: 8, grade: 1 },
-  { literal: "土", meanings: ["soil", "earth"], on: ["ド", "ト"], kun: ["つち"], strokes: 3, grade: 1 },
-  { literal: "山", meanings: ["mountain"], on: ["サン"], kun: ["やま"], strokes: 3, grade: 1 },
-  { literal: "川", meanings: ["river"], on: ["セン"], kun: ["かわ"], strokes: 3, grade: 1 },
-  { literal: "人", meanings: ["person"], on: ["ジン", "ニン"], kun: ["ひと"], strokes: 2, grade: 1 },
-];
 
 const line = (text: string, en: string, target: string, reading: string, hint: string): Line => ({ text, en, target, reading, hint });
 
 const WORDS: WordData[] = [
-  { form: "日本", reading: "にほん", glosses: ["Japan"], pos: ["n"], kanji: { "日": "に" }, explanation: "アジアの東にある国。",
+  { form: "日本", reading: "にほん", glosses: ["Japan"], pos: ["n"],
     lines: [line("日本はきれいな国です。", "Japan is a beautiful country.", "日本", "にほん", "Japan"),
             line("日本に行きたいです。", "I want to go to Japan.", "日本", "にほん", "Japan")] },
-  { form: "月", reading: "つき", glosses: ["moon"], pos: ["n"], kanji: { "月": "つき" }, explanation: "夜の空に見える、丸く光るもの。",
+  { form: "月", reading: "つき", glosses: ["moon"], pos: ["n"],
     lines: [line("今日は月がきれいです。", "The moon is beautiful tonight.", "月", "つき", "moon"),
             line("月を見ました。", "I looked at the moon.", "月", "つき", "moon")] },
-  { form: "火", reading: "ひ", glosses: ["fire", "flame"], pos: ["n"], kanji: { "火": "ひ" }, explanation: "物がもえるときに出る、あつくて赤いもの。",
+  { form: "火", reading: "ひ", glosses: ["fire", "flame"], pos: ["n"],
     lines: [line("火に気をつけてください。", "Please be careful with fire.", "火", "ひ", "fire"),
             line("火がつきません。", "The fire won't light.", "火", "ひ", "fire")] },
-  { form: "水", reading: "みず", glosses: ["water"], pos: ["n"], kanji: { "水": "みず" }, explanation: "のむことができる、色のないもの。",
+  { form: "水", reading: "みず", glosses: ["water"], pos: ["n"],
     lines: [line("水をください。", "Water, please.", "水", "みず", "water"),
             line("毎朝水を飲みます。", "I drink water every morning.", "水", "みず", "water")] },
-  { form: "木", reading: "き", glosses: ["tree"], pos: ["n"], kanji: { "木": "き" }, explanation: "地面から高く大きくのびる植物。",
+  { form: "木", reading: "き", glosses: ["tree"], pos: ["n"],
     lines: [line("庭に木があります。", "There is a tree in the garden.", "木", "き", "tree"),
             line("あの木は高いです。", "That tree is tall.", "木", "き", "tree")] },
-  { form: "お金", reading: "おかね", glosses: ["money"], pos: ["n"], kanji: { "金": "かね" }, explanation: "物を買うときにはらうもの。",
+  { form: "お金", reading: "おかね", glosses: ["money"], pos: ["n"],
     lines: [line("お金がありません。", "I have no money.", "お金", "おかね", "money"),
             line("銀行でお金を出します。", "I take out money at the bank.", "お金", "おかね", "money")] },
-  { form: "土", reading: "つち", glosses: ["soil", "earth"], pos: ["n"], kanji: { "土": "つち" }, explanation: "地面の、やわらかい茶色のもの。",
+  { form: "土", reading: "つち", glosses: ["soil", "earth"], pos: ["n"],
     lines: [line("手に土がつきました。", "I got soil on my hands.", "土", "つち", "soil"),
             line("この土はやわらかいです。", "This soil is soft.", "土", "つち", "soil")] },
-  { form: "山", reading: "やま", glosses: ["mountain"], pos: ["n"], kanji: { "山": "やま" }, explanation: "まわりより高くなっている、大きな土地。",
+  { form: "山", reading: "やま", glosses: ["mountain"], pos: ["n"],
     lines: [line("山に登りました。", "I climbed a mountain.", "山", "やま", "mountain"),
             line("あの山は高いです。", "That mountain is high.", "山", "やま", "mountain")] },
-  { form: "川", reading: "かわ", glosses: ["river"], pos: ["n"], kanji: { "川": "かわ" }, explanation: "水が長く流れているところ。",
+  { form: "川", reading: "かわ", glosses: ["river"], pos: ["n"],
     lines: [line("川で泳ぎました。", "I swam in the river.", "川", "かわ", "river"),
             line("家の近くに川があります。", "There is a river near my house.", "川", "かわ", "river")] },
-  { form: "人", reading: "ひと", glosses: ["person"], pos: ["n"], kanji: { "人": "ひと" }, explanation: "わたしたちのこと。男の人や女の人。",
+  { form: "人", reading: "ひと", glosses: ["person"], pos: ["n"],
     lines: [line("あの人は先生です。", "That person is a teacher.", "人", "ひと", "person"),
             line("店に人がたくさんいます。", "There are many people in the shop.", "人", "ひと", "person")] },
 ];
@@ -105,7 +91,7 @@ const spanOf = (text: string, target: string) => {
   return { spanStart: start, spanEnd: start + target.length };
 };
 
-export type N5Fixture = { graph: Graph; ids: { kanji: Ids; words: Ids; grammar: Ids } };
+export type N5Fixture = { graph: Graph; ids: { words: Ids; grammar: Ids } };
 type Ids = Record<string, StudyItemId>;
 
 /** Builds the N5 fixture graph. Pure: each call returns a fresh copy. */
@@ -116,9 +102,8 @@ export const n5Fixture = (): N5Fixture => {
   const life = { approval: "approved" as const, retired: false, provenanceId: FIXTURE_PROVENANCE_ID };
   graph.provenance.push({ id: FIXTURE_PROVENANCE_ID, source: { kind: "fixture" }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
 
-  const studyItem = (type: Graph["studyItem"][number]["type"]) => {
+  const levelled = () => {
     const id = next() as StudyItemId;
-    graph.studyItem.push({ id, type, ...life });
     graph.levelCandidate.push({ id: next(), studyItemId: id, level: "N5", kind: "editorial", ...life });
     return id;
   };
@@ -127,47 +112,33 @@ export const n5Fixture = (): N5Fixture => {
     graph.sentence.push({ id, text: l.text, translationEn: l.en, tokens: [], unlevelledWordCount: 0, ...life });
     return id;
   };
-  const example = (studyItemId: string, sentenceId: string, l: Line, target: string, reading: string, targetSenseId: string | null) => {
+  const example = (studyItemId: string, sentenceId: string, l: Line) => {
     const id = next();
-    graph.example.push({ id, sentenceId, studyItemId, ...spanOf(l.text, target), targetSenseId, hint: l.hint, comprehensionQuestion: null, ...life });
-    graph.exampleAnswer.push({ id: next(), exampleId: id, kind: "accepted", written: target, reading, message: null, ...life });
+    graph.example.push({ id, sentenceId, studyItemId, ...spanOf(l.text, l.target), targetSenseId: null, hint: l.hint, comprehensionQuestion: null, ...life });
+    graph.exampleAnswer.push({ id: next(), exampleId: id, kind: "accepted", written: l.target, reading: l.reading, message: null, ...life });
   };
-
-  const kanji: Ids = {};
-  for (const k of KANJI) {
-    kanji[k.literal] = studyItem("kanji");
-    graph.kanji.push({
-      studyItemId: kanji[k.literal]!, literal: k.literal, meanings: k.meanings, onReadings: k.on, kunReadings: k.kun,
-      grade: k.grade, frequency: null, strokeCount: k.strokes, components: [], strokes: [], knownWrongMeanings: [],
-    });
-  }
 
   const words: Ids = {};
   for (const w of WORDS) {
-    const id = studyItem("word");
+    const id = levelled();
     words[w.form] = id;
-    graph.word.push({ studyItemId: id, priorityTags: ["ichi1"], usuallyKana: false });
+    graph.word.push({ id, priorityTags: ["ichi1"], usuallyKana: false, ...life });
     const formId = next();
     const readingId = next();
     const senseId = next();
     graph.wordForm.push({ id: formId, wordId: id, position: 0, text: w.form, ...life });
     graph.wordReading.push({ id: readingId, wordId: id, position: 0, text: w.reading, pitchAccent: null, ...life });
     graph.wordSense.push({ id: senseId, wordId: id, position: 0, partsOfSpeech: w.pos, glosses: w.glosses, ...life });
-    graph.japaneseExplanation.push({ id: next(), wordSenseId: senseId, grammarPointId: null, text: w.explanation, ...life });
-    Object.keys(w.kanji).forEach((literal) =>
-      graph.wordContainsKanji.push({ id: next(), wordId: id, kanjiId: kanji[literal]!, position: w.form.indexOf(literal), ...life }),
-    );
     for (const l of w.lines) {
       const sentenceId = sentence(l);
       graph.sentenceUsesWord.push({ id: next(), sentenceId, wordId: id, formId, readingId, senseId, ...spanOf(l.text, l.target), ...life });
-      example(id, sentenceId, l, l.target, l.reading, null);
-      for (const [literal, reading] of Object.entries(w.kanji)) example(kanji[literal]!, sentenceId, l, literal, reading, senseId);
     }
   }
 
   const grammar: Ids = {};
   for (const g of GRAMMAR) {
-    const id = studyItem("grammar_point");
+    const id = levelled();
+    graph.studyItem.push({ id, type: "grammar_point", ...life });
     grammar[g.title] = id;
     const text = g.title.replace(/^〜| \(.*\)$/g, "");
     graph.grammarPoint.push({ studyItemId: id, title: g.title, forms: [{ text, register: "polite" }], formation: g.formation, register: "neutral", meaning: g.meaning, notes: null, matcherRule: null });
@@ -175,9 +146,9 @@ export const n5Fixture = (): N5Fixture => {
     for (const l of g.lines) {
       const sentenceId = sentence(l);
       graph.sentenceDemonstratesGrammar.push({ id: next(), sentenceId, grammarPointId: id, ...spanOf(l.text, l.target), ...life });
-      example(id, sentenceId, l, l.target, l.reading, null);
+      example(id, sentenceId, l);
     }
   }
 
-  return { graph, ids: { kanji, words, grammar } };
+  return { graph, ids: { words, grammar } };
 };

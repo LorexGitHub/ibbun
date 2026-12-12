@@ -113,9 +113,8 @@ describe("GET /items/:id/question", () => {
     expect((await bare.request(`/items/${ids.grammar["〜です"]}/question`, { headers })).status).toBe(404);
   });
 
-  it("answers 404 for a Word or a Kanji: Cram practises Grammar Points only", async () => {
+  it("answers 404 for a Word: Cram practises Grammar Points only", async () => {
     expect((await get(`/items/${ids.words["山"]}/question`)).status).toBe(404);
-    expect((await get(`/items/${ids.kanji["山"]}/question`)).status).toBe(404);
   });
 
   it("answers 400 for an id that is not a Study Item id", async () => {
@@ -232,8 +231,8 @@ describe("POST /answers", () => {
     expect(await progress.log(learnerId)).toEqual([]);
   });
 
-  it("refuses to grade an answer for a Word, even with one of its own Examples", async () => {
-    const page = (await createFakeContentGraph(graph).studyItem(ids.words["山"]!))!;
+  it("refuses to grade an answer for a Word, even with a real Example", async () => {
+    const page = (await createFakeContentGraph(graph).studyItem(ids.grammar["〜です"]!))!;
     const body = { studyItemId: ids.words["山"], exampleId: page.examples[0]!.id, facets: [{ facet: "japanese", input: "やま" }], attempts: [], hintsOpened: [], revealed: false };
     expect((await post("/answers", body)).status).toBe(404);
     expect(await progress.log(learnerId)).toEqual([]);

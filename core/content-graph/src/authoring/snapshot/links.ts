@@ -21,7 +21,8 @@ const group = <T extends { wordId: string }>(rows: T[]) => {
 const push = (map: Map<string, string[]>, key: string, id: string) => map.set(key, [...(map.get(key) ?? []), id]);
 
 const load = async ({ tx }: RunCtx): Promise<Index> => {
-  const live = new Set((await tx.rows("studyItem", { type: "word", retired: false })).map((i) => i.id));
+  const words = await tx.rows("word", { retired: false });
+  const live = new Set(words.map((w) => w.id));
   const forms = group((await tx.rows("wordForm", { retired: false })).filter((f) => live.has(f.wordId)));
   const readings = group((await tx.rows("wordReading", { retired: false })).filter((r) => live.has(r.wordId)));
   const byText = new Map<string, string[]>();
@@ -32,7 +33,7 @@ const load = async ({ tx }: RunCtx): Promise<Index> => {
   return {
     byEntry: new Map((await tx.rows("sourceKey", { dataset: "jmdict" })).filter((k) => live.has(k.recordId)).map((k) => [k.upstreamKey, k.recordId])),
     byText,
-    common: new Set((await tx.rows("word")).filter((w) => w.priorityTags.includes("common")).map((w) => w.studyItemId)),
+    common: new Set(words.filter((w) => w.priorityTags.includes("common")).map((w) => w.id)),
     forms,
     readings,
     senses,

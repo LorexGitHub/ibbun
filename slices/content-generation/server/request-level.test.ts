@@ -25,7 +25,7 @@ const setup = () => {
   };
   const addWord = (level: JlptLevel) => {
     const id = randomUUID();
-    w.graph.studyItem.push({ id, type: "word", ...w.life });
+    w.graph.word.push({ id, priorityTags: [], usuallyKana: false, ...w.life });
     w.graph.levelCandidate.push({ id: randomUUID(), studyItemId: id, level, kind: "list", ...w.life });
     return id;
   };
