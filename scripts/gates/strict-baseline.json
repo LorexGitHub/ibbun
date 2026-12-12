@@ -30,12 +30,6 @@
     "comment-not-why": 7,
     "comment-reference": 1
   },
-  "platform/db": {
-    "comment-count": 1,
-    "comment-jsdoc": 11,
-    "comment-not-why": 6,
-    "unsafe-cast": 2
-  },
   "platform/ui": {
     "comment-count": 10,
     "comment-jsdoc": 76,
