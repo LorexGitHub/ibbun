@@ -10,7 +10,7 @@
   "apps/web": {
     "comment-count": 3,
     "comment-jsdoc": 29,
-    "comment-not-why": 21,
+    "comment-not-why": 19,
     "comment-reference": 4
   },
   "apps/worker": {
@@ -38,13 +38,6 @@
     "comment-not-why": 16,
     "parse-without-400": 7,
     "strict-object": 2
-  },
-  "core/learning-path": {
-    "comment-count": 2,
-    "comment-jsdoc": 32,
-    "comment-not-why": 1,
-    "parse-without-400": 7,
-    "strict-object": 1
   },
   "e2e": {
     "comment-not-why": 7,
@@ -80,7 +73,7 @@
   "platform/ui": {
     "comment-count": 10,
     "comment-jsdoc": 76,
-    "comment-not-why": 46,
+    "comment-not-why": 41,
     "comment-reference": 9,
     "unsafe-cast": 2
   },
@@ -94,14 +87,14 @@
   "slices/browse": {
     "comment-count": 1,
     "comment-jsdoc": 30,
-    "comment-not-why": 6,
+    "comment-not-why": 5,
     "parse-without-400": 17,
     "strict-object": 9
   },
   "slices/content-approval": {
     "comment-count": 11,
     "comment-jsdoc": 149,
-    "comment-not-why": 6,
+    "comment-not-why": 5,
     "parse-without-400": 6,
     "strict-object": 9,
     "unsafe-cast": 13
@@ -116,7 +109,7 @@
   "slices/cram": {
     "comment-count": 2,
     "comment-jsdoc": 33,
-    "comment-not-why": 5,
+    "comment-not-why": 4,
     "parse-without-400": 4,
     "strict-object": 4,
     "unsafe-cast": 5
@@ -124,7 +117,7 @@
   "slices/dashboard": {
     "comment-count": 2,
     "comment-jsdoc": 45,
-    "comment-not-why": 11,
+    "comment-not-why": 9,
     "comment-reference": 2,
     "parse-without-400": 19,
     "strict-object": 5
@@ -132,7 +125,7 @@
   "slices/import": {
     "comment-count": 12,
     "comment-jsdoc": 180,
-    "comment-not-why": 17,
+    "comment-not-why": 16,
     "comment-reference": 3,
     "parse-without-400": 11,
     "strict-object": 26,
@@ -141,14 +134,14 @@
   "slices/placement": {
     "comment-count": 1,
     "comment-jsdoc": 19,
-    "comment-not-why": 6,
+    "comment-not-why": 5,
     "parse-without-400": 5,
     "strict-object": 6
   },
   "slices/reviews": {
     "comment-count": 4,
     "comment-jsdoc": 67,
-    "comment-not-why": 19,
+    "comment-not-why": 14,
     "parse-without-400": 16,
     "safe-parse-data": 1,
     "strict-object": 12,
