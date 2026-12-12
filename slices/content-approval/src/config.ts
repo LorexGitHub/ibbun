@@ -1,12 +1,8 @@
 import type { JlptLevel } from "@ibbun/shared";
 
-/** The numbers the checks and the reviewer's outcome use (docs/content-approval.md). */
 export type ApprovalConfig = {
-  /** Check 8: most characters a Sentence may have at each level. */
   lengthCaps: Record<JlptLevel, number>;
-  /** Check 7: bigram similarity at or above which two Sentences are near-duplicates. */
   nearDuplicate: number;
-  /** Below this reviewer confidence (0–1) a draft escalates instead of being approved. */
   minConfidence: number;
 };
 

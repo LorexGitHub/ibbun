@@ -14,15 +14,12 @@ import { escalateWords, outOfReachWords, wordsWithWrongLevel } from "./word-leve
 import type { Sampling } from "../sampling/sampler.ts";
 import { review, type Judgement, type Review } from "./reviewer.ts";
 
-/** `progress` and `texts` are the Learner's, for the Learner-aware checks of Batch and Practice Texts. */
 export type ReviewDeps = { authoring: Authoring; nlp: Nlp; llm: Llm; jobs: Jobs; config: ApprovalConfig; sampling: Sampling; progress: Progress; texts: Texts };
 
 const CHECKS: Decider = { kind: "derived", process: "content-approval/automatic-checks", version: "1" };
 
-/** `held`: the reviewer approved, but spot-check sampling has paused this kind, so the draft waits for the supervisor. */
 type Result = Judgement | { outcome: "held" };
 
-/** Records one Approval Decision per record of the unit; an escalation is recorded on the primary record only. */
 const decideUnit = async (a: Authoring, draft: Draft, outcome: DecisionOutcome, decider: Decider, reason?: string, verdicts: Review["verdicts"] = []) => {
   const levels = outcome === "approved" && draft.kind === "grammar-fields" ? draft.levels : [];
   const records = outcome === "escalated" ? [draft.primary] : [...levels, ...draft.records];
@@ -36,7 +33,6 @@ const automatic = (a: Authoring, d: ReviewDeps, draft: Draft): Promise<ExampleCh
   return draft.kind === "grammar-fields" ? checkGrammarFields(a, draft) : checkExplanation(a, draft);
 };
 
-/** Lets spot-check sampling draw the reviewer's approval; a paused kind is held back instead of approved. */
 const approve = async (d: ReviewDeps, draft: Draft, requestId: string, decider: Extract<Decider, { kind: "reviewer" }>, verdicts: Review["verdicts"]): Promise<Result> => {
   const { model, rubricVersion } = decider;
   const gate = await d.sampling.admit({ kind: draft.kind, model, rubricVersion, primary: draft.primary, unit: draft.records, requestId });
@@ -45,10 +41,6 @@ const approve = async (d: ReviewDeps, draft: Draft, requestId: string, decider: 
   return { outcome: "approved" };
 };
 
-/**
- * A text that fails only because a Word is above its level may have a wrongly levelled Word, not a wrong text
- * (ADR 0023). When the reviewer says so of every such Word, the Words go to the supervisor and the text waits as a draft.
- */
 const escalateWordLevels = async (d: ReviewDeps, draft: Draft, check: PracticeTextCheck | BatchTextCheck): Promise<Judgement | undefined> => {
   if (draft.kind !== "reading-passage" && draft.kind !== "practice-text") return undefined;
   const words = outOfReachWords(check.sentences, check.failures);
@@ -61,7 +53,6 @@ const escalateWordLevels = async (d: ReviewDeps, draft: Draft, check: PracticeTe
   return { outcome: "escalated", reason };
 };
 
-/** Checks one draft, then (only if it passed) asks the reviewer, and records the decision. */
 const decideDraft = async (d: ReviewDeps, draft: Draft, requestId: string): Promise<Result> => {
   const a = d.authoring;
   const check = await automatic(a, d, draft);
@@ -80,7 +71,6 @@ const decideDraft = async (d: ReviewDeps, draft: Draft, requestId: string): Prom
   return judgement;
 };
 
-/** The drafts still to decide. Finished and failed requests have none; an open request whose run wrote nothing is a fault. */
 const draftsToReview = async (a: Authoring, texts: Texts, request: GenerationRequest, runId: string): Promise<Draft[]> => {
   if (request.status === "done" || request.status === "failed") return [];
   const drafts = await draftsOfRun(a, texts, request.kind, runId);
@@ -88,17 +78,12 @@ const draftsToReview = async (a: Authoring, texts: Texts, request: GenerationReq
   return drafts;
 };
 
-/** One rejection in the run uses the request's one attempt; it is done only when every draft was approved. */
 const settle = async (d: ReviewDeps, requestId: string, results: Result[]) => {
   const rejected = results.flatMap((r) => (r.outcome === "rejected" ? [r.reason] : []));
   if (rejected.length) return retry(d, requestId, rejected);
   if (results.every((r) => r.outcome === "approved")) await d.authoring.setGenerationStatus(requestId, "done");
 };
 
-/**
- * `content.review`: tokenise, check, review and decide every draft a Generation Run wrote
- * (docs/content-approval.md#pipeline). Running it again after a crash only handles drafts still undecided.
- */
 export const reviewRun = async (d: ReviewDeps, { requestId, runId }: { requestId: string; runId: string }) => {
   const [request] = await d.authoring.rows("generationRequest", { id: requestId });
   if (!request) throw new Error(`no Generation Request ${requestId}`);

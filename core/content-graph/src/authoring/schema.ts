@@ -46,25 +46,8 @@ export const generationRun = contentGraph.table("generation_run", {
   at: timestamp("at", { withTimezone: true }).notNull(),
 });
 
-/** Why something waits in the Content Approval queue (content-approval.md, import-pipeline.md#the-queue). */
-export const QUEUE_REASONS = [
-  "stale override",
-  "orphaned override",
-  "example redrafted",
-  "superseded",
-  "unmatched sense",
-  "suspended",
-  "breaker tripped",
-  "budget exhausted",
-  "generation failed",
-  "escalated",
-  "staleness alarm",
-  "level disagreement",
-  "merge proposal",
-  "sense alignment",
-  "answer flag",
-] as const;
-export type QueueReason = (typeof QUEUE_REASONS)[number];
+import type { QueueReason } from "./queue-reasons.ts";
+export { QUEUE_REASONS, type QueueReason } from "./queue-reasons.ts";
 
 export const queueEntry = contentGraph.table("queue_entry", {
   id: uuid("id").primaryKey(),

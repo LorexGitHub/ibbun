@@ -1,0 +1,34 @@
+import { randomUUID } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
+import { checkedSentence } from "./checks.ts";
+
+const life = { approval: "approved" as const, retired: false, provenanceId: "p1" };
+
+const world = () => {
+  const graph = emptyGraph();
+  const word = (form: string, level: "N5" | "N4" | null) => {
+    const id = randomUUID();
+    graph.studyItem.push({ id, type: "word", ...life });
+    graph.word.push({ studyItemId: id, priorityTags: [], usuallyKana: false });
+    graph.wordForm.push({ id: randomUUID(), wordId: id, position: 0, text: form, ...life });
+    if (level) graph.levelCandidate.push({ id: randomUUID(), studyItemId: id, level, kind: "list", ...life });
+    return id;
+  };
+  return { graph, a: createFakeAuthoring(graph), word };
+};
+
+const token = (lemma: string, start: number) => ({ surface: lemma, lemma, reading: lemma, partOfSpeech: ["名詞"], conjugationForm: null, start, end: start + lemma.length });
+
+describe("linking tokens to Words", () => {
+  it("links a spelling shared by several Words to the easiest levelled one, an unlevelled-only spelling to its Word, and an unknown one to nothing", async () => {
+    const w = world();
+    w.word("かう", null);
+    w.word("かう", "N4");
+    const easiest = w.word("かう", "N5");
+    const lone = w.word("ぬえ", null);
+    const sentence = { id: randomUUID(), text: "かうぬえぽ", translationEn: null, tokens: [], unlevelledWordCount: 0, ...life };
+    const checked = await checkedSentence(w.a, sentence, [token("かう", 0), token("ぬえ", 2), token("ぽ", 4)]);
+    expect(checked.tokens.map((t) => t.word)).toEqual([{ id: easiest, level: "N5" }, { id: lone, level: null }, null]);
+  });
+});

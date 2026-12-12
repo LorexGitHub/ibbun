@@ -40,16 +40,13 @@ type Options = {
   attempts?: number;
   kind?: string;
   explanation?: string;
-  /** What the Example or explanation is about; a word (水) unless said. */
   item?: "word" | "grammar" | "kanji";
   rule?: unknown;
   span?: [number, number];
-  /** Kanji the explanation text may use: literal and KANJIDIC2 grade. */
   kanji?: { literal: string; grade: number | null };
   answerMessage?: string;
 };
 
-/** A request with one drafted Example for 水 (「水を飲む。」), the Words it needs and a Generation Run that wrote it. */
 const world = async (options: Options = {}) => {
   const graph: Graph = emptyGraph();
   const a = createFakeAuthoring(graph);
@@ -211,6 +208,24 @@ describe("content.review", () => {
     expect((await w.a.queue({ reason: "escalated" })).map((e) => e.recordId)).toEqual([w.example]);
     expect(requestRow(w).status).toBe("in review");
     expect(generated).toEqual([]);
+  });
+
+  it("escalates a draft when the reviewer's answer has an unknown key, instead of approving it", async () => {
+    const w = await world();
+    await run(w, (call) => ({ ...approving()(call), extra: true }));
+    expect(exampleRow(w).approval).toBe("draft");
+    expect((await w.a.decisions(w.example))[0]).toMatchObject({ outcome: "escalated" });
+  });
+
+  it("escalates a draft when the reviewer's confidence is out of range or a verdict names nothing", async () => {
+    for (const bad of [{ confidence: 1.5 }, { confidence: -0.1 }]) {
+      const w = await world();
+      await run(w, (call) => ({ ...approving()(call), ...bad }));
+      expect(exampleRow(w).approval).toBe("draft");
+    }
+    const w = await world();
+    await run(w, () => ({ verdicts: [], confidence: 0.9, bothReadingsAcceptable: false }));
+    expect(exampleRow(w).approval).toBe("draft");
   });
 
   it("escalates when two readings are both acceptable", async () => {

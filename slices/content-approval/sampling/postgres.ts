@@ -19,7 +19,6 @@ const toSample = (row: typeof sample.$inferSelect): Sample => ({
   settledAt: row.settledAt,
 });
 
-/** The sampling store over the `content_approval` schema. */
 export const createPostgresStore = (db: Db): SamplingStore => ({
   async state(kind) {
     const [row] = await db.select().from(kindState).where(eq(kindState.kind, kind));

@@ -21,7 +21,6 @@ import type { ExampleDraft, ExplanationDraft } from "./drafts.ts";
 
 type StoredToken = Row<"sentence">["tokens"][number];
 
-/** Sudachi's tokens with the offsets and field names the Content Graph stores (so grading never calls NLP). */
 export const toStoredTokens = (tokens: readonly NlpToken[]): StoredToken[] => {
   let start = 0;
   return tokens.map((t) => {
@@ -44,21 +43,15 @@ const visible = (row: { approval: string; retired: boolean }) => row.approval ==
 export const levelOf = async (a: Authoring, studyItemId: string): Promise<Level> =>
   currentLevel(await a.rows("levelCandidate", { studyItemId }));
 
-/** Easiest first; Unlevelled last. */
-const byLevel = (x: { level: Level }, y: { level: Level }) =>
-  x.level === null ? (y.level === null ? 0 : 1) : y.level === null ? -1 : compareLevels(x.level, y.level);
 
-/**
- * Links each token to the approved JMdict Word whose written form or reading is its lemma. When several
- * Words share it (いる, 母), the easiest levelled one: the Sentence most likely means the word a learner meets first.
- */
 const linkTokens = async (a: Authoring, tokens: StoredToken[]): Promise<LinkedToken[]> => {
   const wordFor = async (lemma: string): Promise<LinkedToken["word"]> => {
     const forms = (await a.rows("wordForm", { text: lemma })).filter(visible);
     const readings = forms.length ? [] : (await a.rows("wordReading", { text: lemma })).filter(visible);
     const ids = [...new Set([...forms, ...readings].map((r) => r.wordId))];
     const words = await Promise.all(ids.map(async (id) => ({ id, level: await levelOf(a, id) })));
-    return words.sort(byLevel)[0] ?? null;
+    const levelled = words.flatMap((w) => (w.level ? [{ id: w.id, level: w.level }] : [])).sort((x, y) => compareLevels(x.level, y.level));
+    return levelled[0] || words[0] || null;
   };
   return Promise.all(tokens.map(async (token) => ({ ...token, word: await wordFor(token.lemma) })));
 };
@@ -71,7 +64,6 @@ const linkedGrammar = async (a: Authoring, sentenceId: string) =>
     })),
   );
 
-/** A Sentence with its stored tokens linked to approved Words and its Grammar Point links, as the checks read it. */
 export const checkedSentence = async (a: Authoring, sentence: Row<"sentence">, tokens: StoredToken[]): Promise<CheckedSentence> => ({
   text: sentence.text,
   translationEn: sentence.translationEn,
@@ -100,14 +92,12 @@ const targetOf = async (a: Authoring, { example }: ExampleDraft, level: JlptLeve
   throw new Error(`no automatic checks for Examples of a ${item ? item.type : "missing"} Study Item`);
 };
 
-/** The generator's reading for the target is its accepted answer's reading; Sudachi's is the span's tokens. */
 const spanReading = (draft: ExampleDraft, sentence: CheckedSentence): ReadingDisagreement | null => {
   const generator = draft.answers.find((x) => x.kind === "accepted")?.reading;
   const inSpan = sentence.tokens.filter((t) => t.start >= draft.example.spanStart && t.end <= draft.example.spanEnd);
   return generator ? readingDisagreement({ ...sentence, tokens: inSpan }, generator) : null;
 };
 
-/** Tokenises an Example's Sentence and runs the Sentence checks over the stored tokens. */
 export const checkExample = async (a: Authoring, nlp: Nlp, config: ApprovalConfig, draft: ExampleDraft): Promise<ExampleCheck> => {
   const tokens = toStoredTokens(await nlp.tokenize(draft.sentence.text));
   const { sentence, example } = draft;
@@ -115,14 +105,12 @@ export const checkExample = async (a: Authoring, nlp: Nlp, config: ApprovalConfi
   const own = await levelOf(a, example.studyItemId);
   const level = own === null ? "N1" : own;
   const existing = (await a.rows("sentence")).filter((s) => visible(s) && s.id !== sentence.id).map((s) => s.text);
-  // The whole-Sentence reading check does not apply: the generator gives a reading for the target only (see spanReading).
   const { failures } = checkExampleSentence({ sentence: checked, generatorReading: "" }, await targetOf(a, draft, level), existing, config);
   const disagreement = spanReading(draft, checked);
   return { failures, readingDisagreements: disagreement ? [disagreement] : [], tokens, level };
 };
 
 const KANJI = /\p{Script=Han}/u;
-/** KANJIDIC2 grades 1–8 are the jōyō Kanji (docs/jlpt-levels.md). */
 const isJoyo = (grade: number | null) => grade !== null && grade >= 1 && grade <= 8;
 
 const kanjiFacts = async (a: Authoring, text: string): Promise<Map<string, KanjiFacts>> => {
@@ -151,7 +139,6 @@ const senseExplanationTarget = async (a: Authoring, senseId: string): Promise<Ex
   return { headwords: [...forms, ...readings], meaning: sense.glosses.join("; "), itemId: sense.wordId };
 };
 
-/** The headwords an explanation must not use, and the target's English meaning and Study Item. */
 const explanationTarget = (a: Authoring, { explanation }: ExplanationDraft): Promise<ExplanationTarget> => {
   if (explanation.grammarPointId) return grammarExplanationTarget(a, explanation.grammarPointId);
   if (explanation.wordSenseId) return senseExplanationTarget(a, explanation.wordSenseId);
@@ -160,12 +147,12 @@ const explanationTarget = (a: Authoring, { explanation }: ExplanationDraft): Pro
 
 const fromWiktionary = async (a: Authoring, provenanceId: string): Promise<boolean> => {
   const [provenance] = await a.rows("provenance", { id: provenanceId });
-  if (provenance?.source.kind !== "import") return false;
-  const [run] = await a.rows("importRun", { id: provenance.source.importRunId });
-  return run?.dataset === WIKTIONARY;
+  const { source } = provenance!;
+  if (source.kind !== "import") return false;
+  const [run] = await a.rows("importRun", { id: source.importRunId });
+  return run!.dataset === WIKTIONARY;
 };
 
-/** The ja Wiktionary entries for the target, kept for the reviewer to compare the draft with. */
 const wiktionaryReferences = async (a: Authoring, { explanation }: ExplanationDraft): Promise<string[]> => {
   const mine = explanation.grammarPointId ? { grammarPointId: explanation.grammarPointId } : { wordSenseId: explanation.wordSenseId! };
   const found: string[] = [];

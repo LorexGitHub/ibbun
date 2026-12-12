@@ -4,7 +4,7 @@ import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
 import { ContentGenerate } from "@ibbun/content-graph/jobs";
 import { createFakeJobs, handler } from "@ibbun/jobs";
 import { createFakeProgress } from "@ibbun/progress/testing";
-import { LearnerId, StudyItemId } from "@ibbun/shared";
+import type { LearnerId, StudyItemId } from "@ibbun/shared";
 import { DEFAULT_SAMPLING, type SamplingConfig } from "./config.ts";
 import { createSampling, type Approval } from "./sampler.ts";
 import { createMemoryStore } from "./store.ts";
@@ -22,7 +22,6 @@ const setup = (config: Partial<SamplingConfig> = {}, random = () => 0.99) => {
     return { id, generationRunId };
   };
 
-  /** A live Example (a Sentence and one accepted answer), approved by the reviewer. */
   const liveExample = async (over: { rubricVersion?: string; model?: string; run?: ReturnType<typeof randomUUID>; studyItemId?: string } = {}) => {
     const { id: provenanceId, generationRunId } = provenance(over.run);
     const [sentenceId, exampleId, studyItemId] = [randomUUID(), randomUUID(), over.studyItemId ?? randomUUID()];
@@ -52,7 +51,7 @@ const setup = (config: Partial<SamplingConfig> = {}, random = () => 0.99) => {
   });
 
   const meet = (exampleId: string, studyItemId: string) =>
-    progress.record({ learnerId: LearnerId.parse(randomUUID()), studyItemId: StudyItemId.parse(studyItemId), kind: "srs", passed: true, at: "2026-11-07T00:00:00Z", exampleId });
+    progress.record({ learnerId: randomUUID() as LearnerId, studyItemId: studyItemId as StudyItemId, kind: "srs", passed: true, at: "2026-11-07T00:00:00Z", exampleId });
 
   return { graph, authoring, sampling, jobs, generated, liveExample, approval, meet, provenance };
 };
@@ -157,6 +156,29 @@ describe("a spot-check that rejects live content", () => {
     }
     for (const sample of await open(s)) await s.sampling.verdict(sample.id, "reject");
     expect(s.graph.japaneseExplanation.map((x) => [x.approval, x.retired])).toEqual([["approved", true], ["approved", true], ["rejected", false]]);
+  });
+
+  it("rejects a Japanese Explanation that is gone or names no Study Item without retiring anything", async () => {
+    const s = setup({ calibration: 2 });
+    const life = { approval: "approved" as const, retired: false, provenanceId: s.provenance().id };
+    const orphan = { id: randomUUID(), wordSenseId: null, grammarPointId: null, text: "みず", ...life };
+    s.graph.japaneseExplanation.push(orphan);
+    for (const id of [orphan.id, randomUUID()]) {
+      const primary = { table: "japaneseExplanation" as const, id };
+      await s.sampling.admit({ kind: "japanese-explanation", model: "opus", rubricVersion: "v1", primary, unit: [primary], requestId: randomUUID() });
+    }
+    for (const sample of await open(s)) await s.sampling.verdict(sample.id, "reject");
+    expect(s.graph.japaneseExplanation.map((x) => [x.approval, x.retired])).toEqual([["rejected", false]]);
+  });
+
+  it("refuses to settle a Japanese Explanation whose Grammar Point is not a Study Item id", async () => {
+    const s = setup({ calibration: 1 });
+    const life = { approval: "approved" as const, retired: false, provenanceId: s.provenance().id };
+    const broken = { id: randomUUID(), wordSenseId: null, grammarPointId: "not-an-id", text: "のむ", ...life };
+    s.graph.japaneseExplanation.push(broken);
+    const primary = { table: "japaneseExplanation" as const, id: broken.id };
+    await s.sampling.admit({ kind: "japanese-explanation", model: "opus", rubricVersion: "v1", primary, unit: [primary], requestId: randomUUID() });
+    await expect(s.sampling.verdict((await open(s))[0]!.id, "reject")).rejects.toThrow(`names not-an-id, which is no Study Item id`);
   });
 
   it("only settles a sample once", async () => {
