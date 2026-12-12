@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { SessionResolver } from "@ibbun/auth";
+import { LearnerSession, type SessionResolver } from "@ibbun/auth";
 import type { Learners } from "./learners.ts";
 import { PreferencesChange } from "./preferences.ts";
 
@@ -33,10 +33,11 @@ export const handlePreferences = async (
   if (!reading && request.method !== "PUT") return reply(405, "method not allowed");
   if (new URL(request.url).search) return reply(400, "no query parameters are accepted");
   if (!reading && request.headers.get("origin") !== appUrl) return reply(403, "wrong origin");
-  const session = await sessions.resolve(request.headers);
-  if (!session) return reply(401, "log in first");
-  if (reading) return Response.json(await learners.preferences(session.learnerId));
+  const session = LearnerSession.safeParse(await sessions.resolve(request.headers));
+  if (!session.success) return reply(401, "log in first");
+  const { learnerId } = session.data;
+  if (reading) return Response.json(await learners.preferences(learnerId));
   const read = await readChange(request);
   if (read instanceof Response) return read;
-  return Response.json(await learners.changePreferences(session.learnerId, read.change));
+  return Response.json(await learners.changePreferences(learnerId, read.change));
 };

@@ -1,4 +1,5 @@
-export { idSchema, LearnerId, StudyItemId, type Id } from "./ids.ts";
-export { JlptLevel, JLPT_LEVELS, compareLevels } from "./jlpt-level.ts";
+export { idSchema, idListSchema, MAX_ID_LIST, LearnerId, StudyItemId, type Id } from "./ids.ts";
+export { JlptLevel, JLPT_LEVELS, LevelBucket, UNLEVELLED, compareLevels } from "./jlpt-level.ts";
 export { Timestamp } from "./timestamp.ts";
 export { isShowcase, SHOWCASE_NO_TEXTS, SHOWCASE_OFF_SLICES } from "./showcase.ts";
+export { ErrorBody, errorBody, parseStrictQuery, type StrictQueryResult } from "./http.ts";
