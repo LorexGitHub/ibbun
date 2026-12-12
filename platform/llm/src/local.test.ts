@@ -4,18 +4,29 @@ import { createClaudeCodeLlm, createLlmFromEnv, createOllamaLlm, LlmError, loadL
 
 const config = loadLlmConfig({ LLM_GENERATOR_MODEL: "gemma4:12b" });
 
-const Draft = z.object({ sentence: z.string().min(1) });
-const Verdict = z.object({ approved: z.boolean() });
+const Draft = z.strictObject({ sentence: z.string().min(1) });
+const Verdict = z.strictObject({ approved: z.boolean() });
 const draftRequest: LlmRequest<typeof Draft> = { system: "Write one N5 Sentence.", prompt: "Use 猫.", output: Draft };
 const reviewRequest: LlmRequest<typeof Verdict> = { system: "Judge the draft.", prompt: "猫が魚を食べました。", output: Verdict };
 
-type ChatBody = { model: string; stream: boolean; format: unknown; messages: { role: string; content: string }[]; options: { num_predict: number } };
+const ChatBodySchema = z.strictObject({
+  model: z.string(),
+  stream: z.boolean(),
+  format: z.unknown(),
+  messages: z.array(z.strictObject({ role: z.string(), content: z.string() })),
+  options: z.strictObject({ num_predict: z.number() }),
+});
+const read = <S extends z.ZodType>(schema: S, value: unknown): z.output<S> => {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw new Error(z.prettifyError(parsed.error));
+  return parsed.data;
+};
+type ChatBody = z.infer<typeof ChatBodySchema>;
 
-/** Answers like Ollama's /api/chat, and records each request body. */
 const ollama = (respond: (body: ChatBody) => object) => {
   const seen: ChatBody[] = [];
   const fetch = async (_url: string | URL | Request, init: RequestInit = {}) => {
-    const body = JSON.parse(String(init.body)) as ChatBody;
+    const body: ChatBody = read(ChatBodySchema, JSON.parse(String(init.body)));
     seen.push(body);
     return Response.json({ model: body.model, done_reason: "stop", prompt_eval_count: 80, eval_count: 12, ...respond(body) });
   };
@@ -50,6 +61,13 @@ describe("Ollama llm, replaying /api/chat answers", () => {
   it("counts no tokens when the answer reports none", async () => {
     const { llm } = ollama(() => ({ ...says({ approved: true }), prompt_eval_count: undefined, eval_count: undefined }));
     expect((await llm.review(reviewRequest)).usage).toEqual({ inputTokens: 0, outputTokens: 0 });
+  });
+
+  it("rejects a response that is not a chat answer, at no cost", async () => {
+    const { llm } = ollama(() => ({ message: 5 }));
+    const error = (await llm.generate(draftRequest).catch((e: unknown) => e)) as LlmError;
+    expect(error).toBeInstanceOf(LlmError);
+    expect([error.usage, error.costUsd]).toEqual([{ inputTokens: 0, outputTokens: 0 }, 0]);
   });
 
   it("rejects an answer outside the requested shape", async () => {
@@ -87,7 +105,6 @@ describe("Ollama llm, replaying /api/chat answers", () => {
   });
 });
 
-/** Answers like `claude -p --output-format json`, and records each run. */
 const claudeCode = (respond: (args: readonly string[]) => object) => {
   const seen: { args: readonly string[]; stdin: string }[] = [];
   const run: RunClaude = async (args, stdin) => {
@@ -121,7 +138,7 @@ describe("Claude Code llm, replaying claude -p answers", () => {
       "",
       "json",
     ]);
-    const schema = JSON.parse(flag("--json-schema")!) as Record<string, unknown>;
+    const schema = read(z.record(z.string(), z.unknown()), JSON.parse(flag("--json-schema") ?? ""));
     expect(schema).toMatchObject({ type: "object", properties: { approved: { type: "boolean" } } });
     expect(schema).not.toHaveProperty("$schema");
   });

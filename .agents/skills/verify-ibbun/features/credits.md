@@ -8,7 +8,7 @@ The public Credits page at `/credits`. Anyone, signed in or not, sees every sour
 - `credits-live-version` shows `<version> · <date>` for a source with an applied Import Run, and `not imported yet` for one without.
 - `credits-no-retired-sources` shows no KanjiVG, UniDic, ja Wiktionary or `VOICEVOX:<character>` row, even when a `voicevox` Provenance row exists.
 - `credits-level-note` says levels are estimates and links Jonathan Waller and stephenmk.
-- `credits-api` answers `GET /api/credits` without a session.
+- `credits-api` answers `GET /api/credits` without a session. Any query string, including a repeated key, answers 400 `{ message }`; a request with a non-empty body answers 413.
 
 ## How to get to it (user POV)
 
@@ -33,5 +33,7 @@ Preconditions:
 
 - The page has no nav entry; only the footer links to it.
 - A fresh database has no Import Run, so every row reads `not imported yet`. That is correct, not a failure.
-- If `DATABASE_URL` is unset the API answers `/api/credits` with a 500; `verify.sh up` sets it.
+- If `DATABASE_URL` is unset, blank, padded with spaces or not a `postgres://` URL, the API answers `/api/credits` with a 500; `verify.sh up` sets it.
+- `curl -s -o /dev/null -w '%{http_code}' 'http://localhost:5173/api/credits?x=1'` prints `400`.
+- The page shows the "did not load" alert for a response with an unknown key, a blank name, a non-http(s) link or more than 100 rows.
 - If `/api/credits` fails, the page is an alert "Not loaded · The credits did not load" with **Try again**, which asks again.
