@@ -6,7 +6,7 @@ import pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CONNECT_TIMEOUT_MS, type TokenSigner } from "./client.ts";
 import { parseCliArgs, parseDbEnv } from "./env.ts";
-import { collectMigrations, createDb, migrate, parseMigrationFile, transaction, type Db } from "./index.ts";
+import { collectMigrations, createDb, migrate, parseMigrationFile, transaction, workspacePackageDirs, type Db } from "./index.ts";
 import { startTestPostgres, type TestPostgres } from "./testing.ts";
 
 const testServer = process.env.TEST_DATABASE_URL;
@@ -44,12 +44,28 @@ describe("collectMigrations", () => {
     expect(await collectMigrations([join(root, "slices", "empty")])).toEqual([]);
   });
 
-  it("maps a package directory to a Postgres schema name", () => {
-    expect(parseMigrationFile("/x/core/content-graph", "20260101000000_init.sql", "").schema).toBe("content_graph");
+  it("maps a package directory to a Postgres schema name, and reads the timestamp off the file name", () => {
+    expect(parseMigrationFile("/x/core/content-graph", "20260101000000_init.sql", "select 1")).toEqual({
+      id: "content-graph/20260101000000_init.sql",
+      schema: "content_graph",
+      timestamp: "20260101000000",
+      sql: "select 1",
+    });
   });
 
   it("rejects a package directory that is not a safe schema name", () => {
     expect(() => parseMigrationFile('/x/core/bad"name', "20260101000000_init.sql", "")).toThrow(/schema name/);
+  });
+
+  it("lists the package directories under apps, core, platform and slices, and nothing else", async () => {
+    const root = await mkdtemp(join(tmpdir(), "ws-"));
+    for (const dir of ["apps/api", "core/progress", "platform/db", "slices/cram", "scripts/gates", "docs/adr"]) await mkdir(join(root, dir), { recursive: true });
+    await writeFile(join(root, "slices", "README.md"), "not a package");
+    expect((await workspacePackageDirs(root)).map((d) => d.slice(root.length + 1).replaceAll("\\", "/")).sort()).toEqual(["apps/api", "core/progress", "platform/db", "slices/cram"]);
+  });
+
+  it("lists no package directories where there are none", async () => {
+    expect(await workspacePackageDirs(await mkdtemp(join(tmpdir(), "ws-")))).toEqual([]);
   });
 
   it("rejects a migration without a timestamp prefix", () => {

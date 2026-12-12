@@ -51,7 +51,7 @@ export const createDb = (rawUrl: string, { signer = awsSigner, ...rawOptions }: 
   const env = parseTuningEnv(process.env);
   const options = parseOptions(rawOptions);
   // why: an explicit empty iamRegion turns IAM off even where DATABASE_IAM_REGION is set
-  const region = rawOptions.iamRegion === "" ? undefined : (options.iamRegion ?? env.DATABASE_IAM_REGION);
+  const region = rawOptions.iamRegion === undefined ? env.DATABASE_IAM_REGION : options.iamRegion || undefined;
   return drizzle(
     new pg.Pool({
       max: options.max ?? env.DATABASE_POOL_MAX ?? DEFAULT_POOL_MAX,
