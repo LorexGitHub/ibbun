@@ -4,7 +4,6 @@ import type { AnswerData, QuizPrompt } from "../contract.ts";
 export type TaughtPage = StudyItemPage & { item: GrammarPoint };
 export type FacetData = QuizPrompt["facets"][number];
 
-/** Grammar Points are the only Study Item Learn teaches (ADR 0019). */
 export const isTaught = (page: StudyItemPage): page is TaughtPage => page.item.type === "grammar_point";
 
 const japanese = (example: Example): AnswerData => ({
@@ -14,7 +13,6 @@ const japanese = (example: Example): AnswerData => ({
   knownWrong: example.knownWrong,
 });
 
-/** The facets a quiz question asks, each with the answer data `grade()` takes. */
 export const facetsOf = (_page: TaughtPage, example: Example): FacetData[] => [{ facet: "cloze", answerData: japanese(example) }];
 
 export const promptOf = (page: TaughtPage, example: Example): QuizPrompt => {

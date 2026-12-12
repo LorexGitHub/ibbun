@@ -1,9 +1,8 @@
 import { execFile } from "node:child_process";
 import { z } from "zod";
 import { modelFor, type LlmConfig } from "./config.ts";
-import { LlmError, type Llm, type LlmRequest, type LlmRole } from "./llm.ts";
+import { failedCall, parseJson, parseProviderResponse, parseRequest, shapeAnswer, Tokens, type Llm, type LlmRequest, type LlmRole } from "./llm.ts";
 
-/** Runs the `claude` CLI with these arguments and the prompt on stdin, resolving to its stdout. */
 export type RunClaude = (args: readonly string[], stdin: string) => Promise<string>;
 
 export type ClaudeCodeLlmOptions = {
@@ -11,19 +10,17 @@ export type ClaudeCodeLlmOptions = {
   readonly run?: RunClaude;
 };
 
-/** The part of `claude -p --output-format json` this adapter reads. */
-type ClaudeResult = {
-  readonly is_error: boolean;
-  readonly subtype: string;
-  readonly result?: string;
-  readonly structured_output?: unknown;
-  readonly modelUsage?: Record<
-    string,
-    { inputTokens: number; outputTokens: number; cacheReadInputTokens: number; cacheCreationInputTokens: number }
-  >;
-};
+// why: the CLI sends more fields than ibbun reads; each field it does read is checked.
+const ClaudeResult = z.looseObject({
+  is_error: z.boolean(),
+  subtype: z.string().min(1).max(200),
+  result: z.string().max(100_000).optional(),
+  structured_output: z.unknown().optional(),
+  modelUsage: z.record(z.string().max(200), z.unknown()).optional(),
+});
 
-/** Runs `command` the way the adapter runs `claude`; the default `run` is `runCommand("claude")`. */
+const ModelUsage = z.looseObject({ inputTokens: Tokens, outputTokens: Tokens, cacheReadInputTokens: Tokens, cacheCreationInputTokens: Tokens });
+
 export const runCommand =
   (command: string): RunClaude =>
   (args, stdin) =>
@@ -34,29 +31,26 @@ export const runCommand =
       child.stdin!.end(stdin);
     });
 
-/**
- * Claude through `claude -p` on the owner's subscription (ADR 0016), for local
- * and development runs only. It has no tools and keeps no session. Calls cost
- * nothing per token, so costUsd is 0; the daily token budget still counts them.
- */
 export const createClaudeCodeLlm = ({ config, run = runCommand("claude") }: ClaudeCodeLlmOptions): Llm => {
-  const call = async <S extends z.ZodType>(role: LlmRole, { system, prompt, output }: LlmRequest<S>) => {
+  const call = async <S extends z.ZodType>(role: LlmRole, request: LlmRequest<S>) => {
+    const { system, prompt, output } = parseRequest(request);
     const model = modelFor(config, role);
     const args = ["-p", "--model", model, "--system-prompt", system, "--tools", "", "--no-session-persistence"];
-    // The CLI's validator does not know zod's draft 2020-12 meta-schema.
+    // why: the CLI's validator does not know zod's draft 2020-12 meta-schema.
     const { $schema: _, ...schema } = z.toJSONSchema(output);
-    const answer = JSON.parse(await run([...args, "--output-format", "json", "--json-schema", JSON.stringify(schema)], prompt)) as ClaudeResult;
-    const used = answer.modelUsage?.[model];
+    const stdout = await run([...args, "--output-format", "json", "--json-schema", JSON.stringify(schema)], prompt);
+    const answer = parseProviderResponse("claude", ClaudeResult, parseJson(stdout));
+    const reported = answer.modelUsage?.[model];
+    // why: the CLI leaves a model out of modelUsage when it used none of its tokens.
+    const used = reported === undefined ? undefined : parseProviderResponse("claude", ModelUsage, reported);
     const usage = {
       inputTokens: used ? used.inputTokens + used.cacheReadInputTokens + used.cacheCreationInputTokens : 0,
-      outputTokens: used?.outputTokens || 0,
+      outputTokens: used ? used.outputTokens : 0,
     };
-    const fail = (why: string) => new LlmError(`${model} ${why}`, model, usage, 0);
+    const spent = { model, usage, costUsd: 0 };
 
-    if (answer.is_error || answer.subtype !== "success") throw fail(`stopped with ${[answer.subtype, answer.result].filter(Boolean).join(": ")}`);
-    const parsed = output.safeParse(answer.structured_output);
-    if (!parsed.success) throw fail(`answered outside the requested shape: ${parsed.error.message}`);
-    return { output: parsed.data as z.output<S>, model, usage, costUsd: 0 };
+    if (answer.is_error || answer.subtype !== "success") throw failedCall(spent, `stopped with ${[answer.subtype, answer.result].filter(Boolean).join(": ")}`);
+    return shapeAnswer(spent, answer.structured_output, output);
   };
 
   return { generate: (request) => call("generator", request), review: (request) => call("reviewer", request) };

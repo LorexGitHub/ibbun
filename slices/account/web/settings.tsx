@@ -7,7 +7,6 @@ import { Field, Form, Notice, useOutcome } from "./form.tsx";
 import { ActiveLevelsSection } from "./levels.tsx";
 import { PreferencesSection } from "./preferences.tsx";
 
-/** One of the three columns that sit side by side. */
 const Column = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="settings-column" aria-label={title}>
     <h2>{title}</h2>
@@ -15,7 +14,6 @@ const Column = ({ title, children }: { title: string; children: ReactNode }) => 
   </section>
 );
 
-/** Ends the session, here or everywhere, and goes to log in once that worked. */
 const useLeave = () => {
   const navigate = useNavigate();
   return async (action: Promise<{ ok: boolean }>) => {
@@ -55,9 +53,7 @@ const ChangePassword = () => {
 const BROWSERS: [RegExp, string][] = [[/Edg\//, "Edge"], [/OPR\/|Opera/, "Opera"], [/Firefox|FxiOS/, "Firefox"], [/Chrome|CriOS/, "Chrome"], [/Safari/, "Safari"]];
 const SYSTEMS: [RegExp, string][] = [[/Windows/, "Windows"], [/Android/, "Android"], [/iPhone|iPad|iOS/, "iOS"], [/Mac OS|Macintosh/, "macOS"], [/CrOS/, "ChromeOS"], [/Linux/, "Linux"]];
 
-/** "Chrome on Windows" from a raw user-agent string; the raw string never reaches the screen. */
 export const deviceName = (userAgent: string | null): string => {
-  // A missing user agent reads as "null", which names no browser and no system
   const ua = String(userAgent);
   const browser = BROWSERS.find(([re]) => re.test(ua))?.[1];
   const system = SYSTEMS.find(([re]) => re.test(ua))?.[1];
@@ -75,7 +71,6 @@ const SessionRow = ({ session, onEnd }: { session: ActiveSession; onEnd: () => v
   </li>
 );
 
-/** The pane on the right: every device the Learner is logged in on. The list scrolls by itself. */
 const Devices = () => {
   const client = useClient();
   const leave = useLeave();
@@ -132,7 +127,6 @@ const DeleteAccount = () => {
   );
 };
 
-/** Settings across the width on still water (ADR 0024): Look, Study and Account side by side, Devices in a pane. Sends a visitor without a session to log in. */
 export const Settings = () => {
   useWater(STILL);
   const client = useClient();

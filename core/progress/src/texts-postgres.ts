@@ -2,14 +2,17 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import type { Db, DbOrTx } from "@ibbun/db";
 import { textReads, texts } from "../db/progress-tables.ts";
+import { z } from "zod";
+import { parseStrict } from "./parse.ts";
 import { createTextsOver, NewText, type Text, type Texts } from "./texts.ts";
 
+const Detail = z.record(z.string(), z.unknown());
+
 const toText = (row: typeof texts.$inferSelect): Text => ({
-  ...NewText.parse({ ...(row.detail as object), kind: row.kind, learnerId: row.learnerId, level: row.level, passageId: row.passageId, at: row.at.toISOString() }),
+  ...parseStrict(NewText, { ...parseStrict(Detail, row.detail, "stored text detail"), kind: row.kind, learnerId: row.learnerId, level: row.level, passageId: row.passageId, at: row.at.toISOString() }, "stored text"),
   id: row.id,
 });
 
-/** Texts backed by the `progress` schema. */
 export const createTexts = (db: Db): Texts =>
   createTextsOver(
     {
