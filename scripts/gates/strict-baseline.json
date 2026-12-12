@@ -65,14 +65,6 @@
     "parse-without-400": 9,
     "strict-object": 20
   },
-  "slices/dashboard": {
-    "comment-count": 2,
-    "comment-jsdoc": 45,
-    "comment-not-why": 9,
-    "comment-reference": 2,
-    "parse-without-400": 19,
-    "strict-object": 5
-  },
   "slices/import": {
     "comment-count": 12,
     "comment-jsdoc": 180,
@@ -81,14 +73,5 @@
     "parse-without-400": 11,
     "strict-object": 26,
     "unsafe-cast": 2
-  },
-  "slices/reviews": {
-    "comment-count": 4,
-    "comment-jsdoc": 67,
-    "comment-not-why": 14,
-    "parse-without-400": 16,
-    "safe-parse-data": 1,
-    "strict-object": 12,
-    "unsafe-cast": 13
   }
 }
