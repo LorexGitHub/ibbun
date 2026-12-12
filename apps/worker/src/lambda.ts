@@ -1,18 +1,22 @@
 import { SSMClient } from "@aws-sdk/client-ssm";
 import { createDb } from "@ibbun/db";
-import { sqsHandler } from "@ibbun/jobs";
+import { sqsHandler, type SqsBatchResponse } from "@ibbun/jobs";
+import { parseConfig } from "./config.ts";
+import { parseSqsEvent } from "./sqs-event.ts";
 import { ssmParameters, withSecrets } from "./secrets.ts";
 import { jobHandlers } from "./worker.ts";
 import { slices } from "./slices.generated.ts";
 
-// Runs once per cold start. The secrets (ANTHROPIC_API_KEY) come from SSM here, never per job, and
-// land in the environment where the slices' clients read them.
+// why: secrets come from SSM once per cold start, into the environment the slices' clients read
 Object.assign(process.env, await withSecrets(process.env, ssmParameters(new SSMClient({}))));
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL is not set");
+const { DATABASE_URL } = parseConfig(process.env);
 
-// Migrations are not run here: the stack runs them once per deploy, not on every cold start.
-// Schedules are not started here either: EventBridge Scheduler sends the scheduled jobs.
-// The pool is small: one job runs per invocation, and Aurora's connection limit is shared (ADR 0015).
-export const handler = sqsHandler(await jobHandlers(slices, { db: createDb(url, { max: 2 }), sessions: { resolve: async () => null } }));
+// why: one job runs per invocation and Aurora's connection limit is shared
+const run = sqsHandler(await jobHandlers(slices, { db: createDb(DATABASE_URL, { max: 2 }), sessions: { resolve: async () => null } }));
+
+export const handler = async (event: unknown): Promise<SqsBatchResponse> => {
+  const { valid, rejected } = parseSqsEvent(event);
+  const ran = await run({ Records: valid });
+  return { batchItemFailures: [...rejected.map((itemIdentifier) => ({ itemIdentifier })), ...ran.batchItemFailures] };
+};

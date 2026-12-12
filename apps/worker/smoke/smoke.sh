@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Runs one batch-text.generate job through ElasticMQ into the worker Lambda image under the
-# Runtime Interface Emulator, with Claude stubbed at its HTTP boundary, and checks the Batch Text.
-# Usage, from the repository root: bash apps/worker/smoke/smoke.sh
 set -euo pipefail
 net=ibbun-worker-smoke
 cleanup() { docker rm -f smoke-pg smoke-mq smoke-lambda >/dev/null 2>&1 || true; docker network rm $net >/dev/null 2>&1 || true; }
