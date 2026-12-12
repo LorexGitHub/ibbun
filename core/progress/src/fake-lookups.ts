@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createLookupsOver, type Lookup, type Lookups } from "./lookups.ts";
 
-/** An in-memory Lookups that passes the same contract as the real one. */
 export const createFakeLookups = (): Lookups => {
   const all: Lookup[] = [];
   return createLookupsOver(

@@ -36,7 +36,6 @@ const Facts = ({ lesson }: { lesson: Lesson }) => (
   </>
 );
 
-/** The Example is printed under water: it is what the Learner reads last, beside the action. */
 const Example = ({ lesson }: { lesson: Lesson }) => (
   <div className="lesson-example">
     <p className="jp" lang="ja">
@@ -46,7 +45,6 @@ const Example = ({ lesson }: { lesson: Lesson }) => (
   </div>
 );
 
-/** The Grammar Point's pattern, the display type that floats on the surface; a long pattern is smaller. */
 const Glyph = ({ title }: { title: string }) => (
   <h2 className={`learn-glyph learn-glyph--${glyphSize(title)}`} lang="ja">
     {title}
@@ -55,9 +53,6 @@ const Glyph = ({ title }: { title: string }) => (
 
 type Props = { lesson: Lesson; last: boolean; water: Water; count: ReactNode; onNext: () => void; onKnown: () => void };
 
-/**
- * One Grammar Point as a card with two sides. The front asks whether the Learner knows it. The back teaches it: meaning, formation, casual form and an Example. The answer changes nothing: only "Mark as Known" keeps the item out of the quiz.
- */
 export const LessonCard = ({ lesson, last, water, count, onNext, onKnown }: Props) => {
   const [said, setSaid] = useState(false);
   return (

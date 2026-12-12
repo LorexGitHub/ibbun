@@ -1,7 +1,7 @@
 import { createEmptyCard, fsrs, Rating, State, type Card } from "ts-fsrs";
 import type { Review } from "./review.ts";
 
-/** ADR 0001: FSRS-6 default weights, retention 0.9, 4h steps, 365-day cap. No fuzz, so replays agree. */
+// why: FSRS-6 default weights, no fuzz, so replays of the log agree
 const engine = fsrs({
   request_retention: 0.9,
   maximum_interval: 365,
@@ -17,7 +17,6 @@ export type Schedule = {
   relearning: boolean;
 };
 
-/** The single place ts-fsrs is called. Feed it only `srs` and `manual` Reviews, oldest first. */
 export const Scheduler = {
   feeds: (review: Review) => review.kind === "srs" || review.kind === "manual",
   fold(reviews: Review[], start: Date): Schedule {
