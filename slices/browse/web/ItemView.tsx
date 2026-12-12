@@ -19,13 +19,10 @@ const DetailView = ({ d }: { d: Detail }) => (
   </>
 );
 
-/** Where Learn runs a Grammar Point early (docs/learning-path.md#learn-now). */
 export const learnNowHref = (id: string) => `/learn?now=${encodeURIComponent(id)}`;
 
-/** Where Cram practises one Grammar Point, Locked or not. */
 export const cramHref = (id: string) => `/cram?items=${encodeURIComponent(id)}`;
 
-/** One Grammar Point on its own page, in the sky; its actions are the seabed's. Locked points can always be read here; Learn now starts them early. */
 export const ItemView = ({ page }: { page: ItemPage }) => {
   const cram = (
     <a className={buttonClass({ variant: page.introduced ? "primary" : undefined })} href={cramHref(page.id)}>

@@ -8,6 +8,7 @@ import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { contentGeneration } from "../../server/generate.ts";
 import { world } from "../../server/world.ts";
+import { contextOf } from "./context.ts";
 
 const learnerId = LearnerId.parse(randomUUID());
 const item = (id: string) => StudyItemId.parse(id);
@@ -145,6 +146,16 @@ describe("batch-text.generate", () => {
     expect(prompt).toContain("gloss of つくえ");
     expect(prompt).toContain("gloss of ほん");
     expect(prompt.indexOf("gloss of つくえ")).toBeLessThan(prompt.indexOf("gloss of ほん"));
+  });
+
+  it("keeps the earlier items it was given and the target length range on the request's context", async () => {
+    const t = setup();
+    const known = t.addWord("ほん");
+    t.addWord("いす");
+    await t.met(known, "learn");
+    await t.pick([t.wordId]);
+    const [request] = await t.auth.rows("generationRequest");
+    expect(contextOf(request!.reason)?.plan).toEqual({ givenIds: [known], length: { min: 62, max: 185 } });
   });
 
   it("does not bring back items of other levels or the batch itself", async () => {

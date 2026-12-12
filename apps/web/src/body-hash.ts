@@ -1,10 +1,4 @@
-/**
- * CloudFront signs each request to the API's function URL (origin access control),
- * and Lambda takes no unsigned body there: a request with a body must carry its
- * SHA-256 in `x-amz-content-sha256`, which CloudFront signs along with the rest.
- * https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-lambda.html
- * Only same-origin requests get it, so a cross-origin one needs no CORS preflight for it.
- */
+// why: CloudFront origin access control makes Lambda reject an unsigned body, so it needs x-amz-content-sha256
 export const withBodyHash =
   (send: typeof fetch, origin: string): typeof fetch =>
   async (input, init) => {

@@ -375,7 +375,7 @@ describe("Batch Text checks", () => {
   it("needs at least half of the earlier Grammar Points", () => {
     const point = (id: string, lemma: string): TextItem => ({ type: "grammar_point", id, rule: { pattern: [{ lemma }] } });
     const earlier = [point("g-wa", "は"), point("g-no", "の"), point("g-to", "と")];
-    expect(checkBatchText({ ...base, earlier })).toEqual([{ check: "reuse", message: "Only 1 of the 3 given items appear; use at least half." }]);
+    expect(checkBatchText({ ...base, earlier })).toEqual([{ check: "reuse", message: "Only 1 of the 3 given items appear; use at least half. Missing: 「g-no」、「g-to」." }]);
     expect(checkBatchText({ ...base, earlier: earlier.slice(0, 2) })).toEqual([]);
   });
 

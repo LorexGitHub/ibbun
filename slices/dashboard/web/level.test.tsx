@@ -96,7 +96,7 @@ describe("LevelScreen", () => {
     open("/level/n4");
     expect(screen.getByRole("status").textContent).toBe("Loading N4…");
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("N4");
-    expect(fetch).toHaveBeenCalledWith("/api/dashboard/levels/n4", { credentials: "same-origin" });
+    expect(fetch).toHaveBeenCalledWith("/api/dashboard/levels/N4", { credentials: "same-origin" });
   });
 
   it("loads the other level when the Learner moves to it", async () => {
@@ -107,14 +107,28 @@ describe("LevelScreen", () => {
     fireEvent.click(screen.getByRole("link", { name: "to N5" }));
     expect(screen.getByRole("status").textContent).toBe("Loading N5…");
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("N5");
-    expect(fetch).toHaveBeenCalledWith("/api/dashboard/levels/n5", { credentials: "same-origin" });
+    expect(fetch).toHaveBeenCalledWith("/api/dashboard/levels/N5", { credentials: "same-origin" });
   });
 
   it("says a level does not exist, and offers the way back to Today", async () => {
     answer(404, { message: "unknown JLPT Level" });
     open("/level/n9");
-    expect((await screen.findByRole("alert")).textContent).toBe("There is no level N9. The levels run from N5 to N1.");
+    expect(fetch).not.toHaveBeenCalled();
+    expect((await screen.findByRole("alert")).textContent).toBe("There is no level n9. The levels run from N5 to N1.");
     expect(screen.getByRole("link", { name: "Back to Today" }).getAttribute("href")).toBe("/");
+  });
+
+  it("does not repair the case of a level's address", async () => {
+    answer(200, n4);
+    open("/level/N4");
+    expect((await screen.findByRole("alert")).textContent).toBe("There is no level N4. The levels run from N5 to N1.");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("fails the page when the answer carries a field the contract does not know", async () => {
+    answer(200, { ...n4, extra: 1 });
+    open("/level/n4");
+    expect((await screen.findByRole("alert")).textContent).toBe("N4 didn't load. Try again in a moment.");
   });
 
   it("asks a logged-out visitor to log in", async () => {

@@ -41,3 +41,23 @@ describe("secrets from SSM", () => {
     expect(await ssmParameters({ send: async () => ({}) } as never)("/empty")).toEqual([]);
   });
 });
+
+describe("strict secrets", () => {
+  it.each(["", "ibbun/prod"])("rejects the SSM_PARAMETER_PATH %j", async (path) => {
+    await expect(withSecrets({ SSM_PARAMETER_PATH: path }, store)).rejects.toThrow("invalid SSM_PARAMETER_PATH");
+  });
+
+  it("rejects a parameter whose last segment is not an environment variable name", async () => {
+    const read: ReadParameters = async (path) => [{ name: `${path}/anthropic-key`, value: "x" }];
+    await expect(withSecrets({ SSM_PARAMETER_PATH: "/p" }, read)).rejects.toThrow("does not end in an environment variable name");
+  });
+
+  it.each([
+    ["without a Name", { Value: "1" }],
+    ["without a Value", { Name: "/p/A" }],
+    ["with an empty Value", { Name: "/p/A", Value: "" }],
+  ])("rejects an SSM parameter %s", async (_name, parameter) => {
+    const read = ssmParameters({ send: async () => ({ Parameters: [parameter] }) } as never);
+    await expect(read("/p")).rejects.toThrow("invalid SSM parameter");
+  });
+});

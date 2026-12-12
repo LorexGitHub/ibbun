@@ -24,7 +24,9 @@ type Line = { text: string; translationEn: string; speaker?: "男" | "女" };
 const WATER: Line[] = [{ text: "水を飲む。", translationEn: "I drink water." }];
 
 /** A Learner, the Words 水 and 飲む at N5 and 酒 at N1, a Grammar Point matching 飲む, and one drafted passage of `lines` for a request of `kind`. */
-const world = async (kind: "batch-text" | "practice-text", lines: Line[] = WATER, passage: { form?: "prose" | "dialogue"; questions?: { question: string; choices: string[]; answer: number }[] } = {}, opts: { episode?: 1 | 2; level?: "N5" | "N4" | "N3" | "N2" | "N1" | "unlevelled" } = {}) => {
+type Plan = { given: "used" | "unused"; length: { min: number; max: number } };
+
+const world = async (kind: "batch-text" | "practice-text", lines: Line[] = WATER, passage: { form?: "prose" | "dialogue"; questions?: { question: string; choices: string[]; answer: number }[] } = {}, opts: { episode?: 1 | 2; level?: "N5" | "N4" | "N3" | "N2" | "N1" | "unlevelled"; plan?: Plan } = {}) => {
   const graph = emptyGraph();
   const a = createFakeAuthoring(graph);
   const texts = createFakeTexts();
@@ -46,6 +48,11 @@ const world = async (kind: "batch-text" | "practice-text", lines: Line[] = WATER
   graph.studyItem.push({ id: drink, type: "grammar_point", ...approved });
   graph.grammarPoint.push({ studyItemId: drink, title: "〜を飲む", forms: [], formation: [], register: "neutral", meaning: "to drink something", notes: null, matcherRule: { pattern: [{ lemma: "飲む" }] } });
 
+  const unused = randomUUID();
+  graph.studyItem.push({ id: unused, type: "grammar_point", ...approved });
+  graph.grammarPoint.push({ studyItemId: unused, title: "〜ほしい", forms: [], formation: [], register: "neutral", meaning: "to want", notes: null, matcherRule: { pattern: [{ lemma: "ほしい" }] } });
+  const plan = opts.plan && { givenIds: [opts.plan.given === "used" ? drink : unused], length: opts.plan.length };
+
   const passageId = randomUUID();
   const at = "2026-11-15T09:00:00.000Z";
   let reason: string;
@@ -57,11 +64,11 @@ const world = async (kind: "batch-text" | "practice-text", lines: Line[] = WATER
       await texts.record({ kind: "batch", learnerId, passageId: randomUUID(), at, level, episode: 1, studyItemIds: [drink], episodeSummary: "ゆきが店に行った。", cast: ["ゆき"] });
       await texts.record({ kind: "batch", learnerId, passageId, at, level, episode: 2, studyItemIds: [drink], episodeSummary: "ゆきが水を飲んだ。", cast: ["ゆき"], passageType: "memo" });
     }
-    reason = `batch-text ${JSON.stringify({ learnerId, level, itemIds: [drink] })}`;
+    reason = `batch-text ${JSON.stringify({ learnerId, level, itemIds: [drink], plan })}`;
   } else {
     const record: NewPracticeText = { kind: "practice", learnerId, passageId, at, level: "N5", passageType: "any", length: "short", topic: "food" };
     const recorded = await texts.record(record);
-    reason = `practice-text ${JSON.stringify({ learnerId, practiceTextId: recorded.id })}`;
+    reason = `practice-text ${JSON.stringify({ learnerId, practiceTextId: recorded.id, plan })}`;
   }
   const request = await a.requestGeneration({ targetId: passageId, kind, reason });
   const run = await a.recordGenerationRun({ requestId: request.id, model: "gemma4:12b", promptTemplateVersion: "t/1", inputs: [], tokens: 10, cost: 0 });
@@ -164,6 +171,48 @@ describe("reviewing a Batch Text", () => {
   });
 });
 
+describe("reviewing against what the generator was given", () => {
+  const FIT = { given: "used", length: { min: 1, max: 20 } } as const;
+  const rejection = async (w: World) => (await review(w, verdicts(BATCH))).generated;
+
+  it("rejects a Batch Text that uses fewer than half of its earlier points, naming the missing ones", async () => {
+    const w = await world("batch-text", WATER, {}, { plan: { ...FIT, given: "unused" } });
+    expect(await rejection(w)).toEqual([{ requestId: w.request.id, feedback: "reuse: Only 0 of the 1 given items appear; use at least half. Missing: 「〜ほしい」." }]);
+    expect(approvals(w).passage).toBe("rejected");
+  });
+
+  it("rejects a Batch Text outside the target length range", async () => {
+    const w = await world("batch-text", WATER, {}, { plan: { ...FIT, length: { min: 50, max: 100 } } });
+    expect(await rejection(w)).toEqual([{ requestId: w.request.id, feedback: "length: 5 characters; aim for 50–100." }]);
+  });
+
+  it("approves a Batch Text that reuses its earlier points and fits the range", async () => {
+    const w = await world("batch-text", WATER, {}, { plan: FIT });
+    await review(w, verdicts(BATCH));
+    expect(approvals(w).passage).toBe("approved");
+  });
+
+  it("rejects a Practice Text that leaves out its weakest points, or is too long", async () => {
+    const unused = await world("practice-text", WATER, {}, { plan: { ...FIT, given: "unused" } });
+    const reuse = (await review(unused, verdicts(PRACTICE))).generated;
+    expect(reuse).toEqual([{ requestId: unused.request.id, feedback: "reuse: Only 0 of the 1 given items appear; use at least half. Missing: 「〜ほしい」." }]);
+    const long = await world("practice-text", WATER, {}, { plan: { ...FIT, length: { min: 1, max: 3 } } });
+    expect((await review(long, verdicts(PRACTICE))).generated).toEqual([{ requestId: long.request.id, feedback: "length: 5 characters; aim for 1–3." }]);
+  });
+
+  it("approves a Practice Text that fits its plan", async () => {
+    const w = await world("practice-text", WATER, {}, { plan: FIT });
+    await review(w, verdicts(PRACTICE));
+    expect(approvals(w).passage).toBe("approved");
+  });
+
+  it("still reviews a request made before the plan was kept, with neither check", async () => {
+    const w = await world("batch-text", Array.from({ length: 100 }, () => WATER[0]!));
+    await review(w, verdicts(BATCH));
+    expect(approvals(w).passage).toBe("approved");
+  });
+});
+
 describe("reviewing a Practice Text", () => {
   it("approves a passage, and says it has no questions", async () => {
     const w = await world("practice-text");
@@ -183,6 +232,8 @@ describe("batch text drafts and values", () => {
     learnerId,
     level: null,
     items: [],
+    earlier: undefined,
+    length: undefined,
     record: undefined,
     previous: undefined,
     ...over,

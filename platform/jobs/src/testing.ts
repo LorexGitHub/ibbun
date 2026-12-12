@@ -3,23 +3,23 @@ import { CreateQueueCommand, DeleteQueueCommand, GetQueueAttributesCommand, SQSC
 
 export type TestQueue = { client: SQSClient; queueUrl: string; deadLetterUrl: string; stop: () => Promise<void> };
 
-/** As in `docker/elasticmq/elasticmq.conf` and the AWS stack: a job goes to the dead-letter queue on its third failed receive. */
+// why: as in docker/elasticmq/elasticmq.conf and the AWS stack
 export const MAX_RECEIVES = 3;
 
-/**
- * A fresh queue and dead-letter queue on ElasticMQ for one test, deleted on `stop()`.
- * The server is the one `compose.yaml` starts; CI runs ElasticMQ as a service on the same port.
- */
 export const startTestQueue = async (visibilitySeconds: number): Promise<TestQueue> => {
   const client = new SQSClient({ endpoint: "http://localhost:9324", region: "elasticmq", credentials: { accessKeyId: "local", secretAccessKey: "local" } });
   const name = `test-${randomUUID()}`;
-  const create = async (QueueName: string, Attributes: Record<string, string> = {}) =>
-    (await client.send(new CreateQueueCommand({ QueueName, Attributes }))).QueueUrl!;
+  const create = async (QueueName: string, Attributes: Record<string, string> = {}) => {
+    const { QueueUrl } = await client.send(new CreateQueueCommand({ QueueName, Attributes }));
+    if (!QueueUrl) throw new Error(`ElasticMQ created no queue ${QueueName}`);
+    return QueueUrl;
+  };
   const deadLetterUrl = await create(`${name}-dead-letters`);
-  const { Attributes } = await client.send(new GetQueueAttributesCommand({ QueueUrl: deadLetterUrl, AttributeNames: ["QueueArn"] }));
+  const { Attributes: { QueueArn: deadLetterTargetArn } = {} } = await client.send(new GetQueueAttributesCommand({ QueueUrl: deadLetterUrl, AttributeNames: ["QueueArn"] }));
+  if (!deadLetterTargetArn) throw new Error("ElasticMQ returned no queue ARN");
   const queueUrl = await create(name, {
     VisibilityTimeout: String(visibilitySeconds),
-    RedrivePolicy: JSON.stringify({ deadLetterTargetArn: Attributes!.QueueArn, maxReceiveCount: MAX_RECEIVES }),
+    RedrivePolicy: JSON.stringify({ deadLetterTargetArn, maxReceiveCount: MAX_RECEIVES }),
   });
   return {
     client,

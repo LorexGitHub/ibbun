@@ -1,18 +1,36 @@
-/** Every mail ibbun sends, and the data each one needs. */
-export type Templates = {
-  "verify-email": { url: string };
-  "already-registered": { resetUrl: string };
-  "reset-password": { url: string };
-  "email-changed": { newEmail: string };
-  "account-deleted": Record<string, never>;
+import { z } from "zod";
+import { SingleLine, urlOf } from "./schemas.ts";
+
+
+export const Address = SingleLine.pipe(z.email().max(254));
+const Url = urlOf(["http:", "https:"]);
+
+const Schemas = {
+  "verify-email": z.strictObject({ url: Url }),
+  "already-registered": z.strictObject({ resetUrl: Url }),
+  "reset-password": z.strictObject({ url: Url }),
+  "email-changed": z.strictObject({ newEmail: Address }),
+  "account-deleted": z.strictObject({}),
 };
 
+export type Templates = { [T in keyof typeof Schemas]: z.infer<(typeof Schemas)[T]> };
 export type TemplateName = keyof Templates;
 
-/** One mail: a template, its data and the address it goes to. */
-export type Message = { [T in TemplateName]: { to: string; template: T; data: Templates[T] } }[TemplateName];
+const message = <T extends TemplateName>(template: T) =>
+  z.strictObject({ to: Address, template: z.literal(template), data: Schemas[template] });
 
-export type Rendered = { subject: string; text: string };
+export const MessageSchema = z.discriminatedUnion("template", [
+  message("verify-email"),
+  message("already-registered"),
+  message("reset-password"),
+  message("email-changed"),
+  message("account-deleted"),
+]);
+
+export type Message = z.infer<typeof MessageSchema>;
+
+const RenderedSchema = z.strictObject({ subject: SingleLine.min(1).max(200), text: z.string().min(1).max(10_000) });
+export type Rendered = z.infer<typeof RenderedSchema>;
 
 const templates: { [T in TemplateName]: (data: Templates[T]) => Rendered } = {
   "verify-email": ({ url }) => ({
@@ -37,5 +55,16 @@ const templates: { [T in TemplateName]: (data: Templates[T]) => Rendered } = {
   }),
 };
 
-export const render = (message: Message): Rendered =>
-  (templates[message.template] as (data: Message["data"]) => Rendered)(message.data);
+export const parseMessage = (input: unknown): Message => {
+  const parsed = MessageSchema.safeParse(input);
+  if (!parsed.success) throw new Error(`invalid mail: ${z.prettifyError(parsed.error)}`);
+  return parsed.data;
+};
+
+export const render = (input: Message): Rendered => {
+  const message = parseMessage(input);
+  const rendered = (templates[message.template] as (data: Message["data"]) => Rendered)(message.data);
+  const checked = RenderedSchema.safeParse(rendered);
+  if (!checked.success) throw new Error(`invalid rendered mail: ${z.prettifyError(checked.error)}`);
+  return checked.data;
+};

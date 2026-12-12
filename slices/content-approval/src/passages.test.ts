@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
 import type { MatcherRule } from "@ibbun/content-graph/authoring";
-import { itemLabel, textItems } from "./passages.ts";
+import { itemLabel, questionFailures, textItems } from "./passages.ts";
 
 const world = () => {
   const graph = emptyGraph();
@@ -53,5 +53,31 @@ describe("textItems", () => {
     const w = world();
     const [item] = await textItems(w.a, [w.point({ pattern: [{ lemma: "飲む" }] })]);
     expect(itemLabel(item!)).toBe("Grammar Point 〜を飲む");
+  });
+});
+
+describe("questionFailures", () => {
+  const good = { choices: ["a", "b", "c", "d"], answer: 2 };
+  const checks = (questions: Parameters<typeof questionFailures>[0]) => questionFailures(questions).map((f) => f.message);
+
+  it("accepts two questions with four different choices and an answer among them", () => {
+    expect(checks([good, { choices: ["a", "b", "c", "d"], answer: 0 }])).toEqual([]);
+    expect(checks([good, { choices: ["a", "b", "c", "d"], answer: 3 }])).toEqual([]);
+  });
+
+  it("names the number of questions when it is not 2", () => {
+    expect(checks([good])).toEqual(["There are 1 questions, not 2."]);
+    expect(checks([good, good, good])).toEqual(["There are 3 questions, not 2."]);
+  });
+
+  it("names the question whose choices are not four different ones", () => {
+    expect(checks([good, { choices: ["a", "b", "c"], answer: 0 }])).toEqual(["Question 2 needs four different choices."]);
+    expect(checks([{ choices: ["a", "a", "c", "d"], answer: 0 }, good])).toEqual(["Question 1 needs four different choices."]);
+    expect(checks([good, { choices: ["a", "b", "c", "d", "e"], answer: 0 }])).toEqual(["Question 2 needs four different choices."]);
+  });
+
+  it("rejects an answer that points outside the choices", () => {
+    expect(checks([good, { choices: ["a", "b", "c", "d"], answer: 4 }])).toEqual(["Question 2 needs four different choices."]);
+    expect(checks([good, { choices: ["a", "b", "c", "d"], answer: -1 }])).toEqual(["Question 2 needs four different choices."]);
   });
 });
