@@ -112,9 +112,8 @@ describe("the reviews API", () => {
       expect((await t2.due()).reviews).toEqual([]);
     });
 
-    it("never asks a Word or a Kanji, even when one is due", async () => {
+    it("never asks a Word, even when one is due", async () => {
       await t.learn(t.fixture.ids.words["水"]!);
-      await t.learn(t.fixture.ids.kanji["水"]!);
       expect((await t.due()).reviews).toEqual([]);
     });
 
@@ -203,12 +202,11 @@ describe("the reviews API", () => {
       expect(await t.progress.log(t.learner, prompt.studyItemId)).toHaveLength(1);
     });
 
-    it("refuses an answer for a Word or a Kanji: only Grammar Points are reviewed", async () => {
+    it("refuses an answer for a Word: only Grammar Points are reviewed", async () => {
       const prompt = await first(grammarOf(t.fixture.ids));
-      for (const id of [t.fixture.ids.words["水"]!, t.fixture.ids.kanji["水"]!]) {
-        await t.learn(id);
-        expect((await t.post("/answer", submit(prompt, { studyItemId: id }))).status).toBe(404);
-      }
+      const id = t.fixture.ids.words["水"]!;
+      await t.learn(id);
+      expect((await t.post("/answer", submit(prompt, { studyItemId: id }))).status).toBe(404);
     });
 
     it("refuses an answer that grades a facet the Review does not ask", async () => {
@@ -287,9 +285,8 @@ describe("the reviews API", () => {
       expect((await t.get("/wrap-up/00000000-0000-4000-8000-000000000000")).status).toBe(404);
     });
 
-    it("refuses a Word and a Kanji, which are never asked", async () => {
+    it("refuses a Word, which is never asked", async () => {
       expect((await t.get(`/wrap-up/${t.fixture.ids.words["水"]!}`)).status).toBe(404);
-      expect((await t.get(`/wrap-up/${t.fixture.ids.kanji["水"]!}`)).status).toBe(404);
     });
   });
 

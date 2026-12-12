@@ -87,7 +87,6 @@ const grammarTarget = async (a: Authoring, id: string, level: JlptLevel, span: S
 const targetOf = async (a: Authoring, { example }: ExampleDraft, level: JlptLevel): Promise<ExampleTarget> => {
   const span = { start: example.spanStart, end: example.spanEnd };
   const [item] = await a.rows("studyItem", { id: example.studyItemId });
-  if (item?.type === "word") return { type: "word", wordId: item.id, level, span };
   if (item?.type === "grammar_point") return grammarTarget(a, item.id, level, span);
   throw new Error(`no automatic checks for Examples of a ${item ? item.type : "missing"} Study Item`);
 };
@@ -117,7 +116,7 @@ const kanjiFacts = async (a: Authoring, text: string): Promise<Map<string, Kanji
   const used = new Set([...text].filter((ch) => KANJI.test(ch)));
   const known = (await a.rows("kanji")).filter((k) => used.has(k.literal));
   const facts = new Map<string, KanjiFacts>();
-  for (const row of known) facts.set(row.literal, { level: await levelOf(a, row.studyItemId), joyo: isJoyo(row.grade) });
+  for (const row of known) facts.set(row.literal, { level: row.level, joyo: isJoyo(row.grade) });
   return facts;
 };
 

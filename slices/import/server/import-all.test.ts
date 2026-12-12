@@ -13,7 +13,7 @@ import { EDITORIAL_LEVELS } from "../sources/editorial-levels/levels.ts";
 const EDITORIAL_LINE = `editorial levels: 0 added, not in the graph: ${EDITORIAL_LEVELS.map((e) => `${e.word} (JMdict ${e.jmdict})`).join(", ")}`;
 
 const word = { key: "1", forms: ["食べる"], readings: [{ text: "たべる", pitchAccent: null }], senses: [{ partsOfSpeech: ["v1"], glosses: ["to eat"] }], priorityTags: [] };
-const kanji = { key: "食", meanings: ["eat"], onReadings: ["ショク"], kunReadings: ["た.べる"], grade: 2, frequency: 328, strokeCount: 9, components: [], strokes: [] };
+const kanji = { key: "食", grade: 2 };
 
 const world = () => {
   const graph = emptyGraph();
@@ -58,12 +58,12 @@ describe("importing everything at once", () => {
       "jmdict v1: applied, 1 added, 0 changed, 0 retired",
       "kanjidic v1: applied, 1 added, 0 changed, 0 retired",
       "grammar seed: seeded",
-      "derived links: 1 added, 0 removed",
+      "derived links: 0 added, 0 removed",
       EDITORIAL_LINE,
-      "levels: 3 changed, 1 derived",
+      "levels: 2 changed",
       "matchers: 0 links proposed, 0 Generation Requests opened",
     ]);
-    expect(w.graph.wordContainsKanji).toHaveLength(1);
+    expect(w.graph.kanji).toMatchObject([{ literal: "食", grade: 2, level: null }]);
   });
 
   it("changes nothing when it is run again, and downloads nothing", async () => {
@@ -79,7 +79,7 @@ describe("importing everything at once", () => {
       "grammar seed: already seeded",
       "derived links: 0 added, 0 removed",
       EDITORIAL_LINE,
-      "levels: 0 changed, 0 derived",
+      "levels: 0 changed",
       "matchers: 0 links proposed, 0 Generation Requests opened",
     ]);
     expect(w.graph).toEqual(before);

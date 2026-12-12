@@ -2,7 +2,7 @@ import { integer, text, uuid } from "drizzle-orm/pg-core";
 import type { JlptLevel } from "@ibbun/shared";
 import { contentGraph } from "../schema.ts";
 
-export const LEVELLED_TABLES = ["study_item", "sentence", "reading_passage", "listening_clip"] as const;
+export const LEVELLED_TABLES = ["study_item", "word", "sentence", "reading_passage"] as const;
 export type LevelledTable = (typeof LEVELLED_TABLES)[number];
 
 export const levelProcess = contentGraph.table("level_process", {
@@ -11,7 +11,7 @@ export const levelProcess = contentGraph.table("level_process", {
   provenanceId: uuid("provenance_id").notNull(),
 });
 
-/** Cache: current levels of Study Items, computed levels of Sentences, Reading Passages and Listening Clips. */
+/** Cache: current levels of Grammar Points and Words, computed levels of Sentences and Reading Passages. */
 export const computedLevel = contentGraph.table("computed_level", {
   recordId: uuid("record_id").primaryKey(),
   recordTable: text("record_table").$type<LevelledTable>().notNull(),

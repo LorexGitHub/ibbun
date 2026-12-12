@@ -8,7 +8,6 @@ import { buildToday } from "./today.ts";
 import { parsedAs } from "./parsed-as.ts";
 
 const { graph, ids } = n5Fixture();
-const kanji = Object.values(ids.kanji);
 const words = Object.values(ids.words);
 const grammar = Object.values(ids.grammar);
 const fake = createFakeContentGraph(graph);
@@ -54,9 +53,9 @@ describe("buildToday", () => {
     expect((await today()).due).toBe(2);
   });
 
-  it("does not count Kanji or Words that are still in the log", async () => {
+  it("does not count Words that are still in the log", async () => {
     const { pass, today } = setup();
-    for (const id of [kanji[0]!, words[0]!]) await pass(id, daysAgo(30));
+    await pass(words[0]!, daysAgo(30));
     await pass(grammar[0]!, daysAgo(30));
     expect((await today()).due).toBe(1);
   });

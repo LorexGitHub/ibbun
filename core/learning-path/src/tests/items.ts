@@ -9,10 +9,6 @@ export const pathItem = (type: PathItem["type"], level: PathItem["level"], field
   type,
   level,
   suspended: false,
-  priorityTags: [],
-  frequency: null,
-  grade: null,
-  dependsOn: [],
   demonstrates: [],
   ...fields,
 });

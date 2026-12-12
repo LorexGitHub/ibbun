@@ -7,8 +7,6 @@ export type {
   DictionaryWord,
   Example,
   GrammarPoint,
-  Kanji,
-  ListeningClip,
   PathItem,
   ReadingPassage,
   SentenceGrammarPoint,
@@ -18,7 +16,6 @@ export type {
   StudyItemLink,
   StudyItemPage,
   StudyItemSummary,
-  Word,
 } from "./read.ts";
 export { headword } from "./read.ts";
 export type { ComprehensionQuestion, GrammarForm, Licence, StudyItemType, Token } from "./schema.ts";

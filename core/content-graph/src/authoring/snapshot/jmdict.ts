@@ -56,7 +56,6 @@ const unmatchSense = async (ctx: RunCtx, sense: Row<"wordSense">) => {
     await ctx.tx.update("sentenceUsesWord", { id: l.id }, { approval: "draft" });
     await ctx.enqueue("unmatched sense", l.id, { senseId: sense.id });
   }
-  for (const e of await ctx.tx.rows("example", { targetSenseId: sense.id })) await ctx.redraft(e, "unmatched sense");
 };
 
 const syncSenses = async (ctx: RunCtx, wordId: string, old: Row<"wordSense">[], next: WordRecord["senses"], life: Life) => {
@@ -85,8 +84,7 @@ export const jmdict = {
   add: async (ctx: RunCtx, record: WordRecord) => {
     const id = ctx.clock.newId();
     const l = await life(ctx);
-    await ctx.tx.insert("studyItem", [{ id, type: "word", ...l }]);
-    await ctx.tx.insert("word", [{ studyItemId: id, priorityTags: record.priorityTags, usuallyKana: record.usuallyKana }]);
+    await ctx.tx.insert("word", [{ id, priorityTags: record.priorityTags, usuallyKana: record.usuallyKana, ...l }]);
     await write(ctx, id, record, { forms: [], readings: [], senses: [] }, l);
     await ctx.sourceKey(record.key, id);
     return id;
@@ -94,13 +92,11 @@ export const jmdict = {
 
   /** Replaces the imported data wholesale, matching sub-entries inside the record. Returns whether anything changed. */
   change: async (ctx: RunCtx, id: string, record: WordRecord) => {
-    const [item] = await ctx.tx.rows("studyItem", { id });
-    const [word] = await ctx.tx.rows("word", { studyItemId: id });
+    const [word] = await ctx.tx.rows("word", { id });
     const old = await live(ctx, id);
-    if (!item!.retired && same(asRecord(record.key, word!, old), record)) return false;
+    if (!word!.retired && same(asRecord(record.key, word!, old), record)) return false;
     const l = await life(ctx);
-    await ctx.tx.update("studyItem", { id }, { retired: false, provenanceId: l.provenanceId });
-    await ctx.tx.update("word", { studyItemId: id }, { priorityTags: record.priorityTags, usuallyKana: record.usuallyKana });
+    await ctx.tx.update("word", { id }, { priorityTags: record.priorityTags, usuallyKana: record.usuallyKana, retired: false, provenanceId: l.provenanceId });
     await ctx.checkOverrides(id, { priorityTags: record.priorityTags });
     await write(ctx, id, record, old, l);
     return true;
@@ -111,23 +107,17 @@ export const jmdict = {
     const old = await live(ctx, id);
     const key = successorKey(pairs(old.forms.map((f) => f.text), old.readings.map((r) => r.text)), surviving);
     const successor = key === null ? null : idOf(key);
-    await ctx.retireItem(id, successor);
+    await ctx.retireWord(id, successor);
     for (const sub of [...old.forms, ...old.readings, ...old.senses]) await ctx.orphanOverrides(sub.id, successor);
     if (successor) await supersede(ctx, id, successor);
   },
 };
 
-/** The derived link, the Approved Examples as Drafts, and the current level as a Draft Editorial candidate. */
 const supersede = async (ctx: RunCtx, retiredWordId: string, wordId: string) => {
   ctx.counts.superseded++;
   const provenanceId = await ctx.derivedProvenance("edrdg", [retiredWordId, wordId]);
   const draft = { approval: "draft" as const, retired: false, provenanceId };
   await ctx.tx.insert("wordSupersededBy", [{ id: ctx.clock.newId(), retiredWordId, wordId, ...draft, approval: "approved" }]);
-  for (const e of await ctx.tx.rows("example", { studyItemId: retiredWordId, approval: "approved", retired: false })) {
-    const copy = { ...e, id: ctx.clock.newId(), studyItemId: wordId, targetSenseId: null, ...draft };
-    await ctx.tx.insert("example", [copy]);
-    await ctx.enqueue("superseded", copy.id, { from: e.id, retiredWordId });
-  }
   const level = await ctx.currentLevel(retiredWordId);
   if (level) await ctx.tx.insert("levelCandidate", [{ id: ctx.clock.newId(), studyItemId: wordId, level, kind: "editorial", ...draft }]);
 };

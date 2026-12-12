@@ -6,7 +6,6 @@ export type Inputs = {
   words: Set<string>;
   retiredWords: Set<string>;
   usuallyKana: Set<string>;
-  kanji: Row<"kanji">[];
   forms: Row<"wordForm">[];
   readings: Row<"wordReading">[];
   sentences: Row<"sentence">[];
@@ -26,16 +25,6 @@ const group = <T, K>(rows: T[], key: (row: T) => K) => {
 const byPosition = <T extends { position: number }>(rows: T[]) => [...rows].sort((a, b) => a.position - b.position);
 
 export const toHiragana = (text: string) => text.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
-
-export const wordContainsKanji = ({ words, kanji, forms }: Inputs): Desired<Row<"wordContainsKanji">>[] => {
-  const kanjiByLiteral = new Map(kanji.map((k) => [k.literal, k.studyItemId]));
-  const formsOf = group(forms, (f) => f.wordId);
-  return [...formsOf].filter(([wordId]) => words.has(wordId)).flatMap(([wordId, rows]) => {
-    const texts = byPosition(rows).map((f) => [...f.text]);
-    const [chars = []] = texts.filter((t) => t.some((c) => kanjiByLiteral.has(c)));
-    return chars.flatMap((c, position) => (kanjiByLiteral.has(c) ? [{ wordId, kanjiId: kanjiByLiteral.get(c)!, position }] : []));
-  });
-};
 
 const wordIndex = ({ words, usuallyKana, forms, readings }: Inputs) => {
   const written = new Set(forms.map((f) => f.wordId));

@@ -11,16 +11,9 @@ const world = () => {
   const ok = { approval: "approved" as const, retired: false, provenanceId: "p1" };
   const word = (forms: string[], readings: string[] = []) => {
     const id = randomUUID();
-    graph.studyItem.push({ id, type: "word", ...ok });
-    graph.word.push({ studyItemId: id, priorityTags: [], usuallyKana: false });
+    graph.word.push({ id, priorityTags: [], usuallyKana: false, ...ok });
     forms.forEach((text, position) => graph.wordForm.push({ id: randomUUID(), wordId: id, position, text, ...ok }));
     readings.forEach((text, position) => graph.wordReading.push({ id: randomUUID(), wordId: id, position, text, pitchAccent: null, ...ok }));
-    return id;
-  };
-  const kanji = (literal: string | null) => {
-    const id = randomUUID();
-    graph.studyItem.push({ id, type: "kanji", ...ok });
-    if (literal) graph.kanji.push({ studyItemId: id, literal, meanings: [], onReadings: [], kunReadings: [], grade: null, frequency: null, strokeCount: 1, components: [], strokes: [], knownWrongMeanings: [] });
     return id;
   };
   const point = (rule: MatcherRule | null) => {
@@ -29,7 +22,7 @@ const world = () => {
     graph.grammarPoint.push({ studyItemId: id, title: "〜を飲む", forms: [], formation: [], register: "neutral", meaning: "to drink something", notes: null, matcherRule: rule });
     return id;
   };
-  return { graph, a, word, kanji, point };
+  return { graph, a, word, point };
 };
 
 describe("textItems", () => {
@@ -39,9 +32,9 @@ describe("textItems", () => {
     expect(await textItems(w.a, [w.point(rule), w.point(null)])).toEqual([{ type: "grammar_point", id: expect.any(String), rule, title: "〜を飲む" }]);
   });
 
-  it("leaves out a Word or a Kanji: only Grammar Points are required items", async () => {
+  it("leaves out a Word: only Grammar Points are required items", async () => {
     const w = world();
-    expect(await textItems(w.a, [w.word(["水"]), w.kanji("水")])).toEqual([]);
+    expect(await textItems(w.a, [w.word(["水"])])).toEqual([]);
   });
 
   it("skips Study Items it does not know", async () => {

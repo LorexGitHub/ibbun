@@ -2,63 +2,27 @@ import type { Row } from "../store.ts";
 import { replaceLinks } from "./links.ts";
 import { moveSpan } from "./match.ts";
 import { same, type RunCtx } from "./run.ts";
-import type { KanjiRecord, KanjiStrokesRecord, SentenceRecord, UnidicRecord, WordLevelRecord } from "./types.ts";
-
-/** What KANJIDIC2 owns on a Kanji. `strokes` belong to KanjiVG: KANJIDIC2 starts them empty and never rewrites them. */
-const kanjiFields = ({ key, strokes: _, ...fields }: KanjiRecord) => ({ literal: key, ...fields });
+import type { KanjiRecord, SentenceRecord, UnidicRecord, WordLevelRecord } from "./types.ts";
 
 export const kanjidic = {
   add: async (ctx: RunCtx, record: KanjiRecord) => {
     const id = ctx.clock.newId();
-    await ctx.tx.insert("studyItem", [{ id, type: "kanji", approval: "approved", retired: false, provenanceId: await ctx.provenance("edrdg") }]);
-    await ctx.tx.insert("kanji", [{ studyItemId: id, ...kanjiFields(record), strokes: [], knownWrongMeanings: [] }]);
+    await ctx.tx.insert("kanji", [{ id, literal: record.key, grade: record.grade, level: null }]);
     await ctx.sourceKey(record.key, id);
     return id;
   },
 
   change: async (ctx: RunCtx, id: string, record: KanjiRecord) => {
-    const [item] = await ctx.tx.rows("studyItem", { id });
-    const [{ studyItemId: _, knownWrongMeanings: __, strokes: ___, ...old }] = (await ctx.tx.rows("kanji", { studyItemId: id })) as [Row<"kanji">];
-    const next = kanjiFields(record);
-    if (!item!.retired && same(old, next)) return false;
-    await ctx.tx.update("studyItem", { id }, { retired: false, provenanceId: await ctx.provenance("edrdg") });
-    await ctx.tx.update("kanji", { studyItemId: id }, next);
-    await ctx.checkOverrides(id, next);
-    return true;
-  },
-
-  retire: (ctx: RunCtx, id: string) => ctx.retireItem(id, null),
-};
-
-const literalOf = (codePoint: string) => String.fromCodePoint(Number.parseInt(codePoint, 16));
-
-const kanjiOf = async (ctx: RunCtx, id: string) => ((await ctx.tx.rows("kanji", { studyItemId: id })) as [Row<"kanji">])[0];
-
-/**
- * KanjiVG adds stroke data to Kanji KANJIDIC2 already made; it never creates one. A code point KANJIDIC2 lacks is skipped
- * (`add` returns null) and picked up by a later run once the Kanji exists. A character that leaves KanjiVG loses its
- * strokes; the Kanji itself stays, because KANJIDIC2 owns it.
- */
-export const kanjivg = {
-  add: async (ctx: RunCtx, record: KanjiStrokesRecord) => {
-    const [kanji] = await ctx.tx.rows("kanji", { literal: literalOf(record.key) });
-    if (!kanji) return null;
-    await ctx.tx.update("kanji", { studyItemId: kanji.studyItemId }, { strokes: record.strokes });
-    await ctx.sourceKey(record.key, kanji.studyItemId);
-    return kanji.studyItemId;
-  },
-
-  change: async (ctx: RunCtx, id: string, record: KanjiStrokesRecord) => {
-    const old = await kanjiOf(ctx, id);
-    if (same(old.strokes, record.strokes)) return false;
-    await ctx.tx.update("kanji", { studyItemId: id }, { strokes: record.strokes });
-    await ctx.checkOverrides(id, { strokes: record.strokes });
+    const [old] = await ctx.tx.rows("kanji", { id });
+    if (old?.grade === record.grade) return false;
+    if (old) await ctx.tx.update("kanji", { id }, { grade: record.grade });
+    else await ctx.tx.insert("kanji", [{ id, literal: record.key, grade: record.grade, level: null }]);
     return true;
   },
 
   retire: async (ctx: RunCtx, id: string) => {
     ctx.counts.retired++;
-    await ctx.tx.update("kanji", { studyItemId: id }, { strokes: [] });
+    await ctx.tx.remove("kanji", { id });
   },
 };
 
@@ -116,7 +80,6 @@ export const tatoeba = {
 
 const YOMITAN_URL = "https://github.com/stephenmk/yomitan-jlpt-vocab";
 
-/** Runs `write`, and counts the Study Item as level-changed when its current level differs afterwards. */
 export const settleLevel = async (ctx: RunCtx, studyItemId: string, write: () => Promise<unknown>) => {
   const before = await ctx.currentLevel(studyItemId);
   await write();
@@ -130,7 +93,7 @@ export const settleLevel = async (ctx: RunCtx, studyItemId: string, write: () =>
 export const yomitan = {
   add: async (ctx: RunCtx, record: WordLevelRecord) => {
     const [jmdictKey] = await ctx.tx.rows("sourceKey", { dataset: "jmdict", upstreamKey: record.key });
-    const [word] = jmdictKey ? await ctx.tx.rows("studyItem", { id: jmdictKey.recordId }) : [];
+    const [word] = jmdictKey ? await ctx.tx.rows("word", { id: jmdictKey.recordId }) : [];
     if (!word || word.retired) {
       ctx.notes.push(`ent_seq ${record.key} is not in JMdict: skipped`);
       return null;
@@ -180,7 +143,7 @@ const push = <V>(map: Map<string, V[]>, key: string, value: V) => {
 };
 
 const readingsByKey = async (ctx: RunCtx) => {
-  const words = new Set((await ctx.tx.rows("studyItem", { type: "word", retired: false })).map((w) => w.id));
+  const words = new Set((await ctx.tx.rows("word", { retired: false })).map((w) => w.id));
   const formsOf = new Map<string, string[]>();
   for (const { wordId, text } of await ctx.tx.rows("wordForm", { retired: false })) push(formsOf, wordId, text);
   const keys = new Map<string, string[]>();

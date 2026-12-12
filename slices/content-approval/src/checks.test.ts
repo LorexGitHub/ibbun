@@ -9,8 +9,7 @@ const world = () => {
   const graph = emptyGraph();
   const word = (form: string, level: "N5" | "N4" | null) => {
     const id = randomUUID();
-    graph.studyItem.push({ id, type: "word", ...life });
-    graph.word.push({ studyItemId: id, priorityTags: [], usuallyKana: false });
+    graph.word.push({ id, priorityTags: [], usuallyKana: false, ...life });
     graph.wordForm.push({ id: randomUUID(), wordId: id, position: 0, text: form, ...life });
     if (level) graph.levelCandidate.push({ id: randomUUID(), studyItemId: id, level, kind: "list", ...life });
     return id;

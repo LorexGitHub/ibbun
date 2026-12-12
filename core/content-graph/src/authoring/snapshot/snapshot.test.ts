@@ -6,7 +6,6 @@ import { getTableName } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { emptyGraph, tables } from "../../graph.ts";
 import { createFakeAuthoring, migrateContentGraph } from "../../testing.ts";
-import { currentLevel } from "../../levels/levels.ts";
 import { createAuthoring, type Authoring, type Clock } from "../index.ts";
 import type { Dataset, Records, SentenceRecord, SnapshotOptions, WordRecord } from "./types.ts";
 
@@ -55,16 +54,28 @@ const contract = (make: () => Promise<Harness>) => {
   const senses = async (wordId: string) => (await h.a.rows("wordSense", { wordId })).sort((x, y) => x.position - y.position);
   const reasons = async (importRunId: string) => (await h.a.queue({ importRunId })).map((e) => e.reason).sort();
 
-  /** An Approved Sentence with an Approved Example of `item` on `span`, plus its Provenance. */
-  const exampleOn = async (item: string, text = "パンを食べる。", span: [number, number] = [3, 6], targetSenseId: string | null = null) => {
+  const authored = async () => {
     const provenanceId = randomUUID();
     await h.a.insert("provenance", [{ id: provenanceId, source: { kind: "authored", by: "t" }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] }]);
+    return { provenanceId, life: { approval: "approved" as const, retired: false, provenanceId } };
+  };
+
+  const grammarPoint = async () => {
+    const { life } = await authored();
+    const id = randomUUID();
+    await h.a.insert("studyItem", [{ id, type: "grammar_point", ...life }]);
+    await h.a.insert("grammarPoint", [{ studyItemId: id, title: "〜る", forms: [], formation: [], register: "neutral", meaning: "", notes: null, matcherRule: null }]);
+    await h.a.insert("japaneseExplanation", [{ id: randomUUID(), wordSenseId: null, grammarPointId: id, text: "説明。", ...life }]);
+    return id;
+  };
+
+  const exampleOn = async (item: string, text = "パンを食べる。", span: [number, number] = [3, 6]) => {
+    const { life } = await authored();
     const sentenceId = randomUUID();
-    const life = { approval: "approved" as const, retired: false, provenanceId };
     await h.a.insert("sentence", [{ id: sentenceId, text, translationEn: null, tokens: [], unlevelledWordCount: 0, ...life }]);
     const id = randomUUID();
-    await h.a.insert("example", [{ id, sentenceId, studyItemId: item, spanStart: span[0], spanEnd: span[1], targetSenseId, hint: null, comprehensionQuestion: null, ...life }]);
-    return { id, provenanceId, life };
+    await h.a.insert("example", [{ id, sentenceId, studyItemId: item, spanStart: span[0], spanEnd: span[1], targetSenseId: null, hint: null, comprehensionQuestion: null, ...life }]);
+    return id;
   };
 
   const override = async (recordId: string, field: string, basedOn: unknown, provenanceId: string) => {
@@ -79,7 +90,7 @@ const contract = (make: () => Promise<Harness>) => {
       const report = await apply("jmdict", [taberu, nomu]);
       expect(report).toMatchObject({ status: "applied", counts: { added: 2, changed: 0, retired: 0 }, tripped: [] });
       const id = await idOf("jmdict", "1");
-      expect((await h.a.rows("studyItem", { id }))[0]).toMatchObject({ type: "word", approval: "approved", retired: false });
+      expect((await h.a.rows("word", { id }))[0]).toMatchObject({ approval: "approved", retired: false });
       expect((await senses(id)).map((s) => s.glosses)).toEqual([["to eat"], ["to live on"]]);
       const [provenance] = await h.a.rows("provenance", { id: (await h.a.rows("wordForm", { wordId: id }))[0]!.provenanceId });
       expect((await h.a.rows("importRun", { id: report.importRunId }))[0]!.appliedAt).toBeInstanceOf(Date);
@@ -87,7 +98,7 @@ const contract = (make: () => Promise<Harness>) => {
 
       const again = await h.a.applySnapshot("jmdict", { upstreamVersion: String(version), checksum: "c" }, [taberu]);
       expect(again).toMatchObject({ status: "unchanged", importRunId: report.importRunId, counts: { added: 2 } });
-      expect(await h.a.rows("studyItem", { retired: true })).toEqual([]);
+      expect(await h.a.rows("word", { retired: true })).toEqual([]);
 
       expect((await apply("jmdict", [taberu, nomu])).counts).toMatchObject({ added: 0, changed: 0 });
     });
@@ -248,61 +259,30 @@ const contract = (make: () => Promise<Harness>) => {
       });
     });
 
-    it("adds, changes and retires KANJIDIC2 characters", async () => {
-      const kanji = { key: "食", meanings: ["eat"], onReadings: ["ショク"], kunReadings: ["た.べる"], grade: 2, frequency: 328, strokeCount: 9, components: [], strokes: [] };
-      await apply("kanjidic", [kanji]);
+    it("adds, changes and deletes KANJIDIC2 characters as Kanji facts", async () => {
+      await apply("kanjidic", [{ key: "食", grade: 2 }]);
       const id = await idOf("kanjidic", "食");
-      expect((await apply("kanjidic", [{ ...kanji, meanings: ["eat", "food"] }])).counts.changed).toBe(1);
-      expect((await h.a.rows("kanji", { studyItemId: id }))[0]).toMatchObject({ literal: "食", meanings: ["eat", "food"] });
+      expect((await h.a.rows("kanji", { id }))[0]).toEqual({ id, literal: "食", grade: 2, level: null });
+      expect((await apply("kanjidic", [{ key: "食", grade: 2 }])).counts.changed).toBe(0);
+      expect((await apply("kanjidic", [{ key: "食", grade: 3 }])).counts.changed).toBe(1);
+      expect((await h.a.rows("kanji", { id }))[0]!.grade).toBe(3);
       expect((await apply("kanjidic", [])).counts.retired).toBe(1);
-      expect((await h.a.rows("studyItem", { id }))[0]!.retired).toBe(true);
-    });
-    it("leaves KanjiVG strokes alone when KANJIDIC2 refreshes, and does not count the Kanji as changed", async () => {
-      const kanji = { key: "食", meanings: ["eat"], onReadings: [], kunReadings: [], grade: 2, frequency: 328, strokeCount: 9, components: [], strokes: [] };
-      await apply("kanjidic", [kanji]);
-      await apply("kanjivg", [{ key: "098df", strokes: ["M1,2"] }]);
-      expect((await apply("kanjidic", [kanji])).counts).toMatchObject({ changed: 0 });
-      expect((await apply("kanjidic", [{ ...kanji, meanings: ["eat", "food"] }])).counts).toMatchObject({ changed: 1 });
-      expect((await h.a.rows("kanji", { studyItemId: await idOf("kanjidic", "食") }))[0]).toMatchObject({ meanings: ["eat", "food"], strokes: ["M1,2"] });
-    });
-
-    it("sets KanjiVG strokes on the KANJIDIC2 Kanji of the same code point, and skips code points KANJIDIC2 lacks", async () => {
-      const kanji = { key: "食", meanings: ["eat"], onReadings: [], kunReadings: [], grade: 2, frequency: 328, strokeCount: 9, components: [], strokes: [] };
-      await apply("kanjidic", [kanji]);
-      const id = await idOf("kanjidic", "食");
-      const stray = { key: "04e80", strokes: ["M1,1"] };
-      const report = await apply("kanjivg", [{ key: "098df", strokes: ["M1,2", "M3,4"] }, stray]);
-      expect(report.counts).toMatchObject({ added: 1, changed: 0 });
-      expect((await h.a.rows("kanji", { studyItemId: id }))[0]!.strokes).toEqual(["M1,2", "M3,4"]);
-      expect(await idOf("kanjivg", "098df")).toBe(id);
-
-      expect((await apply("kanjivg", [{ key: "098df", strokes: ["M1,2", "M5,6"] }])).counts).toMatchObject({ added: 0, changed: 1, retired: 0 });
-      expect((await h.a.rows("kanji", { studyItemId: id }))[0]!.strokes).toEqual(["M1,2", "M5,6"]);
-
-      expect((await apply("kanjivg", [])).counts.retired).toBe(1);
-      expect((await h.a.rows("kanji", { studyItemId: id }))[0]!.strokes).toEqual([]);
-      expect((await h.a.rows("studyItem", { id }))[0]!.retired).toBe(false);
+      expect(await h.a.rows("kanji", { id })).toEqual([]);
+      expect((await apply("kanjidic", [{ key: "食", grade: 2 }])).counts.changed).toBe(1);
+      expect((await h.a.rows("kanji", { id }))[0]).toEqual({ id, literal: "食", grade: 2, level: null });
     });
 
     describe("Tanos Kanji levels", () => {
-      const shoku = { key: "食", meanings: ["eat"], onReadings: ["ショク"], kunReadings: ["た.べる"], grade: 2, frequency: 328, strokeCount: 9, components: [], strokes: [] };
-      const candidates = async (literal: string) => h.a.rows("levelCandidate", { studyItemId: await idOf("kanjidic", literal) });
-      const levelOf = async (literal: string) => currentLevel(await candidates(literal));
+      const shoku = { key: "食", grade: 2 };
+      const levelOf = async (literal: string) => (await h.a.rows("kanji", { literal }))[0]!.level;
 
-      it("adds an Approved List candidate to each listed Kanji, credited to Waller under CC BY", async () => {
+      it("sets the JLPT Level of each listed Kanji", async () => {
         await apply("kanjidic", [shoku]);
         const report = await apply("tanos", [{ key: "食", level: "N4" }]);
-        const [candidate] = await candidates("食");
-        expect(candidate).toMatchObject({ level: "N4", kind: "list", approval: "approved", retired: false });
         expect(await levelOf("食")).toBe("N4");
         expect(report.counts).toMatchObject({ added: 1, levelsChanged: 1 });
-        const [provenance] = await h.a.rows("provenance", { id: candidate!.provenanceId });
-        expect(provenance).toMatchObject({
-          licence: "cc-by",
-          author: "Jonathan Waller",
-          sourceUrl: "https://web.archive.org/web/20200117222855/http://www.tanos.co.uk/jlpt/",
-          source: { kind: "import", importRunId: report.importRunId },
-        });
+        expect(await idOf("tanos", "食")).toBe(await idOf("kanjidic", "食"));
+        expect((await apply("tanos", [{ key: "食", level: "N4" }])).counts).toMatchObject({ changed: 0, levelsChanged: 0 });
       });
 
       it("skips a Kanji KANJIDIC2 does not have and says so in the report", async () => {
@@ -316,35 +296,20 @@ const contract = (make: () => Promise<Harness>) => {
       it("fails, writing nothing, when KANJIDIC2 has not been imported yet", async () => {
         await expect(apply("tanos", [{ key: "食", level: "N4" }])).rejects.toThrow(/import KANJIDIC2 first/);
         expect(await h.a.rows("importRun", { dataset: "tanos" })).toEqual([]);
-        expect(await h.a.rows("levelCandidate", {})).toEqual([]);
       });
 
-      it("rewrites only its own candidate when the list changes, and never an Editorial one", async () => {
+      it("changes the level when the list does", async () => {
         await apply("kanjidic", [shoku]);
         await apply("tanos", [{ key: "食", level: "N4" }]);
-        const [list] = await candidates("食");
-        const editorial = randomUUID();
-        await h.a.insert("levelCandidate", [{ id: editorial, studyItemId: list!.studyItemId, level: "N2", kind: "editorial", approval: "approved", retired: false, provenanceId: list!.provenanceId }]);
-
-        expect((await apply("tanos", [{ key: "食", level: "N3" }])).counts.changed).toBe(1);
-        expect((await h.a.rows("levelCandidate", { id: list!.id }))[0]).toMatchObject({ level: "N3", retired: false });
-        expect((await h.a.rows("levelCandidate", { id: editorial }))[0]).toMatchObject({ level: "N2" });
-        expect(await levelOf("食")).toBe("N2");
-        expect((await apply("tanos", [{ key: "食", level: "N3" }])).counts).toMatchObject({ changed: 0, levelsChanged: 0 });
+        expect((await apply("tanos", [{ key: "食", level: "N3" }])).counts).toMatchObject({ changed: 1, levelsChanged: 1 });
+        expect(await levelOf("食")).toBe("N3");
       });
 
-      it("Retires the List candidate when the list drops the Kanji, leaving the Kanji itself alone", async () => {
+      it("clears the level when the list drops the Kanji, keeping the Kanji, and sets it again when the list brings it back", async () => {
         await apply("kanjidic", [shoku]);
         await apply("tanos", [{ key: "食", level: "N4" }]);
         expect((await apply("tanos", [])).counts).toMatchObject({ retired: 1, levelsChanged: 1 });
         expect(await levelOf("食")).toBeNull();
-        expect((await h.a.rows("studyItem", { id: await idOf("kanjidic", "食") }))[0]!.retired).toBe(false);
-      });
-
-      it("revives a Retired candidate that the list brings back", async () => {
-        await apply("kanjidic", [shoku]);
-        await apply("tanos", [{ key: "食", level: "N4" }]);
-        await apply("tanos", []);
         expect((await apply("tanos", [{ key: "食", level: "N4" }])).counts).toMatchObject({ changed: 1, levelsChanged: 1 });
         expect(await levelOf("食")).toBe("N4");
       });
@@ -369,19 +334,17 @@ const contract = (make: () => Promise<Harness>) => {
       await apply("jmdict", [taberu]);
       const id = await idOf("jmdict", "1");
       const [, liveOn] = await senses(id);
-      const { id: exampleId, provenanceId } = await exampleOn(id, "パンを食べる。", [3, 6], liveOn!.id);
-      await exampleOn(id);
+      const { provenanceId } = await authored();
       const explanation = randomUUID();
       await h.a.insert("japaneseExplanation", [{ id: explanation, wordSenseId: liveOn!.id, grammarPointId: null, text: "生活する", approval: "approved", retired: false, provenanceId }]);
       const fix = await override(liveOn!.id, "glosses", ["to live on"], provenanceId);
 
       const report = await apply("jmdict", [word("1", ["食べる"], ["たべる"], [[["v1"], ["to eat"]], [["n"], ["meal"]]])]);
-      expect(report.counts).toMatchObject({ unmatchedSenses: 1, approvedExamplesRedrafted: 1, orphanedOverrides: 1, suspended: 0 });
-      expect((await h.a.rows("example", { id: exampleId }))[0]).toMatchObject({ approval: "draft", targetSenseId: liveOn!.id });
+      expect(report.counts).toMatchObject({ unmatchedSenses: 1, orphanedOverrides: 1 });
       expect((await h.a.rows("japaneseExplanation", { id: explanation }))[0]!.approval).toBe("draft");
       expect((await h.a.rows("wordSense", { id: liveOn!.id }))[0]!.retired).toBe(true);
       expect(await stateOf(fix)).toBe("orphaned");
-      expect(await reasons(report.importRunId)).toEqual(["orphaned override", "unmatched sense", "unmatched sense"]);
+      expect(await reasons(report.importRunId)).toEqual(["orphaned override", "unmatched sense"]);
     });
 
     it("re-applies, marks Stale or Orphans overrides, and never deletes them", async () => {
@@ -389,7 +352,7 @@ const contract = (make: () => Promise<Harness>) => {
       const id = await idOf("jmdict", "1");
       const [eat, liveOn] = await senses(id);
       const [reading] = await h.a.rows("wordReading", { wordId: id });
-      const { provenanceId } = await exampleOn(id);
+      const { provenanceId } = await authored();
       const kept = await override(eat!.id, "partsOfSpeech", ["v1"], provenanceId);
       const stale = await override(liveOn!.id, "glosses", ["to live on"], provenanceId);
       const orphan = await override(reading!.id, "pitchAccent", null, provenanceId);
@@ -403,12 +366,12 @@ const contract = (make: () => Promise<Harness>) => {
   });
 
   describe("gone keys", () => {
-    it("retires a merged entry and hands its Examples, level and overrides to the one successor", async () => {
+    it("retires a merged entry and hands its level and overrides to the one successor", async () => {
       const merged = word("3", ["喰べる"], ["たべる"], [[["v1"], ["to eat"]]]);
       await apply("jmdict", [taberu, merged]);
       const gone = await idOf("jmdict", "3");
       const successor = await idOf("jmdict", "1");
-      const { id: exampleId, provenanceId, life } = await exampleOn(gone);
+      const { provenanceId, life } = await authored();
       await h.a.insert("levelCandidate", [{ id: randomUUID(), studyItemId: gone, level: "N4", kind: "list", ...life }]);
       const fix = await override(gone, "priorityTags", [], provenanceId);
 
@@ -416,15 +379,13 @@ const contract = (make: () => Promise<Harness>) => {
         breaker: { ...LOOSE.breaker, maxLevelChanges: 1 },
       });
       expect(report.counts).toMatchObject({ retired: 1, superseded: 1, levelsChanged: 1, retiredLevelledWithoutSuccessor: 0 });
-      expect((await h.a.rows("studyItem", { id: gone }))[0]!.retired).toBe(true);
+      expect((await h.a.rows("word", { id: gone }))[0]!.retired).toBe(true);
       expect((await h.a.rows("wordSupersededBy", { retiredWordId: gone }))[0]).toMatchObject({ wordId: successor, approval: "approved" });
-      const [copy] = await h.a.rows("example", { studyItemId: successor });
-      expect(copy).toMatchObject({ approval: "draft", sentenceId: (await h.a.rows("example", { id: exampleId }))[0]!.sentenceId });
       expect((await h.a.rows("levelCandidate", { studyItemId: successor }))[0]).toMatchObject({ level: "N4", kind: "editorial", approval: "draft" });
       expect(await stateOf(fix)).toBe("orphaned");
       const orphaned = await h.a.queue({ importRunId: report.importRunId, reason: "orphaned override" });
       expect(orphaned[0]!.detail).toMatchObject({ suggestedTarget: successor });
-      expect(await reasons(report.importRunId)).toEqual(["orphaned override", "superseded"]);
+      expect(await reasons(report.importRunId)).toEqual(["orphaned override"]);
       expect(report.counts.suspended).toBe(0);
     });
 
@@ -439,14 +400,13 @@ const contract = (make: () => Promise<Harness>) => {
 
   describe("Tatoeba refreshes", () => {
     const withExample = async (text: string, span: [number, number]) => {
-      await apply("jmdict", [taberu]);
       await apply("tatoeba", [sentence("10", text)]);
       const sentenceId = await idOf("tatoeba", "10");
-      const item = await idOf("jmdict", "1");
-      const { id, life } = await exampleOn(item);
+      const item = await grammarPoint();
+      const id = await exampleOn(item);
       await h.a.update("example", { id }, { sentenceId, spanStart: span[0], spanEnd: span[1] });
       await h.a.update("sentence", { id: sentenceId }, { approval: "approved" });
-      return { id, item, life };
+      return { id, item };
     };
 
     it("moves an Example's span when its target still appears exactly once", async () => {
@@ -520,13 +480,13 @@ const contract = (make: () => Promise<Harness>) => {
       expect((await candidates("1"))[0]).toMatchObject({ id: before!.id, level: "N5", retired: false });
       expect((await apply("yomitan", [])).counts).toMatchObject({ retired: 1, levelsChanged: 1, retiredLevelledWithoutSuccessor: 0 });
       expect((await candidates("1"))[0]).toMatchObject({ retired: true });
-      expect((await h.a.rows("studyItem", { id: await idOf("jmdict", "1") }))[0]!.retired).toBe(false);
+      expect((await h.a.rows("word", { id: await idOf("jmdict", "1") }))[0]!.retired).toBe(false);
     });
 
     it("never changes the current level while an Editorial candidate wins", async () => {
       await apply("jmdict", [taberu]);
       const id = await idOf("jmdict", "1");
-      const { life } = await exampleOn(id);
+      const { life } = await authored();
       await h.a.insert("levelCandidate", [{ id: randomUUID(), studyItemId: id, level: "N2", kind: "editorial", ...life }]);
       expect((await apply("yomitan", [listed("1", "N5")])).counts).toMatchObject({ added: 1, levelsChanged: 0 });
       expect((await candidates("1")).find((c) => c.kind === "editorial")).toMatchObject({ level: "N2", retired: false });
@@ -546,7 +506,7 @@ const contract = (make: () => Promise<Harness>) => {
       await apply("jmdict", [taberu, nomu]);
       const report = await apply("jmdict", [taberu], {});
       expect(report).toMatchObject({ status: "breaker tripped", tripped: ["changed share"], counts: { retired: 1 } });
-      expect(await h.a.rows("studyItem", { retired: true })).toEqual([]);
+      expect(await h.a.rows("word", { retired: true })).toEqual([]);
       expect((await h.a.rows("importRun", { id: report.importRunId }))[0]).toMatchObject({ status: "breaker tripped", appliedAt: null });
       expect(await reasons(report.importRunId)).toEqual(["breaker tripped"]);
       expect((await apply("jmdict", [taberu], { release: true })).status).toBe("applied");
@@ -555,14 +515,14 @@ const contract = (make: () => Promise<Harness>) => {
     it("trips on a levelled item retired without successor, too many redrafts, or too many level changes", async () => {
       await apply("jmdict", [taberu, nomu]);
       const item = await idOf("jmdict", "2");
-      const { life } = await exampleOn(item);
+      const { life } = await authored();
       await h.a.insert("levelCandidate", [{ id: randomUUID(), studyItemId: item, level: "N5", kind: "list", ...life }]);
       const strict = { maxChangedShare: 1, maxExamplesRedrafted: 0, maxLevelChanges: 0 };
       expect((await apply("jmdict", [taberu], { breaker: strict })).tripped).toEqual(["levelled item retired without successor", "level changes"]);
 
       await apply("tatoeba", [sentence("10", "飲む。")], LOOSE);
       const sentenceId = await idOf("tatoeba", "10");
-      const { id } = await exampleOn(item);
+      const id = await exampleOn(await grammarPoint());
       await h.a.update("example", { id }, { sentenceId, spanStart: 0, spanEnd: 2 });
       expect((await apply("tatoeba", [sentence("10", "飲む。", "Drink.")], { breaker: strict })).tripped).toEqual(["examples redrafted"]);
       expect((await h.a.rows("example", { id }))[0]!.approval).toBe("approved");

@@ -23,10 +23,6 @@ export const currentLevel = (candidates: readonly Candidate[]): JlptLevel | null
   return best ? best.level : null;
 };
 
-/** The one Derived rule: a jōyō Kanji (KANJIDIC2 grade 1–8) with no List candidate gets N1. */
-export const derivedLevel = (grade: number | null, candidates: readonly Candidate[]): JlptLevel | null =>
-  grade !== null && grade >= 1 && grade <= 8 && !candidates.some((c) => c.kind === "list" && visible(c)) ? "N1" : null;
-
 export const hardest = (levels: readonly JlptLevel[]): JlptLevel | null =>
   levels.reduce<JlptLevel | null>((max, l) => (max === null || HARDNESS[l] > HARDNESS[max] ? l : max), null);
 
@@ -38,7 +34,7 @@ export const computedLevel = (words: ReadonlyMap<string, JlptLevel | null>, gram
 
 /** Inputs that changed since the last rebuild. Omit for a full rebuild. */
 export type Changed = { studyItemIds?: readonly string[]; sentenceIds?: readonly string[] };
-export type RebuildResult = { full: boolean; changedLevels: number; derivedAdded: number; derivedRetired: number; disagreements: number };
+export type RebuildResult = { full: boolean; changedLevels: number; disagreements: number };
 
 export interface Levels {
   /** Rebuilds the cache for what changed; in full when `changed` is omitted or the process version changed. */
@@ -57,25 +53,25 @@ export const levels = (root: Store, clock: Clock = defaultClock): Levels => ({
   rebuild: (changed) => root.atomically((store) => rebuild(store, clock, changed)),
 });
 
-const processProvenance = async (store: Store, clock: Clock) => {
+const processVersion = async (store: Store, clock: Clock) => {
   const [state] = await store.rows("levelProcess", { process: PROCESS });
-  if (state?.version === VERSION) return { provenanceId: state.provenanceId, versionChanged: false };
+  if (state?.version === VERSION) return false;
   const provenanceId = clock.newId();
   await store.insert("provenance", [
     { id: provenanceId, source: { kind: "derived", process: PROCESS, version: VERSION }, licence: "edrdg", author: null, sourceUrl: null, inputs: [] },
   ]);
   if (state) await store.update("levelProcess", { process: PROCESS }, { version: VERSION, provenanceId });
   else await store.insert("levelProcess", [{ process: PROCESS, version: VERSION, provenanceId }]);
-  return { provenanceId, versionChanged: true };
+  return true;
 };
 
 type Ctx = {
   store: Store;
   clock: Clock;
-  provenanceId: string;
   full: boolean;
   scope: Set<string>;
   live: Set<string>;
+  words: Set<string>;
   byItem: Map<string, Candidate[]>;
   cached: Map<string, Row<"computedLevel">>;
   result: RebuildResult;
@@ -84,14 +80,12 @@ type Ctx = {
 const load = (store: Store) =>
   Promise.all([
     store.rows("studyItem"),
-    store.rows("kanji"),
+    store.rows("word"),
     store.rows("levelCandidate"),
     store.rows("sentenceUsesWord"),
     store.rows("sentenceDemonstratesGrammar"),
     store.rows("passageContainsSentence"),
-    store.rows("clipVoicesSentence"),
     store.rows("readingPassage"),
-    store.rows("studyItem", { type: "listening_clip" }),
     store.rows("computedLevel"),
     store.rows("queueEntry", { reason: "level disagreement" }),
   ]);
@@ -99,55 +93,33 @@ const load = (store: Store) =>
 const context = (
   store: Store,
   clock: Clock,
-  provenanceId: string,
   full: boolean,
-  items: readonly Row<"studyItem">[],
+  items: readonly (Lifecycle & { id: string })[],
+  words: readonly Row<"word">[],
   candidates: readonly Candidate[],
   cache: readonly Row<"computedLevel">[],
   changedItems: readonly string[],
 ): Ctx => ({
   store,
   clock,
-  provenanceId,
   full,
   scope: new Set(full ? items.map((i) => i.id) : changedItems),
   live: new Set(items.filter(visible).map((i) => i.id)),
+  words: new Set(words.map((w) => w.id)),
   byItem: groupBy(candidates, (c) => c.studyItemId),
   cached: new Map(cache.map((c) => [c.recordId, c])),
-  result: { full, changedLevels: 0, derivedAdded: 0, derivedRetired: 0, disagreements: 0 },
+  result: { full, changedLevels: 0, disagreements: 0 },
 });
 
 const rebuild = async (store: Store, clock: Clock, changed?: Changed): Promise<RebuildResult> => {
-  const { provenanceId, versionChanged } = await processProvenance(store, clock);
-  const full = !changed || versionChanged;
-  const [items, kanji, candidates, usesWord, demonstrates, inPassage, inClip, passages, clips, cache, queue] = await load(store);
-  const ctx = context(store, clock, provenanceId, full, items, candidates, cache, changed?.studyItemIds ?? []);
-  const grades = new Map(kanji.map((k) => [k.studyItemId, k.grade] as const));
-  for (const id of ctx.scope) await derive(ctx, id, grades.get(id) ?? null);
-  const clipIds = clips.map((c) => c.id);
-  await levelStudyItems(ctx, clipIds, queue);
+  const full = (await processVersion(store, clock)) || !changed;
+  const [grammarPoints, words, candidates, usesWord, demonstrates, inPassage, passages, cache, queue] = await load(store);
+  const ctx = context(store, clock, full, [...grammarPoints, ...words], words, candidates, cache, changed?.studyItemIds ?? []);
+  await levelStudyItems(ctx, queue);
   const sentenceLevel = levelOfSentences(ctx, usesWord, demonstrates);
   const touched = await levelSentences(ctx, sentenceLevel, [...usesWord, ...demonstrates], changed?.sentenceIds ?? []);
-  await levelContainers(ctx, sentenceLevel, touched, groupBy(inPassage.filter(visible), (l) => l.passageId), passages.map((p) => p.id), "reading_passage");
-  await levelContainers(ctx, sentenceLevel, touched, groupBy(inClip.filter(visible), (l) => l.clipId), clipIds, "listening_clip");
+  await levelPassages(ctx, sentenceLevel, touched, groupBy(inPassage.filter(visible), (l) => l.passageId), passages.map((p) => p.id));
   return ctx.result;
-};
-
-/** Converges an item's Derived candidates to what the rule wants under this process version. */
-const derive = async (ctx: Ctx, id: string, grade: number | null) => {
-  const own = ctx.byItem.get(id) ?? [];
-  const want = ctx.live.has(id) ? derivedLevel(grade, own) : null;
-  const derived = own.filter((c) => c.kind === "derived" && !c.retired);
-  for (const c of derived.filter((c) => c.provenanceId !== ctx.provenanceId || c.level !== want)) {
-    await ctx.store.update("levelCandidate", { id: c.id }, { retired: true });
-    c.retired = true;
-    ctx.result.derivedRetired++;
-  }
-  if (!want || derived.some((c) => !c.retired)) return;
-  const row: Candidate = { id: ctx.clock.newId(), studyItemId: id, level: want, kind: "derived", approval: "approved", retired: false, provenanceId: ctx.provenanceId };
-  await ctx.store.insert("levelCandidate", [row]);
-  ctx.byItem.set(id, [...own, row]);
-  ctx.result.derivedAdded++;
 };
 
 const levelOf = (ctx: Ctx, id: string) => (ctx.live.has(id) ? currentLevel(ctx.byItem.get(id) ?? []) : null);
@@ -164,7 +136,7 @@ const write = async (ctx: Ctx, recordId: string, recordTable: LevelledTable, lev
 /** Caches the current level and queues each List level that disagrees with it, once. */
 const levelStudyItem = async (ctx: Ctx, id: string, queued: Set<string>) => {
   const level = levelOf(ctx, id);
-  await write(ctx, id, "study_item", level, 0);
+  await write(ctx, id, ctx.words.has(id) ? "word" : "study_item", level, 0);
   const lists = (ctx.byItem.get(id) ?? []).filter((c) => c.kind === "list" && visible(c) && c.level !== level && ctx.live.has(id));
   for (const list of new Set(lists.map((c) => c.level))) {
     const detail = { list, current: level };
@@ -208,25 +180,22 @@ const levelSentences = async (ctx: Ctx, sentenceLevel: SentenceLevel, links: rea
   return touched;
 };
 
-/** Levels Reading Passages or Listening Clips that hold a touched Sentence (all of them when `touched` is null). */
-const levelContainers = async (
+const levelPassages = async (
   ctx: Ctx,
   sentenceLevel: SentenceLevel,
   touched: Set<string> | null,
   members: Map<string, { sentenceId: string }[]>,
   ids: readonly string[],
-  table: LevelledTable,
 ) => {
   for (const id of ids) {
     const sentenceIds = (members.get(id) ?? []).map((l) => l.sentenceId);
     if (touched && !sentenceIds.some((s) => touched.has(s))) continue;
     const { level, unlevelledWordCount } = sentenceLevel(sentenceIds);
-    await write(ctx, id, table, level, unlevelledWordCount);
+    await write(ctx, id, "reading_passage", level, unlevelledWordCount);
   }
 };
 
-/** Every Study Item in scope but Listening Clips, which take the level of their Sentences. */
-const levelStudyItems = async (ctx: Ctx, clipIds: readonly string[], queue: readonly Row<"queueEntry">[]) => {
+const levelStudyItems = async (ctx: Ctx, queue: readonly Row<"queueEntry">[]) => {
   const queued = new Set(queue.map((q) => JSON.stringify([q.recordId, q.detail])));
-  for (const id of ctx.scope) if (!clipIds.includes(id)) await levelStudyItem(ctx, id, queued);
+  for (const id of ctx.scope) await levelStudyItem(ctx, id, queued);
 };

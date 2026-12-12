@@ -6,14 +6,15 @@ import { createTeacher } from "./teach.ts";
 
 const setup = () => {
   const { graph } = n5Fixture();
-  const ofType = (type: string) => parsed(StudyItemId, graph.studyItem.find((i) => i.type === type)!.id);
-  return { graph, ofType, teacher: () => createTeacher(createFakeContentGraph(graph)) };
+  const point = () => parsed(StudyItemId, graph.studyItem[0]!.id);
+  const word = () => parsed(StudyItemId, graph.word[0]!.id);
+  return { graph, point, word, teacher: () => createTeacher(createFakeContentGraph(graph)) };
 };
 
 describe("teaching", () => {
   it("teaches a Grammar Point with an approved Example: its lesson and its quiz question", async () => {
     const t = setup();
-    const id = t.ofType("grammar_point");
+    const id = t.point();
     const taught = await t.teacher().teach(id);
     expect(taught?.lesson.studyItemId).toBe(id);
     expect(taught?.prompt.studyItemId).toBe(id);
@@ -21,18 +22,15 @@ describe("teaching", () => {
     expect(await t.teacher().isTaught(id)).toBe(true);
   });
 
-  it("teaches nothing else: a Word and a Kanji are not Study Items to learn", async () => {
+  it("teaches nothing else: a Word is not a Study Item to learn", async () => {
     const t = setup();
-    for (const type of ["word", "kanji"]) {
-      const id = t.ofType(type);
-      expect(await t.teacher().teach(id), type).toBeNull();
-      expect(await t.teacher().isTaught(id), type).toBe(false);
-    }
+    expect(await t.teacher().teach(t.word())).toBeNull();
+    expect(await t.teacher().isTaught(t.word())).toBe(false);
   });
 
   it("teaches a Grammar Point only once it has an approved Example", async () => {
     const t = setup();
-    const id = t.ofType("grammar_point");
+    const id = t.point();
     t.graph.example = t.graph.example.filter((e) => e.studyItemId !== id);
     expect(await t.teacher().teach(id)).toBeNull();
   });
@@ -45,10 +43,10 @@ describe("teaching", () => {
 
   it("finds an Example only when it is the Grammar Point's own", async () => {
     const t = setup();
-    const id = t.ofType("grammar_point");
+    const id = t.point();
     const taught = await t.teacher().teach(id);
     expect(await t.teacher().locate(id, taught!.prompt.exampleId)).not.toBeNull();
     expect(await t.teacher().locate(id, "nope")).toBeNull();
-    expect(await t.teacher().locate(t.ofType("word"), taught!.prompt.exampleId)).toBeNull();
+    expect(await t.teacher().locate(t.word(), taught!.prompt.exampleId)).toBeNull();
   });
 });

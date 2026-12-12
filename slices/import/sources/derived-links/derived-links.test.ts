@@ -15,16 +15,9 @@ const build = () => {
     return id;
   };
   const life = { approval: "approved" as const, retired: false, provenanceId: provenance({ kind: "authored", by: "test" }) };
-  const kanji = (literal: string) => {
-    const id = randomUUID();
-    graph.studyItem.push({ id, type: "kanji", ...life });
-    graph.kanji.push({ studyItemId: id, literal, meanings: [], onReadings: [], kunReadings: [], grade: null, frequency: null, strokeCount: 1, components: [], strokes: [], knownWrongMeanings: [] });
-    return id;
-  };
   const word = (forms: string[], readings: string[], retired = false, usuallyKana = false) => {
     const id = randomUUID();
-    graph.studyItem.push({ id, type: "word", ...life, retired });
-    graph.word.push({ studyItemId: id, priorityTags: [], usuallyKana });
+    graph.word.push({ id, priorityTags: [], usuallyKana, ...life, retired });
     forms.forEach((text, position) => graph.wordForm.push({ id: randomUUID(), wordId: id, position, text, ...life }));
     readings.forEach((text, position) => graph.wordReading.push({ id: randomUUID(), wordId: id, position, text, pitchAccent: null, ...life }));
     return id;
@@ -36,18 +29,11 @@ const build = () => {
     graph.sentence.push({ id, text, translationEn: null, tokens: full, unlevelledWordCount: 0, ...life });
     return id;
   };
-  const clip = (sentenceId: string) => {
-    const id = randomUUID();
-    graph.studyItem.push({ id, type: "listening_clip", ...life });
-    graph.listeningClip.push({ studyItemId: id, kind: "sentence" });
-    graph.example.push({ id: randomUUID(), sentenceId, studyItemId: id, spanStart: 0, spanEnd: 1, targetSenseId: null, hint: null, comprehensionQuestion: null, ...life });
-    return id;
-  };
   const importProvenance = provenance({ kind: "derived", process: "refresh", version: "1" });
   const importedUse = (sentenceId: string, wordId: string) => {
     graph.sentenceUsesWord.push({ id: randomUUID(), sentenceId, wordId, formId: null, readingId: null, senseId: null, spanStart: 0, spanEnd: 1, ...life, provenanceId: importProvenance });
   };
-  return { graph, kanji, word, sentence, clip, importedUse, provenance };
+  return { graph, word, sentence, importedUse, provenance };
 };
 
 let w: ReturnType<typeof build>;
@@ -59,43 +45,6 @@ beforeEach(() => {
 
 const rebuild = () => rebuildDerivedLinks({ authoring });
 const sourceOf = (provenanceId: string) => w.graph.provenance.find((p) => p.id === provenanceId)!.source;
-
-describe("Word contains Kanji", () => {
-  it("links each kanji of the first written form with its position, as approved derived links", async () => {
-    const eat = w.kanji("食"), thing = w.kanji("物");
-    const food = w.word(["食物", "食べ物"], ["たべもの"]);
-    await rebuild();
-    const links = (await authoring.rows("wordContainsKanji")).sort((a, b) => a.position - b.position);
-    expect(links.map(({ wordId, kanjiId, position, approval, retired }) => ({ wordId, kanjiId, position, approval, retired }))).toEqual([
-      { wordId: food, kanjiId: eat, position: 0, approval: "approved", retired: false },
-      { wordId: food, kanjiId: thing, position: 1, approval: "approved", retired: false },
-    ]);
-    expect(sourceOf(links[0]!.provenanceId)).toEqual({ kind: "derived", process: "word-contains-kanji", version: DERIVED_PROCESS_VERSION });
-  });
-
-  it("uses a later written form when the first has no kanji, and ignores characters with no Kanji", async () => {
-    const eat = w.kanji("食");
-    const word = w.word(["たべる", "食べる", "亜"], []);
-    await rebuild();
-    expect((await authoring.rows("wordContainsKanji")).map((l) => [l.wordId, l.kanjiId, l.position])).toEqual([[word, eat, 0]]);
-  });
-
-  it("takes the first form by position, not by the order rows were stored", async () => {
-    const eat = w.kanji("食"), drink = w.kanji("飲");
-    const word = w.word(["食", "飲"], []);
-    w.graph.wordForm.reverse();
-    await rebuild();
-    expect((await authoring.rows("wordContainsKanji")).map((l) => [l.wordId, l.kanjiId])).toEqual([[word, eat]]);
-    expect(drink).not.toBe(eat);
-  });
-
-  it("skips retired Words", async () => {
-    w.kanji("食");
-    w.word(["食"], [], true);
-    await rebuild();
-    expect(await authoring.rows("wordContainsKanji")).toEqual([]);
-  });
-});
 
 describe("Sudachi Sentence uses Word", () => {
   it("links a Sentence's tokens to Words by dictionary form, with the token's character span", async () => {
@@ -205,65 +154,69 @@ describe("superseded by", () => {
 });
 
 describe("rebuilds", () => {
-  const links = async () => JSON.stringify([await authoring.rows("wordContainsKanji"), await authoring.rows("sentenceUsesWord"), await authoring.rows("wordSupersededBy")]);
+  const links = async () => JSON.stringify([await authoring.rows("sentenceUsesWord"), await authoring.rows("wordSupersededBy")]);
+  const eats = (text = "食べる") => w.sentence(text, text === "食べる" ? [{ surface: "食べる", lemma: "食べる" }] : [{ surface: "パン", lemma: "パン" }, { surface: "食べる", lemma: "食べる" }]);
 
   it("leaves every link untouched when nothing changed, and reports no writes", async () => {
-    w.kanji("食");
     w.word(["食べる"], ["たべる"]);
-    w.sentence("食べる", [{ surface: "食べる", lemma: "食べる" }]);
+    eats();
     const first = await rebuild();
     const before = await links();
     const second = await rebuild();
-    expect(first.added).toBe(2);
+    expect(first.added).toBe(1);
     expect(second).toEqual({ added: 0, removed: 0 });
     expect(await links()).toBe(before);
   });
 
   it("replaces only the links whose inputs changed, never retiring them", async () => {
-    w.kanji("食");
-    const eat = w.word(["食べる"], ["たべる"]);
-    w.kanji("飲");
+    w.word(["食べる"], ["たべる"]);
     const drink = w.word(["飲む"], ["のむ"]);
+    const s = eats();
+    w.sentence("飲む", [{ surface: "飲む", lemma: "飲む" }]);
     await rebuild();
-    const kept = (await authoring.rows("wordContainsKanji")).find((l) => l.wordId === drink)!;
-    w.kanji("喰");
-    w.graph.wordForm.find((f) => f.wordId === eat)!.text = "喰べる";
+    const kept = (await authoring.rows("sentenceUsesWord")).find((l) => l.wordId === drink)!;
+    const moved = w.graph.sentence.find((row) => row.id === s)!;
+    moved.text = "パン食べる";
+    moved.tokens = [
+      { surface: "パン", lemma: "パン", reading: "", partOfSpeech: [], conjugationForm: null, start: 0, end: 2 },
+      { surface: "食べる", lemma: "食べる", reading: "", partOfSpeech: [], conjugationForm: null, start: 2, end: 5 },
+    ];
     expect(await rebuild()).toEqual({ added: 1, removed: 1 });
-    const after = await authoring.rows("wordContainsKanji");
+    const after = await authoring.rows("sentenceUsesWord");
     expect(after.find((l) => l.id === kept.id)).toEqual(kept);
     expect(after).toHaveLength(2);
     expect(after.every((l) => !l.retired)).toBe(true);
   });
 
   it("removes a link whose input is gone", async () => {
-    w.kanji("食");
-    const word = w.word(["食"], []);
+    const word = w.word(["食べる"], []);
+    eats();
     await rebuild();
-    w.graph.studyItem.find((i) => i.id === word)!.retired = true;
+    w.graph.word.find((row) => row.id === word)!.retired = true;
     expect(await rebuild()).toEqual({ added: 0, removed: 1 });
-    expect(await authoring.rows("wordContainsKanji")).toEqual([]);
+    expect(await authoring.rows("sentenceUsesWord")).toEqual([]);
   });
 
   it("rebuilds everything when the process version changed, whatever the inputs", async () => {
-    w.kanji("食");
-    w.word(["食"], []);
+    w.word(["食べる"], []);
+    eats();
     await rebuild();
-    const [stale] = await authoring.rows("wordContainsKanji");
-    w.graph.provenance.find((p) => p.id === stale!.provenanceId)!.source = { kind: "derived", process: "word-contains-kanji", version: "0" };
+    const [stale] = await authoring.rows("sentenceUsesWord");
+    w.graph.provenance.find((p) => p.id === stale!.provenanceId)!.source = { kind: "derived", process: "sentence-uses-word", version: "0" };
     expect(await rebuild()).toEqual({ added: 1, removed: 1 });
-    const [fresh] = await authoring.rows("wordContainsKanji");
+    const [fresh] = await authoring.rows("sentenceUsesWord");
     expect(fresh!.id).not.toBe(stale!.id);
     expect(sourceOf(fresh!.provenanceId)).toMatchObject({ version: DERIVED_PROCESS_VERSION });
   });
 
-  it("shares one Provenance row per process and version across rebuilds, four processes in all", async () => {
-    w.kanji("食");
-    w.word(["食"], []);
+  it("shares one Provenance row per process and version across rebuilds, two processes in all", async () => {
+    w.word(["食べる"], []);
+    eats();
     await rebuild();
-    w.kanji("飲");
-    w.word(["飲"], []);
+    w.word(["飲む"], []);
+    w.sentence("飲む", [{ surface: "飲む", lemma: "飲む" }]);
     await rebuild();
-    expect(w.graph.provenance.flatMap((p) => (p.source.kind === "derived" && p.source.process !== "refresh" ? [p.source.process] : [])).sort()).toEqual(["sentence-uses-word", "superseded-by", "word-contains-kanji"]);
+    expect(w.graph.provenance.flatMap((p) => (p.source.kind === "derived" && p.source.process !== "refresh" ? [p.source.process] : [])).sort()).toEqual(["sentence-uses-word", "superseded-by"]);
   });
 });
 

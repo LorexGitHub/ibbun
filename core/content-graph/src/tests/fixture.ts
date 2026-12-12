@@ -18,8 +18,8 @@ export const fixture = () => {
   const level = (studyItemId: string, lvl: Graph["levelCandidate"][number]["level"], kind: Graph["levelCandidate"][number]["kind"], approval?: Approval, retired?: boolean) =>
     graph.levelCandidate.push({ id: next(), studyItemId, level: lvl, kind, ...life(approval, retired) });
   const word = (forms: string[], reading: string, glosses: string[], approval?: Approval, retired?: boolean) => {
-    const id = item("word", approval, retired);
-    graph.word.push({ studyItemId: id, priorityTags: ["ichi1"], usuallyKana: false });
+    const id = next();
+    graph.word.push({ id, priorityTags: ["ichi1"], usuallyKana: false, ...life(approval, retired) });
     const formIds = forms.map((text, position) => {
       const formId = next();
       graph.wordForm.push({ id: formId, wordId: id, position, text, ...life() });
@@ -31,14 +31,6 @@ export const fixture = () => {
     graph.wordSense.push({ id: senseId, wordId: id, position: 0, partsOfSpeech: ["v1"], glosses, ...life() });
     return { id, formId: formIds[0]!, readingId, senseId };
   };
-
-  const shoku = item("kanji");
-  graph.kanji.push({
-    studyItemId: shoku, literal: "食", meanings: ["eat", "food"], onReadings: ["ショク"], kunReadings: ["た.べる"],
-    grade: 2, frequency: 328, strokeCount: 9, components: ["人", "良"], strokes: ["M1,2"],
-    knownWrongMeanings: [{ answer: "drink", explanation: "That is 飲." }],
-  });
-  level(shoku, "N4", "list");
 
   const taberu = word(["食べる"], "たべる", ["to eat", "to devour"]);
   const taberuSecondForm = next();
@@ -61,25 +53,16 @@ export const fixture = () => {
   level(taberu.id, "N4", "list");
   level(taberu.id, "N5", "editorial");
   level(taberu.id, "N3", "editorial", "draft");
-  graph.wordContainsKanji.push({ id: next(), wordId: taberu.id, kanjiId: shoku, position: 0, ...life() });
 
   const nomu = word(["飲む"], "のむ", ["to drink"]);
   level(nomu.id, "N3", "derived");
   level(nomu.id, "N4", "list");
   level(nomu.id, "N1", "editorial", "approved", true);
-  const nomuKanji = item("kanji");
-  graph.kanji.push({
-    studyItemId: nomuKanji, literal: "飲", meanings: ["drink"], onReadings: [], kunReadings: ["の.む"],
-    grade: 3, frequency: 969, strokeCount: 12, components: [], strokes: [], knownWrongMeanings: [],
-  });
-
   const draftWord = word(["draftword"], "どらふと", ["draft"], "draft");
   const rejectedWord = word(["rejectedword"], "りじぇくと", ["rejected"], "rejected");
   const retiredWord = word(["retiredword"], "りたいあ", ["retired"], "approved", true);
   level(draftWord.id, "N5", "list");
   level(retiredWord.id, "N5", "list");
-  graph.wordContainsKanji.push({ id: next(), wordId: retiredWord.id, kanjiId: shoku, position: 0, ...life() });
-  graph.wordContainsKanji.push({ id: next(), wordId: nomu.id, kanjiId: shoku, position: 0, ...life("draft") });
 
   const tokens: Token[] = [
     { surface: "パン", reading: "パン", lemma: "パン", partOfSpeech: ["名詞"], conjugationForm: null, start: 0, end: 2 },
@@ -91,25 +74,6 @@ export const fixture = () => {
   graph.sentence.push({ id: sentence, text: "パンを食べる。", translationEn: "I eat bread.", tokens, unlevelledWordCount: 0, ...life() });
   const draftSentence = next();
   graph.sentence.push({ id: draftSentence, text: "水を飲む。", translationEn: "I drink water.", tokens: [], unlevelledWordCount: 0, ...life("draft") });
-
-  const exampleOf = (studyItemId: string, sentenceId: string, approval?: Approval) => {
-    const exId = next();
-    graph.example.push({ id: exId, sentenceId, studyItemId, spanStart: 3, spanEnd: 6, targetSenseId: null, hint: "eat", comprehensionQuestion: null, ...life(approval) });
-    return exId;
-  };
-  const taberuExample = exampleOf(taberu.id, sentence);
-  exampleOf(taberu.id, sentence, "draft");
-  exampleOf(nomu.id, draftSentence);
-  const answer = (kind: Graph["exampleAnswer"][number]["kind"], written: string, reading: string | null, message: string | null, approval?: Approval) => {
-    const answerId = next();
-    graph.exampleAnswer.push({ id: answerId, exampleId: taberuExample, kind, written, reading, message, ...life(approval) });
-    return answerId;
-  };
-  const accepted = answer("accepted", "食べる", "たべる", null);
-  const alternate = answer("alternate", "食う", null, "That works, but we want the neutral verb.");
-  const knownWrong = answer("known_wrong", "飲む", null, "飲む is to drink.");
-  answer("accepted", "たべる", "たべる", null, "draft");
-  graph.sentenceUsesWord.push({ id: next(), sentenceId: sentence, wordId: taberu.id, formId: taberu.formId, readingId: taberu.readingId, senseId: taberu.senseId, spanStart: 3, spanEnd: 6, ...life() });
 
   const grammar = (title: string, meaning: string, explanation: string | null, otherForms: string[] = []) => {
     const gid = item("grammar_point");
@@ -128,22 +92,24 @@ export const fixture = () => {
     { id: next(), fromId: teshimau, toId: chau, kind: "see_also", comparison: null, ...life("rejected") },
   );
 
-  const clip = item("listening_clip");
-  graph.listeningClip.push({ studyItemId: clip, kind: "sentence" });
-  graph.clipVoicesSentence.push(
-    { id: next(), clipId: clip, sentenceId: sentence, position: 0, speaker: "女", voice: "四国めたん", ...life() },
-    { id: next(), clipId: clip, sentenceId: draftSentence, position: 1, speaker: "男", voice: "玄野武宏", ...life() },
-  );
-
-  const clipAtN5 = item("listening_clip");
-  graph.listeningClip.push({ studyItemId: clipAtN5, kind: "sentence" });
-  level(clipAtN5, "N5", "derived");
-  const retiredClip = item("listening_clip", "approved", true);
-  graph.listeningClip.push({ studyItemId: retiredClip, kind: "sentence" });
-  level(retiredClip, "N5", "derived");
-  const draftClip = item("listening_clip", "draft");
-  graph.listeningClip.push({ studyItemId: draftClip, kind: "dialogue" });
-  level(draftClip, "N5", "derived");
+  const exampleOf = (studyItemId: string, sentenceId: string, approval?: Approval) => {
+    const exId = next();
+    graph.example.push({ id: exId, sentenceId, studyItemId, spanStart: 3, spanEnd: 6, targetSenseId: null, hint: "eat", comprehensionQuestion: null, ...life(approval) });
+    return exId;
+  };
+  const example = exampleOf(teshimau, sentence);
+  exampleOf(teshimau, sentence, "draft");
+  exampleOf(chau, draftSentence);
+  const answer = (kind: Graph["exampleAnswer"][number]["kind"], written: string, reading: string | null, message: string | null, approval?: Approval) => {
+    const answerId = next();
+    graph.exampleAnswer.push({ id: answerId, exampleId: example, kind, written, reading, message, ...life(approval) });
+    return answerId;
+  };
+  const accepted = answer("accepted", "食べる", "たべる", null);
+  const alternate = answer("alternate", "食う", null, "That works, but we want the neutral verb.");
+  const knownWrong = answer("known_wrong", "飲む", null, "飲む is to drink.");
+  answer("accepted", "たべる", "たべる", null, "draft");
+  graph.sentenceUsesWord.push({ id: next(), sentenceId: sentence, wordId: taberu.id, formId: taberu.formId, readingId: taberu.readingId, senseId: taberu.senseId, spanStart: 3, spanEnd: 6, ...life() });
 
   const passage = next();
   graph.readingPassage.push({ id: passage, title: "朝ごはん", form: "prose", comprehensionQuestions: [], ...life() });
@@ -162,8 +128,8 @@ export const fixture = () => {
     tokens,
     ids: {
       taberu: taberu.id, taberuForm: taberu.formId, taberuReading: taberu.readingId, taberuSense: taberu.senseId, taberuSecondForm,
-      taberuExample, accepted, alternate, knownWrong, sentence, passage, draftPassage,
-      nomu: nomu.id, shoku, teshimau, chau, clip, clipAtN5, retiredClip, draftClip,
+      example, accepted, alternate, knownWrong, sentence, passage, draftPassage,
+      nomu: nomu.id, teshimau, chau,
       draftWord: draftWord.id, rejectedWord: rejectedWord.id, retiredWord: retiredWord.id,
       missing: next(),
     },
