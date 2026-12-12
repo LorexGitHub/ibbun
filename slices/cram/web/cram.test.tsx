@@ -1,8 +1,9 @@
-// @vitest-environment happy-dom
+// why: @vitest-environment happy-dom, because the screens render into a DOM
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { StudyItemId } from "@ibbun/shared";
+import { n5Fixture } from "@ibbun/content-graph/testing";
 import { STILL, useWater } from "@ibbun/ui";
+import type { StudyItemId } from "@ibbun/shared";
 import type { CramItem, Question } from "../contract.ts";
 import type { CramClient } from "./client.ts";
 import { askedFor, CramScreen } from "./CramScreen.tsx";
@@ -17,15 +18,17 @@ vi.mock("@ibbun/ui", async (original) => {
 
 afterEach(cleanup);
 
-const ID_A = StudyItemId.parse("00000000-0000-4000-8000-0000000000a1");
-const ID_B = StudyItemId.parse("00000000-0000-4000-8000-0000000000a2");
+const { ids } = n5Fixture();
+const ID_A = ids.grammar["〜です"]!;
+const ID_B = ids.grammar["〜は"]!;
+const EXAMPLE_ID = "00000000-0000-4000-8000-0000000000e1";
 const summary = (id: typeof ID_A, label: string, meaning: string): CramItem => ({ id, type: "grammar_point", level: "N5", label, reading: null, meaning, mastery: "new" });
 const YAMA = summary(ID_A, "山", "mountain");
 const KAWA = summary(ID_B, "川", "river");
 
-const question = (studyItemId: string, over: Partial<Question> = {}): Question => ({
+const question = (studyItemId: StudyItemId, over: Partial<Question> = {}): Question => ({
   studyItemId,
-  exampleId: `example-${studyItemId}`,
+  exampleId: EXAMPLE_ID,
   sentence: { before: "", target: "山", after: "に登りました。" },
   translationEn: "I climbed a mountain.",
   hint: "mountain",
@@ -41,7 +44,7 @@ const question = (studyItemId: string, over: Partial<Question> = {}): Question =
 
 const fakeClient = (over: Partial<CramClient> = {}): CramClient => ({
   items: vi.fn(async () => ({ ok: true as const, data: [YAMA, KAWA] })),
-  question: vi.fn(async (id: string) => ({ ok: true as const, data: question(id) })),
+  question: vi.fn(async (id) => ({ ok: true as const, data: question(id) })),
   submit: vi.fn(async ({ facets }) => ({
     ok: true as const,
     data: { status: "graded" as const, passed: facets[0]!.input === "やま", results: [{ facet: "japanese" as const, outcome: facets[0]!.input === "やま" ? ("pass" as const) : ("fail" as const) }] },
@@ -82,11 +85,29 @@ describe("opened with Study Items in the address", () => {
     expect(await screen.findByRole("checkbox", { name: /山/ })).toBeTruthy();
   });
 
-  it("drops what is not a Study Item id, and shows the chooser when nothing is left", async () => {
-    expect(askedFor(`?items=nope,${ID_A},`)).toEqual([{ id: ID_A, label: "a Study Item from your Reviews" }]);
-    expect(askedFor("")).toEqual([]);
+  it("reads the Study Items a link names, in order", () => {
+    expect(askedFor(`?items=${ID_B},${ID_A}`)).toEqual({ items: [ID_B, ID_A].map((id) => ({ id, label: "a Study Item from your Reviews" })), error: null });
+    expect(askedFor("")).toEqual({ items: [], error: null });
+    expect(askedFor(`?level=n5&items=${ID_A}`).error).toBeNull();
+  });
+
+  it.each(["nope", `nope,${ID_A}`, `${ID_A},`, `${ID_A},,${ID_B}`, "", `${ID_A}&items=${ID_B}`])("rejects the link ?items=%s instead of dropping what it cannot read", (items) => {
+    expect(askedFor(`?items=${items}`)).toMatchObject({ items: [], error: expect.stringContaining("does not name Study Items") });
+  });
+
+  it("rejects a link naming more than 100 Study Items", () => {
+    const many = Array.from({ length: 101 }, () => ID_A).join(",");
+    expect(askedFor(`?items=${many}`).items).toEqual([]);
+  });
+
+  it("rejects the same key given twice", () => {
+    expect(askedFor(`?items=${ID_A}&items=${ID_B}`).error).not.toBeNull();
+  });
+
+  it("shows why, and the chooser, when the link cannot be read", async () => {
     window.history.replaceState({}, "", "/cram?items=nope");
     render(<CramScreen client={fakeClient()} />);
+    expect(await screen.findByRole("alert")).toBeTruthy();
     expect(await screen.findByRole("checkbox", { name: /山/ })).toBeTruthy();
   });
 });
@@ -284,7 +305,7 @@ describe("practising", () => {
     expect(client.submit).toHaveBeenCalledWith(
       expect.objectContaining({
         studyItemId: ID_A,
-        exampleId: `example-${ID_A}`,
+        exampleId: EXAMPLE_ID,
         facets: [{ facet: "japanese", input: "やま" }],
         attempts: [
           { facet: "japanese", input: "お山" },
@@ -404,29 +425,49 @@ describe("the HTTP client", () => {
     await createCramClient(fetcher as never).items({ q: "山", mastery: "young" });
     expect(fetcher).toHaveBeenLastCalledWith("/api/cram/items?q=%E5%B1%B1&mastery=young", expect.anything());
     expect(fetcher).toHaveBeenCalledWith("/api/cram/items?level=N5", expect.objectContaining({ credentials: "same-origin" }));
+    await createCramClient(fetcher as never).items({ level: "N5", q: "" });
+    expect(fetcher).toHaveBeenLastCalledWith("/api/cram/items?level=N5", expect.anything());
   });
 
   it("asks for the Example after the one just seen", async () => {
     const fetcher = respond(question(ID_A));
-    await createCramClient(fetcher as never).question(ID_A, "ex 1");
-    expect(fetcher.mock.calls[0]![0]).toBe(`/api/cram/items/${ID_A}/question?after=ex%201`);
+    await createCramClient(fetcher as never).question(ID_A, EXAMPLE_ID);
+    expect(fetcher.mock.calls[0]![0]).toBe(`/api/cram/items/${ID_A}/question?after=${EXAMPLE_ID}`);
     await createCramClient(fetcher as never).question(ID_A);
     expect(fetcher.mock.calls[1]![0]).toBe(`/api/cram/items/${ID_A}/question`);
   });
 
   it("posts a submission as JSON", async () => {
     const fetcher = respond({ status: "graded", passed: true, results: [] });
-    await createCramClient(fetcher as never).submit({ studyItemId: ID_A, exampleId: "e", facets: [{ facet: "japanese", input: "やま" }] });
+    await createCramClient(fetcher as never).submit({ studyItemId: ID_A, exampleId: EXAMPLE_ID, facets: [{ facet: "japanese", input: "やま" }], attempts: [], hintsOpened: [], revealed: false });
     const [path, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
     expect(path).toBe("/api/cram/answers");
     expect(init).toMatchObject({ method: "POST", headers: { "content-type": "application/json" } });
-    expect(JSON.parse(init.body as string)).toMatchObject({ exampleId: "e" });
+    expect(JSON.parse(init.body as string)).toMatchObject({ exampleId: EXAMPLE_ID });
   });
 
   it("reports the API's message on a failure, or the status text when the body is not JSON", async () => {
     expect(await createCramClient(respond({ message: "log in first" }, 401) as never).items({ level: "N5" })).toEqual({ ok: false, status: 401, message: "log in first" });
     const notJson = vi.fn(async () => new Response("oops", { status: 502, statusText: "Bad Gateway" }));
     expect(await createCramClient(notJson as never).items({ level: "N5" })).toEqual({ ok: false, status: 502, message: "Bad Gateway" });
+  });
+
+  it.each([
+    ["an item with a key it does not know", [{ ...YAMA, extra: 1 }]],
+    ["an item with a Mastery it does not know", [{ ...YAMA, mastery: "expert" }]],
+    ["something that is not a list", { items: [YAMA] }],
+  ])("refuses a response holding %s", async (_name, body) => {
+    expect(await createCramClient(respond(body) as never).items({ level: "N5" })).toMatchObject({ ok: false, status: 200, message: expect.stringContaining("does not understand") });
+  });
+
+  it("refuses a question or a verdict of the wrong shape", async () => {
+    expect(await createCramClient(respond({ ...question(ID_A), exampleId: "e" }) as never).question(ID_A)).toMatchObject({ ok: false });
+    expect(await createCramClient(respond({ status: "graded", results: [] }) as never).submit({ studyItemId: ID_A, exampleId: EXAMPLE_ID, facets: [], attempts: [], hintsOpened: [], revealed: false })).toMatchObject({ ok: false });
+  });
+
+  it("falls back to the status text when an error body is not { message }", async () => {
+    const odd = vi.fn(async () => new Response(JSON.stringify({ message: 5 }), { status: 500, statusText: "Server Error" }));
+    expect(await createCramClient(odd as never).items({ level: "N5" })).toEqual({ ok: false, status: 500, message: "Server Error" });
   });
 });
 
