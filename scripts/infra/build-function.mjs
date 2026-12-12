@@ -1,23 +1,20 @@
-// `node scripts/infra/build-function.mjs api` bundles apps/api/src/lambda.ts into apps/api/dist/lambda,
-// which Terraform zips and deploys (ADR 0018). The packages a bundle cannot hold are installed
-// beside it for Lambda's platform, Linux on arm64, whatever machine builds it.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { build } from "esbuild";
 import { functionBuild, workerBuild } from "./bundle.mjs";
+import { parseBuildTarget } from "./input.ts";
 
 const settings = { api: functionBuild, worker: workerBuild };
-const name = process.argv[2];
-if (!(name in settings)) throw new Error(`usage: build-function.mjs ${Object.keys(settings).join("|")}`);
+const name = parseBuildTarget(process.argv.slice(2), ["api", "worker"]);
 const { install, external, resolve: { alias }, moduleTypes } = settings[name];
 
 const app = resolve(import.meta.dirname, "../../apps", name);
 const out = resolve(app, "dist/lambda");
 rmSync(out, { recursive: true, force: true });
 
-// esbuild's own `alias` takes package names only; a slice imports its web part by a relative path.
+// why: esbuild's own `alias` takes package names only, and a slice imports its web part by a relative path.
 const relativeAliases = {
   name: "relative-aliases",
   setup(b) {
@@ -28,8 +25,7 @@ const relativeAliases = {
   },
 };
 
-// @ibbun/db reads the RDS CA bundle at ../certs from its own module. The bundle sits one folder down,
-// in app/, so that same path lands on certs/ inside the package (Lambda's handler is app/index.handler).
+// why: @ibbun/db reads ../certs from its own module, and Lambda's handler is app/index.handler, so certs/ sits beside app/.
 mkdirSync(resolve(out, "certs"), { recursive: true });
 copyFileSync(resolve(import.meta.dirname, "../../platform/db/certs/rds-global-bundle.pem"), resolve(out, "certs/rds-global-bundle.pem"));
 
@@ -40,7 +36,7 @@ await build({
   platform: "node",
   target: "node24",
   format: "esm",
-  // CommonJS dependencies inside an ES module bundle still call require.
+  // why: CommonJS dependencies inside an ES module bundle still call require.
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
   external: [...external, ...install],
   loader: moduleTypes,
@@ -50,8 +46,7 @@ await build({
   logLevel: "warning",
 });
 
-// The versions installed are the ones the workspace resolved. pnpm links every package it installed,
-// whichever workspace package depends on it, under node_modules/.pnpm/node_modules.
+// why: pnpm links every installed package under node_modules/.pnpm/node_modules, whichever workspace package depends on it.
 const requireFromStore = createRequire(resolve(import.meta.dirname, "../../node_modules/.pnpm/node_modules/"));
 const version = (pkg) => JSON.parse(readFileSync(requireFromStore.resolve(`${pkg}/package.json`), "utf8")).version;
 const dependencies = Object.fromEntries(install.map((pkg) => [pkg, version(pkg)]));
