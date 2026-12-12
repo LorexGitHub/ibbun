@@ -37,14 +37,6 @@
     "comment-reference": 3,
     "strict-object": 1
   },
-  "slices/content-approval": {
-    "comment-count": 11,
-    "comment-jsdoc": 149,
-    "comment-not-why": 5,
-    "parse-without-400": 6,
-    "strict-object": 7,
-    "unsafe-cast": 13
-  },
   "slices/import": {
     "comment-count": 12,
     "comment-jsdoc": 180,
