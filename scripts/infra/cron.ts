@@ -20,15 +20,20 @@ const valueOf = (token: string, { min, names }: Field, limit: number): number | 
   return value >= min && value <= limit ? value : undefined;
 };
 
-const validPart = (part: string, field: Field): boolean => {
-  const [range, step, ...rest] = part.split("/");
-  if (rest.length || (step !== undefined && !/^[1-9]\d?$/.test(step))) return false;
+const validStep = (step: string | undefined): boolean => step === undefined || /^[1-9]\d?$/.test(step);
+
+const validRange = (range: string, stepped: boolean, field: Field): boolean => {
   if (range === "*") return true;
-  const ends = range!.split("-");
+  const ends = range.split("-");
   if (ends.length > 2) return false;
-  if (ends.length === 1) return step === undefined && valueOf(ends[0]!, field, field.soloMax ?? field.max) !== undefined;
+  if (ends.length === 1) return !stepped && valueOf(ends[0]!, field, field.soloMax ?? field.max) !== undefined;
   const [from, to] = ends.map((end) => valueOf(end, field, field.max));
   return from !== undefined && to !== undefined && from <= to;
+};
+
+const validPart = (part: string, field: Field): boolean => {
+  const [range, step, ...rest] = part.split("/");
+  return rest.length === 0 && validStep(step) && validRange(range!, step !== undefined, field);
 };
 
 const dayName = (token: string): string => (/^\d$/.test(token) ? DAYS[Number(token) % 7]! : token);
