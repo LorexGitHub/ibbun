@@ -2,6 +2,7 @@ import { DeleteMessageCommand, ReceiveMessageCommand, SendMessageCommand, SQSCli
 import { createServer } from "node:http";
 import pg from "pg";
 import { z } from "zod";
+import { strict } from "../src/strict.ts";
 
 const Env = z.strictObject({
   QUEUE_URL: z.url(),
@@ -9,7 +10,7 @@ const Env = z.strictObject({
   CLAUDE_STUB_PORT: z.string().regex(/^[0-9]{1,5}$/),
   DATABASE_URL: z.string().min(1),
 });
-const { QUEUE_URL, LAMBDA_URL, CLAUDE_STUB_PORT, DATABASE_URL } = Env.parse({
+const { QUEUE_URL, LAMBDA_URL, CLAUDE_STUB_PORT, DATABASE_URL } = strict(Env, {
   QUEUE_URL: process.env.QUEUE_URL,
   LAMBDA_URL: process.env.LAMBDA_URL,
   CLAUDE_STUB_PORT: process.env.CLAUDE_STUB_PORT,
@@ -33,7 +34,7 @@ const claude = createServer((req, res) => {
   let body = "";
   req.on("data", (chunk) => (body += chunk));
   req.on("end", () => {
-    const { model } = Request.parse(JSON.parse(body));
+    const { model } = strict(Request, JSON.parse(body));
     const answer = model.includes("opus") ? review : passage;
     console.log(`claude stub: ${model}`);
     res.setHeader("content-type", "application/json");
@@ -59,7 +60,7 @@ console.log(`enqueued batch-text.generate for ${itemIds.length} items`);
 
 const invoke = async (record: { messageId: string; body: string }) => {
   const response = await fetch(`${LAMBDA_URL}/2015-03-31/functions/function/invocations`, { method: "POST", body: JSON.stringify({ Records: [record] }) });
-  return Invocation.parse(await response.json());
+  return strict(Invocation, await response.json());
 };
 
 const batchText = async () => {
@@ -72,8 +73,8 @@ let found;
 while (!(found = await batchText()) && Date.now() < deadline) {
   const { Messages = [] } = await sqs.send(new ReceiveMessageCommand({ QueueUrl: QUEUE_URL, MaxNumberOfMessages: 1, WaitTimeSeconds: 2 }));
   for (const message of Messages) {
-    const m = Received.parse(message);
-    const { name } = Queued.parse(JSON.parse(m.Body));
+    const m = strict(Received, message);
+    const { name } = strict(Queued, JSON.parse(m.Body));
     const result = await invoke({ messageId: m.MessageId, body: m.Body });
     console.log(`lambda ran ${name}: ${JSON.stringify(result)}`);
     if (!result.errorMessage && !result.batchItemFailures?.length) await sqs.send(new DeleteMessageCommand({ QueueUrl: QUEUE_URL, ReceiptHandle: m.ReceiptHandle }));
