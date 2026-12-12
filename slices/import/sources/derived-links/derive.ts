@@ -68,15 +68,6 @@ export const sentenceUsesWord = (inputs: Inputs): Desired<Row<"sentenceUsesWord"
     );
 };
 
-export const clipVoicesSentence = ({ clips, examples, sentences }: Inputs): Desired<Row<"clipVoicesSentence">>[] => {
-  const sentenceById = new Map(sentences.map((s) => [s.id, s]));
-  return examples.flatMap(({ studyItemId, sentenceId }) => {
-    const sentence = sentenceById.get(sentenceId);
-    if (!clips.has(studyItemId) || !sentence?.audioVoice) return [];
-    return [{ clipId: studyItemId, sentenceId, position: 0, speaker: "女" as const, voice: sentence.audioVoice, audioKey: sentence.audioKey }];
-  });
-};
-
 const pairsByWord = ({ forms, readings }: Inputs) => {
   const formsOf = group(forms, (f) => f.wordId);
   const readingsOf = group(readings, (r) => r.wordId);

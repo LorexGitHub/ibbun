@@ -3,10 +3,6 @@ import type { DbOrTx } from "@ibbun/db";
 
 export type RateLimitRule = { windowSeconds: number; max: number };
 
-/**
- * Counts one hit on `key` in a fixed window, in one atomic statement.
- * Returns null when the hit is allowed, or how many seconds to wait.
- */
 export const hitRateLimit = async (
   db: DbOrTx,
   key: string,

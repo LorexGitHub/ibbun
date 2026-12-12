@@ -1,6 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { HeadObjectCommand, NotFound, PutObjectCommand, type S3Client } from "@aws-sdk/client-s3";
 import type { Db } from "@ibbun/db";
 
 type Pool = Db["$client"];
@@ -11,7 +8,6 @@ type Spec = {
   pk: string;
   lifecycle: boolean;
   refs: (row: Row) => [string, unknown][];
-  audio?: string[];
 };
 
 const fk =
@@ -31,14 +27,14 @@ export const PUBLISHED: Spec[] = [
   own("word_reading", fk(["word_id", "word"])),
   own("word_sense", fk(["word_id", "word"])),
   own("japanese_explanation", (r) => [["word_sense", r.word_sense_id], ["grammar_point", r.grammar_point_id]]),
-  own("sentence", () => [], { audio: ["audio_key"] }),
+  own("sentence", () => []),
   own("reading_passage", () => []),
   own("example", (r) => [["sentence", r.sentence_id], ["study_item", r.study_item_id], ["word_sense", r.target_sense_id]]),
   own("example_answer", fk(["example_id", "example"])),
   own("word_contains_kanji", fk(["word_id", "word"], ["kanji_id", "kanji"])),
   own("sentence_uses_word", (r) => [["sentence", r.sentence_id], ["word", r.word_id], ["word_form", r.form_id], ["word_reading", r.reading_id], ["word_sense", r.sense_id]]),
   own("sentence_demonstrates_grammar", fk(["sentence_id", "sentence"], ["grammar_point_id", "grammar_point"])),
-  own("clip_voices_sentence", fk(["clip_id", "listening_clip"], ["sentence_id", "sentence"]), { audio: ["audio_key"] }),
+  own("clip_voices_sentence", fk(["clip_id", "listening_clip"], ["sentence_id", "sentence"])),
   own("passage_contains_sentence", fk(["passage_id", "reading_passage"], ["sentence_id", "sentence"])),
   own("grammar_relates_to", fk(["from_id", "grammar_point"], ["to_id", "grammar_point"])),
   own("word_superseded_by", fk(["retired_word_id", "word"], ["word_id", "word"])),
@@ -52,7 +48,7 @@ const q = (table: string) => `content_graph."${table}"`;
 const LIVE = "approval = 'approved' AND NOT retired";
 
 export type TableReport = { table: string; read: number; copied: number; changed: number };
-export type DbReport = { tables: TableReport[]; audioKeys: string[] };
+export type DbReport = { tables: TableReport[] };
 
 async function* pages(source: Pool, table: string, pk: string, where: string) {
   let after: string | null = null;
@@ -74,7 +70,7 @@ const upsert = async (target: Pool, spec: Spec, columns: string[], rows: Row[]) 
     `INSERT INTO ${q(spec.table)} AS t SELECT * FROM jsonb_populate_recordset(null::${q(spec.table)}, $1::jsonb) ON CONFLICT ("${spec.pk}") ${conflict}`,
     [JSON.stringify(rows)],
   );
-  return result.rowCount ?? 0;
+  return Number(result.rowCount);
 };
 
 const columnsOf = async (pool: Pool, table: string) =>
@@ -87,14 +83,13 @@ const columnsOf = async (pool: Pool, table: string) =>
 
 export const copyContent = async (source: Pool, target: Pool): Promise<DbReport> => {
   const copied = new Map<string, Set<string>>();
-  const audioKeys = new Set<string>();
   const tables: TableReport[] = [];
   for (const [spec, where] of plan()) {
     const ids = new Set<string>();
     copied.set(spec.table, ids);
-    tables.push(await copyTable({ source, target, spec, where, copied, ids, audioKeys }));
+    tables.push(await copyTable({ source, target, spec, where, copied, ids }));
   }
-  return { tables, audioKeys: [...audioKeys].sort() };
+  return { tables };
 };
 
 const plan = (): [Spec, string][] => {
@@ -104,75 +99,20 @@ const plan = (): [Spec, string][] => {
   return [[PROVENANCE, `id IN (${liveProvenance})`], ...PUBLISHED.map((s): [Spec, string] => [s, s.lifecycle ? LIVE : "true"])];
 };
 
-type TableJob = { source: Pool; target: Pool; spec: Spec; where: string; copied: Map<string, Set<string>>; ids: Set<string>; audioKeys: Set<string> };
+type TableJob = { source: Pool; target: Pool; spec: Spec; where: string; copied: Map<string, Set<string>>; ids: Set<string> };
 
-const copyTable = async ({ source, target, spec, where, copied, ids, audioKeys }: TableJob): Promise<TableReport> => {
+const copyTable = async ({ source, target, spec, where, copied, ids }: TableJob): Promise<TableReport> => {
   const columns = await columnsOf(target, spec.table);
   const report: TableReport = { table: spec.table, read: 0, copied: 0, changed: 0 };
-  const parentsCopied = (row: Row) => spec.refs(row).every(([table, id]) => id == null || copied.get(table)?.has(String(id)));
+  const parentsCopied = (row: Row) => spec.refs(row).every(([table, id]) => id == null || copied.get(table)!.has(String(id)));
   for await (const page of pages(source, spec.table, spec.pk, where)) {
     const keep = page.filter(({ row }) => parentsCopied(row));
     for (const { id, row } of keep) {
       ids.add(id);
-      for (const key of (spec.audio ?? []).map((column) => row[column])) if (typeof key === "string") audioKeys.add(key);
     }
     report.read += page.length;
     report.copied += keep.length;
     if (keep.length) report.changed += await upsert(target, spec, columns, keep.map((k) => k.row));
-  }
-  return report;
-};
-
-export type AudioSource = (key: string) => Promise<Uint8Array | null>;
-export interface AudioTarget {
-  has(key: string): Promise<boolean>;
-  put(key: string, audio: Uint8Array): Promise<void>;
-}
-
-export type AudioReport = { uploaded: number; unchanged: number; missing: string[] };
-
-export const directoryAudioSource =
-  (dir: string): AudioSource =>
-  (key) =>
-    readFile(join(dir, key)).then(
-      (b) => new Uint8Array(b),
-      () => null,
-    );
-
-export const s3AudioTarget = (client: S3Client, location: string): AudioTarget => {
-  const [bucket, ...path] = location.slice("s3://".length).split("/");
-  const prefix = path.filter(Boolean).map((p) => `${p}/`).join("");
-  return {
-    async has(key) {
-      return client.send(new HeadObjectCommand({ Bucket: bucket, Key: prefix + key })).then(
-        () => true,
-        (error) => {
-          if (error instanceof NotFound) return false;
-          throw error;
-        },
-      );
-    },
-    async put(key, audio) {
-      await client.send(
-        new PutObjectCommand({ Bucket: bucket, Key: prefix + key, Body: audio, ContentType: "audio/ogg", CacheControl: "public, max-age=31536000, immutable" }),
-      );
-    },
-  };
-};
-
-export const publishAudio = async (keys: string[], from: AudioSource, to: AudioTarget): Promise<AudioReport> => {
-  const report: AudioReport = { uploaded: 0, unchanged: 0, missing: [] };
-  for (const key of keys) {
-    if (await to.has(key)) {
-      report.unchanged++;
-      continue;
-    }
-    const audio = await from(key);
-    if (!audio) report.missing.push(key);
-    else {
-      await to.put(key, audio);
-      report.uploaded++;
-    }
   }
   return report;
 };

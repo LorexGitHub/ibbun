@@ -1,31 +1,29 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import type { Role } from "@ibbun/auth";
 import type { Db, DbOrTx } from "@ibbun/db";
 import { LearnerId } from "@ibbun/shared";
 import * as t from "../db/learner-tables.ts";
 import { consoleAuthLog, type AuthLog } from "./events.ts";
+import { parseOrThrow } from "./parse.ts";
 import { changePreferences, DEFAULT_PREFERENCES, type Preferences } from "./preferences.ts";
+import { Email, NewLearnerInput, RoleName } from "./schemas.ts";
 
 export type Learner = {
   id: LearnerId;
   email: string;
   role: Role;
-  /** A deactivated Learner can't log in. Their data stays. */
   deactivated: boolean;
   createdAt: Date;
 };
 
-/** Identity, role and preference reads and writes. Every write accepts an optional transaction. */
 export interface Learners {
   get(id: LearnerId, tx?: DbOrTx): Promise<Learner | null>;
   findByEmail(email: string, tx?: DbOrTx): Promise<Learner | null>;
-  /** Logged. There is no screen for this: the seed and `grant-supervisor` call it. */
   setRole(id: LearnerId, role: Role, tx?: DbOrTx): Promise<void>;
-  /** Logged. Deactivating ends every session of the Learner. */
   setDeactivated(id: LearnerId, deactivated: boolean, tx?: DbOrTx): Promise<void>;
   preferences(id: LearnerId, tx?: DbOrTx): Promise<Preferences>;
-  /** Applies a partial change and returns the result. Rejects an invalid change and changes nothing. */
   changePreferences(id: LearnerId, change: unknown, tx?: DbOrTx): Promise<Preferences>;
 }
 
@@ -36,10 +34,12 @@ export class LearnerNotFound extends Error {
   }
 }
 
-export const normalizeEmail = (email: string) => email.trim().toLowerCase();
+export const normalizeEmail = (email: string) => parseOrThrow(Email, email).toLowerCase();
+export const parseRole = (role: unknown): Role => parseOrThrow(RoleName, role);
+export const parseDeactivated = (deactivated: unknown): boolean => parseOrThrow(z.boolean(), deactivated);
 
 const toLearner = (row: typeof t.learners.$inferSelect): Learner => ({
-  id: LearnerId.parse(row.id),
+  id: parseOrThrow(LearnerId, row.id),
   email: row.email,
   role: row.role,
   deactivated: row.deactivated,
@@ -75,10 +75,12 @@ export const createLearners = (db: Db, log: AuthLog = consoleAuthLog): Learners 
       return row ? toLearner(row) : null;
     },
     async setRole(id, role, tx = db) {
-      await update(id, { role }, tx);
-      log({ type: "role-changed", learnerId: id, role });
+      const valid = parseRole(role);
+      await update(id, { role: valid }, tx);
+      log({ type: "role-changed", learnerId: id, role: valid });
     },
-    async setDeactivated(id, deactivated, tx = db) {
+    async setDeactivated(id, flag, tx = db) {
+      const deactivated = parseDeactivated(flag);
       await update(id, { deactivated }, tx);
       if (deactivated) await tx.delete(t.sessions).where(eq(t.sessions.learnerId, id));
       log({ type: deactivated ? "deactivated" : "reactivated", learnerId: id });
@@ -99,20 +101,17 @@ export const createLearners = (db: Db, log: AuthLog = consoleAuthLog): Learners 
 export type NewLearner = {
   email: string;
   role?: Role;
-  /** Defaults to false: a new account must verify its email before it can log in. */
   emailVerified?: boolean;
-  /** An argon2id hash from `hashPassword`. Without it the account has no password login. */
   passwordHash?: string;
 };
 
-/** Creates an account directly, outside Better Auth: for the seed and for tests. */
-export const addLearner = async (tx: DbOrTx, learner: NewLearner): Promise<Learner> => {
+export const addLearner = async (tx: DbOrTx, input: NewLearner): Promise<Learner> => {
+  const learner = parseOrThrow(NewLearnerInput, input);
   const [row] = await tx
     .insert(t.learners)
     .values({
       id: randomUUID(),
       email: normalizeEmail(learner.email),
-      // Left undefined, these take the column defaults: a plain, unverified Learner.
       role: learner.role,
       emailVerified: learner.emailVerified,
     })

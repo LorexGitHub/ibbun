@@ -6,8 +6,7 @@ import { hitRateLimit } from "./rate-limit.ts";
 describe("hitRateLimit", () => {
   const pg = useLearnerDb();
 
-  // PGlite serves one connection, so a bigger pool makes concurrent queries wait; on
-  // Postgres the extra connections would miss the time zone.
+  // why: PGlite serves one connection, so a bigger pool makes concurrent queries wait.
   it("runs concurrent queries promptly, all in a database clock that is not UTC", async () => {
     const zones = await Promise.all(
       [1, 2, 3].map(() => pg.db.execute<{ TimeZone: string }>(sql`SHOW TIME ZONE`).then((r) => r.rows[0]!.TimeZone)),

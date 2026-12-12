@@ -80,7 +80,7 @@ describe("content.generate for Example Sentences", () => {
     const t = setup();
     for (let i = 0; i < approved; i++) {
       const sentenceId = randomUUID();
-      await t.auth.insert("sentence", [{ id: sentenceId, text: "x", translationEn: "x", tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...t.life }]);
+      await t.auth.insert("sentence", [{ id: sentenceId, text: "x", translationEn: "x", tokens: [], unlevelledWordCount: 0, ...t.life }]);
       await t.auth.insert("example", [
         { id: randomUUID(), sentenceId, studyItemId: t.grammarId, spanStart: 0, spanEnd: 1, targetSenseId: null, hint: null, comprehensionQuestion: null, ...t.life },
       ]);

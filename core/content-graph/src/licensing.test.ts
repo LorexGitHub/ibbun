@@ -48,7 +48,7 @@ const licensedGraph = () => {
 
   const sentence = next();
   const sentenceProv = prov("cc-by-2.0-fr", { kind: "import", importRunId: tatoeba }, [], "alice", "https://tatoeba.org/sentences/show/1");
-  graph.sentence.push({ id: sentence, text: "パンを食べる。", translationEn: null, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life(sentenceProv) });
+  graph.sentence.push({ id: sentence, text: "パンを食べる。", translationEn: null, tokens: [], unlevelledWordCount: 0, ...life(sentenceProv) });
   const example = next();
   graph.example.push({ id: example, sentenceId: sentence, studyItemId: word, spanStart: 3, spanEnd: 6, targetSenseId: null, hint: null, comprehensionQuestion: null, ...life(prov("ibbun", { kind: "authored", by: "test" }, [sentence])) });
 
@@ -56,7 +56,7 @@ const licensedGraph = () => {
   const clipProv = prov("voicevox", { kind: "derived", process: "tts", version: "1" }, [sentence], "四国めたん");
   graph.studyItem.push({ id: clip, type: "listening_clip", ...life(clipProv) });
   graph.listeningClip.push({ studyItemId: clip, kind: "sentence" });
-  graph.clipVoicesSentence.push({ id: next(), clipId: clip, sentenceId: sentence, position: 0, speaker: "女", voice: "四国めたん", audioKey: null, ...life(clipProv) });
+  graph.clipVoicesSentence.push({ id: next(), clipId: clip, sentenceId: sentence, position: 0, speaker: "女", voice: "四国めたん", ...life(clipProv) });
 
   const override = prov("ibbun", { kind: "authored", by: "supervisor" }, [sense]);
   graph.override.push({ id: next(), recordId: sense, field: "glosses", value: ["to eat", "to have"], basedOn: ["to eat"], state: "active", ...life(override) });

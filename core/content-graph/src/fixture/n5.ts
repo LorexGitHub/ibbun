@@ -124,7 +124,7 @@ export const n5Fixture = (): N5Fixture => {
   };
   const sentence = (l: Line) => {
     const id = next();
-    graph.sentence.push({ id, text: l.text, translationEn: l.en, tokens: [], audioKey: null, audioVoice: null, unlevelledWordCount: 0, ...life });
+    graph.sentence.push({ id, text: l.text, translationEn: l.en, tokens: [], unlevelledWordCount: 0, ...life });
     return id;
   };
   const example = (studyItemId: string, sentenceId: string, l: Line, target: string, reading: string, targetSenseId: string | null) => {
