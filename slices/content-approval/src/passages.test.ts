@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
 import type { MatcherRule } from "@ibbun/content-graph/authoring";
-import { itemLabel, questionFailures, textItems } from "./passages.ts";
+import { TextPlan, itemLabel, passageUnit, questionFailures, questionLines, sentenceLines, textItems } from "./passages.ts";
 
 const world = () => {
   const graph = emptyGraph();
@@ -79,5 +79,56 @@ describe("questionFailures", () => {
   it("rejects an answer that points outside the choices", () => {
     expect(checks([good, { choices: ["a", "b", "c", "d"], answer: 4 }])).toEqual(["Question 2 needs four different choices."]);
     expect(checks([good, { choices: ["a", "b", "c", "d"], answer: -1 }])).toEqual(["Question 2 needs four different choices."]);
+  });
+});
+
+describe("TextPlan", () => {
+  const ok = { givenIds: ["a"], length: { min: 0, max: 100_000 } };
+
+  it("accepts a plan at its bounds", () => {
+    expect(TextPlan.safeParse(ok).success).toBe(true);
+    expect(TextPlan.safeParse({ ...ok, givenIds: Array.from({ length: 500 }, () => "x".repeat(100)) }).success).toBe(true);
+  });
+
+  it.each([
+    ["an empty id", { ...ok, givenIds: [""] }],
+    ["an id over 100 characters", { ...ok, givenIds: ["x".repeat(101)] }],
+    ["more than 500 ids", { ...ok, givenIds: Array.from({ length: 501 }, () => "x") }],
+    ["a negative length", { ...ok, length: { min: -1, max: 10 } }],
+    ["a fractional length", { ...ok, length: { min: 1.5, max: 10 } }],
+    ["a length over 100000", { ...ok, length: { min: 0, max: 100_001 } }],
+    ["a minimum over 100000", { ...ok, length: { min: 100_001, max: 100_001 } }],
+    ["an unknown key", { ...ok, extra: 1 }],
+  ])("refuses %s", (_, plan) => {
+    expect(TextPlan.safeParse(plan).success).toBe(false);
+  });
+});
+
+describe("what the reviewer is shown of a passage", () => {
+  it("numbers each question and names its correct and wrong choices", () => {
+    expect(questionLines([{ question: "誰？", choices: ["a", "b", "c", "d"], answer: 1 }, { question: "何？", choices: ["w", "x", "y", "z"], answer: 0 }])).toBe(
+      "1. 誰？\n   correct: b\n   wrong: a / c / d\n2. 何？\n   correct: w\n   wrong: x / y / z",
+    );
+  });
+
+  it("puts the speaker before a dialogue line and none for a missing translation", async () => {
+    const graph = emptyGraph();
+    const a = createFakeAuthoring(graph);
+    const life = { approval: "draft" as const, retired: false, provenanceId: "p1" };
+    graph.readingPassage.push({ id: "rp", title: "t", form: "dialogue", comprehensionQuestions: [], ...life });
+    for (const [n, position, speaker, translationEn] of [["s2", 2, null, "Bye."], ["s1", 1, "男", null]] as const) {
+      graph.sentence.push({ id: n, text: n === "s1" ? "やあ。" : "じゃあ。", translationEn, tokens: [], unlevelledWordCount: 0, ...life });
+      graph.passageContainsSentence.push({ id: `l${n}`, passageId: "rp", sentenceId: n, position, speaker, ...life });
+    }
+    const unit = await passageUnit(a, "rp");
+    expect(unit!.lines.map(({ sentence }) => sentence.id)).toEqual(["s1", "s2"]);
+    expect(sentenceLines(unit!.lines)).toBe("男: やあ。 (none)\nじゃあ。 (Bye.)");
+  });
+
+  it("leaves out a Grammar Point whose fields are gone", async () => {
+    const graph = emptyGraph();
+    const a = createFakeAuthoring(graph);
+    graph.studyItem.push({ id: "gp", type: "grammar_point", approval: "approved", retired: false, provenanceId: "p1" });
+    expect(await textItems(a, ["gp"])).toEqual([]);
   });
 });

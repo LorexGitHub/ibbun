@@ -1,12 +1,13 @@
 import type { Authoring, Decider, DecisionOutcome, QueueEntry, QueueReason, Row } from "@ibbun/content-graph/authoring";
 import type { Llm } from "@ibbun/llm";
+import { z } from "zod";
 import { levelOf } from "../../src/checks.ts";
 import type { ApprovalConfig } from "../../src/config.ts";
 import { exampleDraft, type Rec } from "../../src/drafts.ts";
-import { judge, ReviewerAnswer, type Judgement } from "../../src/reviewer.ts";
+import { judge, askReviewer, type Judgement } from "../../src/reviewer.ts";
 import { fill, rubricFor } from "../../src/rubrics.ts";
+import { entryDetail } from "../../src/entry-detail.ts";
 
-/** Flags a refresh puts in the queue that the reviewer agent handles (docs/content-approval.md#what-it-handles). */
 export const REFRESH_REASONS = ["stale override", "orphaned override", "example redrafted", "superseded", "unmatched sense"] as const satisfies readonly QueueReason[];
 export type RefreshReason = (typeof REFRESH_REASONS)[number];
 
@@ -14,16 +15,15 @@ const isRefreshReason = (reason: QueueReason): reason is RefreshReason => (REFRE
 
 const REFRESH_ROOT = import.meta.dirname;
 
-/** One rubric per reason, kept at `rubrics/refresh/<reason with dashes>/v<N>.md`. */
 const rubricOf = (reason: RefreshReason) => rubricFor(reason.replaceAll(" ", "-"), REFRESH_ROOT);
 
 export type RefreshDeps = { authoring: Authoring; llm: Llm; config: ApprovalConfig };
 
-type Detail = Record<string, unknown>;
-const detailOf = (entry: QueueEntry) => entry.detail as Detail;
+const OverrideDetail = z.strictObject({ overrideId: z.uuid(), field: z.string().min(1).max(100).optional(), suggestedTarget: z.uuid().optional() });
+
+const detailOf = (entry: QueueEntry) => entryDetail(OverrideDetail, entry, `queue entry ${entry.id} has a bad override detail`);
 const show = (value: unknown): string => (value === undefined || value === null ? "none" : typeof value === "string" ? value : JSON.stringify(value));
 
-/** The tables an override's record can live in, searched for the upstream value now. */
 const UPSTREAM_TABLES = ["wordForm", "wordReading", "wordSense"] as const;
 
 const upstreamValue = async (a: Authoring, recordId: string, field: string): Promise<unknown> => {
@@ -34,12 +34,11 @@ const upstreamValue = async (a: Authoring, recordId: string, field: string): Pro
   return undefined;
 };
 
-/** What a reviewer needs to judge an override flag: the override row and the upstream value it replaced and now faces. */
 const overrideFacts = async (a: Authoring, entry: QueueEntry) => {
   const { overrideId, field, suggestedTarget } = detailOf(entry);
-  const [override] = await a.rows("override", { id: String(overrideId) });
+  const [override] = await a.rows("override", { id: overrideId });
   if (!override) throw new Error(`queue entry ${entry.id} names no override`);
-  const targetId = typeof suggestedTarget === "string" ? suggestedTarget : override.recordId;
+  const targetId = suggestedTarget ?? override.recordId;
   return {
     override,
     values: {
@@ -53,7 +52,6 @@ const overrideFacts = async (a: Authoring, entry: QueueEntry) => {
   };
 };
 
-/** A drafted Example, as one unit with its Sentence, answer data and links. */
 const exampleFacts = async (a: Authoring, example: Row<"example">, entry: QueueEntry) => {
   const draft = await exampleDraft(a, example);
   const { sentence } = draft;
@@ -69,7 +67,6 @@ const exampleFacts = async (a: Authoring, example: Row<"example">, entry: QueueE
   };
 };
 
-/** What approving or rejecting does, and what the reviewer is told. The record is the one thing a decision applies to. */
 type Subject =
   | { kind: "override"; override: Row<"override"> }
   | { kind: "unit"; records: Rec[]; primary: Rec };
@@ -100,7 +97,6 @@ const exampleFlagFacts = async (a: Authoring, entry: QueueEntry): Promise<Prepar
   return { subject: { kind: "unit", records: draft.records, primary: draft.primary }, values };
 };
 
-/** How each reason's flag is turned into what the reviewer sees and what a decision applies to. */
 const PREPARE: Record<RefreshReason, (a: Authoring, entry: QueueEntry) => Promise<Prepared>> = {
   "stale override": overrideFlagFacts,
   "orphaned override": overrideFlagFacts,
@@ -109,13 +105,8 @@ const PREPARE: Record<RefreshReason, (a: Authoring, entry: QueueEntry) => Promis
   "unmatched sense": unmatchedSenseFacts,
 };
 
-/** Overrides are never deleted: rejecting one retires it. */
 const retireOverride = (a: Authoring, override: Row<"override">) => a.update("override", { id: override.id }, { retired: true });
 
-/**
- * The reviewer never moves an override to another record: that is the
- * supervisor's call (import-pipeline.md#overrides, content-approval.md#when-it-escalates). They escalate whatever the verdict.
- */
 const settle = (reason: RefreshReason, judgement: Judgement): Judgement => {
   if (judgement.outcome === "approved" && reason === "orphaned override") return { outcome: "escalated", reason: "moving an override to a new target is the supervisor's call" };
   return judgement;
@@ -125,7 +116,6 @@ const apply = async (a: Authoring, entry: QueueEntry, subject: Subject, judgemen
   const outcome: DecisionOutcome = judgement.outcome;
   const reason = "reason" in judgement ? judgement.reason : undefined;
   if (judgement.outcome === "escalated") {
-    // A draft's escalation is recorded on its primary record; anything else is queued for the supervisor directly.
     if (subject.kind === "unit") await a.decide({ recordTable: subject.primary.table, recordId: subject.primary.id, outcome, decider, reason, verdicts });
     else await a.enqueue({ reason: "escalated", recordId: entry.recordId, importRunId: entry.importRunId, detail: { from: entry.reason, reason } });
   } else if (subject.kind === "unit") {
@@ -137,23 +127,17 @@ const apply = async (a: Authoring, entry: QueueEntry, subject: Subject, judgemen
   await a.resolve(entry.id);
 };
 
-/** Reviews one flag against its reason's rubric and acts on the verdict. */
 export const reviewFlag = async (d: RefreshDeps, entry: QueueEntry, reason: RefreshReason) => {
   const rubric = rubricOf(reason);
   const { subject, values } = await PREPARE[reason](d.authoring, entry);
-  const result = await d.llm.review({
-    system: `Judge the flag against every criterion. Rubric ${rubric.version}.`,
-    prompt: fill(rubric.template, values),
-    output: ReviewerAnswer,
-  });
-  const verdicts = result.output.verdicts.map((v) => ({ criterion: v.criterion, pass: v.pass, note: v.note }));
-  const judgement = settle(reason, judge(rubric.criteria, result.output, d.config.minConfidence));
-  const decider: Decider = { kind: "reviewer", model: result.model, rubricVersion: rubric.version };
+  const asked = await askReviewer(d.llm, `Judge the flag against every criterion. Rubric ${rubric.version}.`, fill(rubric.template, values));
+  const verdicts = "answer" in asked ? asked.answer.verdicts.map((v) => ({ criterion: v.criterion, pass: v.pass, note: v.note })) : [];
+  const judgement: Judgement = "answer" in asked ? settle(reason, judge(rubric.criteria, asked.answer, d.config.minConfidence)) : { outcome: "escalated", reason: asked.unusable };
+  const decider: Decider = { kind: "reviewer", model: asked.model, rubricVersion: rubric.version };
   await apply(d.authoring, entry, subject, judgement, decider, verdicts);
   return judgement;
 };
 
-/** Reviews every open refresh flag in the queue. A flag is resolved once decided, so running again only meets what is still open. */
 export const reviewRefreshFlags = async (d: RefreshDeps) => {
   const outcomes: Judgement[] = [];
   for (const entry of await d.authoring.queue()) {

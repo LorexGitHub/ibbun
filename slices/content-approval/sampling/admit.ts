@@ -3,10 +3,8 @@ import { newSample, openFor, type Context } from "./context.ts";
 import { draw } from "./rules.ts";
 import type { SampleKind } from "./types.ts";
 
-/** One approval the reviewer wants to make, as the sampler sees it. */
 export type Approval = {
   kind: SampleKind;
-  /** The reviewer's model and rubric version: a change in either starts a calibration run. */
   model: string;
   rubricVersion: string;
   primary: Rec;
@@ -14,10 +12,6 @@ export type Approval = {
   requestId: string;
 };
 
-/**
- * The reviewer approved a draft. Returns `hold` when its kind is paused (the draft then waits for the supervisor,
- * who sees it as a `held` sample) and `approve` otherwise, after drawing the approval for a spot-check.
- */
 export const admit = async (c: Context, approval: Approval): Promise<"approve" | "hold"> => {
   const { kind, model, rubricVersion, primary, unit, requestId } = approval;
   const state = await c.store.state(kind);

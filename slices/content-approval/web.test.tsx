@@ -4,10 +4,12 @@ import slice from "./register.ts";
 import { loadQueue, QueueScreen, resolveEntry, routes, type QueueItem } from "./web.tsx";
 
 const item = (over: Partial<QueueItem>): QueueItem => ({
-  id: "1",
+  id: "11111111-1111-4111-8111-111111111111",
   reason: "escalated",
   lane: "reviewer",
-  recordId: "rec-1",
+  recordId: "22222222-2222-4222-8222-222222222222",
+  importRunId: null,
+  resolved: false,
   generationRunId: null,
   generationRequestId: null,
   detail: null,
@@ -20,7 +22,7 @@ const render = (items: QueueItem[], error?: string) =>
 
 describe("queue screen", () => {
   it("shows each entry with its reason and lane, and a resolve button", () => {
-    const html = render([item({}), item({ id: "2", reason: "generation failed", lane: "supervisor", detail: { attempts: 3 } })]);
+    const html = render([item({}), item({ id: "33333333-3333-4333-8333-333333333333", reason: "generation failed", lane: "supervisor", detail: { attempts: 3 } })]);
     expect(html).toContain("escalated");
     expect(html).toContain("operational: goes straight to the supervisor");
     expect(html).toContain("the reviewer agent decides");

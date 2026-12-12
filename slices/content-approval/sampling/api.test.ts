@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { createFakeSessionResolver } from "@ibbun/auth";
 import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
 import { createFakeJobs } from "@ibbun/jobs";
 import { createFakeProgress } from "@ibbun/progress/testing";
-import { LearnerId } from "@ibbun/shared";
+import type { LearnerId } from "@ibbun/shared";
+import { wireOf, SpotChecksWire, KindReportWire } from "../src/wire.ts";
 import { createSamplingApi } from "./api.ts";
 import { DEFAULT_SAMPLING } from "./config.ts";
 import { createSampling } from "./sampler.ts";
@@ -16,7 +18,7 @@ const setup = async () => {
   const sessions = createFakeSessionResolver();
   const sampling = createSampling({ store: createMemoryStore(), authoring, progress: createFakeProgress(), jobs: createFakeJobs(), config: { ...DEFAULT_SAMPLING, calibration: 5 } });
   const api = createSamplingApi({ authoring, sampling, sessions });
-  const as = (role: "learner" | "supervisor") => sessions.signIn({ learnerId: LearnerId.parse(randomUUID()), role });
+  const as = (role: "learner" | "supervisor") => sessions.signIn({ learnerId: randomUUID() as LearnerId, role });
 
   const provenanceId = randomUUID();
   graph.provenance.push({ id: provenanceId, source: { kind: "generated", model: "sonnet", promptTemplateVersion: "p1", generationRunId: randomUUID() }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
@@ -46,7 +48,7 @@ describe("the spot-check API", () => {
 
   it("lists pending samples with what to read, and the state of every kind", async () => {
     const { call, as } = await setup();
-    const body = (await (await call("GET", "/spot-checks", as("supervisor"))).json()) as { kinds: Record<string, unknown>[]; samples: Record<string, unknown>[] };
+    const body = await wireOf(await call("GET", "/spot-checks", as("supervisor")), SpotChecksWire);
     expect(body.samples).toMatchObject([
       { kind: "example", reason: "calibration", text: "水を飲む。", translation: "I drink water.", model: "opus", rubricVersion: "v1" },
       { kind: "japanese-explanation", text: "水を口にいれる。" },
@@ -63,9 +65,9 @@ describe("the spot-check API", () => {
   it("lists settled samples under ?status= and refuses an unknown one", async () => {
     const { call, as } = await setup();
     const supervisor = as("supervisor");
-    const [first] = ((await (await call("GET", "/spot-checks", supervisor)).json()) as { samples: { id: string }[] }).samples;
+    const [first] = (await wireOf(await call("GET", "/spot-checks", supervisor), SpotChecksWire)).samples;
     await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { verdict: "confirm" });
-    const settled = (await (await call("GET", "/spot-checks?status=confirmed", supervisor)).json()) as { samples: { id: string }[] };
+    const settled = await wireOf(await call("GET", "/spot-checks?status=confirmed", supervisor), SpotChecksWire);
     expect(settled.samples.map((s) => s.id)).toEqual([first!.id]);
     expect((await call("GET", "/spot-checks?status=nope", supervisor)).status).toBe(400);
   });
@@ -73,9 +75,9 @@ describe("the spot-check API", () => {
   it("takes a rejected sample down and reports the error rate", async () => {
     const { call, as, graph, exampleId } = await setup();
     const supervisor = as("supervisor");
-    const [first] = ((await (await call("GET", "/spot-checks", supervisor)).json()) as { samples: { id: string }[] }).samples;
+    const [first] = (await wireOf(await call("GET", "/spot-checks", supervisor), SpotChecksWire)).samples;
     const response = await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { verdict: "reject", note: "wrong sense" });
-    const body = (await response.json()) as { kinds: { kind: string; paused: boolean; errorRate: number }[] };
+    const body = await wireOf(response, z.strictObject({ settled: z.uuid(), kinds: z.array(KindReportWire) }));
     expect(graph.example.find((e) => e.id === exampleId)!.approval).toBe("rejected");
     expect(body.kinds[0]).toMatchObject({ kind: "example", paused: true, errorRate: 1 });
   });
@@ -83,7 +85,7 @@ describe("the spot-check API", () => {
   it("answers 400 for a bad verdict, 404 for an unknown sample and 409 for one already settled", async () => {
     const { call, as } = await setup();
     const supervisor = as("supervisor");
-    const [first] = ((await (await call("GET", "/spot-checks", supervisor)).json()) as { samples: { id: string }[] }).samples;
+    const [first] = (await wireOf(await call("GET", "/spot-checks", supervisor), SpotChecksWire)).samples;
     expect((await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { verdict: "maybe" })).status).toBe(400);
     expect((await call("POST", `/spot-checks/${randomUUID()}/verdict`, supervisor, { verdict: "confirm" })).status).toBe(404);
     expect((await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { verdict: "confirm" })).status).toBe(200);
@@ -96,7 +98,7 @@ describe("the spot-check API", () => {
     await sampling.admit({ kind: "example", model: "opus", rubricVersion: "v2", primary: clip, unit: [clip], requestId: randomUUID() });
     const gone = { table: "sentence" as const, id: randomUUID() };
     await sampling.admit({ kind: "example", model: "opus", rubricVersion: "v2", primary: gone, unit: [gone], requestId: randomUUID() });
-    const body = (await (await call("GET", "/spot-checks", as("supervisor"))).json()) as { samples: Record<string, unknown>[] };
+    const body = await wireOf(await call("GET", "/spot-checks", as("supervisor")), SpotChecksWire);
     expect(body.samples.slice(-2)).toMatchObject([{ text: "水を飲む。" }, { text: `sentence ${gone.id}` }]);
   });
 
@@ -106,9 +108,9 @@ describe("the spot-check API", () => {
     const [first] = await sampling.samples({ status: "pending" });
     await sampling.verdict(first!.id, "reject");
     expect((await sampling.reports())[0]!.paused).toBe(true);
-    const body = (await (await call("POST", "/kinds/example/resume", supervisor)).json()) as { kinds: { paused: boolean }[] };
+    const body = await wireOf(await call("POST", "/kinds/example/resume", supervisor), z.strictObject({ kinds: z.array(KindReportWire) }));
     expect(body.kinds[0]!.paused).toBe(false);
-    expect((await call("POST", "/kinds/nonsense/resume", supervisor)).status).toBe(404);
+    expect((await call("POST", "/kinds/nonsense/resume", supervisor)).status).toBe(400);
   });
 
   it("queues a re-review by Generation Run, rubric version or model, and wants at least one", async () => {
@@ -120,5 +122,41 @@ describe("the spot-check API", () => {
     expect((await call("POST", "/re-reviews", supervisor, null)).status).toBe(400);
     expect(await (await call("POST", "/re-reviews", supervisor, { rubricVersion: "v9" })).json()).toEqual({ queued: 0 });
     expect(await (await call("POST", "/re-reviews", supervisor, { model: "opus", rubricVersion: "v1" })).json()).toEqual({ queued: 1 });
+  });
+
+  it("refuses bad status queries, ids and verdict bodies", async () => {
+    const { call, as, api } = await setup();
+    const supervisor = as("supervisor");
+    const [first] = (await wireOf(await call("GET", "/spot-checks", supervisor), SpotChecksWire)).samples;
+    const verdict = `/spot-checks/${first!.id}/verdict`;
+    expect((await call("GET", "/spot-checks?status=pending&status=confirmed", supervisor)).status).toBe(400);
+    expect((await call("GET", "/spot-checks?status=", supervisor)).status).toBe(400);
+    expect((await call("GET", "/spot-checks?statu=pending", supervisor)).status).toBe(400);
+    expect((await call("POST", "/spot-checks/nope/verdict", supervisor, { verdict: "confirm" })).status).toBe(400);
+    expect((await call("POST", verdict, supervisor, { verdict: "confirm", extra: 1 })).status).toBe(400);
+    expect((await call("POST", verdict, supervisor, { verdict: "confirm", note: "   " })).status).toBe(400);
+    expect((await call("POST", verdict, supervisor, { verdict: "confirm", note: "x".repeat(2001) })).status).toBe(400);
+    const notJson = await api.request(verdict, { method: "POST", headers: new Headers({ ...Object.fromEntries(supervisor), "content-type": "application/json" }), body: "{" });
+    expect(notJson.status).toBe(400);
+    expect(await notJson.json()).toEqual({ message: expect.any(String) });
+  });
+
+  it("answers 415 for a body that is not JSON and 413 for an oversized one", async () => {
+    const { api, as, call } = await setup();
+    const supervisor = as("supervisor");
+    const [first] = (await wireOf(await call("GET", "/spot-checks", supervisor), SpotChecksWire)).samples;
+    const send = (type: string, body: string) =>
+      api.request(`/spot-checks/${first!.id}/verdict`, { method: "POST", headers: new Headers({ ...Object.fromEntries(supervisor), "content-type": type }), body });
+    expect((await send("text/plain", '{"verdict":"confirm"}')).status).toBe(415);
+    expect((await send("application/json", JSON.stringify({ verdict: "confirm", note: "x".repeat(5000) }))).status).toBe(413);
+  });
+
+  it("refuses a resume with a body, and a re-review with unknown keys, a bad run id or blank values", async () => {
+    const { call, as } = await setup();
+    const supervisor = as("supervisor");
+    expect((await call("POST", "/kinds/example/resume", supervisor, { force: true })).status).toBe(400);
+    expect((await call("POST", "/re-reviews", supervisor, { model: "opus", extra: 1 })).status).toBe(400);
+    expect((await call("POST", "/re-reviews", supervisor, { generationRunId: "nope" })).status).toBe(400);
+    expect((await call("POST", "/re-reviews", supervisor, { model: "  " })).status).toBe(400);
   });
 });

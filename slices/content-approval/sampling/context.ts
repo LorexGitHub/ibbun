@@ -15,14 +15,12 @@ export type SamplingDeps = {
   now?: () => Date;
 };
 
-/** What every sampling operation works with: the dependencies, with the clock and the dice filled in. */
 export type Context = Required<SamplingDeps>;
 
 export const contextOf = (deps: SamplingDeps): Context => ({ random: Math.random, now: () => new Date(), ...deps });
 
 type Fields = Pick<Sample, "kind" | "reason" | "primary" | "unit"> & Partial<Sample>;
 
-/** A pending sample made now. */
 export const newSample = (c: Context, fields: Fields): Sample => ({
   id: randomUUID(),
   status: "pending",
@@ -36,6 +34,5 @@ export const newSample = (c: Context, fields: Fields): Sample => ({
   ...fields,
 });
 
-/** The pending sample already waiting on this record, if any. */
 export const openFor = async (c: Context, primaryId: string): Promise<Sample | undefined> =>
   (await c.store.list({ status: "pending" })).find((s) => s.primary.id === primaryId);

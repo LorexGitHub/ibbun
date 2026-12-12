@@ -9,12 +9,10 @@ export type { Approval, ReReviewFilter, SamplingDeps };
 
 export type KindReport = { kind: SampleKind; paused: boolean; calibrationLeft: number; sampled: number; errorRate: number };
 
-/** Spot-check sampling: draws samples from the reviewer's approvals, keeps the error rates and the pauses, and acts on the supervisor's verdicts. */
 export const createSampling = (deps: SamplingDeps) => {
   const c = contextOf(deps);
   const states = (): Promise<KindState[]> => Promise.all(SAMPLE_KINDS.map((kind) => c.store.state(kind)));
 
-  /** Per kind: the pause, calibration still to go and the running error rate over the latest verdicts. */
   const reports = async (): Promise<KindReport[]> =>
     Promise.all(
       (await states()).map(async (state) => {

@@ -7,8 +7,9 @@ import { createFakeLlm, loadLlmConfig, type FakeLlmCall } from "@ibbun/llm";
 import { createFakeNlp, type Token } from "@ibbun/nlp";
 import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import type { NewPracticeText } from "@ibbun/progress";
-import { LearnerId } from "@ibbun/shared";
+import type { LearnerId } from "@ibbun/shared";
 import { batchTextDrafts, batchTextValues, type BatchTextDraft } from "./index.ts";
+import { practiceTextDrafts, practiceTextValues } from "../practice-text/index.ts";
 import { DEFAULT_CONFIG } from "../../src/config.ts";
 import { rubricFor } from "../../src/rubrics.ts";
 import { reviewRun } from "../../src/review-job.ts";
@@ -16,14 +17,13 @@ import { DEFAULT_SAMPLING } from "../../sampling/config.ts";
 import { createSampling } from "../../sampling/sampler.ts";
 import { createMemoryStore } from "../../sampling/store.ts";
 
-const learnerId = LearnerId.parse(randomUUID());
+const learnerId = randomUUID() as LearnerId;
 const tok = (surface: string): Token => ({ surface, lemma: surface, reading: surface, partOfSpeech: ["名詞", "普通名詞", "一般"], conjugation: null });
 const nlp = createFakeNlp(["水", "みず", "を", "飲む", "酒", "。"].map(tok));
 
 type Line = { text: string; translationEn: string; speaker?: "男" | "女" };
 const WATER: Line[] = [{ text: "水を飲む。", translationEn: "I drink water." }];
 
-/** A Learner, the Words 水 and 飲む at N5 and 酒 at N1, a Grammar Point matching 飲む, and one drafted passage of `lines` for a request of `kind`. */
 type Plan = { given: "used" | "unused"; length: { min: number; max: number } };
 
 const world = async (kind: "batch-text" | "practice-text", lines: Line[] = WATER, passage: { form?: "prose" | "dialogue"; questions?: { question: string; choices: string[]; answer: number }[] } = {}, opts: { episode?: 1 | 2; level?: "N5" | "N4" | "N3" | "N2" | "N1" | "unlevelled"; plan?: Plan } = {}) => {
@@ -304,5 +304,37 @@ describe("a text that fails only because a Word's level looks wrong", () => {
     const w = await world("practice-text", SAKE);
     await review(w, (call) => (call.prompt.includes("Words that fail the level check") ? { words: [{ surface: "酒", levelLooksWrong: true, note: "wrong" }], confidence: 0.9 } : verdicts(PRACTICE)(call)));
     expect(approvals(w).passage).toBe("draft");
+  });
+});
+
+describe("what the reviewer is told of a recorded text", () => {
+  it("continues from the episode just before, and names the level and the recorded passage type", async () => {
+    const w = await world("batch-text");
+    const [draft] = await batchTextDrafts(w.a, w.texts, w.run.id);
+    expect(draft!.previous).toMatchObject({ episode: 1, episodeSummary: "ゆきが店に行った。" });
+    expect(batchTextValues(draft!, { failures: [], sentences: [], items: [] })).toMatchObject({ level: "N5", passageType: "memo" });
+  });
+
+  it("continues from the newest record of the episode before, when there are several", async () => {
+    const w = await world("batch-text");
+    const learnerId = JSON.parse(w.request.reason.slice("batch-text ".length)).learnerId;
+    await w.texts.record({ kind: "batch", learnerId, passageId: randomUUID(), at: "2026-11-15T10:00:00.000Z", level: "N5", episode: 1, studyItemIds: JSON.parse(w.request.reason.slice("batch-text ".length)).itemIds, episodeSummary: "ゆきが家に帰った。", cast: ["ゆき"] });
+    const [draft] = await batchTextDrafts(w.a, w.texts, w.run.id);
+    expect(draft!.previous).toMatchObject({ episode: 1, episodeSummary: "ゆきが家に帰った。" });
+  });
+
+  it("names a Practice Text's topic, or none chosen", async () => {
+    const w = await world("practice-text");
+    const [draft] = await practiceTextDrafts(w.a, w.texts, w.run.id);
+    expect(practiceTextValues(draft!)).toMatchObject({ topic: "food" });
+    expect(practiceTextValues({ ...draft!, record: { ...draft!.record, topic: undefined } })).toMatchObject({ topic: "none chosen" });
+  });
+
+  it("skips a Practice Text request whose record is gone", async () => {
+    const w = await world("practice-text");
+    const request = w.graph.generationRequest.find((r) => r.id === w.request.id)!;
+    const { learnerId } = JSON.parse(request.reason.slice("practice-text ".length));
+    request.reason = `practice-text ${JSON.stringify({ learnerId, practiceTextId: randomUUID() })}`;
+    expect(await practiceTextDrafts(w.a, w.texts, w.run.id)).toEqual([]);
   });
 });

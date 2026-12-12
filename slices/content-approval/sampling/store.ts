@@ -1,6 +1,5 @@
 import { freshState, type KindState, type Sample, type SamplingStore } from "./types.ts";
 
-/** A sampling store held in memory; it passes the same contract as the Postgres one. */
 export const createMemoryStore = (): SamplingStore => {
   const states = new Map<string, KindState>();
   const samples: Sample[] = [];
