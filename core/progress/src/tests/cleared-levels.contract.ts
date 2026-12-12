@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { parseStrict } from "../parse.ts";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
 import type { ClearedLevels } from "../cleared-levels.ts";
 
-const learner = () => LearnerId.parse(randomUUID());
-const ids = (n: number) => Array.from({ length: n }, () => StudyItemId.parse(randomUUID()));
+const learner = () => parseStrict(LearnerId, randomUUID(), "id");
+const ids = (n: number) => Array.from({ length: n }, () => parseStrict(StudyItemId, randomUUID(), "id"));
 const T0 = Date.parse("2026-11-01T00:00:00.000Z");
 const day = (n: number) => new Date(T0 + n * 86_400_000);
 
-/** Behaviour the real ClearedLevels and the fake share. */
 export const clearedLevelsContract = (make: () => Promise<ClearedLevels>) => {
   describe("Cleared Levels", () => {
     it("records the first time every Grammar Point of a level is Known, and says so", async () => {
@@ -47,6 +47,16 @@ export const clearedLevelsContract = (make: () => Promise<ClearedLevels>) => {
       await cleared.check(other, "N1", [a!], [a!], day(3));
       expect((await cleared.levels(l)).map((c) => c.level)).toEqual(["N5", "N4"]);
       expect((await cleared.levels(other)).map((c) => c.level)).toEqual(["N1"]);
+    });
+  });
+
+  describe("rejected checks", () => {
+    it("rejects an invalid date and records nothing", async () => {
+      const cleared = await make();
+      const l = learner();
+      const [a] = ids(1);
+      await expect(cleared.check(l, "N5", [a!], [a!], new Date(Number.NaN))).rejects.toThrow();
+      expect(await cleared.levels(l)).toEqual([]);
     });
   });
 };

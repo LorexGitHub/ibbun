@@ -63,6 +63,7 @@ describe("what the code checks do not misread", () => {
 
   it("allows licence headers and directives that carry a reason", () => {
     expect(rulesOf("// Copyright 2026 ibbun\n// @ts-expect-error the library types omit this\nconst a: number = 'x';")).toEqual([]);
+    expect(rulesOf("// @vitest-environment happy-dom the screens render into a DOM\nconst a = 1;")).toEqual([]);
   });
 
   it("rejects a directive without a reason", () => {

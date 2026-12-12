@@ -1,5 +1,6 @@
 import type { JlptLevel } from "@ibbun/shared";
 import { levelQuery } from "@ibbun/ui";
+import type { z } from "zod";
 import { EpisodeLists, LookupView, ReadResult, TextView, type LookupRequest } from "../contract.ts";
 
 const BASE = "/api/reading";
@@ -10,17 +11,21 @@ export const fetchJson = async (path: string, init?: RequestInit): Promise<unkno
   return response.json();
 };
 
-export const loadEpisodes = async (level?: JlptLevel) => EpisodeLists.parse(await fetchJson(`/episodes${levelQuery(level)}`));
+export const accept = <S extends z.ZodType>(schema: S, value: unknown): z.infer<S> => {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new Error("the server answered with an unexpected shape");
+  return result.data;
+};
 
-export const loadBatchText = async (id: string) => TextView.parse(await fetchJson(`/batch-texts/${id}`));
+export const loadEpisodes = async (level?: JlptLevel) => accept(EpisodeLists, await fetchJson(`/episodes${levelQuery(level)}`));
 
-export const loadPassage = async (id: string) => TextView.parse(await fetchJson(`/passages/${id}`));
+export const loadBatchText = async (id: string) => accept(TextView, await fetchJson(`/batch-texts/${id}`));
 
-/** POSTs `body` as JSON. */
+export const loadPassage = async (id: string) => accept(TextView, await fetchJson(`/passages/${id}`));
+
 export const postJson = (path: string, body: unknown) =>
   fetchJson(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
-export const lookUp = async (request: LookupRequest) => LookupView.parse(await postJson("/lookups", request));
+export const lookUp = async (request: LookupRequest) => accept(LookupView, await postJson("/lookups", request));
 
-/** Marks the Batch Text read; the answer is the next Unread text, if any. */
-export const markRead = async (id: string) => ReadResult.parse(await postJson(`/batch-texts/${id}/read`, {}));
+export const markRead = async (id: string) => accept(ReadResult, await postJson(`/batch-texts/${id}/read`, {}));

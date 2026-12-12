@@ -1,20 +1,13 @@
 import type { z } from "zod";
 import { costUsd, modelFor, type LlmConfig } from "./config.ts";
-import { LlmError, type Llm, type LlmRequest, type LlmRole } from "./llm.ts";
+import { parseJson, parseRequest, shapeAnswer, type Llm, type LlmRequest, type LlmRole } from "./llm.ts";
 
-/** One call the fake received. */
 export type FakeLlmCall = { readonly role: LlmRole; readonly system: string; readonly prompt: string };
 
 export interface FakeLlm extends Llm {
-  /** Every call so far, oldest first. */
   calls(): FakeLlmCall[];
 }
 
-/**
- * A deterministic stand-in for Claude. `answer` decides what the model says;
- * the answer is checked against the request's shape as a real answer is.
- * Tokens are counted as characters: the prompt's in, the answer's JSON out.
- */
 export const createFakeLlm = ({
   config,
   answer,
@@ -24,16 +17,15 @@ export const createFakeLlm = ({
 }): FakeLlm => {
   const seen: FakeLlmCall[] = [];
 
-  const call = async <S extends z.ZodType>(role: LlmRole, { system, prompt, output }: LlmRequest<S>) => {
+  const call = async <S extends z.ZodType>(role: LlmRole, request: LlmRequest<S>) => {
+    const { system, prompt, output } = parseRequest(request);
     const received = { role, system, prompt };
     seen.push(received);
-    const said = answer(received);
+    // why: a real model answers with JSON text, so the fake's answer takes the same trip.
+    const text = JSON.stringify(answer(received));
     const model = modelFor(config, role);
-    const usage = { inputTokens: system.length + prompt.length, outputTokens: JSON.stringify(said).length };
-    const parsed = output.safeParse(said);
-    if (!parsed.success)
-      throw new LlmError(`${model} answered outside the requested shape: ${parsed.error.message}`, model, usage, costUsd(model, usage));
-    return { output: parsed.data as z.output<S>, model, usage, costUsd: costUsd(model, usage) };
+    const usage = { inputTokens: system.length + prompt.length, outputTokens: text.length };
+    return shapeAnswer({ model, usage, costUsd: costUsd(model, usage) }, parseJson(text), output);
   };
 
   return {

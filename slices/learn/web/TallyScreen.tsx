@@ -6,16 +6,13 @@ import { HIGH_WATER, type Tally } from "./batch-view.ts";
 import type { LearnApi } from "./learn-client.ts";
 import { ReadingStep } from "./ReadingStep.tsx";
 
-// The root typecheck has no Vite types, so `import.meta.env` is read through a cast-free ignore.
-// @ts-ignore
+// @ts-ignore the root typecheck has no Vite types
 const showcase = () => isShowcase(import.meta.env.VITE_SHOWCASE);
 
 type Props = { tally: Tally; onMore: (() => void) | null };
 
-/** How a batch ended, at high tide: the count and each item with its mark in the sky, what to do next in the seabed. The next batch is one button away. */
 export const TallyScreen = ({ tally, onMore }: Props) => {
   const swell = useSwell();
-  // The last lesson raised the sea to high tide; finishing sends a swell along it.
   useEffect(() => swell(), [swell]);
   return (
     <Screen
@@ -61,7 +58,6 @@ export const TallyScreen = ({ tally, onMore }: Props) => {
 export type Story = { ids: string[] };
 type EndingProps = { tally: Tally; story: Story | null; next: Batch | null; api: LearnApi; onMore: (batch: Batch) => void };
 
-/** The batch's text first, when it has one (skippable, never blocking Reviews), then the Tally. `next` is the batch "Keep going" starts, when it is loaded. */
 export const Ending = ({ tally, story, next, api, onMore }: EndingProps) => {
   const [reading, setReading] = useState(story);
   if (reading) return <ReadingStep api={api} ids={reading.ids} onDone={() => setReading(null)} />;

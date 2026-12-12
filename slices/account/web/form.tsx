@@ -3,10 +3,8 @@ import { Button, Card, Input, STILL, useWater } from "@ibbun/ui";
 import type { Result } from "@ibbun/learner/client";
 import "./account.css";
 
-/** What the Learner is told after an action: a success or the server's own message. */
 export type Outcome = { ok: boolean; text: string };
 
-/** Runs an action and keeps its outcome. Resolves true when it worked. */
 export const useOutcome = () => {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const run = async (action: Promise<Result<unknown>>, success: string): Promise<boolean> => {
@@ -31,7 +29,6 @@ export const Field = ({ label, ...input }: { label: string } & InputHTMLAttribut
   </label>
 );
 
-/** A form that calls `onSubmit` and does not reload the page. */
 export const Form = ({
   submit,
   onSubmit,
@@ -40,7 +37,6 @@ export const Form = ({
 }: {
   submit: string;
   onSubmit: () => Promise<unknown>;
-  /** Shown but not sendable, as on the showcase. */
   disabled?: boolean;
   children: ReactNode;
 }) => {
@@ -58,7 +54,6 @@ export const Form = ({
   );
 };
 
-/** What a visitor meets: the line set upright in Japanese on the accent, and the form beside it. Still water (ADR 0024). */
 export const Split = ({ title, above, children }: { title: string; above?: ReactNode; children: ReactNode }) => {
   useWater(STILL);
   return (
@@ -79,7 +74,6 @@ export const Split = ({ title, above, children }: { title: string; above?: React
   );
 };
 
-/** One screen: a heading over a card of forms. Still water (ADR 0024). */
 export const Screen = ({ title, children }: { title: string; children: ReactNode }) => {
   useWater(STILL);
   return (
