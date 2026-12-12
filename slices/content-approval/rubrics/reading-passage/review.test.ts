@@ -315,6 +315,14 @@ describe("what the reviewer is told of a recorded text", () => {
     expect(batchTextValues(draft!, { failures: [], sentences: [], items: [] })).toMatchObject({ level: "N5", passageType: "memo" });
   });
 
+  it("continues from the newest record of the episode before, when there are several", async () => {
+    const w = await world("batch-text");
+    const learnerId = JSON.parse(w.request.reason.slice("batch-text ".length)).learnerId;
+    await w.texts.record({ kind: "batch", learnerId, passageId: randomUUID(), at: "2026-11-15T10:00:00.000Z", level: "N5", episode: 1, studyItemIds: JSON.parse(w.request.reason.slice("batch-text ".length)).itemIds, episodeSummary: "ゆきが家に帰った。", cast: ["ゆき"] });
+    const [draft] = await batchTextDrafts(w.a, w.texts, w.run.id);
+    expect(draft!.previous).toMatchObject({ episode: 1, episodeSummary: "ゆきが家に帰った。" });
+  });
+
   it("names a Practice Text's topic, or none chosen", async () => {
     const w = await world("practice-text");
     const [draft] = await practiceTextDrafts(w.a, w.texts, w.run.id);
