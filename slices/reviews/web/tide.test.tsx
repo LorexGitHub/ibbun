@@ -1,5 +1,5 @@
 // why: @vitest-environment happy-dom renders React
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Layout } from "@ibbun/ui";
 import { StudyItemId } from "@ibbun/shared";
@@ -67,7 +67,10 @@ const surface = () => {
   frame();
   return heights()[0];
 };
-const settles = (y: number) => waitFor(() => expect(surface()).toBe(y));
+const settles = async (y: number) => {
+  for (let tries = 0; tries < 100 && surface() !== y; tries++) await act(async () => {});
+  expect(surface()).toBe(y);
+};
 const number = () => document.querySelector(".tide-dry")?.textContent;
 
 const check = async (text: string) => {
