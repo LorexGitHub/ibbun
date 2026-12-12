@@ -1,7 +1,6 @@
 import { JLPT_LEVELS } from "@ibbun/shared";
 import { createClearedLevelsOver, type ClearedLevels } from "./cleared-levels.ts";
 
-/** An in-memory ClearedLevels that passes the same contract as the real one. */
 export const createFakeClearedLevels = (): ClearedLevels => {
   const cleared = new Map<string, string>();
   return createClearedLevelsOver({

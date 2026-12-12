@@ -7,7 +7,6 @@ export const levelName = (level: TextLevel) => (level === "unlevelled" ? "Unleve
 
 const textPath = (episode: Episode) => `/reading/texts/${episode.id}`;
 
-/** The Unread texts: the oldest leads with a Read button, the rest wait in a plain list. */
 const Unread = ({ unread }: { unread: EpisodeLists["unread"] }) => {
   const [first, ...rest] = unread;
   if (!first) return null;
@@ -72,7 +71,6 @@ const NoStories = () => (
   </State>
 );
 
-/** The Learner's Batch Texts: Unread ones first, then the earlier episodes of each level. */
 export const EpisodeList = ({ lists }: { lists: EpisodeLists }) => {
   useWater(STILL);
   return (

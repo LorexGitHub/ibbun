@@ -3,20 +3,20 @@ import { asc, eq } from "drizzle-orm";
 import type { Db, DbOrTx } from "@ibbun/db";
 import { LearnerId } from "@ibbun/shared";
 import { lookups } from "../db/progress-tables.ts";
+import { parseStrict } from "./parse.ts";
 import { createLookupsOver, NewLookup, type Lookup, type Lookups } from "./lookups.ts";
 
 const toLookup = (row: typeof lookups.$inferSelect): Lookup => ({
-  ...NewLookup.parse({
-    learnerId: LearnerId.parse(row.learnerId),
+  ...parseStrict(NewLookup, {
+    learnerId: parseStrict(LearnerId, row.learnerId, "stored learner id"),
     kind: row.kind,
     targetId: row.targetId,
     passageId: row.passageId,
     at: row.at.toISOString(),
-  }),
+  }, "stored lookup"),
   id: row.id,
 });
 
-/** Lookups backed by the `progress` schema. */
 export const createLookups = (db: Db): Lookups =>
   createLookupsOver(
     {

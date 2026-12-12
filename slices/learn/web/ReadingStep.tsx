@@ -6,7 +6,6 @@ import type { LearnApi } from "./learn-client.ts";
 
 const POLL_MS = 1_000;
 
-/** Two styles: batch Words are bold and underlined, earlier Words only get a dotted underline. */
 const HIGHLIGHT = {
   batch: { fontWeight: 700, textDecoration: "underline" },
   earlier: { textDecoration: "underline dotted" },
@@ -15,7 +14,6 @@ const HIGHLIGHT = {
 
 type Waited = { state: "waiting" } | { state: "ready"; textId: string; text: TextView } | { state: "late" };
 
-/** Asks for the text of the batch every second until it is approved or `waitMs` has gone by. */
 const useBatchText = (api: LearnApi, ids: string[], waitMs: number, pollMs: number): Waited => {
   const [waited, setWaited] = useState<Waited>({ state: "waiting" });
   useEffect(() => {
@@ -52,7 +50,6 @@ const RunView = ({ run, onTap }: { run: Run; onTap: (wordId: NonNullable<Run["wo
   );
 };
 
-/** One Sentence; its English translation stays hidden until tapped. */
 const SentenceRow = ({ sentence, onTap }: { sentence: SentenceView; onTap: (wordId: NonNullable<Run["wordId"]>) => void }) => {
   const [shown, setShown] = useState(false);
   return (
@@ -82,11 +79,6 @@ const Lookup = ({ lookup }: { lookup: LookupView }) => (
   </aside>
 );
 
-/**
- * The reading screen that opens after the quiz (batch-text.md#reading-screen): skippable, never blocks Reviews.
- * **Done** marks the text read. **Skip reading** and a late text leave it Unread, to finish later from Today or Reading.
- * Batch Words and earlier Words are highlighted in two styles; a tap on a Word is a lookup.
- */
 export const ReadingStep = ({
   api,
   ids,
