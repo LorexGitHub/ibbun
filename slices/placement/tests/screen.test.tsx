@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+/* why: renders React, which needs a DOM. @vitest-environment happy-dom */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Screen } from "@ibbun/ui";
@@ -16,7 +16,6 @@ const SUBJECT = ID(3);
 const point = (id: string, pattern: string, meaning: string, known = false, example: unknown = { text: "わたしは学生です。", target: { start: 6, end: 8 } }) => ({ id, pattern, meaning, example, known });
 const list = { level: "N5", items: [point(IS, "〜です", "to be (polite)"), point(TOPIC, "〜は", "topic marker"), point(SUBJECT, "〜が", "subject marker", true)] };
 
-/** Answers a GET with `load` and a POST with `save`: each a status and a JSON body. */
 const serve = (load: [number, unknown] = [200, list], save: [number, unknown] = [200, { recorded: 1 }]) => {
   const fetch = vi.fn(async (_url: string, init?: RequestInit) => {
     const [status, body] = init?.method === "POST" ? save : load;

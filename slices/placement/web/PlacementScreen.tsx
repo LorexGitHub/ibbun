@@ -3,12 +3,28 @@ import { useLevelFilter } from "@ibbun/ui";
 import { PlacementList, PlacementResult, type JlptLevel } from "../contract.ts";
 import { PlacementView } from "./PlacementView.tsx";
 
-/** Adds `ids` to what is tapped, or takes them all out when every one of them already is. */
 const flipped = (ticked: ReadonlySet<string>, ids: string[]): ReadonlySet<string> => {
   const next = new Set(ticked);
   const all = ids.every((id) => next.has(id));
   for (const id of ids) all ? next.delete(id) : next.add(id);
   return next;
+};
+
+const fetchList = async (level: JlptLevel): Promise<PlacementList | string> => {
+  const res = await fetch(`/api/placement/${level}`);
+  const parsed = res.ok ? PlacementList.safeParse(await res.json()) : null;
+  if (parsed?.success) return parsed.data;
+  return res.status === 401 ? "Log in to use Placement." : "Placement could not load this level.";
+};
+
+const saveTicks = async (level: JlptLevel, studyItemIds: string[]): Promise<number | null> => {
+  const res = await fetch(`/api/placement/${level}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ studyItemIds }),
+  });
+  const result = res.ok ? PlacementResult.safeParse(await res.json()) : null;
+  return result?.success ? result.data.recorded : null;
 };
 
 export const PlacementScreen = () => {
@@ -18,17 +34,15 @@ export const PlacementScreen = () => {
   const [list, setList] = useState<PlacementList | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
-  // The effect below sets it for each level, so it starts unset
   const [saving, setSaving] = useState<boolean>();
-  /** The level the Learner has chosen now: a response for any other level is stale and dropped. */
   const current = useRef(level);
   current.current = level;
 
   const load = useCallback(async (l: JlptLevel) => {
-    const res = await fetch(`/api/placement/${l}`);
+    const result = await fetchList(l);
     if (l !== current.current) return;
-    if (res.ok) setList(PlacementList.parse(await res.json()));
-    else setMessage(res.status === 401 ? "Log in to use Placement." : "Placement could not load this level.");
+    if (typeof result === "string") setMessage(result);
+    else setList(result);
   }, []);
 
   useEffect(() => {
@@ -45,15 +59,10 @@ export const PlacementScreen = () => {
   const submit = async () => {
     const saved = level;
     setSaving(true);
-    const res = await fetch(`/api/placement/${saved}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ studyItemIds: [...ticked] }),
-    });
+    const recorded = await saveTicks(saved, [...ticked]);
     if (saved !== current.current) return;
     setSaving(false);
-    if (!res.ok) return setMessage("Placement could not save your ticks.");
-    const { recorded } = PlacementResult.parse(await res.json());
+    if (recorded === null) return setMessage("Placement could not save your ticks.");
     setTicked(new Set());
     setMessage(`${recorded} marked as Known.`);
     await load(level);

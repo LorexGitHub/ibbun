@@ -1,6 +1,5 @@
 import type { NavEntry } from "@ibbun/slice";
 import { buttonClass, KeyMark, Layout, LevelFilter, onGoTo, SessionCountSlot, useKey, useLevelFilter, useSystemModeSync } from "@ibbun/ui";
-import { isShowcase } from "@ibbun/shared";
 import { MotionConfig } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
@@ -16,7 +15,6 @@ import type { Shell } from "./slices.ts";
 import { WakingDatabase } from "./WakingDatabase.tsx";
 import { client, useWho } from "./who.ts";
 
-/** Renders every widget a slice registered for `name`. Neither the screen nor the widget's slice knows the other. */
 export const Slot = ({ shell, name }: { shell: Shell; name: string }) => (
   <>
     {shell.widgets
@@ -36,7 +34,6 @@ const Home = ({ shell, who }: { shell: Shell; who: Who }) => {
   return <Slot shell={shell} name="home" />;
 };
 
-/** The way out of a session. Esc takes it too. */
 const DoneForNow = () => {
   const navigate = useNavigate();
   useKey("Escape", () => navigate("/"));
@@ -58,23 +55,19 @@ const SessionName = ({ session }: { session: NavEntry }) => (
   </span>
 );
 
-/** What the header shows beside the seal: a door opened for one level keeps "All" and the levels, a session included. */
 const useLevels = (nav: NavEntry[], who: Who, pathname: string, map: boolean) => {
   const filtered = useLevelFilter() !== undefined && who.state === "in" && takesLevel(nav, pathname);
   if (filtered) return <LevelFilter />;
   return map ? <LevelLinks /> : undefined;
 };
 
-/** A session is the Learner's own: a visitor goes to Log in and comes back here afterwards. */
 const LogInFirst = () => {
   const { pathname, search } = useLocation();
   return <Navigate replace to={`/login?next=${encodeURIComponent(pathname + search)}`} />;
 };
 
-/** The screen at the address: a slice's route, or Home. */
-const Screens = ({ shell, who, session }: { shell: Shell; who: Who; session: NavEntry | undefined }) => {
-  // The first answer waits for Aurora to resume on the showcase; any address says why.
-  if (who.state === "loading" && isShowcase(import.meta.env.VITE_SHOWCASE)) return <WakingDatabase />;
+const Screens = ({ shell, who, session, showcase }: { shell: Shell; who: Who; session: NavEntry | undefined; showcase: boolean }) => {
+  if (who.state === "loading" && showcase) return <WakingDatabase />;
   if (session && who.state === "out") return <LogInFirst />;
   return (
     <Routes>
@@ -86,7 +79,7 @@ const Screens = ({ shell, who, session }: { shell: Shell; who: Who; session: Nav
   );
 };
 
-export const App = ({ shell, initialWho }: { shell: Shell; initialWho?: Who }) => {
+export const App = ({ shell, initialWho, showcase = false }: { shell: Shell; initialWho?: Who; showcase?: boolean }) => {
   const { pathname, key } = useLocation();
   const navigate = useNavigate();
   const [fetched, setWho] = useWho(key);
@@ -107,7 +100,6 @@ export const App = ({ shell, initialWho }: { shell: Shell; initialWho?: Who }) =
     toast("Logged out. See you next time.");
   };
 
-  // The dock and the levels are a Learner's map: hidden from visitors, and during a session
   const map = who.state === "in" && !session;
   const dock = map ? <AppDock entries={dockEntries(nav)} /> : undefined;
   const levels = useLevels(nav, who, pathname, map);
@@ -124,7 +116,7 @@ export const App = ({ shell, initialWho }: { shell: Shell; initialWho?: Who }) =
   return (
     <MotionConfig reducedMotion="user">
       <Layout nav={(sessionName || levels) && <>{sessionName}{levels}</>} aside={aside} dock={dock}>
-        <Screens shell={shell} who={who} session={session} />
+        <Screens shell={shell} who={who} session={session} showcase={showcase} />
       </Layout>
       <CommandMenu open={menuOpen} onOpenChange={setMenuOpen} nav={nav} who={who} onSignOut={signOut} />
       <Toaster position="top-center" />

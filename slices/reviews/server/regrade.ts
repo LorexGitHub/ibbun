@@ -13,14 +13,10 @@ export type FacetOutcome = {
   message?: string;
 };
 
-/** Whether the request answers exactly the facets this Review asks. */
 export const coversFacets = (expected: FacetData[], given: Given[]) =>
   given.length === expected.length && expected.every((e) => given.some((g) => g.facet === e.facet));
 
-/**
- * Grades every facet again from the stored answer data, so a forged pass is never stored.
- * Returns null when a facet's try is not an answer (and the answer was not revealed): that try is not graded.
- */
+// why: the request carries only the typed input; the grade is recomputed so a forged pass is never stored
 export const regrade = (expected: FacetData[], given: Given[], revealed: boolean): FacetOutcome[] | null => {
   const graded = expected.map(({ facet, answerData }) => {
     const { input } = given.find((g) => g.facet === facet)!;
@@ -37,7 +33,6 @@ export const regrade = (expected: FacetData[], given: Given[], revealed: boolean
   }));
 };
 
-/** The fields of a Review that come from the request: what the Learner did besides answering. */
 export const detailOf = (request: Submission) => ({
   attempts: request.facets.flatMap((f) => f.attempts.map((input) => ({ facet: f.facet, input }))),
   hintsOpened: request.hintsOpened,
@@ -50,5 +45,4 @@ export const responseOf = (results: FacetOutcome[]): SubmitResponse => ({
   facets: results.map(({ facet, outcome, matchedAnswerId, message }) => ({ facet, outcome, matchedAnswerId, message })),
 });
 
-/** The per-facet fields `progress` stores. The message is shown, not stored. */
 export const storedFacets = (results: FacetOutcome[]) => results.map(({ message: _, ...facet }) => facet);

@@ -1,22 +1,47 @@
 import { z } from "zod";
 import type { JobContract, JobHandler } from "./contract.ts";
 
-/** What travels on the queue: the job's name and the payload its contract already accepted. */
-const Message = z.object({ name: z.string(), payload: z.unknown() });
+export const MAX_BODY_BYTES = 256 * 1024;
+export const MAX_NAME_LENGTH = 128;
 
-export const messageBody = (contract: JobContract, payload: unknown): string => JSON.stringify({ name: contract.name, payload });
+export const JobName = z.string().min(1).max(MAX_NAME_LENGTH).refine((name) => name.trim() === name && name !== "", "must not be blank or padded");
 
-/** The part of an SQS record a handler needs. Lambda's event records and `ReceiveMessage` results both have it. */
-export type QueueRecord = { readonly messageId: string; readonly body: string };
+const Message = z.strictObject({ name: JobName, payload: z.unknown() });
 
-const runRecord = async (handlers: ReadonlyMap<string, JobHandler>, record: QueueRecord) => {
-  const { name, payload } = Message.parse(JSON.parse(record.body));
-  const handler = handlers.get(name);
-  if (!handler) throw new Error(`no handler for job ${name}`);
-  await handler.handle(handler.contract.payload.parse(payload));
+export const messageBody = (contract: JobContract, input: unknown): string => {
+  const parsed = contract.payload.safeParse(input);
+  if (!parsed.success) throw new Error(`payload for ${contract.name}: ${z.prettifyError(parsed.error)}`);
+  const body = JSON.stringify({ name: contract.name, payload: parsed.data });
+  if (Buffer.byteLength(body) > MAX_BODY_BYTES) throw new Error(`job ${contract.name}: message is over ${MAX_BODY_BYTES} bytes`);
+  return body;
 };
 
-/** Runs every record with its job's handler, side by side. Returns the ids of the records that failed, for SQS to deliver again. */
+export type QueueRecord = { readonly messageId: string; readonly body: string };
+
+const parseJson = (body: string): unknown => {
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new Error("message body is not JSON");
+  }
+};
+
+export const decodeBody = (handlers: ReadonlyMap<string, JobHandler>, body: string): { handler: JobHandler; payload: unknown } => {
+  if (Buffer.byteLength(body) > MAX_BODY_BYTES) throw new Error(`message is over ${MAX_BODY_BYTES} bytes`);
+  const message = Message.safeParse(parseJson(body));
+  if (!message.success) throw new Error(`message: ${z.prettifyError(message.error)}`);
+  const handler = handlers.get(message.data.name);
+  if (!handler) throw new Error(`no handler for job ${message.data.name}`);
+  const payload = handler.contract.payload.safeParse(message.data.payload);
+  if (!payload.success) throw new Error(`payload for ${message.data.name}: ${z.prettifyError(payload.error)}`);
+  return { handler, payload: payload.data };
+};
+
+const runRecord = async (handlers: ReadonlyMap<string, JobHandler>, record: QueueRecord) => {
+  const { handler, payload } = decodeBody(handlers, record.body);
+  await handler.handle(payload);
+};
+
 export const runRecords = async (handlers: ReadonlyMap<string, JobHandler>, records: readonly QueueRecord[]): Promise<string[]> => {
   const results = await Promise.allSettled(records.map((record) => runRecord(handlers, record)));
   return records.flatMap((record, i) => {
@@ -29,14 +54,9 @@ export const runRecords = async (handlers: ReadonlyMap<string, JobHandler>, reco
 
 export const byName = (handlers: readonly JobHandler[]): Map<string, JobHandler> => new Map(handlers.map((h) => [h.contract.name, h]));
 
-/** The Lambda event for an SQS trigger, reduced to what the handler reads. */
 export type SqsEvent = { readonly Records: readonly QueueRecord[] };
 export type SqsBatchResponse = { batchItemFailures: { itemIdentifier: string }[] };
 
-/**
- * The worker Lambda's handler. Reports each failed record on its own (`ReportBatchItemFailures`),
- * so SQS retries only those and the rest of the batch is deleted.
- */
 export const sqsHandler = (handlers: readonly JobHandler[]) => {
   const named = byName(handlers);
   return async (event: SqsEvent): Promise<SqsBatchResponse> => ({

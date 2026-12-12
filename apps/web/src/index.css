@@ -1,4 +1,3 @@
-/* shadcn on the Hum kit. Tailwind's preflight is left out: it would reset every slice screen's headings and lists. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
@@ -57,7 +56,6 @@
   --radius: 12px;
 }
 
-/* The part of preflight shadcn parts rely on, kept to them */
 @layer base {
   :where([data-slot], [data-slot] *, [cmdk-root], [cmdk-root] *) { border: 0 solid var(--border); }
   :where([data-slot] button, [data-slot] input) { background: none; color: inherit; padding: 0; margin: 0; }

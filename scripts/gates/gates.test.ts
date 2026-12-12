@@ -44,6 +44,12 @@ describe("mutationRuns", () => {
     ]);
   });
 
+  it("leaves out test code that mutator does not recognise as tests: contract suites and test harnesses", () => {
+    expect(
+      mutationRuns(["core/learner/src/learners.contract.ts", "core/progress/src/tests/db.testing.ts", "platform/db/src/testing.ts", "core/learner/src/fake-learners.ts"], "vitest"),
+    ).toEqual([{ files: ["core/learner/src/fake-learners.ts"], testCommand: "vitest run --passWithNoTests core/learner/" }]);
+  });
+
   it("leaves out files that hold no code to mutate", () => {
     expect(mutationRuns(["README.md", "slices/cram/web/cram.css", ".github/workflows/ci.yml"], "vitest")).toEqual([]);
   });

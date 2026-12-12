@@ -1,34 +1,34 @@
 import type { z } from "zod";
-import type { JobContract, JobHandler, Jobs } from "./contract.ts";
+import { assertCron, type JobContract, type JobHandler, type Jobs } from "./contract.ts";
+import { decodeBody, messageBody } from "./records.ts";
 
 export interface FakeJobs extends Jobs {
-  /** Runs every queued job that has a handler, including jobs those handlers enqueue. Rejects with the first handler error. */
   drain(): Promise<void>;
-  /** Names of the jobs still waiting, oldest first. */
   pending(): string[];
-  /** The schedules registered, by job name. */
   schedules(): Map<string, string>;
-  /** Queues the scheduled job now, as the real queue would when its cron time comes. */
   fire(name: string): Promise<void>;
 }
 
+type Queued = { readonly name: string; readonly body: string };
+
 export const createFakeJobs = (): FakeJobs => {
   const handlers = new Map<string, JobHandler>();
-  let queue: { contract: JobContract; payload: unknown }[] = [];
-  const scheduled = new Map<string, { contract: JobContract; cron: string; payload: unknown }>();
+  let queue: Queued[] = [];
+  const scheduled = new Map<string, { contract: JobContract; cron: string; body: string }>();
 
   return {
     async enqueue<S extends z.ZodType>(contract: JobContract<S>, payload: z.input<S>) {
-      queue.push({ contract, payload: contract.payload.parse(payload) });
+      queue.push({ name: contract.name, body: messageBody(contract, payload) });
     },
     async schedule<S extends z.ZodType>(contract: JobContract<S>, cron: string, payload: z.input<S>) {
-      scheduled.set(contract.name, { contract, cron, payload: contract.payload.parse(payload) });
+      assertCron(cron);
+      scheduled.set(contract.name, { contract, cron, body: messageBody(contract, payload) });
     },
     schedules: () => new Map([...scheduled].map(([name, s]) => [name, s.cron])),
     async fire(name) {
       const s = scheduled.get(name);
       if (!s) throw new Error(`no schedule for ${name}`);
-      queue.push({ contract: s.contract, payload: s.payload });
+      queue.push({ name, body: s.body });
     },
     async work(list) {
       for (const h of list) handlers.set(h.contract.name, h);
@@ -38,12 +38,13 @@ export const createFakeJobs = (): FakeJobs => {
     },
     async drain() {
       for (;;) {
-        const next = queue.find((job) => handlers.has(job.contract.name));
+        const next = queue.find((job) => handlers.has(job.name));
         if (!next) return;
         queue = queue.filter((job) => job !== next);
-        await handlers.get(next.contract.name)!.handle(next.payload);
+        const { handler, payload } = decodeBody(handlers, next.body);
+        await handler.handle(payload);
       }
     },
-    pending: () => queue.map((job) => job.contract.name),
+    pending: () => queue.map((job) => job.name),
   };
 };

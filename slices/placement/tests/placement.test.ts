@@ -24,10 +24,21 @@ const setup = () => {
   const get = async (level: string) => api.request(`/${level}`, { headers });
   const post = async (level: string, body: unknown) =>
     api.request(`/${level}`, { method: "POST", headers: new Headers({ ...Object.fromEntries(headers), "content-type": "application/json" }), body: JSON.stringify(body) });
-  return { api, ids, progress, get, post };
+  const raw = (level: string, init: { body: string; contentType?: string }) => {
+    const h = new Headers(Object.fromEntries(headers));
+    if (init.contentType) h.set("content-type", init.contentType);
+    return api.request(`/${level}`, { method: "POST", headers: h, body: init.body });
+  };
+  return { api, ids, progress, headers, get, post, raw };
 };
 
-const list = async (res: Response) => PlacementList.parse(await res.json());
+const parsed = <T>(result: { success: true; data: T } | { success: false; error: Error }): T => {
+  if (!result.success) throw result.error;
+  return result.data;
+};
+
+const list = async (res: Response) => parsed(PlacementList.safeParse(await res.json()));
+const result = async (res: Response) => parsed(PlacementResult.safeParse(await res.json()));
 
 describe("placement", () => {
   let s: ReturnType<typeof setup>;
@@ -52,14 +63,20 @@ describe("placement", () => {
     expect((await list(await s.get("N1"))).items).toEqual([]);
   });
 
-  it("answers 404 for a level that does not exist", async () => {
-    expect((await s.get("N9")).status).toBe(404);
+  it("answers 400 for a level that is not a JLPT Level", async () => {
+    expect((await s.get("N9")).status).toBe(400);
+    expect((await s.post("n5", { studyItemIds: [s.ids.grammar["〜です"]!] })).status).toBe(400);
+  });
+
+  it("answers 400 for any query parameter, repeated or not", async () => {
+    expect((await s.api.request("/N5?x=1", { headers: s.headers })).status).toBe(400);
+    expect((await s.api.request("/N5?x=1&x=2", { headers: s.headers })).status).toBe(400);
   });
 
   it("makes ticked items Known through manual Reviews, and shows them Known afterwards", async () => {
     const [a, b] = [s.ids.grammar["〜です"]!, s.ids.grammar["〜は"]!];
     const res = await s.post("N5", { studyItemIds: [a, b] });
-    expect(PlacementResult.parse(await res.json())).toEqual({ recorded: 2 });
+    expect(await result(res)).toEqual({ recorded: 2 });
 
     const log = await s.progress.log(learner.learnerId);
     expect(log).toEqual([
@@ -80,10 +97,10 @@ describe("placement", () => {
     expect(await s.progress.due(learner.learnerId, later)).toEqual([id]);
   });
 
-  it("records an item once however often it is ticked", async () => {
+  it("records an item once however often it is submitted", async () => {
     const id = s.ids.grammar["〜です"]!;
-    await s.post("N5", { studyItemIds: [id, id] });
-    expect(PlacementResult.parse(await (await s.post("N5", { studyItemIds: [id] })).json())).toEqual({ recorded: 0 });
+    await s.post("N5", { studyItemIds: [id] });
+    expect(await result(await s.post("N5", { studyItemIds: [id] }))).toEqual({ recorded: 0 });
     expect(await s.progress.log(learner.learnerId)).toHaveLength(1);
   });
 
@@ -91,6 +108,36 @@ describe("placement", () => {
     const res = await s.post("N4", { studyItemIds: [s.ids.grammar["〜です"]!] });
     expect(res.status).toBe(400);
     expect(await s.progress.log(learner.learnerId)).toEqual([]);
+  });
+
+  it("refuses a repeated id, a submission with an unknown key, and one over the bound", async () => {
+    const id = s.ids.grammar["〜です"]!;
+    expect((await s.post("N5", { studyItemIds: [id, id] })).status).toBe(400);
+    expect((await s.post("N5", { studyItemIds: [id], extra: 1 })).status).toBe(400);
+    const many = Array.from({ length: 2001 }, (_, i) => `4f1c2a3e-0000-4000-8000-${String(i).padStart(12, "0")}`);
+    const tooMany = await s.post("N5", { studyItemIds: many });
+    expect(tooMany.status).toBe(400);
+    expect(JSON.stringify(await tooMany.json())).toContain("<=2000");
+    expect(await s.progress.log(learner.learnerId)).toEqual([]);
+  });
+
+  it("answers 415 for a body that is not JSON, and 400 for JSON that does not parse", async () => {
+    const id = s.ids.grammar["〜です"]!;
+    const body = JSON.stringify({ studyItemIds: [id] });
+    expect((await s.raw("N5", { body, contentType: "text/plain" })).status).toBe(415);
+    expect((await s.raw("N5", { body })).status).toBe(415);
+    expect((await s.raw("N5", { body: "{", contentType: "application/json" })).status).toBe(400);
+    expect((await s.raw("N5", { body, contentType: "application/json; charset=utf-8" })).status).toBe(200);
+  });
+
+  it("answers 413 for an oversized body", async () => {
+    const body = JSON.stringify({ studyItemIds: [], pad: "x".repeat(200_000) });
+    expect((await s.raw("N5", { body, contentType: "application/json" })).status).toBe(413);
+  });
+
+  it("answers errors as { message }", async () => {
+    const res = await s.post("N5", { studyItemIds: [] });
+    expect(Object.keys(await res.json())).toEqual(["message"]);
   });
 
   it("refuses an empty or malformed submission", async () => {
