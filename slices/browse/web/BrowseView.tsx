@@ -1,10 +1,9 @@
 import { Link } from "react-router";
 import { Button, Input, Loading, Screen, STILL } from "@ibbun/ui";
 import { JLPT_LEVELS } from "@ibbun/shared";
-import type { JlptLevel, Mastery, Tile } from "../contract.ts";
+import { SEARCH_MAX, type JlptLevel, type Mastery, type Tile } from "../contract.ts";
 import "./browse.css";
 
-/** Lightest first: the order of the count line. */
 export const MASTERIES: { value: Mastery; label: string }[] = [
   { value: "new", label: "New" },
   { value: "learning", label: "Learning" },
@@ -15,14 +14,12 @@ export const MASTERIES: { value: Mastery; label: string }[] = [
 
 export const masteryName = (mastery: Mastery) => MASTERIES.find((m) => m.value === mastery)!.label;
 
-/** A plain level label, with no marker saying it is an estimate (docs/jlpt-levels.md#what-learners-see). */
 export const levelLabel = (level: JlptLevel | null) => level || "Unlevelled";
 
 export const itemPath = (id: string) => `/browse/items/${id}`;
 
 const points = (n: number) => `${n} Grammar Point${n === 1 ? "" : "s"}`;
 
-/** "12 Learning, 3 Young": every Mastery past New that the points hold. */
 export const tally = (tiles: Tile[]) =>
   MASTERIES.slice(1)
     .map(({ value, label }) => ({ label, count: tiles.filter((t) => t.mastery === value).length }))
@@ -77,14 +74,12 @@ const Count = ({ searching, level, query, tiles, onQuery }: CountProps) => {
 export type BrowseViewProps = {
   level: JlptLevel;
   query: string;
-  /** The Grammar Points to list: the level's, or the search's when something is typed. Null while loading. */
   tiles: Tile[] | null;
   message: string | null;
   onLevel: (level: JlptLevel) => void;
   onQuery: (query: string) => void;
 };
 
-/** The Library: search, then every Grammar Point of a level, or of the search, each with the Learner's Mastery. Still water: nothing here moves the sea. */
 export const BrowseView = ({ level, query, tiles, message, onLevel, onQuery }: BrowseViewProps) => {
   const searching = query.trim() !== "";
   return (
@@ -95,7 +90,7 @@ export const BrowseView = ({ level, query, tiles, message, onLevel, onQuery }: B
           <h1 id="browse-title">Library</h1>
           <div className="library-bar">
             {!searching && <LevelTabs level={level} onPick={onLevel} />}
-            <Input type="search" aria-label="Search" placeholder="Find a pattern, form or meaning" value={query} onChange={(e) => onQuery(e.target.value)} />
+            <Input type="search" maxLength={SEARCH_MAX} aria-label="Search" placeholder="Find a pattern, form or meaning" value={query} onChange={(e) => onQuery(e.target.value)} />
           </div>
           {message && <p role="status">{message}</p>}
           {tiles ? (

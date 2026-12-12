@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// why: these tests render React, which needs a DOM; @vitest-environment happy-dom
 import type { NavEntry } from "@ibbun/slice";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
@@ -152,10 +152,43 @@ describe("the command menu", () => {
     const open = vi.fn();
     render(<Keyed onOpen={open} />);
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(open).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(window, { key: "/" });
+    expect(open).toHaveBeenCalledTimes(2);
     fireEvent.keyDown(screen.getByLabelText("answer"), { key: "/" });
+    expect(open).toHaveBeenCalledTimes(2);
     fireEvent.keyDown(window, { key: "k" });
     expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens on / from a focused button, which takes no typing", () => {
+    const open = vi.fn();
+    render(
+      <>
+        <Keyed onOpen={open} />
+        <button type="button">Next</button>
+      </>,
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Next" }), { key: "/" });
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the Command key on a Mac", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)");
+    render(<CommandTrigger onOpen={() => {}} />);
+    expect(screen.getByRole("button", { name: /Where to\?/ }).textContent).toContain("⌘K");
+    vi.restoreAllMocks();
+  });
+
+  it("shows an entry's glyph, or its label's first letter when it has none", () => {
+    render(
+      <MemoryRouter>
+        <CommandMenu open onOpenChange={() => {}} nav={[{ label: "Zebra", path: "/z", place: "library", blurb: "Z." }, { label: "Quiet", path: "/q", place: "library", blurb: "Q.", glyph: "静" }]} who={as("learner")} onSignOut={() => {}} />
+      </MemoryRouter>,
+    );
+    const glyphs = [...document.querySelectorAll(".cmd-glyph")].map((g) => g.textContent);
+    expect(glyphs).toContain("Z");
+    expect(glyphs).toContain("静");
   });
 
   it("groups every place, offers Log out to a Learner, and closes when one is picked", async () => {

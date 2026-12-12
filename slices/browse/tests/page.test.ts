@@ -1,9 +1,10 @@
+import { parsed } from "./parsed.ts";
 import { describe, expect, it } from "vitest";
 import type { Attribution, StudyItemPage, StudyItemSummary } from "@ibbun/content-graph";
 import { StudyItemId } from "@ibbun/shared";
 import { creditsOf, itemPageOf, summaryOf } from "../server/page.ts";
 
-const id = (n: number) => StudyItemId.parse(`00000058-0000-7000-8000-${n.toString().padStart(12, "0")}`);
+const id = (n: number) => parsed(StudyItemId, `00000058-0000-7000-8000-${n.toString().padStart(12, "0")}`);
 const learner = { locked: false, introduced: false, mastery: "new" } as const;
 
 const credit = (over: Partial<Attribution[number]>): Attribution[number] => ({

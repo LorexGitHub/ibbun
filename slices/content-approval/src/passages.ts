@@ -63,6 +63,8 @@ export const textItems = async (a: Authoring, ids: readonly string[]): Promise<T
 /** How an item is named to the reviewer. */
 export const itemLabel = (item: TextItem): string => `Grammar Point ${item.title ?? item.id}`;
 
+export const TextPlan = z.strictObject({ givenIds: z.array(z.string()), length: z.strictObject({ min: z.number(), max: z.number() }) });
+
 /** Reads a kind's context off a Generation Request's `reason`: the prefix, then JSON (as content-generation writes it). */
 export const contextOf = <S extends z.ZodType>(prefix: string, schema: S, reason: string): z.output<S> | null => {
   if (!reason.startsWith(prefix)) return null;

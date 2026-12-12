@@ -5,7 +5,6 @@ import { Link } from "react-router";
 import { BlurFade } from "@/vendor/ui/blur-fade";
 import { groups } from "./places.ts";
 
-/** What a visitor finds inside, one column per place. */
 const Inside = ({ entries }: { entries: NavEntry[] }) => (
   <section className="inside" aria-labelledby="inside-heading">
     <h2 id="inside-heading">What's inside</h2>
@@ -32,7 +31,6 @@ const Inside = ({ entries }: { entries: NavEntry[] }) => (
   </section>
 );
 
-/** A visitor's first screen: the `door` a slice registered as the welcome, or the shell's own line when none did. */
 export const Welcome = ({
   entries,
   door,

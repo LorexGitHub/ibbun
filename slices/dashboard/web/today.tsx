@@ -1,3 +1,4 @@
+import { z } from "zod";
 import NumberFlow from "@number-flow/react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -13,8 +14,6 @@ const greeting = (hour: number) => (hour < 12 ? "Good morning" : hour < 18 ? "Go
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** The count shown: 0 on the first paint, then the real number, so it rolls up once as the screen arrives. Where
- * NumberFlow can't animate, or the Learner asked for less motion, it is the real number from the start. */
 const rolls = () =>
   typeof CSS !== "undefined" && CSS.supports?.("line-height", "mod(1,1)") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -24,7 +23,6 @@ export const useRollUp = (value: number) => {
   return shown;
 };
 
-/** The line under the number, and, while nothing is due, when the next Reviews come. */
 const DueLines = ({ today, now }: { today: Today; now: Date }) =>
   today.due > 0 ? (
     <p className="today-line">{today.due === 1 ? "review waits for you." : "reviews wait for you."}</p>
@@ -37,7 +35,6 @@ const DueLines = ({ today, now }: { today: Today; now: Date }) =>
     </>
   );
 
-/** "Episode 4 waits: Morning tea →" and "+2 more". Unread texts wait here; they never count toward the number. */
 const UnreadLine = ({ unread }: { unread: Today["unread"] }) =>
   unread.next && (
     <p className="today-unread">
@@ -51,7 +48,6 @@ const UnreadLine = ({ unread }: { unread: Today["unread"] }) =>
 export const TodayHero = ({ today, hour, now = new Date() }: { today: Today; hour: number; now?: Date }) => {
   const { due, streakDays } = today;
   const count = useRollUp(due);
-  // The accent button is the first step that applies
   const [primary, secondary] = nextSteps(today);
   return (
     <Screen
@@ -132,10 +128,11 @@ type Load = { state: "loading" } | { state: "failed"; loggedOut: boolean } | { s
 const loadToday = async (): Promise<Load> => {
   const response = await fetch("/api/dashboard/today", { credentials: "same-origin" });
   if (!response.ok) return { state: "failed", loggedOut: response.status === 401 };
-  return { state: "ready", today: Today.parse(await response.json()) };
+  const parsed = Today.safeParse(await response.json());
+  if (!parsed.success) throw new Error(z.prettifyError(parsed.error));
+  return { state: "ready", today: parsed.data };
 };
 
-/** The dashboard's widget for the home screen: Reviews due, Unread texts, the streak and Mastery by JLPT Level. */
 export const TodayWidget = () => {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   useEffect(() => {

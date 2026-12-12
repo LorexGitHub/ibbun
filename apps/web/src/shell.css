@@ -1,6 +1,4 @@
-/* The shell's wayfinding in Tide (ADR 0024) with Ma's material (ADR 0014): the top line's aside, the session name, the dock, the menus and the welcome. */
 
-/* The top line */
 .who { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--color-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-rule); cursor: pointer; border: 0; padding: 0; font-size: var(--text-sm); }
 .where-to { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--space-md); width: 260px; min-height: 40px; padding: 0 9px 0 var(--space-md); border: 0; border-radius: var(--radius-pill); background: var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule); color: var(--color-muted); font: inherit; font-size: var(--text-sm); cursor: text; }
 .where-to:hover { box-shadow: inset 0 0 0 1px var(--color-muted); }
@@ -13,7 +11,6 @@
 .session-name .session-count { margin-left: var(--space-xs); }
 .session-name .jp { font-size: 26px; color: var(--color-accent); }
 
-/* The dock, printed on the sea in the seabed (ADR 0024): glyphs in on-accent, the name above on hover and focus, a line under the current one */
 .dock { display: flex; gap: var(--space-md); overflow-x: auto; padding-top: 28px; }
 .dock-link { position: relative; display: grid; place-items: center; min-width: 32px; min-height: 40px; color: inherit; text-decoration: none; font: 500 20px var(--font-jp); opacity: 0.6; transition: opacity var(--dur-micro); }
 .dock-link:hover, .dock-link:focus-visible, .dock-link.active { opacity: 1; }
@@ -21,7 +18,6 @@
 .dock-tip { position: absolute; bottom: calc(100% + 2px); left: 50%; translate: -50% 4px; color: inherit; font: 500 var(--text-xs) var(--font-body); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--dur-micro), translate var(--dur-micro) var(--ease-snap); }
 .dock-link:hover .dock-tip, .dock-link:focus-visible .dock-tip { opacity: 1; translate: -50% 0; }
 
-/* The account menu and the command menu: a quiet card, never scaled */
 .menu { border-radius: 16px; padding: var(--space-xs); background: var(--color-card); box-shadow: var(--shadow-card), inset 0 0 0 1px var(--color-rule); font-family: var(--font-body); color: var(--color-ink); }
 .menu-email { color: var(--color-muted); font-size: var(--text-sm); font-weight: 500; padding: var(--space-xs) var(--space-sm); overflow: hidden; text-overflow: ellipsis; }
 .menu-heading { color: var(--color-muted); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; padding: var(--space-xs) var(--space-sm) 2px; }
@@ -37,7 +33,6 @@
 .cmd [data-slot="command-item"] { gap: var(--space-md); padding: 10px var(--space-sm); border-radius: 12px !important; font-size: var(--text-md); cursor: pointer; color: var(--color-ink); }
 .cmd [data-slot="command-item"][data-selected="true"] { background: var(--color-accent); color: var(--color-accent-ink); }
 .cmd [data-slot="command-empty"] { color: var(--color-muted); font-size: var(--text-md); }
-/* Two panes: the levels on the left, the doors on the right */
 .cmd { display: flex !important; }
 .cmd-doors { order: 2; flex: 1; min-width: 0; }
 .cmd-levels { order: 1; flex: none; width: 150px; display: grid; align-content: start; gap: 2px; padding: var(--space-sm); border-right: 1px solid var(--color-rule); }
@@ -51,14 +46,11 @@
 .cmd-text small { color: var(--color-muted); font-size: var(--text-sm); }
 [data-selected="true"] .cmd-text small { color: inherit; opacity: 0.8; }
 
-/* The showcase while Aurora resumes */
 .waking { max-width: 760px; margin-inline: auto; padding-top: 18vh; text-align: center; }
 .waking h1 { font-size: var(--text-display); }
 .waking .lead { font-size: var(--text-lead); color: var(--color-ink-2); margin-top: var(--space-md); }
-/* Why the wait: a quiet note in the muted ink, under the message itself */
 .waking-note { max-width: 52ch; margin: var(--space-xl) auto 0; color: var(--color-muted); font-size: var(--text-sm); line-height: 1.6; }
 
-/* Logged out: the welcome */
 .welcome { max-width: 760px; margin-inline: auto; padding-top: 8vh; text-align: center; }
 .welcome h1 { margin-top: var(--space-md); font-size: var(--text-display); }
 .welcome .lead { font-size: var(--text-lead); color: var(--color-ink-2); margin: var(--space-lg) auto var(--space-xl); max-width: 44ch; }
@@ -84,7 +76,6 @@
   .cmd-level .jp { display: none; }
 }
 
-/* Motion and phones */
 .where-to, .who { transition: box-shadow var(--dur-short) var(--ease-out), background-color var(--dur-short); }
 .who:hover { box-shadow: inset 0 0 0 1px var(--color-muted); }
 .inside-item { animation: ma-rise var(--dur-long) var(--ease-out) both; }

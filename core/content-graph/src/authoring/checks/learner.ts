@@ -35,10 +35,12 @@ export const checkWithinReach = (sentences: readonly CheckedSentence[], exempt: 
 };
 
 export const checkHalfUsed = (sentences: readonly CheckedSentence[], given: readonly TextItem[]): Failure[] => {
-  const used = given.filter((item) => appears(item, sentences)).length;
+  const missing = given.filter((item) => !appears(item, sentences));
+  const used = given.length - missing.length;
+  const names = missing.map((item) => `「${item.title || item.id}」`).join("、");
   return used * 2 >= given.length
     ? []
-    : [fail("reuse", `Only ${used} of the ${given.length} given items appear; use at least half.`)];
+    : [fail("reuse", `Only ${used} of the ${given.length} given items appear; use at least half. Missing: ${names}.`)];
 };
 
 export const checkTextLength = (sentences: readonly CheckedSentence[], range: LengthRange): Failure[] => {

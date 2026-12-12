@@ -25,10 +25,8 @@ const Summary = ({ right, asked, skipped, onDone }: { right: number; asked: numb
   );
 };
 
-/** What Practice needs of a Study Item: its id to ask with, and a label to name it when it has no Example. */
 export type PracticeItem = { id: StudyItemId; label: string };
 
-/** Works through the chosen Study Items in order, one question each, then shows how it went. */
 export const Practice = ({ items, client, onDone }: { items: PracticeItem[]; client: CramClient; onDone: () => void }) => {
   const [at, setAt] = useState(0);
   const [right, setRight] = useState(0);

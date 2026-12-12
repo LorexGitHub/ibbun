@@ -8,17 +8,13 @@ export type PlacementViewProps = {
   list: PlacementList | null;
   ticked: ReadonlySet<string>;
   message: string | null;
-  /** A save is in flight. */
   saving?: boolean;
-  /** Absent when the Level filter picks the level: the header then holds the levels. */
   onLevel?: (level: PlacementList["level"]) => void;
   onToggle: (id: string) => void;
-  /** Ticks every point of the level that is not Known yet, or unticks them when all are ticked. */
   onAll: () => void;
   onSubmit: () => void;
 };
 
-/** The Example's Sentence with the span that shows the point underlined. */
 const Sentence = ({ example }: { example: PlacementExample }) => {
   const { text, target } = example;
   return (
@@ -30,7 +26,6 @@ const Sentence = ({ example }: { example: PlacementExample }) => {
   );
 };
 
-/** One Grammar Point. A Known row is pressed and locked: once Known, always Known. */
 const Row = ({ item, ticked, onToggle }: { item: PlacementItem; ticked: boolean; onToggle: (id: string) => void }) => (
   <li>
     <button type="button" className="placement-row" aria-pressed={item.known || ticked} disabled={item.known} data-known={item.known} onClick={() => onToggle(item.id)}>
@@ -42,14 +37,12 @@ const Row = ({ item, ticked, onToggle }: { item: PlacementItem; ticked: boolean;
   </li>
 );
 
-/** The tray: what is ticked, on one line. */
 const Tray = ({ items, ticked }: { items: PlacementItem[]; ticked: ReadonlySet<string> }) => (
   <p className="placement-tray" aria-label="Ticked">
     {ticked.size === 0 ? "Nothing ticked yet" : items.filter((item) => ticked.has(item.id)).map((item) => item.pattern).join(" · ")}
   </p>
 );
 
-/** The Grammar Points of the level: still loading, none yet, or one row each. */
 const Ledger = ({ level, list, ticked, onToggle }: Pick<PlacementViewProps, "level" | "list" | "ticked" | "onToggle">) => {
   if (list === null) return <Loading>Loading {level}…</Loading>;
   if (list.items.length === 0) return <p>No {level} Grammar Points yet.</p>;
@@ -60,7 +53,6 @@ const Ledger = ({ level, list, ticked, onToggle }: Pick<PlacementViewProps, "lev
   );
 };
 
-/** The seabed: what is ticked, and the button that saves it. */
 const Bed = ({ items, ticked, saving, onSubmit }: { items: PlacementItem[]; ticked: ReadonlySet<string>; saving?: boolean; onSubmit: () => void }) => (
   <div className="placement-bed">
     <Tray items={items} ticked={ticked} />
@@ -70,7 +62,6 @@ const Bed = ({ items, ticked, saving, onSubmit }: { items: PlacementItem[]; tick
   </div>
 );
 
-/** The ledger of a level: tick the Grammar Points you know, or take the whole level at once, then Mark as Known. The water rises with each tick. */
 export const PlacementView = ({ level, list, ticked, message, saving, onLevel, onToggle, onAll, onSubmit }: PlacementViewProps) => {
   const items = list ? list.items : [];
   const open = items.filter((item) => !item.known);

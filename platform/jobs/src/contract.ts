@@ -1,18 +1,26 @@
-import type { z } from "zod";
+import { z } from "zod";
+import { Cron } from "croner";
+import { JobName } from "./records.ts";
 
-/** A job's name and the shape of its payload. The contract may live in core or in the slice that owns the handler. */
 export type JobContract<S extends z.ZodType = z.ZodType> = { readonly name: string; readonly payload: S };
 
-export const defineJob = <S extends z.ZodType>(name: string, payload: S): JobContract<S> => ({ name, payload });
+const validName = (name: string): string => {
+  const parsed = JobName.safeParse(name);
+  if (!parsed.success) throw new Error(`job name: ${z.prettifyError(parsed.error)}`);
+  return name;
+};
 
-/** When a job starts by itself: a cron expression (UTC) and the payload each run gets. */
+export const defineJob = <S extends z.ZodType>(name: string, payload: S): JobContract<S> => ({ name: validName(name), payload });
+
+export const assertCron = (cron: string): void => {
+  new Cron(cron, { timezone: "UTC" }).stop();
+};
+
 export type Schedule<S extends z.ZodType = z.ZodType> = { readonly cron: string; readonly payload: z.input<S> };
 
-/** The code that runs a job. `handle` receives a payload already checked against the contract. */
 export type JobHandler<S extends z.ZodType = z.ZodType> = {
   readonly contract: JobContract<S>;
   readonly handle: (payload: z.output<S>) => Promise<void>;
-  /** The worker starts the job on this schedule, with no human involved. */
   readonly schedule?: Schedule<S>;
 };
 
@@ -23,11 +31,8 @@ export const handler = <S extends z.ZodType>(
 ): JobHandler<S> => ({ contract, handle, schedule });
 
 export interface Jobs {
-  /** Queues a job. Rejects when the payload does not match the contract. */
   enqueue<S extends z.ZodType>(contract: JobContract<S>, payload: z.input<S>): Promise<void>;
-  /** Runs `contract` with `payload` on a cron schedule (UTC). Calling it again for the same job name replaces the schedule. */
   schedule<S extends z.ZodType>(contract: JobContract<S>, cron: string, payload: z.input<S>): Promise<void>;
-  /** Starts running these handlers. A job that throws is failed, and retried by the real queue. */
   work(handlers: JobHandler[]): Promise<void>;
   stop(): Promise<void>;
 }

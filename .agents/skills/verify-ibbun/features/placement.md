@@ -10,7 +10,7 @@ A logged-in Learner opens Placement, picks a JLPT Level and ticks the Grammar Po
 - `placement-all` is the button "I know all of these": it ticks every point of the level that is not Known, and lets them all go on a second press. On a phone it sits in the sky, not the seabed.
 - `placement-level` switches between N5 to N1; a level with no content says "No N1 Grammar Points yet.".
 - `placement-submit` is the button "Mark as Known": it records one `manual` Review (`source: placement`) per newly ticked point, in one transaction, and reports how many.
-- `placement-guard` answers 401 without a session, 404 for an unknown level, 400 for an empty batch, a point not on the level, or a Kanji or Word.
+- `placement-guard` answers 401 without a session; 400 for a level that is not N5 to N1, any query parameter (repeated or not), an unknown body key, an empty, repeated or over-2000 `studyItemIds`, a malformed id, invalid JSON, or a point not on the level or a Kanji or Word; 415 for a body that is not `application/json`; 413 for a body over about 130 KB. Every error is `{ "message": ... }`.
 - `placement-recheck` leaves each placed point scheduled: it comes due for a normal Review later.
 
 ## How to get to it (user POV)
@@ -29,6 +29,7 @@ Preconditions:
 - **Tick and mark.** Press the first row. The tray shows its pattern, the surface number reads `1` and the water is higher than before. Press `Mark as Known`. The status reads `1 marked as Known.` and that row is now dimmed, pressed and disabled.
 - **Whole level.** Press `I know all of these`: every enabled row is pressed and the tray lists them. Press it again: none are.
 - **Stored value.** Reload `/placement`: the row is still pressed and disabled. Then `psql "$DATABASE_URL" -c "select kind, passed, detail->>'source' from progress.reviews where learner_id = '<id>'"` shows one row: `manual | t | placement`.
+- **Strict input.** `curl -X POST` the level with `content-type: text/plain` (415), with `{"studyItemIds":["<id>","<id>"]}` (400, repeated id), with an extra key (400), and `GET /api/placement/N9` (400).
 - **Not twice.** Tick the same point through the API again (`curl -X POST` with the session cookie): the answer is `{"recorded":0}` and the row count stays 1.
 - **Empty level.** Press `N1` on the fixture. It says `No N1 Grammar Points yet.` and `Mark as Known` is disabled.
 - **Two sizes.** At 1440×900 and 390×844 the page has no scrollbar (the ledger scrolls inside the sky with a fade) and the tray stays on one line.
