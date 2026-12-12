@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// @vitest-environment happy-dom the screens render into a DOM
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +29,6 @@ const SESSIONS: ActiveSession[] = [
   { id: "other", ipAddress: null, userAgent: "Chrome", createdAt: "c", lastUsedAt: "2026-11-04T10:00:00Z", current: false },
 ];
 
-/** A client that succeeds at everything. Each test replaces what it cares about. */
 const fakeClient = (overrides: Partial<Record<keyof LearnerClient, unknown>> = {}) =>
   ({
     signUp: vi.fn(async () => ok(null)),
@@ -52,7 +51,6 @@ const fakeClient = (overrides: Partial<Record<keyof LearnerClient, unknown>> = {
 
 const Where = () => <p data-testid="where">{useLocation().pathname + useLocation().search}</p>;
 
-/** A levels client that keeps what it is given, as the real one does. */
 const fakeLevels = (saved: ActiveLevels["levels"] = ["N5"]) => {
   let levels = saved;
   return {

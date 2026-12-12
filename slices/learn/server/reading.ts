@@ -6,12 +6,10 @@ import type { LookupView, Run, SentenceView, TextView } from "../contract.ts";
 
 const HAS_KANJI = /[㐀-鿿々]/u;
 
-/** Sudachi readings are katakana; furigana is hiragana. */
 const hiragana = (katakana: string) => katakana.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 
 export type Reader = {
   furigana: FuriganaSetting;
-  /** Mastery of a Word for this Learner; a Word with no Reviews is New. */
   mastery: (wordId: StudyItemId) => Mastery;
   batch: ReadonlySet<StudyItemId>;
 };
@@ -48,7 +46,6 @@ export const lookupView = (word: Word): LookupView => ({
   meanings: word.senses.flatMap((s) => s.glosses).slice(0, 4),
 });
 
-/** The batch's level is its hardest item's, an Unlevelled item counting as hardest (batch-text.md). */
 export const batchLevel = async (graph: ContentGraph, ids: readonly StudyItemId[]) => {
   const levels = await Promise.all(ids.map(async (id) => (await graph.studyItem(id))?.item.level ?? null));
   if (levels.includes(null)) return "unlevelled" as const;

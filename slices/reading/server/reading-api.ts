@@ -1,11 +1,14 @@
 import { Hono } from "hono";
-import type { AuthEnv, createAuthGuards } from "@ibbun/auth";
+import type { createAuthGuards } from "@ibbun/auth";
 import { headword, type ContentGraph, type GrammarPoint, type ReadingPassage, type Word } from "@ibbun/content-graph";
 import type { Learners } from "@ibbun/learner";
 import type { ClearedLevels, Lookups, Progress, Texts } from "@ibbun/progress";
-import { JlptLevel, LearnerId, StudyItemId } from "@ibbun/shared";
+import { JlptLevel, type LearnerId, type StudyItemId } from "@ibbun/shared";
+import { z } from "zod";
 import { LookupRequest, type EpisodeLists, type GrammarLookup, type LookupView, type ReadResult, type TextView, type WordLookup } from "../contract.ts";
 import { episodeLists, readyTexts } from "./episodes.ts";
+import { holdLearnerId, type ReadingEnv } from "./learner-guard.ts";
+import { IdParams, NoParams, NoQuery, readBody, readInput, reject } from "./input.ts";
 import { textView, type Reader } from "./text.ts";
 import { createPracticeApi, type PracticeRuntime } from "../practice/server/practice-api.ts";
 
@@ -38,11 +41,13 @@ export const grammarLookup = (point: GrammarPoint, met: boolean): GrammarLookup 
   met,
 });
 
+const EpisodesQuery = z.strictObject({ level: JlptLevel.optional() });
+const NoBody = z.strictObject({});
+
 const notFound = { message: "no such text" };
 
 type Reads = Pick<ReadingDeps, "contentGraph" | "progress" | "learners">;
 
-/** The Learner's furigana setting and the level of each Word the passage uses, which is all a text view needs. */
 const readerFor = async ({ contentGraph, learners }: Reads, learnerId: LearnerId, passage: ReadingPassage, textLevel: JlptLevel | null, batch: readonly StudyItemId[]): Promise<Reader> => {
   const { furigana } = await learners.preferences(learnerId);
   const wordIds = [...new Set(passage.sentences.flatMap((s) => s.words.map((w) => w.wordId)))];
@@ -50,7 +55,6 @@ const readerFor = async ({ contentGraph, learners }: Reads, learnerId: LearnerId
   return { furigana, textLevel, wordLevel: (id) => levels.get(id) ?? null, batch: new Set(batch) };
 };
 
-/** What a tap shows, or null when the target is not a Study Item of the kind that was tapped. */
 const lookupOf = async ({ contentGraph, progress }: Reads, learnerId: LearnerId, { kind, targetId }: Pick<LookupRequest, "kind" | "targetId">): Promise<LookupView | null> => {
   const item = (await contentGraph.studyItem(targetId))?.item;
   if (kind === "word" && item?.type === "word") return wordLookup(item);
@@ -58,16 +62,13 @@ const lookupOf = async ({ contentGraph, progress }: Reads, learnerId: LearnerId,
   return null;
 };
 
-/**
- * Reading (batch-text.md#reading-screen): Unread Batch Texts first, then earlier episodes per level, and Reading Passages.
- * A text is read, never reviewed: a tap is a Lookup in `progress`, and nothing in a text is graded.
- */
 export const createReadingApi = (deps: ReadingDeps) => {
   const { contentGraph, progress, texts, lookups, clearedLevels, guards, now, practice } = deps;
   const passageOf = (id: string) => contentGraph.readingPassage(id);
 
-  return new Hono<AuthEnv>()
+  return new Hono<ReadingEnv>()
     .use(guards.requireLearner())
+    .use(holdLearnerId)
 
     .route(
       "/practice",
@@ -75,16 +76,20 @@ export const createReadingApi = (deps: ReadingDeps) => {
     )
 
     .get("/episodes", async (c) => {
-      const learnerId = c.get("learner").learnerId;
-      const level = JlptLevel.safeParse(c.req.query("level")).data;
+      const input = readInput(c.req, { query: EpisodesQuery, params: NoParams });
+      if (!input.ok) return reject(c, input);
+      const learnerId = c.get("learnerId");
+      const { level } = input.data.query;
       const [mine, unread] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId)]);
       const body: EpisodeLists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), passageOf);
       return c.json(body);
     })
 
     .get("/batch-texts/:id", async (c) => {
-      const learnerId = c.get("learner").learnerId;
-      const text = (await texts.batchTexts(learnerId)).find((t) => t.id === c.req.param("id"));
+      const input = readInput(c.req, { query: NoQuery, params: IdParams });
+      if (!input.ok) return reject(c, input);
+      const learnerId = c.get("learnerId");
+      const text = (await texts.batchTexts(learnerId)).find((t) => t.id === input.data.params.id);
       const passage = text && (await passageOf(text.passageId));
       if (!text || !passage) return c.json(notFound, 404);
       const reader = await readerFor(deps, learnerId, passage, text.level === "unlevelled" ? null : text.level, text.studyItemIds);
@@ -93,8 +98,12 @@ export const createReadingApi = (deps: ReadingDeps) => {
     })
 
     .post("/batch-texts/:id/read", async (c) => {
-      const learnerId = c.get("learner").learnerId;
-      const text = (await texts.batchTexts(learnerId)).find((t) => t.id === c.req.param("id"));
+      const input = readInput(c.req, { query: NoQuery, params: IdParams });
+      if (!input.ok) return reject(c, input);
+      const sent = await readBody(c.req, NoBody);
+      if (!sent.ok) return reject(c, sent);
+      const learnerId = c.get("learnerId");
+      const text = (await texts.batchTexts(learnerId)).find((t) => t.id === input.data.params.id);
       if (!text || !(await passageOf(text.passageId))) return c.json(notFound, 404);
       await texts.markRead(learnerId, text.id, now());
       const next = (await readyTexts(await texts.unreadBatchTexts(learnerId), passageOf)).sort((a, b) => a.text.at.localeCompare(b.text.at))[0];
@@ -103,17 +112,21 @@ export const createReadingApi = (deps: ReadingDeps) => {
     })
 
     .get("/passages/:id", async (c) => {
-      const passage = await passageOf(c.req.param("id"));
+      const input = readInput(c.req, { query: NoQuery, params: IdParams });
+      if (!input.ok) return reject(c, input);
+      const passage = await passageOf(input.data.params.id);
       if (!passage) return c.json(notFound, 404);
-      const body: TextView = textView(passage, await readerFor(deps, c.get("learner").learnerId, passage, null, []), null);
+      const body: TextView = textView(passage, await readerFor(deps, c.get("learnerId"), passage, null, []), null);
       return c.json(body);
     })
 
     .post("/lookups", async (c) => {
-      const body = LookupRequest.safeParse(await c.req.json().catch(() => null));
-      if (!body.success) return c.json({ message: "not a lookup" }, 400);
+      const input = readInput(c.req, { query: NoQuery, params: NoParams });
+      if (!input.ok) return reject(c, input);
+      const body = await readBody(c.req, LookupRequest);
+      if (!body.ok) return reject(c, body);
       const { kind, targetId, passageId } = body.data;
-      const learnerId = c.get("learner").learnerId;
+      const learnerId = c.get("learnerId");
       if (!(await passageOf(passageId))) return c.json(notFound, 404);
       const view = await lookupOf(deps, learnerId, body.data);
       if (!view) return c.json({ message: `no such ${kind === "word" ? "Word" : "Grammar Point"}` }, 404);

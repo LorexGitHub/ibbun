@@ -2,19 +2,21 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { transaction } from "@ibbun/db";
+import { parseStrict } from "./parse.ts";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { useProgressDb } from "./tests/db.testing.ts";
 import { createFakeProgress } from "./fake-progress.ts";
 import { createProgress } from "./progress-postgres.ts";
-import { progressContract } from "./tests/progress.contract.ts";
+import { progressContract, unknownStudyItemContract } from "./tests/progress.contract.ts";
 
 describe("Progress, real", () => {
   const pg = useProgressDb();
   progressContract(async () => createProgress(pg.db));
+  unknownStudyItemContract(async (exists) => createProgress(pg.db, exists));
 
   const review = () => ({
-    learnerId: LearnerId.parse(randomUUID()),
-    studyItemId: StudyItemId.parse(randomUUID()),
+    learnerId: parseStrict(LearnerId, randomUUID(), "id"),
+    studyItemId: parseStrict(StudyItemId, randomUUID(), "id"),
     kind: "srs" as const,
     passed: true,
     at: "2026-11-01T00:00:00Z",
@@ -47,4 +49,5 @@ describe("Progress, real", () => {
 
 describe("Progress, fake", () => {
   progressContract(async () => createFakeProgress());
+  unknownStudyItemContract(async (exists) => createFakeProgress(exists));
 });

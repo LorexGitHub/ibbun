@@ -5,8 +5,14 @@ import { createFakeJobs } from "@ibbun/jobs";
 import { createFakeLearners } from "@ibbun/learner/testing";
 import { createFakeClearedLevels, createFakeLookups, createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { StudyItemId } from "@ibbun/shared";
+import { MAX_BODY_BYTES } from "../server/input.ts";
 import { createReadingApi } from "../server/reading-api.ts";
 
+const studyItemId = (id: string): StudyItemId => {
+  const parsed = StudyItemId.safeParse(id);
+  if (!parsed.success) throw new Error(`not a StudyItemId: ${id}`);
+  return parsed.data;
+};
 const ID = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const PASSAGE = ID(100);
 const DRAFT_PASSAGE = ID(101);
@@ -82,7 +88,7 @@ const setup = async () => {
     app.request(path, { method: "POST", headers: new Headers([...h, ["content-type", "application/json"]]), body: JSON.stringify(body) });
   const batchText = (episode: number, level: "N5" | "N4" | "unlevelled", passageId: string, at = "2026-02-01T10:00:00Z") =>
     texts.record({ kind: "batch", learnerId: learner.id, passageId, at, level, episode, studyItemIds: [BATCH_POINT], episodeSummary: "", cast: ["たろう"] });
-  return { learner, learners, progress, texts, lookups, headers, get, post, batchText };
+  return { app, learner, learners, progress, texts, lookups, headers, get, post, batchText };
 };
 
 const furiganaOf = (view: { sentences: { runs: { text: string; reading: string | null }[] }[] }) =>
@@ -103,6 +109,61 @@ describe("reading API", () => {
   it("mounts Practice Texts behind the same session guard", async () => {
     expect((await t.get("/practice/options", new Headers())).status).toBe(401);
     expect((await t.get("/practice/options")).status).toBe(200);
+  });
+
+  describe("strict input", () => {
+    const withBody = (path: string, init: { contentType?: string; body: string }) =>
+      t.app.request(path, { method: "POST", headers: new Headers([...t.headers, ...(init.contentType ? [["content-type", init.contentType]] : [])] as [string, string][]), body: init.body });
+    const lookup = JSON.stringify({ kind: "word", targetId: TABERU, passageId: PASSAGE });
+
+    it.each(["batch-texts", "passages"])("answers 400, not 404, when the id of /%s/:id is not a UUID", async (route) => {
+      for (const id of ["nope", "1", `${PASSAGE}x`, "%20"]) expect((await t.get(`/${route}/${id}`)).status).toBe(400);
+    });
+
+    it("answers 400 for a malformed id on read and for any query on a route that takes none", async () => {
+      expect((await t.post("/batch-texts/nope/read", {})).status).toBe(400);
+      expect((await t.get(`/passages/${PASSAGE}?level=N5`)).status).toBe(400);
+      expect((await t.get(`/batch-texts/${ID(999)}?x=1`)).status).toBe(400);
+      expect((await t.post("/lookups?x=1", JSON.parse(lookup))).status).toBe(400);
+    });
+
+    it("answers 400 for a lookup with an unknown key, a missing key, a bad id, or text that is not JSON", async () => {
+      expect((await t.post("/lookups", { kind: "word", targetId: TABERU, passageId: PASSAGE, extra: 1 })).status).toBe(400);
+      expect((await t.post("/lookups", { kind: "word", targetId: TABERU })).status).toBe(400);
+      expect((await t.post("/lookups", { kind: "word", targetId: "x", passageId: PASSAGE })).status).toBe(400);
+      expect((await withBody("/lookups", { contentType: "application/json", body: "{" })).status).toBe(400);
+      expect(await t.lookups.list(t.learner.id)).toEqual([]);
+    });
+
+    it("answers 415 for a body that is not application/json, and accepts a charset", async () => {
+      expect((await withBody("/lookups", { contentType: "text/plain", body: lookup })).status).toBe(415);
+      expect((await withBody("/lookups", { body: lookup })).status).toBe(415);
+      expect((await withBody("/lookups", { contentType: "application/jsonx", body: lookup })).status).toBe(415);
+      expect((await withBody("/lookups", { contentType: "application/json; charset=utf-8", body: lookup })).status).toBe(200);
+    });
+
+    it("answers 413 for a body over the limit, whether or not it declares its length", async () => {
+      const big = JSON.stringify({ kind: "word", targetId: TABERU, passageId: PASSAGE, pad: "x".repeat(MAX_BODY_BYTES) });
+      expect((await withBody("/lookups", { contentType: "application/json", body: big })).status).toBe(413);
+      const res = await t.app.request("/lookups", {
+        method: "POST",
+        headers: new Headers([...t.headers, ["content-type", "application/json"], ["content-length", String(big.length)]]),
+        body: big,
+      });
+      expect(res.status).toBe(413);
+    });
+
+    it("answers 400 for a body on Mark read that is not an empty object", async () => {
+      const text = await t.batchText(1, "N5", PASSAGE);
+      expect((await t.post(`/batch-texts/${text.id}/read`, { read: true })).status).toBe(400);
+      expect((await t.post(`/batch-texts/${text.id}/read`, {})).status).toBe(200);
+    });
+
+    it("answers every rejection in the one shape { message }", async () => {
+      expect(await (await t.get("/episodes?level=N9")).json()).toEqual({ message: expect.any(String) });
+      expect(await (await t.get("/passages/nope")).json()).toEqual({ message: expect.any(String) });
+      expect(await (await t.post("/lookups", {})).json()).toEqual({ message: expect.any(String) });
+    });
   });
 
   describe("episodes", () => {
@@ -140,7 +201,19 @@ describe("reading API", () => {
       expect(await body("N4")).toMatchObject({ unread: [], levels: [{ level: "N4" }] });
       expect((await body("N5")).unread).toHaveLength(1);
       expect(await body("N1")).toEqual({ unread: [], levels: [] });
-      expect(await body("N9")).toMatchObject({ unread: [{ level: "N5" }], levels: [{ level: "N4" }] });
+    });
+
+    it.each(["N9", "n5", "", " N5", "N5 "])("answers 400 for the level %j instead of listing every level", async (level) => {
+      await t.batchText(1, "N5", PASSAGE);
+      const res = await t.get(`/episodes?level=${encodeURIComponent(level)}`);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ message: expect.any(String) });
+    });
+
+    it("answers 400 for a repeated level and for a query key it does not know", async () => {
+      expect((await t.get("/episodes?level=N5&level=N4")).status).toBe(400);
+      expect((await t.get("/episodes?lvl=N5")).status).toBe(400);
+      expect((await t.get("/episodes?level=N5&extra=1")).status).toBe(400);
     });
 
     it("leaves out a Batch Text whose passage is not approved yet", async () => {
@@ -194,7 +267,7 @@ describe("reading API", () => {
 
     it("follows the furigana setting by Word level, not by what the Learner knows: Mixed shows the text's own level and Unlevelled", async () => {
       const text = await t.batchText(1, "N5", PASSAGE);
-      await t.progress.record({ learnerId: t.learner.id, studyItemId: StudyItemId.parse(BATCH_POINT), kind: "learn", passed: true, at: "2026-02-02T10:00:00Z" });
+      await t.progress.record({ learnerId: t.learner.id, studyItemId: studyItemId(BATCH_POINT), kind: "learn", passed: true, at: "2026-02-02T10:00:00Z" });
       const read = async () => furiganaOf(await (await t.get(`/batch-texts/${text.id}`)).json());
 
       expect(await read()).toEqual([["たべる"], ["ほん"]]);
@@ -277,7 +350,7 @@ describe("reading API", () => {
     it("answers a Grammar Point with its pattern, meaning and formation, offering Learn now until the Learner has met it", async () => {
       const ask = async () => (await t.post("/lookups", { kind: "grammar_point", targetId: BATCH_POINT, passageId: PASSAGE })).json();
       expect(await ask()).toEqual({ kind: "grammar_point", id: BATCH_POINT, pattern: "〜を食べる", meaning: "eating something", formation: ["noun + を + verb"], met: false });
-      await t.progress.record({ learnerId: t.learner.id, studyItemId: StudyItemId.parse(BATCH_POINT), kind: "learn", passed: true, at: "2026-02-02T10:00:00Z" });
+      await t.progress.record({ learnerId: t.learner.id, studyItemId: studyItemId(BATCH_POINT), kind: "learn", passed: true, at: "2026-02-02T10:00:00Z" });
       expect(await ask()).toMatchObject({ met: true });
       expect((await t.lookups.list(t.learner.id)).map((l) => [l.kind, l.targetId])).toEqual([["grammar_point", BATCH_POINT], ["grammar_point", BATCH_POINT]]);
     });
