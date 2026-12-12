@@ -7,12 +7,6 @@
   ".agents": {
     "comment-not-why": 1
   },
-  "apps/web": {
-    "comment-count": 3,
-    "comment-jsdoc": 29,
-    "comment-not-why": 19,
-    "comment-reference": 4
-  },
   "assets": {
     "comment-count": 2,
     "comment-jsdoc": 1,
@@ -42,13 +36,6 @@
     "comment-not-why": 6,
     "unsafe-cast": 2
   },
-  "platform/mail": {
-    "comment-jsdoc": 8
-  },
-  "platform/slice": {
-    "comment-count": 1,
-    "comment-jsdoc": 11
-  },
   "platform/ui": {
     "comment-count": 10,
     "comment-jsdoc": 76,
@@ -63,19 +50,12 @@
     "comment-reference": 3,
     "strict-object": 1
   },
-  "slices/browse": {
-    "comment-count": 1,
-    "comment-jsdoc": 30,
-    "comment-not-why": 5,
-    "parse-without-400": 17,
-    "strict-object": 9
-  },
   "slices/content-approval": {
     "comment-count": 11,
     "comment-jsdoc": 149,
     "comment-not-why": 5,
     "parse-without-400": 6,
-    "strict-object": 9,
+    "strict-object": 7,
     "unsafe-cast": 13
   },
   "slices/content-generation": {
@@ -84,14 +64,6 @@
     "comment-not-why": 10,
     "parse-without-400": 9,
     "strict-object": 20
-  },
-  "slices/cram": {
-    "comment-count": 2,
-    "comment-jsdoc": 33,
-    "comment-not-why": 4,
-    "parse-without-400": 4,
-    "strict-object": 4,
-    "unsafe-cast": 5
   },
   "slices/dashboard": {
     "comment-count": 2,
@@ -109,13 +81,6 @@
     "parse-without-400": 11,
     "strict-object": 26,
     "unsafe-cast": 2
-  },
-  "slices/placement": {
-    "comment-count": 1,
-    "comment-jsdoc": 19,
-    "comment-not-why": 5,
-    "parse-without-400": 5,
-    "strict-object": 6
   },
   "slices/reviews": {
     "comment-count": 4,
