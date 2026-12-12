@@ -158,6 +158,29 @@ describe("a spot-check that rejects live content", () => {
     expect(s.graph.japaneseExplanation.map((x) => [x.approval, x.retired])).toEqual([["approved", true], ["approved", true], ["rejected", false]]);
   });
 
+  it("rejects a Japanese Explanation that is gone or names no Study Item without retiring anything", async () => {
+    const s = setup({ calibration: 2 });
+    const life = { approval: "approved" as const, retired: false, provenanceId: s.provenance().id };
+    const orphan = { id: randomUUID(), wordSenseId: null, grammarPointId: null, text: "みず", ...life };
+    s.graph.japaneseExplanation.push(orphan);
+    for (const id of [orphan.id, randomUUID()]) {
+      const primary = { table: "japaneseExplanation" as const, id };
+      await s.sampling.admit({ kind: "japanese-explanation", model: "opus", rubricVersion: "v1", primary, unit: [primary], requestId: randomUUID() });
+    }
+    for (const sample of await open(s)) await s.sampling.verdict(sample.id, "reject");
+    expect(s.graph.japaneseExplanation.map((x) => [x.approval, x.retired])).toEqual([["rejected", false]]);
+  });
+
+  it("refuses to settle a Japanese Explanation whose Grammar Point is not a Study Item id", async () => {
+    const s = setup({ calibration: 1 });
+    const life = { approval: "approved" as const, retired: false, provenanceId: s.provenance().id };
+    const broken = { id: randomUUID(), wordSenseId: null, grammarPointId: "not-an-id", text: "のむ", ...life };
+    s.graph.japaneseExplanation.push(broken);
+    const primary = { table: "japaneseExplanation" as const, id: broken.id };
+    await s.sampling.admit({ kind: "japanese-explanation", model: "opus", rubricVersion: "v1", primary, unit: [primary], requestId: randomUUID() });
+    await expect(s.sampling.verdict((await open(s))[0]!.id, "reject")).rejects.toThrow(`names not-an-id, which is no Study Item id`);
+  });
+
   it("only settles a sample once", async () => {
     const s = setup({ calibration: 1 });
     await s.sampling.admit(s.approval(await s.liveExample()));
