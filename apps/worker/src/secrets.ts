@@ -1,33 +1,41 @@
 import { GetParametersByPathCommand, type SSMClient } from "@aws-sdk/client-ssm";
+import { z } from "zod";
+import { SsmPath } from "./config.ts";
 
 type Env = Record<string, string | undefined>;
 
-/** Every parameter directly under an SSM path, decrypted, as `{ name, value }` with `name` the full parameter name. */
 export type ReadParameters = (path: string) => Promise<{ name: string; value: string }[]>;
 
-/**
- * `env` with the secrets from SSM Parameter Store added: each parameter under
- * `SSM_PARAMETER_PATH` becomes the variable named by its last segment
- * (`/ibbun/prod/ANTHROPIC_API_KEY` → `ANTHROPIC_API_KEY`). Without that path, `env` as it is.
- * A copy of apps/api/src/secrets.ts: apps do not import each other.
- */
+const Parameter = z.looseObject({ Name: z.string().min(1).max(1011), Value: z.string().min(1).max(8192) });
+const VariableName = z.string().regex(/^[A-Z][A-Z0-9_]{0,127}$/);
+
+// why: copy of apps/api/src/secrets.ts, apps do not import each other
 export const withSecrets = async (env: Env, read: ReadParameters): Promise<Env> => {
-  const path = env.SSM_PARAMETER_PATH;
-  if (!path) return env;
-  const parameters = await read(path);
-  return { ...env, ...Object.fromEntries(parameters.map(({ name, value }) => [name.slice(name.lastIndexOf("/") + 1), value])) };
+  if (env.SSM_PARAMETER_PATH === undefined) return env;
+  const path = SsmPath.safeParse(env.SSM_PARAMETER_PATH);
+  if (!path.success) throw new Error(`invalid SSM_PARAMETER_PATH:\n${z.prettifyError(path.error)}`);
+  const parameters = await read(path.data);
+  const entries = parameters.map(({ name, value }) => {
+    const variable = VariableName.safeParse(name.slice(name.lastIndexOf("/") + 1));
+    if (!variable.success) throw new Error(`SSM parameter ${name} does not end in an environment variable name`);
+    return [variable.data, value] as const;
+  });
+  return { ...env, ...Object.fromEntries(entries) };
 };
 
-/** `ReadParameters` over the SSM API, following every page. */
 export const ssmParameters =
   (ssm: Pick<SSMClient, "send">): ReadParameters =>
   async (path) => {
     const found: { name: string; value: string }[] = [];
     let NextToken: string | undefined;
     do {
-      const { Parameters = [], ...page } = await ssm.send(new GetParametersByPathCommand({ Path: path, WithDecryption: true, NextToken }));
-      for (const { Name, Value } of Parameters) found.push({ name: Name!, value: Value! });
-      NextToken = page.NextToken;
+      const { Parameters: parameters = [], NextToken: next } = await ssm.send(new GetParametersByPathCommand({ Path: path, WithDecryption: true, NextToken }));
+      for (const raw of parameters) {
+        const parameter = Parameter.safeParse(raw);
+        if (!parameter.success) throw new Error(`invalid SSM parameter under ${path}:\n${z.prettifyError(parameter.error)}`);
+        found.push({ name: parameter.data.Name, value: parameter.data.Value });
+      }
+      NextToken = next;
     } while (NextToken);
     return found;
   };
