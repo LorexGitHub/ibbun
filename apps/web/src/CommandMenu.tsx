@@ -37,11 +37,14 @@ export const CommandTrigger = ({ onOpen }: { onOpen: () => void }) => (
   </button>
 );
 
-const Glyph = ({ entry }: { entry: NavEntry }) => (
-  <span className="cmd-glyph jp" lang="ja" aria-hidden>
-    {entry.glyph ?? entry.label[0]}
-  </span>
-);
+const Glyph = ({ entry }: { entry: NavEntry }) => {
+  const { glyph = entry.label[0] } = entry;
+  return (
+    <span className="cmd-glyph jp" lang="ja" aria-hidden>
+      {glyph}
+    </span>
+  );
+};
 
 const LevelPane = ({ level, onPick }: { level?: Level; onPick: (level?: Level) => void }) => (
   <div role="radiogroup" aria-label="Level" className="cmd-levels">

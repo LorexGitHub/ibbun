@@ -11,6 +11,5 @@ export default defineConfig({
     include: ["**/*.test.{ts,tsx}"],
     exclude: [...configDefaults.exclude, "**/target/**", "**/.metrics/**"],
     testTimeout: 30_000,
-    environmentMatchGlobs: [["apps/web/src/{menus,session}.test.tsx", "happy-dom"]],
   },
 });
