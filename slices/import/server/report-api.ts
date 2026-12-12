@@ -6,10 +6,8 @@ import type { Snapshots } from "./snapshots.ts";
 
 const RUNS_SHOWN = 50;
 
-/** Sort key for "held first, then newest": a run not yet applied sorts before every date. */
 const recency = (run: { appliedAt: Date | null }) => (run.appliedAt ? run.appliedAt.getTime() : Number.MAX_SAFE_INTEGER);
 
-/** The Import Run report: supervisors only. */
 export const importApi = (deps: { authoring: Pick<Authoring, "rows">; snapshots: Pick<Snapshots, "diffs">; sessions: SessionResolver }) => {
   const { requireRole } = createAuthGuards(deps.sessions);
   return new Hono<AuthEnv>().get("/runs", requireRole("supervisor"), async (c) => {
@@ -21,9 +19,9 @@ export const importApi = (deps: { authoring: Pick<Authoring, "rows">; snapshots:
         dataset: r.dataset,
         upstreamVersion: r.upstreamVersion,
         status: r.status,
-        appliedAt: r.appliedAt?.toISOString() ?? null,
+        appliedAt: r.appliedAt ? r.appliedAt.toISOString() : null,
         counts: r.counts,
-        diff: diffs.get(r.id) ?? null,
+        diff: diffs.get(r.id) || null,
         queuePath: queuePath(r.id),
       })),
     };

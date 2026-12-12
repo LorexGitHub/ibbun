@@ -1,20 +1,35 @@
 import type { WordRecord } from "@ibbun/content-graph/authoring";
 import { z } from "zod";
+import { parsed } from "../parsed.ts";
 
-const Form = z.object({ common: z.boolean(), text: z.string().min(1) });
-const Sense = z.object({
-  misc: z.array(z.string()).default([]),
+const Form = z.strictObject({ common: z.boolean(), text: z.string().min(1), tags: z.array(z.string()).optional(), appliesToKanji: z.array(z.string()).optional() });
+const Sense = z.strictObject({
+  misc: z.array(z.string()),
   partOfSpeech: z.array(z.string()),
-  gloss: z.array(z.object({ lang: z.string(), text: z.string() })),
+  gloss: z.array(z.strictObject({ lang: z.string(), text: z.string(), gender: z.string().nullable().optional(), type: z.string().nullable().optional() })),
+  appliesToKanji: z.array(z.string()).optional(),
+  appliesToKana: z.array(z.string()).optional(),
+  related: z.array(z.unknown()).optional(),
+  antonym: z.array(z.unknown()).optional(),
+  field: z.array(z.string()).optional(),
+  dialect: z.array(z.string()).optional(),
+  info: z.array(z.string()).optional(),
+  languageSource: z.array(z.unknown()).optional(),
 });
-const Entry = z.object({ id: z.string().min(1), kanji: z.array(Form), kana: z.array(Form).min(1), sense: z.array(Sense).min(1) });
-const Dictionary = z.object({ words: z.array(z.unknown()) });
+const Entry = z.strictObject({ id: z.string().min(1), kanji: z.array(Form), kana: z.array(Form).min(1), sense: z.array(Sense).min(1) });
+const Dictionary = z.strictObject({
+  version: z.string().optional(),
+  languages: z.array(z.string()).optional(),
+  commonOnly: z.boolean().optional(),
+  dictDate: z.string().optional(),
+  dictRevisions: z.array(z.string()).optional(),
+  tags: z.record(z.string(), z.string()).optional(),
+  words: z.array(z.unknown()),
+});
 
-/** jmdict-simplified marks an entry's common forms with one flag; that is the only priority data it keeps. */
 const priorityTags = (entry: z.output<typeof Entry>): string[] =>
   [...entry.kanji, ...entry.kana].some((form) => form.common) ? ["common"] : [];
 
-/** Full-width digits and letters fold to the ones a Learner types; two spellings that fold together are one form. */
 const formsOf = (entry: z.output<typeof Entry>): string[] => [...new Set(entry.kanji.map((f) => f.text.normalize("NFKC")))];
 
 const record = (entry: z.output<typeof Entry>): WordRecord => ({
@@ -26,18 +41,13 @@ const record = (entry: z.output<typeof Entry>): WordRecord => ({
   usuallyKana: entry.kanji.length > 0 && entry.sense.every((s) => s.misc.includes("uk")),
 });
 
-/**
- * Parses a jmdict-simplified `jmdict-eng` file into Word records in upstream order. An entry that does not
- * match the format fails the whole run, so a changed upstream format cannot half-apply.
- */
 export const parseJmdict = (json: string): WordRecord[] => {
-  const { words } = Dictionary.parse(JSON.parse(json));
+  const { words } = parsed(Dictionary, JSON.parse(json), "JMdict file");
   const seen = new Set<string>();
   return words.map((raw, i) => {
-    const entry = Entry.safeParse(raw);
-    if (!entry.success) throw new Error(`JMdict entry #${i} is not in the jmdict-simplified format: ${entry.error.message}`);
-    if (seen.has(entry.data.id)) throw new Error(`JMdict entry ${entry.data.id} appears twice`);
-    seen.add(entry.data.id);
-    return record(entry.data);
+    const entry = parsed(Entry, raw, `JMdict entry #${i} is not in the jmdict-simplified format`);
+    if (seen.has(entry.id)) throw new Error(`JMdict entry ${entry.id} appears twice`);
+    seen.add(entry.id);
+    return record(entry);
   });
 };

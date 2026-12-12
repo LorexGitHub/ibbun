@@ -1,4 +1,3 @@
-// `pnpm content:import`: every import, once, in order. Needs DATABASE_URL and a running Sudachi (SUDACHI_URL).
 import { createAuthoring } from "@ibbun/content-graph/authoring";
 import { createLevels } from "@ibbun/content-graph/levels";
 import { createDb } from "@ibbun/db";
@@ -28,5 +27,4 @@ try {
 } finally {
   await db.$client.end();
 }
-// The grammar seed and the matchers open a job queue on first use, and its connection would keep a finished import from exiting.
 process.exit(0);

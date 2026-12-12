@@ -3,13 +3,10 @@ import type { Db } from "@ibbun/db";
 type Pool = Db["$client"];
 
 type Row = Record<string, unknown>;
-/** A table of the Content Graph, and the rows of it that a Learner may see. */
 type Spec = {
   table: string;
   pk: string;
-  /** Only rows whose approval is `approved` and which are not retired. */
   lifecycle: boolean;
-  /** The rows a row points at, as [table, id]. A row is copied only if each parent was copied. */
   refs: (row: Row) => [string, unknown][];
 };
 
@@ -20,7 +17,6 @@ const fk =
 const own = (table: string, refs: Spec["refs"], extra: Partial<Spec> = {}): Spec => ({ table, pk: "id", lifecycle: true, refs, ...extra });
 const ofStudyItem = (table: string): Spec => ({ table, pk: "study_item_id", lifecycle: false, refs: fk(["study_item_id", "study_item"]) });
 
-/** Parents come before children, so each foreign key finds its row. Import and generation bookkeeping, queues, overrides and approval decisions stay on the Supervisor's machine. */
 export const PUBLISHED: Spec[] = [
   own("study_item", () => []),
   ofStudyItem("kanji"),
@@ -54,7 +50,6 @@ const LIVE = "approval = 'approved' AND NOT retired";
 export type TableReport = { table: string; read: number; copied: number; changed: number };
 export type DbReport = { tables: TableReport[] };
 
-/** Rows of `table` selected by `where`, as JSON, in primary key order, a page at a time. */
 async function* pages(source: Pool, table: string, pk: string, where: string) {
   let after: string | null = null;
   for (;;) {
@@ -68,7 +63,6 @@ async function* pages(source: Pool, table: string, pk: string, where: string) {
   }
 }
 
-/** Upserts rows in the target; returns how many were new or different. A row equal to the target's is not written at all. */
 const upsert = async (target: Pool, spec: Spec, columns: string[], rows: Row[]) => {
   const set = columns.filter((c) => c !== spec.pk).map((c) => `"${c}" = EXCLUDED."${c}"`);
   const conflict = set.length ? `DO UPDATE SET ${set.join(", ")} WHERE (t.*) IS DISTINCT FROM (EXCLUDED.*)` : "DO NOTHING";
@@ -76,7 +70,7 @@ const upsert = async (target: Pool, spec: Spec, columns: string[], rows: Row[]) 
     `INSERT INTO ${q(spec.table)} AS t SELECT * FROM jsonb_populate_recordset(null::${q(spec.table)}, $1::jsonb) ON CONFLICT ("${spec.pk}") ${conflict}`,
     [JSON.stringify(rows)],
   );
-  return result.rowCount ?? 0;
+  return Number(result.rowCount);
 };
 
 const columnsOf = async (pool: Pool, table: string) =>
@@ -87,12 +81,6 @@ const columnsOf = async (pool: Pool, table: string) =>
     )
   ).rows.map((r) => r.column_name);
 
-/**
- * Copies approved Content Graph records from `source` to `target` in dependency order.
- * A record is copied only if it is approved, not retired, and everything it points at was copied.
- * Writing a row that already matches changes nothing, so a second run reports `changed: 0` everywhere.
- * Nothing is deleted from the target: a record retired since the last publish stays there until the stage is rebuilt.
- */
 export const copyContent = async (source: Pool, target: Pool): Promise<DbReport> => {
   const copied = new Map<string, Set<string>>();
   const tables: TableReport[] = [];
@@ -104,7 +92,6 @@ export const copyContent = async (source: Pool, target: Pool): Promise<DbReport>
   return { tables };
 };
 
-/** Provenance first, but only what live records cite; then each table with the rows a Learner may see. */
 const plan = (): [Spec, string][] => {
   const liveProvenance = PUBLISHED.filter((s) => s.lifecycle)
     .map((s) => `SELECT provenance_id FROM ${q(s.table)} WHERE ${LIVE}`)
@@ -117,7 +104,7 @@ type TableJob = { source: Pool; target: Pool; spec: Spec; where: string; copied:
 const copyTable = async ({ source, target, spec, where, copied, ids }: TableJob): Promise<TableReport> => {
   const columns = await columnsOf(target, spec.table);
   const report: TableReport = { table: spec.table, read: 0, copied: 0, changed: 0 };
-  const parentsCopied = (row: Row) => spec.refs(row).every(([table, id]) => id == null || copied.get(table)?.has(String(id)));
+  const parentsCopied = (row: Row) => spec.refs(row).every(([table, id]) => id == null || copied.get(table)!.has(String(id)));
   for await (const page of pages(source, spec.table, spec.pk, where)) {
     const keep = page.filter(({ row }) => parentsCopied(row));
     for (const { id, row } of keep) {

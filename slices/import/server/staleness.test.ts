@@ -49,6 +49,17 @@ describe("checkStaleness", () => {
     expect(await authoring.queue()).toEqual([]);
   });
 
+  it("resolves only the alarm of the dataset that is fresh again", async () => {
+    const graph = emptyGraph();
+    for (const dataset of ["jmdict", "kanjidic"] as const)
+      graph.importRun.push({ id: randomUUID(), dataset, upstreamVersion: "old", checksum: "c", status: "applied", counts: {}, appliedAt: daysAgo(40) });
+    const authoring = createFakeAuthoring(graph);
+    await checkStaleness(authoring, NOW);
+    graph.importRun.push({ id: randomUUID(), dataset: "jmdict", upstreamVersion: "new", checksum: "c", status: "applied", counts: {}, appliedAt: daysAgo(1) });
+    expect(await checkStaleness(authoring, NOW)).toEqual(["kanjidic"]);
+    expect((await authoring.queue()).map((a) => (a.detail as { dataset: string }).dataset)).toEqual(["kanjidic"]);
+  });
+
   it("resolves its own alarm once the dataset is fresh again", async () => {
     const graph = emptyGraph();
     graph.importRun.push({ id: randomUUID(), dataset: "jmdict", upstreamVersion: "old", checksum: "c", status: "applied", counts: {}, appliedAt: daysAgo(40) });

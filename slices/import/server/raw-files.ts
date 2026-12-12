@@ -1,19 +1,19 @@
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, NoSuchKey, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { z } from "zod";
+import { parsed } from "../sources/parsed.ts";
 import type { RawFile } from "./source.ts";
 
-/** Raw files of the newest runs per dataset stay on disk so a run can be replayed (import-pipeline.md#what-is-kept). */
+const Runs = z.array(z.string().min(1).max(512)).max(10_000);
+
 export const RAW_RUNS_KEPT = 3;
 
 export interface RawFiles {
-  /** The files kept for `version`, or null if they are not on disk. */
   read(dataset: string, version: string): Promise<RawFile[] | null>;
-  /** Writes the files of `version`, then deletes the raw files of all but the newest runs. */
   keep(dataset: string, version: string, files: RawFile[]): Promise<void>;
 }
 
-/** Version strings come from upstream, so they are made safe to use as a folder name. */
 const folder = (version: string) => encodeURIComponent(version);
 
 export const directoryRawFiles = (root: string): RawFiles => ({
@@ -34,14 +34,10 @@ export const directoryRawFiles = (root: string): RawFiles => ({
       (await readdir(parent)).map(async (name) => ({ name, at: (await stat(join(parent, name))).mtimeMs })),
     );
     const old = runs.sort((a, b) => b.at - a.at || b.name.localeCompare(a.name)).slice(RAW_RUNS_KEPT);
-    for (const { name } of old) await rm(join(parent, name), { recursive: true, force: true });
+    for (const { name } of old) await rm(join(parent, name), { recursive: true });
   },
 });
 
-/**
- * Raw files in a bucket under `prefix`: `<dataset>/<version>/<name>`, plus `<dataset>/runs.json`, the kept versions oldest first.
- * S3 has no folder mtime to order runs by, so the list is the order.
- */
 export const s3RawFiles = (client: S3Client, bucket: string, prefix: string): RawFiles => {
   const runsKey = (dataset: string) => `${prefix}${dataset}/runs.json`;
   const runPrefix = (dataset: string, version: string) => `${prefix}${dataset}/${folder(version)}/`;
@@ -50,7 +46,7 @@ export const s3RawFiles = (client: S3Client, bucket: string, prefix: string): Ra
     let ContinuationToken: string | undefined;
     do {
       const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix, ContinuationToken }));
-      keys.push(...(page.Contents ?? []).map((o) => o.Key!));
+      keys.push(...(page.Contents ? page.Contents.map((o) => o.Key!) : []));
       ContinuationToken = page.NextContinuationToken;
     } while (ContinuationToken);
     return keys;
@@ -64,7 +60,7 @@ export const s3RawFiles = (client: S3Client, bucket: string, prefix: string): Ra
       if (error instanceof NoSuchKey) return null;
       throw error;
     });
-    return object ? JSON.parse(await object.Body!.transformToString()) : [];
+    return object ? parsed(Runs, JSON.parse(await object.Body!.transformToString()), `${dataset} runs index`) : [];
   };
   const put = (Key: string, Body: Uint8Array | string) => client.send(new PutObjectCommand({ Bucket: bucket, Key, Body }));
 
@@ -91,25 +87,23 @@ export const s3RawFiles = (client: S3Client, bucket: string, prefix: string): Ra
   };
 };
 
-/** `IMPORT_RAW_DIR` is a directory, or `s3://bucket/prefix` on AWS. The client reads `AWS_REGION`; a local S3 such as Compose's also needs `AWS_ENDPOINT_URL_S3`. */
 export const rawFilesAt = (location: string): RawFiles => {
   if (!location.startsWith("s3://")) return directoryRawFiles(location);
   const [bucket, ...path] = location.slice("s3://".length).split("/");
   return s3RawFiles(new S3Client({ forcePathStyle: Boolean(process.env.AWS_ENDPOINT_URL_S3) }), bucket!, path.join("/"));
 };
 
-/** Raw files held in memory, for tests of everything that uses them. */
 export const memoryRawFiles = (): RawFiles & { versions(dataset: string): string[] } => {
   const kept = new Map<string, Map<string, RawFile[]>>();
   return {
-    read: async (dataset, version) => kept.get(dataset)?.get(version) ?? null,
+    read: async (dataset, version) => kept.get(dataset)?.get(version) || null,
     keep: async (dataset, version, files) => {
-      const runs = kept.get(dataset) ?? new Map<string, RawFile[]>();
+      const runs = kept.get(dataset) || new Map<string, RawFile[]>();
       runs.delete(version);
       runs.set(version, files);
       for (const old of [...runs.keys()].slice(0, -RAW_RUNS_KEPT)) runs.delete(old);
       kept.set(dataset, runs);
     },
-    versions: (dataset) => [...(kept.get(dataset)?.keys() ?? [])],
+    versions: (dataset) => [...(kept.get(dataset)?.keys() || [])],
   };
 };

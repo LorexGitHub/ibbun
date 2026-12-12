@@ -11,17 +11,13 @@ import { withOffsets } from "./tokens.ts";
 export type GrammarSeedDeps = {
   nlp: Nlp;
   jobs: Pick<Jobs, "enqueue">;
-  /** Reads and writes outside the seed's transaction: the merge proposal requests. */
   authoring: Authoring;
-  /** Runs `work` on an Authoring inside one transaction. */
   transact: <T>(work: (authoring: Authoring) => Promise<T>) => Promise<T>;
   download?: () => Promise<GrammarSources>;
 };
 
-/** Started by a person, once. It has no schedule: hanabira is not refreshed (ADR 0006). */
-export const GrammarSeed = defineJob("import.grammar-seed", z.object({}));
+export const GrammarSeed = defineJob("import.grammar-seed", z.strictObject({}));
 
-/** How many points are at the Sudachi sidecar at once. Every example of every point at once is more than it accepts. */
 const TOKENIZE_CONCURRENCY = 16;
 
 const tokenized = async (nlp: Nlp, text: string, translationEn: string): Promise<SeedExample> => ({ text, translationEn, tokens: withOffsets(await nlp.tokenize(text)) });
@@ -33,7 +29,6 @@ const hanabiraPoint = async (nlp: Nlp, point: GrammarSources["hanabira"][number]
 
 const tanosPoint = ({ key, level, title }: GrammarSources["tanos"][number]): SeedPoint => ({ key, level, title, meaning: "", notes: null, formation: [], examples: [] });
 
-/** Asks the merge proposal kind which Tanos entry each hanabira point matches; each answer lands in the Content Approval queue. */
 const proposeMerges = async ({ authoring, jobs }: GrammarSeedDeps, hanabiraIds: string[]) => {
   for (const targetId of hanabiraIds) {
     const request = await authoring.requestGeneration({ targetId, kind: "merge_proposal", reason: "grammar seed" });
@@ -41,9 +36,9 @@ const proposeMerges = async ({ authoring, jobs }: GrammarSeedDeps, hanabiraIds: 
   }
 };
 
-/** Downloads, parses, seeds and asks for merge proposals. Returns false when the seed already ran. */
 export const runGrammarSeed = async (deps: GrammarSeedDeps): Promise<boolean> => {
-  const sources = await (deps.download ?? downloadGrammarSources)();
+  const { download = downloadGrammarSources } = deps;
+  const sources = await download();
   const hanabira = await mapLimited(sources.hanabira, TOKENIZE_CONCURRENCY, (point) => hanabiraPoint(deps.nlp, point));
   const tanos = sources.tanos.map(tanosPoint);
   const ids = await deps.transact((authoring) =>
