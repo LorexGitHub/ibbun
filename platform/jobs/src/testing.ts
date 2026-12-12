@@ -15,8 +15,7 @@ export const startTestQueue = async (visibilitySeconds: number): Promise<TestQue
     return QueueUrl;
   };
   const deadLetterUrl = await create(`${name}-dead-letters`);
-  const { Attributes } = await client.send(new GetQueueAttributesCommand({ QueueUrl: deadLetterUrl, AttributeNames: ["QueueArn"] }));
-  const deadLetterTargetArn = Attributes?.QueueArn;
+  const { Attributes: { QueueArn: deadLetterTargetArn } = {} } = await client.send(new GetQueueAttributesCommand({ QueueUrl: deadLetterUrl, AttributeNames: ["QueueArn"] }));
   if (!deadLetterTargetArn) throw new Error("ElasticMQ returned no queue ARN");
   const queueUrl = await create(name, {
     VisibilityTimeout: String(visibilitySeconds),

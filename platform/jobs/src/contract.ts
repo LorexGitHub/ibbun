@@ -13,7 +13,7 @@ const validName = (name: string): string => {
 export const defineJob = <S extends z.ZodType>(name: string, payload: S): JobContract<S> => ({ name: validName(name), payload });
 
 export const assertCron = (cron: string): void => {
-  new Cron(cron, { timezone: "UTC", paused: true }).stop();
+  new Cron(cron, { timezone: "UTC" }).stop();
 };
 
 export type Schedule<S extends z.ZodType = z.ZodType> = { readonly cron: string; readonly payload: z.input<S> };
