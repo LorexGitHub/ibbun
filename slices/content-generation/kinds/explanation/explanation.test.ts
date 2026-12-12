@@ -27,7 +27,6 @@ const setup = (answer: (prompt: string) => unknown = () => ({ text: "ものを�
     await jobs.drain();
     return request;
   };
-  /** A ja Wiktionary explanation of the target, as the seed leaves it. */
   const wiktionary = async (target: { grammarPointId: string }, approval: "approved" | "draft" | "rejected" = "approved") => {
     const importRunId = randomUUID();
     const provenanceId = randomUUID();

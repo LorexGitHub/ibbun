@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { LearnerId } from "@ibbun/shared";
 import type { AuthLog } from "./events.ts";
-import { LearnerNotFound, normalizeEmail, type Learner, type Learners, type NewLearner } from "./learners.ts";
+import { LearnerNotFound, normalizeEmail, parseDeactivated, parseRole, type Learner, type Learners, type NewLearner } from "./learners.ts";
+import { parseOrThrow } from "./parse.ts";
+import { NewLearnerInput } from "./schemas.ts";
 import { changePreferences, DEFAULT_PREFERENCES, type Preferences } from "./preferences.ts";
 
 export interface FakeLearners extends Learners {
-  /** Creates an account. */
   add(learner: NewLearner): Promise<Learner>;
 }
 
-/** An in-memory Learners for slice tests. Transactions are accepted and ignored. */
 export const createFakeLearners = (log: AuthLog = () => undefined): FakeLearners => {
   const learners = new Map<LearnerId, Learner>();
   const prefs = new Map<LearnerId, Preferences>();
@@ -20,9 +20,10 @@ export const createFakeLearners = (log: AuthLog = () => undefined): FakeLearners
   };
 
   return {
-    async add({ email, role = "learner" }) {
+    async add(input) {
+      const { email, role = "learner" } = parseOrThrow(NewLearnerInput, input);
       const learner: Learner = {
-        id: LearnerId.parse(randomUUID()),
+        id: parseOrThrow(LearnerId, randomUUID()),
         email: normalizeEmail(email),
         role,
         deactivated: false,
@@ -37,14 +38,17 @@ export const createFakeLearners = (log: AuthLog = () => undefined): FakeLearners
       return learner ? { ...learner } : null;
     },
     async findByEmail(email) {
-      const learner = [...learners.values()].find((l) => l.email === normalizeEmail(email));
+      const wanted = normalizeEmail(email);
+      const learner = [...learners.values()].find((l) => l.email === wanted);
       return learner ? { ...learner } : null;
     },
     async setRole(id, role) {
-      mustGet(id).role = role;
-      log({ type: "role-changed", learnerId: id, role });
+      const valid = parseRole(role);
+      mustGet(id).role = valid;
+      log({ type: "role-changed", learnerId: id, role: valid });
     },
-    async setDeactivated(id, deactivated) {
+    async setDeactivated(id, flag) {
+      const deactivated = parseDeactivated(flag);
       mustGet(id).deactivated = deactivated;
       log({ type: deactivated ? "deactivated" : "reactivated", learnerId: id });
     },

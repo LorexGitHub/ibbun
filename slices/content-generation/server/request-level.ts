@@ -2,7 +2,9 @@ import type { Authoring } from "@ibbun/content-graph/authoring";
 import { ContentGenerate } from "@ibbun/content-graph/jobs";
 import { currentLevel } from "@ibbun/content-graph/levels";
 import type { Jobs } from "@ibbun/jobs";
+import { z } from "zod";
 import { JlptLevel, LearnerId, StudyItemId } from "@ibbun/shared";
+import { parseStrict } from "../parse.ts";
 import { TARGET } from "../kinds/example-sentence/index.ts";
 import { linkExamples } from "./link-examples.ts";
 import { heldForMerge } from "./merge-hold.ts";
@@ -18,11 +20,9 @@ const BATCH_SIZE = 10;
 const live = { retired: false } as const;
 const notRejected = (rows: { approval: string }[]) => rows.some((r) => r.approval !== "rejected");
 
-/** A seeded Grammar Point's List candidate is a Draft with it, so the level here counts every candidate not rejected. */
 const levelOf = async (auth: Authoring, studyItemId: string) =>
   currentLevel((await auth.rows("levelCandidate", { studyItemId, ...live })).filter((c) => c.approval !== "rejected").map((c) => ({ ...c, approval: "approved" })));
 
-/** The first `points` Grammar Points at the level by id, Draft or approved, so every run and every stage works on the same set. */
 const pointsAt = async (auth: Authoring, { level, points }: Scope, approval: "draft" | "approved") => {
   const all: { id: string; approval: string }[] = [];
   for (const state of ["draft", "approved"] as const)
@@ -36,12 +36,10 @@ const without = async (ids: string[], has: (id: string) => Promise<boolean>) => 
   return kept;
 };
 
-/** The stages that need only the seed; the examples and explanation kinds generate only for an approved Grammar Point. */
 const STAGES: Stage[] = [
   {
     kind: "grammar-fields",
     reason: "seeded grammar point",
-    // A Tanos point waits while its merge proposal is open, so the fields are written once, on the point it merges into.
     targets: async (auth, scope) => {
       const held = await heldForMerge(auth);
       return (await pointsAt(auth, scope, "draft")).filter((id) => !held.has(id));
@@ -76,21 +74,16 @@ const openMissing = async ({ auth, jobs }: Deps, { kind, reason, targets }: Stag
   return opened;
 };
 
-/** Approved Words at the level, by id, cut into batches of ten, so every run proposes the same batches. */
 const batchesAt = async (auth: Authoring, learnerId: LearnerId, level: JlptLevel): Promise<BatchContext[]> => {
   const words = await auth.rows("studyItem", { type: "word", approval: "approved", ...live });
   const ids: string[] = [];
   for (const { id } of words) if (currentLevel(await auth.rows("levelCandidate", { studyItemId: id })) === level) ids.push(id);
   ids.sort();
   const batches: BatchContext[] = [];
-  for (let i = 0; i < ids.length; i += BATCH_SIZE) batches.push({ learnerId, level, itemIds: ids.slice(i, i + BATCH_SIZE).map((id) => StudyItemId.parse(id)) });
+  for (let i = 0; i < ids.length; i += BATCH_SIZE) batches.push({ learnerId, level, itemIds: ids.slice(i, i + BATCH_SIZE).map((id) => parseStrict(StudyItemId, id, "study item id")) });
   return batches;
 };
 
-/**
- * Opens the Batch Text requests itself, as `batch-text.generate` would, so a rerun before the worker has run sees them.
- * `cap` counts every Batch Text request the Learner has at the level, the ones `learn` opened included.
- */
 const requestBatchTexts = async ({ auth, jobs }: Deps, learnerId: LearnerId, level: JlptLevel, cap: number) => {
   const requests = await auth.rows("generationRequest", { kind: "batch-text" });
   const asked = new Set(requests.map((r) => r.targetId));
@@ -108,14 +101,9 @@ const requestBatchTexts = async ({ auth, jobs }: Deps, learnerId: LearnerId, lev
   return opened;
 };
 
-/**
- * Opens every Generation Request one JLPT level still lacks and starts each. Rerun it after each review round:
- * a stage finds targets only once the stage before it has been approved. Returns how many it opened, by kind.
- */
 export const requestLevel = async (deps: Deps, { level, learnerId, points = Infinity, texts = 10 }: Options): Promise<Record<string, number>> => {
   const counts: Record<string, number> = {};
   for (const stage of STAGES) {
-    // Approved hanabira Sentences become Examples before generation tops up the rest.
     if (stage.kind === "examples") counts["linked-examples"] = await linkExamples(deps, await pointsAt(deps.auth, { level, points }, "approved"));
     counts[stage.kind] = await openMissing(deps, stage, { level, points });
   }
@@ -123,12 +111,16 @@ export const requestLevel = async (deps: Deps, { level, learnerId, points = Infi
   return counts;
 };
 
-const count = (value: string | undefined) => (value === undefined ? undefined : Number.parseInt(value, 10));
+const Count = z.string().regex(/^[1-9][0-9]{0,8}$/, "must be a positive whole number").transform(Number);
 
-/** The command line's `--level`, `--learner`, `--points` and `--texts`, parsed. */
-export const optionsOf = (values: { level?: string; learner?: string; points?: string; texts?: string }): Options => ({
-  level: JlptLevel.parse(values.level),
-  learnerId: values.learner === undefined ? undefined : LearnerId.parse(values.learner),
-  points: count(values.points),
-  texts: count(values.texts),
+const CliValues = z.strictObject({
+  level: JlptLevel,
+  learner: LearnerId.optional(),
+  points: Count.optional(),
+  texts: Count.optional(),
 });
+
+export const optionsOf = (values: { level?: string; learner?: string; points?: string; texts?: string }): Options => {
+  const { level, learner, points, texts } = parseStrict(CliValues, Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)), "options");
+  return { level, learnerId: learner, points, texts };
+};

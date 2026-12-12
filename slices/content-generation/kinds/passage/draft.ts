@@ -4,7 +4,6 @@ import type { ComprehensionQuestion } from "@ibbun/content-graph";
 import type { Subject } from "../example-sentence/subject.ts";
 import { subjectOf } from "./subject.ts";
 
-/** The Study Items that exist, as the prompt describes them. */
 export const subjects = async (auth: Authoring, ids: readonly string[]): Promise<Subject[]> =>
   (await Promise.all(ids.map((id) => subjectOf(auth, id)))).filter((s): s is Subject => s !== null);
 
@@ -17,10 +16,6 @@ export type PassageDraft = {
   sentences: readonly { text: string; translationEn: string; speaker: "男" | "女" | null }[];
 };
 
-/**
- * Writes a Draft Reading Passage with generated Provenance pointing at `run`. A retry rewrites the same passage;
- * the links of the rejected attempt are retired.
- */
 export const writePassageDraft = async (auth: Authoring, passageId: string, run: GenerationRun, inputs: string[], draft: PassageDraft) => {
   const provenanceId = randomUUID();
   await auth.insert("provenance", [

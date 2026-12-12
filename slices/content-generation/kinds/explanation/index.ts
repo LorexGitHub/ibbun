@@ -1,3 +1,4 @@
+import { text } from "../../parse.ts";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Authoring, GenerationRun } from "@ibbun/content-graph/authoring";
@@ -7,7 +8,7 @@ import { subjectOf, type Subject } from "../example-sentence/subject.ts";
 export const TEMPLATE_VERSION = "explanation/1";
 const WIKTIONARY = "wiktionary-ja";
 
-export const Explanation = z.object({ text: z.string().min(1) });
+export const Explanation = z.strictObject({ text: text(1000) });
 type Explanation = z.output<typeof Explanation>;
 
 const SYSTEM = `You write short Japanese explanations of grammar patterns for JLPT learners, in the style of a dictionary for learners. Write only in Japanese, in plain kana and common kanji, using only vocabulary and grammar at or below the stated JLPT level. Explain the meaning; do not use the headword itself and do not restate a synonym. Answer only in the requested JSON shape.`;
@@ -23,7 +24,6 @@ const isWiktionary = async (auth: Authoring, provenanceId: string): Promise<bool
   return run?.dataset === WIKTIONARY;
 };
 
-/** The ja Wiktionary entry for the Grammar Point, if the seed has one: the reviewer's reference (grammar-points.md#fields). */
 const wiktionaryEntries = async (auth: Authoring, grammarPointId: string): Promise<Reference[]> => {
   const found: Reference[] = [];
   for (const e of await existing(auth, grammarPointId)) {
@@ -49,7 +49,6 @@ const write = async (auth: Authoring, grammarPointId: string, subject: Subject, 
   ]);
 };
 
-/** A Japanese Explanation for a Grammar Point (content-approval.md#what-is-generated). */
 export const explanation: Kind = {
   name: "explanation",
   async plan(auth, request, feedback) {

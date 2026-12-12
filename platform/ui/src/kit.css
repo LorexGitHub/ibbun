@@ -1,4 +1,3 @@
-/* The kit: Ma's material (ADR 0014), lots of space, Mincho for what matters, one accent, in Tide's frame (ADR 0024, tide.css). Screens add layout; the kit holds the material. */
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { overflow-x: clip; }
@@ -6,7 +5,6 @@ html { background: var(--color-paper); color: var(--color-ink); accent-color: va
 body { margin: 0; font: 400 var(--text-md)/1.55 var(--font-body); -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
 ::selection { background: color-mix(in oklab, var(--color-accent) 30%, transparent); color: var(--color-ink); }
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
-/* Element defaults sit in the base layer so Tailwind utilities on shadcn parts can override them */
 @layer base {
   h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: var(--tracking-display); line-height: 1.1; text-wrap: balance; overflow-wrap: break-word; }
   p { margin: 0; text-wrap: pretty; }
@@ -21,12 +19,9 @@ body { margin: 0; font: 400 var(--text-md)/1.55 var(--font-body); -webkit-font-s
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .wrap { width: 100%; max-width: 1080px; margin-inline: auto; padding-inline: var(--gutter); }
 
-/* Furigana */
 ruby { ruby-position: over; }
 rt { font-size: 0.5em; color: var(--color-ink-2); letter-spacing: 0; }
 
-/* Buttons, "ink and rule": the main action is a block of solid ink that turns to the accent under the pointer;
-   every other action is words standing on a hairline, which thickens to the accent. No pills, no glow, no lift. */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 48px; padding: 0 var(--space-2xs); border: 0; border-radius: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--color-rule); color: var(--color-ink); font: 500 var(--text-md) var(--font-body); white-space: nowrap; cursor: pointer; text-decoration: none;
   transition: background-color var(--dur-short), color var(--dur-short), box-shadow var(--dur-short) var(--ease-out); }
 .btn:hover { box-shadow: inset 0 -2px 0 var(--color-accent); }
@@ -43,7 +38,6 @@ rt { font-size: 0.5em; color: var(--color-ink-2); letter-spacing: 0; }
 @media (hover: none) { .key-mark { display: none; } }
 
 .card { background: var(--color-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card), inset 0 0 0 1px var(--color-rule); }
-/* A result, an empty place or a failed load (#239): one large mark, then the label, heading, fact and actions, centred with room around them. Inline, inside a screen, it drops the mark. */
 .state { display: grid; justify-items: center; gap: var(--space-md); padding-block: var(--space-2xl); text-align: center; }
 .state > * { margin: 0; }
 .state-mark { margin-bottom: var(--space-sm); font: 500 clamp(72px, 11vw, 128px)/0.9 var(--font-jp); color: color-mix(in oklab, var(--color-ink) 14%, transparent); }
@@ -67,7 +61,6 @@ rt { font-size: 0.5em; color: var(--color-ink-2); letter-spacing: 0; }
 .input:disabled { cursor: not-allowed; background: var(--color-paper-2); color: var(--color-muted); }
 .input:focus-visible { outline: none; border-color: var(--color-focus); box-shadow: inset 0 0 0 1px var(--color-focus); }
 
-/* Sheets were torn paper in Hum; in Ma they are a quiet panel */
 .sheet-wrap { position: relative; display: flex; flex-direction: column; }
 .sheet-wrap > .fringe { display: none; }
 .sheet-wrap > .torn { position: relative; flex: 1; border-radius: var(--radius-card); }
@@ -75,17 +68,14 @@ rt { font-size: 0.5em; color: var(--color-ink-2); letter-spacing: 0; }
 .torn[data-fill="kraft"] { background: var(--color-paper-3); }
 .torn[data-fill="pear"] { background: var(--color-accent); color: var(--color-accent-ink); }
 
-/* The logo: 文 on an accent seal */
 .mark { flex: none; }
 
-/* The frame every screen shares: one window-high column over the sea. --tide-bed is the room the dock and the footer take at the bottom. */
 .app { position: relative; z-index: 1; height: 100dvh; display: flex; flex-direction: column; isolation: isolate; --tide-bed: 11rem; }
 .app-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding-block: var(--space-lg); }
 .brand { display: flex; border-radius: 8px; }
 .nav-links { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
 .session-count { color: var(--color-muted); font: 500 var(--text-md) var(--font-body); font-variant-numeric: tabular-nums; }
 .nav-aside { display: flex; gap: var(--space-xs); align-items: center; }
-/* The stage. A screen that has not taken up the zones scrolls on dry land above the seabed; a Screen fills the stage to the bottom. */
 .app-main { position: relative; flex: 1; min-height: 0; margin-bottom: var(--tide-bed); padding-block: var(--space-xl) var(--space-3xl); }
 .app-main:has(> .tide-screen) { margin-bottom: 0; padding-block: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 
@@ -101,7 +91,6 @@ rt { font-size: 0.5em; color: var(--color-ink-2); letter-spacing: 0; }
   .nav-links { order: 3; flex: none; width: 100%; }
 }
 
-/* Settings → Appearance */
 .theme-picker { display: grid; gap: var(--space-lg); }
 .theme-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--space-md); }
 .theme-look { display: grid; gap: 6px; padding: 10px 10px 14px; text-align: left; border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: transparent; color: var(--color-ink); cursor: pointer; transition: border-color var(--dur-micro), translate var(--dur-micro) var(--ease-snap); }
@@ -118,11 +107,9 @@ rt { font-size: 0.5em; color: var(--color-ink-2); letter-spacing: 0; }
 .theme-mode-glyph { font-family: var(--font-jp); font-size: 1.1em; line-height: 1; }
 .theme-mode[aria-checked="true"] { background: var(--color-accent); color: var(--color-accent-ink); font-weight: 600; }
 
-/* The seabed of the frame: the dock, the app's map, printed on the sea, then the footer. Always under water. */
 .app-dock { position: fixed; inset: auto 0 0; z-index: 40; display: grid; gap: var(--space-sm); color: var(--color-accent-ink); pointer-events: none; }
 .app-dock > * { pointer-events: auto; }
 
-/* The level filter of a door opened for one level: "All" and the five levels in the top line */
 .level-filter { display: flex; gap: 2px; margin-left: var(--space-sm); }
 .level-filter a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: var(--radius-pill); color: var(--color-muted); font: 500 var(--text-sm) var(--font-body); letter-spacing: .04em; text-decoration: none; }
 .level-filter a:hover { color: var(--color-ink); }

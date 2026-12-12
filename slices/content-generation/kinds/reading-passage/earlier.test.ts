@@ -1,13 +1,15 @@
+import { parseStrict } from "../../parse.ts";
 import { describe, expect, it } from "vitest";
 import type { ItemProgress, Mastery } from "@ibbun/progress";
 import type { JlptLevel } from "@ibbun/shared";
-import { StudyItemId } from "@ibbun/shared";
+import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { randomUUID } from "node:crypto";
+import { InvalidReason } from "../passage/reason.ts";
 import { contextOf, reasonOf } from "./context.ts";
 import { earlierItems, levelProgress } from "./earlier.ts";
 
 const progress = (mastery: Mastery, dueDay: number | null = null): ItemProgress => ({
-  studyItemId: StudyItemId.parse(randomUUID()),
+  studyItemId: parseStrict(StudyItemId, randomUUID(), "study item id"),
   mastery,
   known: mastery !== "learning",
   introduced: true,
@@ -27,6 +29,14 @@ describe("earlier items", () => {
     expect(order).toEqual([relearning, learning, youngSoon, youngLate, mature].map((p) => p.studyItemId));
   });
 
+  it("put an item with no due date level with one due at the epoch, keeping the order given", () => {
+    const undated = progress("young");
+    const epoch: ItemProgress = { ...progress("young"), due: new Date(0) };
+    const levels = levelsOf([undated, "N4"], [epoch, "N4"]);
+    expect(earlierItems([undated, epoch], levels, "N4", [], 5)).toEqual([undated.studyItemId, epoch.studyItemId]);
+    expect(earlierItems([epoch, undated], levels, "N4", [], 5)).toEqual([epoch.studyItemId, undated.studyItemId]);
+  });
+
   it("are at most the count asked for, of the batch's level, and never the batch itself", () => {
     const here = [progress("young", 1), progress("young", 2), progress("young", 3)];
     const other = progress("learning", 1);
@@ -36,6 +46,21 @@ describe("earlier items", () => {
     expect(earlierItems(met, levels, "N5", [here[0]!.studyItemId], 5)).toEqual([here[1]!, here[2]!].map((p) => p.studyItemId));
     expect(earlierItems(met, levels, "N5", [], 2)).toEqual([here[0]!, here[1]!].map((p) => p.studyItemId));
     expect(earlierItems(met, levels, "unlevelled", [], 5)).toEqual([unlevelled.studyItemId]);
+  });
+});
+
+describe("levels by item", () => {
+  it("gathers each Study Item's level candidates under it", async () => {
+    const { createFakeAuthoring, emptyGraph } = await import("@ibbun/content-graph/testing");
+    const { levelsByItem } = await import("./earlier.ts");
+    const graph = emptyGraph();
+    const provenanceId = randomUUID();
+    const life = { approval: "approved" as const, retired: false, provenanceId };
+    const item = randomUUID();
+    graph.levelCandidate.push({ id: randomUUID(), studyItemId: item, level: "N3", kind: "list", ...life });
+    graph.levelCandidate.push({ id: randomUUID(), studyItemId: item, level: "N5", kind: "list", ...life });
+    const levels = await levelsByItem(createFakeAuthoring(graph));
+    expect([...levels.keys()]).toEqual([item]);
   });
 });
 
@@ -57,15 +82,23 @@ describe("level progress", () => {
 });
 
 describe("the batch on a Generation Request", () => {
-  const context = { learnerId: randomUUID(), level: "N3", itemIds: [randomUUID()] } as never;
+  const context = { learnerId: parseStrict(LearnerId, randomUUID(), "learner id"), level: "N3" as const, itemIds: [parseStrict(StudyItemId, randomUUID(), "study item id")] };
 
   it("round-trips through the request's reason", () => {
     expect(contextOf(reasonOf(context))).toEqual(context);
   });
 
-  it("is null for a reason that is not ours or does not parse", () => {
+  it("is null for a reason that is not ours", () => {
     expect(contextOf("suspended")).toBeNull();
-    expect(contextOf("batch-text {not json")).toBeNull();
-    expect(contextOf('batch-text {"level":"N9"}')).toBeNull();
+  });
+
+  it.each([
+    ["is not JSON", "batch-text {not json"],
+    ["has an invalid level", 'batch-text {"level":"N9"}'],
+    ["has a key it should not", `batch-text ${JSON.stringify({ ...context, extra: 1 })}`],
+    ["has no items", `batch-text ${JSON.stringify({ ...context, itemIds: [] })}`],
+    ["has too many items", `batch-text ${JSON.stringify({ ...context, itemIds: Array.from({ length: 501 }, () => randomUUID()) })}`],
+  ])("is refused for our reason that %s", (_, reason) => {
+    expect(() => contextOf(reason)).toThrow(InvalidReason);
   });
 });

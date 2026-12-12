@@ -8,11 +8,6 @@ const live = { retired: false } as const;
 const katakana = /[ァ-ヶ]/g;
 const hiragana = (text: string) => text.replace(katakana, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 
-/**
- * Turns an approved Grammar Point's approved demonstrates-link Sentences into Draft Examples, up to the Example target,
- * and asks for each one's answer data (grammar-points.md#sentence-demonstrates-grammar-point). A Sentence that already
- * has an Example for the point, rejected ones included, is left alone, so a rerun makes nothing new. Returns how many it made.
- */
 export const linkExamples = async ({ auth, jobs }: { auth: Authoring; jobs: Jobs }, grammarPointIds: string[]): Promise<number> => {
   let made = 0;
   for (const studyItemId of grammarPointIds) {
