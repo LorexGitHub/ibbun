@@ -1,4 +1,3 @@
-/** Why something waits in the Content Approval queue (content-approval.md, import-pipeline.md#the-queue). */
 export const QUEUE_REASONS = [
   "stale override",
   "orphaned override",
