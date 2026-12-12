@@ -29,13 +29,13 @@ export const ssmParameters =
     const found: { name: string; value: string }[] = [];
     let NextToken: string | undefined;
     do {
-      const page = await ssm.send(new GetParametersByPathCommand({ Path: path, WithDecryption: true, NextToken }));
-      for (const raw of page.Parameters ?? []) {
+      const { Parameters: parameters = [], NextToken: next } = await ssm.send(new GetParametersByPathCommand({ Path: path, WithDecryption: true, NextToken }));
+      for (const raw of parameters) {
         const parameter = Parameter.safeParse(raw);
         if (!parameter.success) throw new Error(`invalid SSM parameter under ${path}:\n${z.prettifyError(parameter.error)}`);
         found.push({ name: parameter.data.Name, value: parameter.data.Value });
       }
-      NextToken = page.NextToken;
+      NextToken = next;
     } while (NextToken);
     return found;
   };

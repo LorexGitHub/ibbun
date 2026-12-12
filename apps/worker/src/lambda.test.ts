@@ -41,6 +41,13 @@ describe("worker Lambda handler", { timeout: 60_000 }, () => {
     expect(errors.mock.calls.some((call) => String(call[0]).includes("record bad rejected"))).toBe(true);
   });
 
+  it("reports only the malformed records when none is valid", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const handler = await load("postgres://nobody@127.0.0.1:1/none");
+    expect(await handler({ Records: [{ messageId: "bad", body: "{nope" }] })).toEqual({ batchItemFailures: [{ itemIdentifier: "bad" }] });
+    expect(errors).toHaveBeenCalled();
+  });
+
   it("rejects an event that is not an SQS event", async () => {
     const handler = await load("postgres://nobody@127.0.0.1:1/none");
     await expect(handler({ Records: "x" })).rejects.toThrow("invalid SQS event");

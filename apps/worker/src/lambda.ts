@@ -17,6 +17,6 @@ const run = sqsHandler(await jobHandlers(slices, { db: createDb(DATABASE_URL, { 
 
 export const handler = async (event: unknown): Promise<SqsBatchResponse> => {
   const { valid, rejected } = parseSqsEvent(event);
-  const ran = valid.length > 0 ? await run({ Records: valid }) : { batchItemFailures: [] };
+  const ran = await run({ Records: valid });
   return { batchItemFailures: [...rejected.map((itemIdentifier) => ({ itemIdentifier })), ...ran.batchItemFailures] };
 };
