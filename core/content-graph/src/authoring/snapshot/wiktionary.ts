@@ -14,14 +14,14 @@ const index = async (ctx: RunCtx): Promise<WordsByTitle> => {
   const withForms = new Set(forms.map((f) => f.wordId));
   const readings = (await ctx.tx.rows("wordReading", { retired: false })).filter((r) => levelled.has(r.wordId) && !withForms.has(r.wordId));
   const words: WordsByTitle = new Map();
-  for (const { text, wordId } of [...forms, ...readings]) words.set(text, [...new Set([...(words.get(text) ?? []), wordId])]);
+  for (const { text, wordId } of [...forms, ...readings]) words.set(text, [...new Set([...(words.get(text) || []), wordId])]);
   return words;
 };
 
 const indexes = new WeakMap<RunCtx, Promise<WordsByTitle>>();
 const wordsOf = async (ctx: RunCtx, title: string) => {
   if (!indexes.has(ctx)) indexes.set(ctx, index(ctx));
-  return (await indexes.get(ctx)!).get(title) ?? [];
+  return (await indexes.get(ctx)!).get(title) || [];
 };
 
 const home = async (ctx: RunCtx, title: string) => {

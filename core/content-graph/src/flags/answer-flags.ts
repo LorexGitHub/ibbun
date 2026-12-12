@@ -10,8 +10,8 @@ export type AnswerFlags = {
 };
 
 const isFlagOf = ({ reviewId, facet }: NewAnswerFlag) => (entry: QueueEntry) => {
-  const detail = entry.detail as Partial<NewAnswerFlag> | null;
-  return detail?.reviewId === reviewId && detail.facet === facet;
+  const detail = entry.detail as Partial<NewAnswerFlag>;
+  return detail.reviewId === reviewId && detail.facet === facet;
 };
 
 export const answerFlags = (s: Store, clock: Clock = systemClock): AnswerFlags => ({

@@ -38,7 +38,7 @@ export const pairs = (forms: string[], readings: string[]) =>
 export const successorKey = (gonePairs: string[], surviving: WordRecord[]): string | null => {
   const owners = new Map<string, Set<string>>();
   for (const record of surviving) {
-    for (const p of pairs(record.forms, record.readings.map((r) => r.text))) owners.set(p, (owners.get(p) ?? new Set()).add(record.key));
+    for (const p of pairs(record.forms, record.readings.map((r) => r.text))) owners.set(p, (owners.get(p) || new Set()).add(record.key));
   }
   const keys = new Set<string>();
   for (const p of gonePairs) {
@@ -51,7 +51,7 @@ export const successorKey = (gonePairs: string[], surviving: WordRecord[]): stri
 
 export const moveSpan = (target: string, text: string): { spanStart: number; spanEnd: number } | null => {
   const at = text.indexOf(target);
-  if (!target || at < 0 || text.indexOf(target, at + 1) >= 0) return null;
+  if (!target || at < 0 || text.indexOf(target, at + 1) !== -1) return null;
   return { spanStart: at, spanEnd: at + target.length };
 };
 

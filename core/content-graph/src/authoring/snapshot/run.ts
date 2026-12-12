@@ -69,7 +69,7 @@ const examples = ({ tx, counts, enqueue, r }: Base) => {
     settleSuspensions: async () => {
       for (const [id, before] of suspendedBefore) {
         const [item] = await tx.rows("studyItem", { id });
-        if (!item?.retired && (await r.checkSuspension(id)) && !before) counts.suspended++;
+        if (!item!.retired && (await r.checkSuspension(id)) && !before) counts.suspended++;
       }
     },
 

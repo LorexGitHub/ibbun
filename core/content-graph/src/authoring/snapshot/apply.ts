@@ -54,11 +54,12 @@ const applyRecords = async <D extends Dataset>(ctx: RunCtx, dataset: D, records:
 
 const run = async <D extends Dataset>(tx: Store, clock: Clock, dataset: D, importRunId: string, info: Run, records: Records[D][], options: SnapshotOptions) => {
   await tx.insert("importRun", [{ id: importRunId, dataset, ...info, status: "applying", counts: {}, appliedAt: null }]);
-  const ctx = runContext(tx, clock, dataset, importRunId, options.senseThreshold ?? 0.5);
+  const { senseThreshold = 0.5 } = options;
+  const ctx = runContext(tx, clock, dataset, importRunId, senseThreshold);
   const ids = new Map((await tx.rows("sourceKey", { dataset })).map((k) => [k.upstreamKey, k.recordId]));
   const total = ids.size;
   await applyRecords(ctx, dataset, records, ids);
-  const reasons = options.release ? [] : tripped(ctx.counts, total, options.breaker ?? DEFAULT_BREAKER);
+  const reasons = options.release ? [] : tripped(ctx.counts, total, options.breaker || DEFAULT_BREAKER);
   if (reasons.length) throw new Tripped(ctx.counts, reasons, ctx.notes);
   await tx.update("importRun", { id: importRunId }, { status: "applied", counts: ctx.counts, appliedAt: clock.now() });
   return { counts: ctx.counts, notes: ctx.notes };

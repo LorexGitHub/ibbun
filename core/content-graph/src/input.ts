@@ -47,7 +47,7 @@ const SCALARS: Record<string, z.ZodType> = {
   json,
 };
 
-const enumValuesOf = (column: PgColumn, table: string) => column.enumValues ?? (column.name === "approval" ? APPROVALS : TEXT_ENUMS[`${table}.${column.name}`]);
+const enumValuesOf = (column: PgColumn, table: string) => column.enumValues || (column.name === "approval" ? APPROVALS : TEXT_ENUMS[`${table}.${column.name}`]);
 
 const valueSchema = (column: PgColumn, table: string): z.ZodType => {
   const enumValues = enumValuesOf(column, table);
