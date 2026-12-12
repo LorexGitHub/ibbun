@@ -57,7 +57,6 @@ const Feedback = ({ prompt, marked }: { prompt: QuizPrompt; marked: Marked[] }) 
   );
 };
 
-/** The state of one question: what is typed, what was tried before, and how it was marked. */
 const useQuestion = (prompt: QuizPrompt, preferences: Preferences, onDone: (given: Given[], timeToAnswerMs: number) => void) => {
   const started = useRef(Date.now());
   const attempts = useRef(perFacet<string[]>(() => []));
@@ -66,7 +65,6 @@ const useQuestion = (prompt: QuizPrompt, preferences: Preferences, onDone: (give
   const [marked, setMarked] = useState<Marked[] | null>(null);
   const swell = useSwell();
 
-  /** Not an answer, or an alternate's nudge: the try is kept in attempts[], never graded, and the field is cleared. */
   const refuse = (refused: ReturnType<typeof notAnswers>) => {
     setNotes(Object.fromEntries(refused.map((r) => [r.facet, r.note])));
     for (const r of refused) attempts.current[r.facet] = [...attempts.current[r.facet], r.input];
@@ -81,7 +79,6 @@ const useQuestion = (prompt: QuizPrompt, preferences: Preferences, onDone: (give
       return { facet, input, passed: result.outcome === "pass", message: result.message };
     });
     setMarked(results);
-    // A right answer sends a swell along the surface; a miss does not (ADR 0024).
     if (results.every((m) => m.passed)) swell();
   };
 
@@ -104,7 +101,6 @@ const useQuestion = (prompt: QuizPrompt, preferences: Preferences, onDone: (give
   };
 };
 
-/** One quiz question: the Sentence and the answer field in the sky, the actions in the seabed. A miss is shown with its answer; the quiz asks it again later. */
 export const QuestionCard = (props: { prompt: QuizPrompt; preferences: Preferences; water: Water; head: ReactNode; onDone: (given: Given[], timeToAnswerMs: number) => void }) => {
   const { prompt, preferences, water, head, onDone } = props;
   const q = useQuestion(prompt, preferences, onDone);

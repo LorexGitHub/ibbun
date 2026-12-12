@@ -4,7 +4,6 @@ import { createDb, type Db } from "@ibbun/db";
 import { startTestPostgres, type TestPostgres } from "@ibbun/db/testing";
 import { migrateProgress } from "../testing.ts";
 
-/** A fresh database with the progress tables for the calling test file. Read `.db` inside tests. */
 export const useProgressDb = (): { db: Db } => {
   const ref = {} as { db: Db; pg: TestPostgres };
   beforeAll(async () => {
