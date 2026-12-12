@@ -6,6 +6,7 @@ import { levelOf } from "../../src/checks.ts";
 import type { ApprovalConfig } from "../../src/config.ts";
 import { askReviewer, judge, type Judgement } from "../../src/reviewer.ts";
 import { fill, rubricFor } from "../../src/rubrics.ts";
+import { entryDetail } from "../../src/entry-detail.ts";
 
 const AnswerFlagDetail = z.strictObject({ reviewId: z.uuid(), facet: z.string().min(1).max(100), input: z.string().max(1000) });
 export type AnswerFlagDetail = z.infer<typeof AnswerFlagDetail>;
@@ -16,11 +17,7 @@ const rubric = () => rubricFor("flags");
 
 const normalise = (input: string) => input.normalize("NFKC").trim().replace(/[。！？]$/u, "");
 
-const detailOf = (entry: QueueEntry): AnswerFlagDetail => {
-  const parsed = AnswerFlagDetail.safeParse(entry.detail);
-  if (!parsed.success) throw new Error(`answer flag ${entry.id} has no review, facet and input`);
-  return parsed.data;
-};
+const detailOf = (entry: QueueEntry): AnswerFlagDetail => entryDetail(AnswerFlagDetail, entry, `answer flag ${entry.id} has no review, facet and input`);
 
 const lines = (answers: Row<"exampleAnswer">[]) => answers.map((x) => `- ${x.written}${x.reading ? ` (${x.reading})` : ""}`).join("\n") || "none";
 

@@ -6,6 +6,7 @@ import type { ApprovalConfig } from "../../src/config.ts";
 import { exampleDraft, type Rec } from "../../src/drafts.ts";
 import { judge, askReviewer, type Judgement } from "../../src/reviewer.ts";
 import { fill, rubricFor } from "../../src/rubrics.ts";
+import { entryDetail } from "../../src/entry-detail.ts";
 
 export const REFRESH_REASONS = ["stale override", "orphaned override", "example redrafted", "superseded", "unmatched sense"] as const satisfies readonly QueueReason[];
 export type RefreshReason = (typeof REFRESH_REASONS)[number];
@@ -20,11 +21,7 @@ export type RefreshDeps = { authoring: Authoring; llm: Llm; config: ApprovalConf
 
 const OverrideDetail = z.strictObject({ overrideId: z.uuid(), field: z.string().min(1).max(100).optional(), suggestedTarget: z.uuid().optional() });
 
-const detailOf = (entry: QueueEntry) => {
-  const parsed = OverrideDetail.safeParse(entry.detail);
-  if (!parsed.success) throw new Error(`queue entry ${entry.id} has a bad override detail: ${z.prettifyError(parsed.error)}`);
-  return parsed.data;
-};
+const detailOf = (entry: QueueEntry) => entryDetail(OverrideDetail, entry, `queue entry ${entry.id} has a bad override detail`);
 const show = (value: unknown): string => (value === undefined || value === null ? "none" : typeof value === "string" ? value : JSON.stringify(value));
 
 const UPSTREAM_TABLES = ["wordForm", "wordReading", "wordSense"] as const;

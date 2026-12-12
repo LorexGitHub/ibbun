@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { ApprovalConfig } from "../../src/config.ts";
 import { askReviewer, judge, type Judgement } from "../../src/reviewer.ts";
 import { fill, rubricFor } from "../../src/rubrics.ts";
+import { entryDetail } from "../../src/entry-detail.ts";
 
 export type MergeDeps = { authoring: Authoring; llm: Llm; config: ApprovalConfig };
 
@@ -21,11 +22,7 @@ const describePoint = async (a: Authoring, studyItemId: string): Promise<string>
   return `${point.title} (forms: ${point.forms.map((f) => f.text).join("、")}) — ${point.meaning}${levels.length ? ` [${levels.join(", ")}]` : ""}`;
 };
 
-const detailOf = (entry: QueueEntry): MergeDetail => {
-  const parsed = MergeDetail.safeParse(entry.detail);
-  if (!parsed.success) throw new Error(`merge proposal ${entry.id} names no hanabira point and Tanos entry`);
-  return parsed.data;
-};
+const detailOf = (entry: QueueEntry): MergeDetail => entryDetail(MergeDetail, entry, `merge proposal ${entry.id} names no hanabira point and Tanos entry`);
 
 const applyMerge = async (a: Authoring, { hanabiraId, tanosId }: MergeDetail & { tanosId: string }, decider: Decider, verdicts: { criterion: string; pass: boolean; note: string }[]) => {
   const have = new Set((await a.rows("levelCandidate", { studyItemId: hanabiraId, retired: false })).map((l) => l.level));
