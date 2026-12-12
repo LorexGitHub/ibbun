@@ -58,14 +58,5 @@
     "comment-not-why": 10,
     "parse-without-400": 9,
     "strict-object": 20
-  },
-  "slices/import": {
-    "comment-count": 12,
-    "comment-jsdoc": 180,
-    "comment-not-why": 16,
-    "comment-reference": 3,
-    "parse-without-400": 11,
-    "strict-object": 26,
-    "unsafe-cast": 2
   }
 }
