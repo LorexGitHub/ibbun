@@ -31,4 +31,34 @@ describe("eventBridgeCron", () => {
     expect(() => eventBridgeCron("0 12 * *")).toThrow(/five-field/);
     expect(() => eventBridgeCron("0 12 * * * *")).toThrow(/five-field/);
   });
+
+  it.each([
+    ["60 12 * * *", "minute"],
+    ["0 24 * * *", "hour"],
+    ["0 12 0 * *", "day of month"],
+    ["0 12 32 * *", "day of month"],
+    ["0 12 * 13 *", "month"],
+    ["0 12 * * 8", "day of week"],
+    ["0 12 * * 0-7", "day of week"],
+    ["0 12 * * 5-1", "day of week"],
+    ["0 12 * * 1-", "day of week"],
+    ["0 12 * * FUN", "day of week"],
+    ["0 12 * * ?", "day of week"],
+    ["0 12 * * 1)", "day of week"],
+    ["*/0 12 * * *", "minute"],
+    ["*/100 12 * * *", "minute"],
+    ["*/05 12 * * *", "minute"],
+    ["0/5 12 * * *", "minute"],
+    ["0,,5 12 * * *", "minute"],
+  ])("rejects %s as a bad %s", (bad, field) => {
+    expect(() => eventBridgeCron(bad)).toThrow(`bad ${field}`);
+  });
+
+  it.each([" 0 12 * * *", "0 12 * * * ", "0  12 * * *", "0\t12 * * *", ""])("rejects whitespace it would have repaired: %j", (bad) => {
+    expect(() => eventBridgeCron(bad)).toThrow(/five-field/);
+  });
+
+  it("accepts steps, month names and ranges", () => {
+    expect(eventBridgeCron("0-30/10 8-17/3 * JAN-MAR 1-5")).toBe("cron(0-30/10 8-17/3 ? JAN-MAR MON-FRI *)");
+  });
 });
