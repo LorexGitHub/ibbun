@@ -1,15 +1,16 @@
-// @vitest-environment happy-dom
+// why: @vitest-environment happy-dom renders React
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
 import type { DueResponse, ReviewPrompt, SubmitResponse } from "../contract.ts";
 import { clearUntil, doorsAfter, tallied } from "./ending.ts";
 import { ReviewsScreen } from "./ReviewsScreen.tsx";
+import { parsed } from "../parse.ts";
 
 afterEach(cleanup);
 
-const ID_A = StudyItemId.parse("00000000-0000-4000-8000-000000000001");
-const ID_B = StudyItemId.parse("00000000-0000-4000-8000-000000000002");
+const ID_A = parsed(StudyItemId, "00000000-0000-4000-8000-000000000001");
+const ID_B = parsed(StudyItemId, "00000000-0000-4000-8000-000000000002");
 
 describe("the line of fact when nothing is due", () => {
   const now = new Date(2026, 10, 12, 9, 5);
