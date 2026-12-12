@@ -30,7 +30,6 @@ const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }
   );
 };
 
-/** The right end of the bar: a way in for a visitor, and the account menu for a Learner. */
 export const AccountMenu = ({ who, nav, onSignOut }: { who: Who; nav: NavEntry[]; onSignOut: () => void }) => {
   if (who.state === "loading") return <span className="who" aria-hidden />;
   if (who.state === "out")

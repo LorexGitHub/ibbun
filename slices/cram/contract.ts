@@ -1,51 +1,100 @@
 import { z } from "zod";
 import { JlptLevel, StudyItemId } from "@ibbun/shared";
-import type { StudyItemSummary } from "@ibbun/content-graph";
-import type { AnswerData } from "@ibbun/content-graph/grade";
 
-/** Where the Learner stands with a Study Item. One they have not been taught is New. */
 export const CramMastery = z.enum(["new", "learning", "young", "mature", "relearning"]);
 export type CramMastery = z.infer<typeof CramMastery>;
 
-/** A Study Item in the picker's list, with the Learner's Mastery of it. */
-export type CramItem = StudyItemSummary & { mastery: CramMastery };
+export const MAX_QUERY_LENGTH = 100;
+export const MAX_INPUT_LENGTH = 200;
+export const MAX_ATTEMPTS = 50;
+export const MAX_ANSWER_MS = 24 * 60 * 60 * 1000;
+export const MAX_SUBMISSION_BYTES = 16 * 1024;
 
-/** `GET /items`: Grammar Points found by a search, or listed for a level, optionally narrowed to one Mastery. Locked Grammar Points are listed too. */
+const Text = z.string().max(10_000);
+const ExampleId = z.uuid();
+
+const CramItem = z.strictObject({
+  id: StudyItemId,
+  type: z.enum(["kanji", "word", "grammar_point"]),
+  level: JlptLevel.nullable(),
+  label: Text,
+  reading: Text.nullable(),
+  meaning: Text.nullable(),
+  mastery: CramMastery,
+});
+export type CramItem = z.infer<typeof CramItem>;
+export const CramItems = z.array(CramItem).max(10_000);
+
 export const ItemQuery = z
-  .object({ q: z.string().trim().min(1).optional(), level: JlptLevel.optional(), mastery: CramMastery.optional() })
-  .refine((query) => query.q || query.level, { message: "give q or level" });
+  .strictObject({
+    q: z.string().max(MAX_QUERY_LENGTH).refine((q) => q.trim() !== "", "q is not blank").optional(),
+    level: JlptLevel.optional(),
+    mastery: CramMastery.optional(),
+  })
+  .refine((query) => query.q !== undefined || query.level !== undefined, { message: "give q or level" });
 export type ItemQuery = z.infer<typeof ItemQuery>;
+
+export const QuestionQuery = z.strictObject({ after: ExampleId.optional() });
 
 export const FacetName = z.enum(["japanese", "meaning"]);
 export type FacetName = z.infer<typeof FacetName>;
 
-/** One thing the Learner is asked: the answer data lets the web client give instant feedback; the API grades again. */
-export type QuestionFacet = { facet: FacetName; label: string; answerData: AnswerData };
-
-export type Question = {
-  studyItemId: string;
-  exampleId: string;
-  /** The Sentence cut at the Example's target, which the Learner fills in. */
-  sentence: { before: string; target: string; after: string };
-  translationEn: string | null;
-  hint: string | null;
-  facets: QuestionFacet[];
-};
-
-/** `POST /answers`: what the Learner typed, once per facet, plus what they did on the way. */
-export const Submission = z.object({
-  studyItemId: StudyItemId,
-  exampleId: z.string().min(1),
-  facets: z.array(z.object({ facet: FacetName, input: z.string() })).min(1),
-  attempts: z.array(z.object({ facet: FacetName, input: z.string() })).default([]),
-  hintsOpened: z.array(z.string()).default([]),
-  revealed: z.boolean().default(false),
-  timeToAnswerMs: z.number().int().nonnegative().optional(),
+const Answer = z.strictObject({
+  id: z.string().max(64),
+  written: Text,
+  reading: Text.nullish(),
+  message: Text.nullish(),
 });
-export type Submission = z.input<typeof Submission>;
-export type SubmissionData = z.output<typeof Submission>;
+const Answers = z.array(Answer).max(1_000);
 
-export type FacetOutcome = { facet: FacetName; outcome: "pass" | "fail" | "retry"; matchedAnswerId?: string; message?: string };
+const JapaneseAnswerData = z.strictObject({ facet: z.literal("japanese"), accepted: Answers, alternates: Answers, knownWrong: Answers });
+const MeaningAnswerData = z.strictObject({
+  facet: z.literal("meaning"),
+  meanings: z.array(z.strictObject({ id: z.string().max(64), text: Text })).max(1_000),
+  knownWrong: z.array(z.strictObject({ id: z.string().max(64), answer: Text, explanation: Text })).max(1_000),
+});
 
-/** `retry`: an input was empty, had Latin letters or matched an alternate; nothing was graded or logged. */
-export type Verdict = { status: "retry"; results: FacetOutcome[] } | { status: "graded"; passed: boolean; results: FacetOutcome[] };
+const QuestionFacet = z.strictObject({ facet: FacetName, label: Text, answerData: z.discriminatedUnion("facet", [JapaneseAnswerData, MeaningAnswerData]) });
+export type QuestionFacet = z.infer<typeof QuestionFacet>;
+
+export const Question = z.strictObject({
+  studyItemId: StudyItemId,
+  exampleId: ExampleId,
+  sentence: z.strictObject({ before: Text, target: Text, after: Text }),
+  translationEn: Text.nullable(),
+  hint: Text.nullable(),
+  facets: z.array(QuestionFacet).min(1).max(2),
+});
+export type Question = z.infer<typeof Question>;
+
+const Typed = z.strictObject({ facet: FacetName, input: z.string().max(MAX_INPUT_LENGTH) });
+const Attempt = z.strictObject({ facet: FacetName, input: z.string().min(1).max(MAX_INPUT_LENGTH).refine((s) => s.trim() !== "", "an attempt is not blank") });
+
+export const Submission = z
+  .strictObject({
+    studyItemId: StudyItemId,
+    exampleId: ExampleId,
+    facets: z.array(Typed).min(1).max(2),
+    attempts: z.array(Attempt).max(MAX_ATTEMPTS),
+    hintsOpened: z.array(z.literal("hint")).max(1),
+    revealed: z.boolean(),
+    timeToAnswerMs: z.number().int().nonnegative().max(MAX_ANSWER_MS).optional(),
+  })
+  .refine((s) => s.revealed || s.facets.every((f) => f.input.trim() !== ""), { message: "type an answer or reveal it", path: ["facets"] });
+export type Submission = z.infer<typeof Submission>;
+
+export const FacetOutcome = z.strictObject({
+  facet: FacetName,
+  outcome: z.enum(["pass", "fail", "retry"]),
+  matchedAnswerId: z.string().max(64).optional(),
+  message: Text.optional(),
+});
+export type FacetOutcome = z.infer<typeof FacetOutcome>;
+
+export const Verdict = z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("retry"), results: z.array(FacetOutcome).max(2) }),
+  z.strictObject({ status: z.literal("graded"), passed: z.boolean(), results: z.array(FacetOutcome).max(2) }),
+]);
+export type Verdict = z.infer<typeof Verdict>;
+
+export const ErrorBody = z.looseObject({ message: Text });

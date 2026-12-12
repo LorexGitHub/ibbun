@@ -6,6 +6,7 @@ import type { PracticeText, Texts } from "@ibbun/progress";
 import { LearnerId } from "@ibbun/shared";
 import { definePlan, type Kind, type Services } from "../kind.ts";
 import { factsOf, subjects, writePassageDraft, type PassageDraft } from "../passage/draft.ts";
+import { idsOf, lengthRange, savePlan, TextPlan } from "../passage/plan.ts";
 import { reasonCodec } from "../passage/reason.ts";
 import { earlierItems, levelsByItem } from "../reading-passage/earlier.ts";
 import { passageShape, type Shape } from "./plan-numbers.ts";
@@ -18,7 +19,9 @@ const Line = z.object({ text: z.string().min(1), translationEn: z.string().min(1
 const Passage = z.object({ title: z.string().min(1), sentences: z.array(Line).min(1) });
 
 /** The Practice Text a request is for; its choices are on the record `reading` or `listening` wrote. */
-const PracticeContext = z.object({ learnerId: LearnerId, practiceTextId: z.uuid() });
+const PracticeContext = z.object({ learnerId: LearnerId, practiceTextId: z.uuid(),
+  plan: TextPlan.optional(),
+});
 type PracticeContext = z.output<typeof PracticeContext>;
 const { reasonOf, contextOf } = reasonCodec(`${KIND} `, PracticeContext);
 
@@ -54,6 +57,7 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
 
   const shape = form.shape(text);
   const weakest = await weakestKnown(auth, services, text, shape.weakest);
+  await savePlan(auth, request, reasonOf({ ...context, plan: { givenIds: idsOf(weakest), length: lengthRange(shape.size) } }));
   const prompt = [
     ...form.ask(text, shape),
     ...(text.topic ? [`Topic: ${text.topic}`] : []),
