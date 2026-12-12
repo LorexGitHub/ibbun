@@ -64,7 +64,7 @@ describe("parseTheme", () => {
     expect(parseTheme('{"palette":"matcha","mode":"dark"}')).toEqual({ palette: "matcha", mode: "dark" });
   });
 
-  it.each(["not json", "null", "[]", '{"palette":"ai"}', '{"palette":"neon","mode":"dark"}', '{"palette":"ai","mode":"sepia"}', '{"palette":"ai","mode":"dark","extra":1}'])(
+  it.each(["not json", "null", "[]", '{"palette":"ai"}', '{"palette":"neon","mode":"dark"}', '{"palette":"ai","mode":"sepia"}', '{"palette":"ai","mode":"dark","extra":1}', '{"palette":"ai","shade":"dark"}', '{"tint":"ai","mode":"dark"}'])(
     "refuses %s",
     (raw) => expect(() => parseTheme(raw)).toThrow(),
   );
