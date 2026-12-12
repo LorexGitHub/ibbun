@@ -1,10 +1,11 @@
-import type { Nlp, Token } from "./nlp.ts";
+import { assertText, type Nlp, type Token } from "./nlp.ts";
 
-/**
- * A deterministic stand-in for Sudachi. It splits text by longest match
- * against the tokens it was given, and rejects text it has no token for,
- * so a test never passes on a reading the fake made up.
- */
+const last = (tokens: Token[]): Token => {
+  const token = tokens.at(-1);
+  if (!token) throw new Error("fake nlp has no previous token");
+  return token;
+};
+
 export const createFakeNlp = (lexicon: readonly Token[]): Nlp => {
   const longestFirst = [...lexicon].sort((a, b) => b.surface.length - a.surface.length);
 
@@ -16,8 +17,9 @@ export const createFakeNlp = (lexicon: readonly Token[]): Nlp => {
 
   return {
     async tokenize(text) {
+      assertText(text);
       const tokens: Token[] = [];
-      for (let start = 0; start < text.length; start += tokens.at(-1)!.surface.length) tokens.push(matchAt(text, start));
+      for (let start = 0; start < text.length; start += last(tokens).surface.length) tokens.push(matchAt(text, start));
       return tokens;
     },
   };

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createFakeContentGraph, n5Fixture } from "@ibbun/content-graph/testing";
 import { StudyItemId } from "@ibbun/shared";
+import { parsed } from "./parsed.ts";
 import { createTeacher } from "./teach.ts";
 
 const setup = () => {
   const { graph } = n5Fixture();
-  const ofType = (type: string) => StudyItemId.parse(graph.studyItem.find((i) => i.type === type)!.id);
+  const ofType = (type: string) => parsed(StudyItemId, graph.studyItem.find((i) => i.type === type)!.id);
   return { graph, ofType, teacher: () => createTeacher(createFakeContentGraph(graph)) };
 };
 
@@ -37,7 +38,7 @@ describe("teaching", () => {
   });
 
   it("knows no Study Item that does not exist", async () => {
-    const missing = StudyItemId.parse("00000000-0000-4000-8000-000000000999");
+    const missing = parsed(StudyItemId, "00000000-0000-4000-8000-000000000999");
     expect(await setup().teacher().teach(missing)).toBeNull();
     expect(await setup().teacher().isTaught(missing)).toBe(false);
   });
