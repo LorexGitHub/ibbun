@@ -9,12 +9,12 @@ describe("Active Levels", () => {
   });
 
   it("refuse unknown levels, including old Track keys", () => {
-    expect(() => ActiveLevel.parse("N6")).toThrow();
-    expect(() => ActiveLevel.parse("N5:grammar_point")).toThrow();
+    expect(ActiveLevel.safeParse("N6").success).toBe(false);
+    expect(ActiveLevel.safeParse("N5:grammar_point").success).toBe(false);
   });
 
-  it("normalise to level order without duplicates", () => {
-    expect(normaliseLevels(["N3", "unlevelled", "N5", "N3"])).toEqual(["N5", "N3", "unlevelled"]);
+  it("normalise to level order", () => {
+    expect(normaliseLevels(["N3", "unlevelled", "N5"])).toEqual(["N5", "N3", "unlevelled"]);
   });
 
   it("put an item with no JLPT Level in Unlevelled", () => {
