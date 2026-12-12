@@ -63,3 +63,9 @@ describe("the running error rate", () => {
     expect(exceedsThreshold(of(6, 50), DEFAULT_SAMPLING)).toBe(true);
   });
 });
+
+describe("freshState", () => {
+  it("starts a kind with no version, no calibration left, unpaused", () => {
+    expect(freshState("japanese-explanation")).toEqual({ kind: "japanese-explanation", version: null, calibrationLeft: 0, paused: false, resumedAt: null });
+  });
+});

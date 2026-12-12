@@ -43,8 +43,6 @@ const visible = (row: { approval: string; retired: boolean }) => row.approval ==
 export const levelOf = async (a: Authoring, studyItemId: string): Promise<Level> =>
   currentLevel(await a.rows("levelCandidate", { studyItemId }));
 
-const byLevel = (x: { level: Level }, y: { level: Level }) =>
-  x.level === null ? (y.level === null ? 0 : 1) : y.level === null ? -1 : compareLevels(x.level, y.level);
 
 const linkTokens = async (a: Authoring, tokens: StoredToken[]): Promise<LinkedToken[]> => {
   const wordFor = async (lemma: string): Promise<LinkedToken["word"]> => {
@@ -52,7 +50,8 @@ const linkTokens = async (a: Authoring, tokens: StoredToken[]): Promise<LinkedTo
     const readings = forms.length ? [] : (await a.rows("wordReading", { text: lemma })).filter(visible);
     const ids = [...new Set([...forms, ...readings].map((r) => r.wordId))];
     const words = await Promise.all(ids.map(async (id) => ({ id, level: await levelOf(a, id) })));
-    return words.sort(byLevel)[0] ?? null;
+    const levelled = words.flatMap((w) => (w.level ? [{ id: w.id, level: w.level }] : [])).sort((x, y) => compareLevels(x.level, y.level));
+    return levelled[0] || words[0] || null;
   };
   return Promise.all(tokens.map(async (token) => ({ ...token, word: await wordFor(token.lemma) })));
 };
@@ -148,9 +147,10 @@ const explanationTarget = (a: Authoring, { explanation }: ExplanationDraft): Pro
 
 const fromWiktionary = async (a: Authoring, provenanceId: string): Promise<boolean> => {
   const [provenance] = await a.rows("provenance", { id: provenanceId });
-  if (provenance?.source.kind !== "import") return false;
-  const [run] = await a.rows("importRun", { id: provenance.source.importRunId });
-  return run?.dataset === WIKTIONARY;
+  const { source } = provenance!;
+  if (source.kind !== "import") return false;
+  const [run] = await a.rows("importRun", { id: source.importRunId });
+  return run!.dataset === WIKTIONARY;
 };
 
 const wiktionaryReferences = async (a: Authoring, { explanation }: ExplanationDraft): Promise<string[]> => {

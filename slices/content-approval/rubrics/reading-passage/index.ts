@@ -53,8 +53,8 @@ export const checkBatchText = async (a: Authoring, nlp: Nlp, progress: Progress,
 };
 
 export const batchTextValues = ({ level, record, previous, lines }: BatchTextDraft, check: BatchTextCheck): Record<string, string> => ({
-  level: level ?? "Unlevelled",
-  passageType: record?.passageType ?? "not recorded",
+  level: level || "Unlevelled",
+  passageType: record?.passageType || "not recorded",
   episode: record ? String(record.episode) : "not recorded",
   episodeSummary: previous ? `Cast: ${previous.cast.join("、")}\n${previous.episodeSummary}` : "none: this is the first episode",
   items: check.items.map((name) => `- ${name}`).join("\n") || "none",

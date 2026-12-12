@@ -54,7 +54,7 @@ const itemOf = async (a: Authoring, id: string): Promise<TextItem | undefined> =
 export const textItems = async (a: Authoring, ids: readonly string[]): Promise<TextItem[]> =>
   (await Promise.all(ids.map((id) => itemOf(a, id)))).filter((item): item is TextItem => item !== undefined);
 
-export const itemLabel = (item: TextItem): string => `Grammar Point ${item.title ?? item.id}`;
+export const itemLabel = (item: TextItem): string => `Grammar Point ${item.title || item.id}`;
 
 export const TextPlan = z.strictObject({
   givenIds: z.array(z.string().min(1).max(100)).max(500),
@@ -75,7 +75,7 @@ export const contextOf = <S extends z.ZodType>(prefix: string, schema: S, reason
 };
 
 export const sentenceLines = (lines: readonly PassageLine[]): string =>
-  lines.map(({ link, sentence }) => `${link.speaker ? `${link.speaker}: ` : ""}${sentence.text} (${sentence.translationEn ?? "none"})`).join("\n");
+  lines.map(({ link, sentence }) => `${link.speaker ? `${link.speaker}: ` : ""}${sentence.text} (${sentence.translationEn || "none"})`).join("\n");
 
 export const questionFailures = (questions: readonly { choices: readonly string[]; answer: number }[]): Failure[] => [
   ...(questions.length === 2 ? [] : [{ check: "questions", message: `There are ${questions.length} questions, not 2.` }]),

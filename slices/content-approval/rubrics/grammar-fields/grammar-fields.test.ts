@@ -199,3 +199,12 @@ describe("what the reviewer is told when a field is empty", () => {
     expect(grammarFieldsValues({ ...bare!, point: { ...bare!.point, notes: null } }, { failures: [], level: "N4" })).toMatchObject({ links: "none", notes: "none", level: "N4" });
   });
 });
+
+describe("what the reviewer is told of a conjugated token", () => {
+  it("names its conjugation form", async () => {
+    const w = await world();
+    w.graph.sentence[0]!.tokens[0]!.conjugationForm = "連用形";
+    const [draft] = await grammarFieldsDrafts(w.a, w.run.id);
+    expect(grammarFieldsValues(draft!, { failures: [], level: "N4" }).links).toContain("食べ/食べる/動詞/連用形");
+  });
+});

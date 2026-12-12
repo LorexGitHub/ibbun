@@ -39,8 +39,8 @@ export const grammarFieldsDrafts = async (a: Authoring, runId: string): Promise<
 const missingFields = (point: Row<"grammarPoint">): Failure[] =>
   [
     [!point.title.trim(), "The title is missing."],
-    [point.forms.length === 0, "There is no surface form."],
-    [point.formation.length === 0, "The formation is missing."],
+    [!point.forms.length, "There is no surface form."],
+    [!point.formation.length, "The formation is missing."],
     [!point.meaning.trim(), "The English meaning is missing."],
     [point.matcherRule == null, "There is no Matcher Rule."],
   ].flatMap(([missing, message]) => (missing ? [{ check: "required-field", message: message as string }] : []));
@@ -48,7 +48,7 @@ const missingFields = (point: Row<"grammarPoint">): Failure[] =>
 export const checkGrammarFields = async (a: Authoring, { point }: GrammarFieldsDraft): Promise<GrammarFieldsCheck> => {
   const examples = (await a.rows("example", { studyItemId: point.studyItemId, retired: false })).filter((e) => e.approval !== "rejected");
   const sentences = (await Promise.all(examples.map((e) => a.rows("sentence", { id: e.sentenceId })))).flat();
-  const own = sentences.filter((s) => s.tokens.length > 0);
+  const own = sentences.filter((s) => s.tokens.length);
   const failures = [...missingFields(point), ...(point.matcherRule == null ? [] : checkMatcherRule(point.matcherRule as MatcherRule, own))];
   const candidates = (await a.rows("levelCandidate", { studyItemId: point.studyItemId, retired: false })).filter((c) => c.approval !== "rejected");
   return { failures, level: currentLevel(candidates.map((c) => ({ ...c, approval: "approved" as const }))) };
@@ -56,7 +56,7 @@ export const checkGrammarFields = async (a: Authoring, { point }: GrammarFieldsD
 
 const orNone = (text: string | null | undefined): string => text || "none";
 
-const tokenLine = (t: Row<"sentence">["tokens"][number]) => `${t.surface}/${t.lemma}/${t.partOfSpeech.join("-")}/${t.conjugationForm ?? "-"}`;
+const tokenLine = (t: Row<"sentence">["tokens"][number]) => `${t.surface}/${t.lemma}/${t.partOfSpeech.join("-")}/${t.conjugationForm || "-"}`;
 
 const linkLine = ({ sentence, link }: GrammarFieldsDraft["links"][number]): string =>
   `- ${sentence.text} (${orNone(sentence.translationEn)}) 「${sentence.text.slice(link.spanStart, link.spanEnd)}」` +
@@ -65,7 +65,7 @@ const linkLine = ({ sentence, link }: GrammarFieldsDraft["links"][number]): stri
 
 export const grammarFieldsValues = ({ point, links }: GrammarFieldsDraft, check: GrammarFieldsCheck): Record<string, string> => ({
   target: point.title,
-  level: check.level ?? "Unlevelled",
+  level: check.level || "Unlevelled",
   title: point.title,
   forms: orNone(point.forms.map((f) => `${f.text} (${f.register})`).join("、")),
   formation: orNone(point.formation.join(" + ")),

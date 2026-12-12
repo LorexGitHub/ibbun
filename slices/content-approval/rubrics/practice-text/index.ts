@@ -44,7 +44,7 @@ export const practiceTextValues = ({ record, passage, lines }: PracticeTextDraft
   level: record.level,
   textType: record.passageType,
   length: record.length,
-  topic: record.topic ?? "none chosen",
+  topic: record.topic || "none chosen",
   sentences: sentenceLines(lines),
   questions: passage.form === "dialogue" ? questionLines(passage.comprehensionQuestions) : "none: this is a passage",
 });
