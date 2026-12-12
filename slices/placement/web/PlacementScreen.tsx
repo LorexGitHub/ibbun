@@ -10,6 +10,23 @@ const flipped = (ticked: ReadonlySet<string>, ids: string[]): ReadonlySet<string
   return next;
 };
 
+const fetchList = async (level: JlptLevel): Promise<PlacementList | string> => {
+  const res = await fetch(`/api/placement/${level}`);
+  const parsed = res.ok ? PlacementList.safeParse(await res.json()) : null;
+  if (parsed?.success) return parsed.data;
+  return res.status === 401 ? "Log in to use Placement." : "Placement could not load this level.";
+};
+
+const saveTicks = async (level: JlptLevel, studyItemIds: string[]): Promise<number | null> => {
+  const res = await fetch(`/api/placement/${level}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ studyItemIds }),
+  });
+  const result = res.ok ? PlacementResult.safeParse(await res.json()) : null;
+  return result?.success ? result.data.recorded : null;
+};
+
 export const PlacementScreen = () => {
   const filter = useLevelFilter();
   const [picked, setLevel] = useState<JlptLevel>("N5");
@@ -22,11 +39,10 @@ export const PlacementScreen = () => {
   current.current = level;
 
   const load = useCallback(async (l: JlptLevel) => {
-    const res = await fetch(`/api/placement/${l}`);
+    const result = await fetchList(l);
     if (l !== current.current) return;
-    const parsed = res.ok ? PlacementList.safeParse(await res.json()) : null;
-    if (parsed?.success) setList(parsed.data);
-    else setMessage(res.status === 401 ? "Log in to use Placement." : "Placement could not load this level.");
+    if (typeof result === "string") setMessage(result);
+    else setList(result);
   }, []);
 
   useEffect(() => {
@@ -43,17 +59,12 @@ export const PlacementScreen = () => {
   const submit = async () => {
     const saved = level;
     setSaving(true);
-    const res = await fetch(`/api/placement/${saved}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ studyItemIds: [...ticked] }),
-    });
+    const recorded = await saveTicks(saved, [...ticked]);
     if (saved !== current.current) return;
     setSaving(false);
-    const result = res.ok ? PlacementResult.safeParse(await res.json()) : null;
-    if (!result?.success) return setMessage("Placement could not save your ticks.");
+    if (recorded === null) return setMessage("Placement could not save your ticks.");
     setTicked(new Set());
-    setMessage(`${result.data.recorded} marked as Known.`);
+    setMessage(`${recorded} marked as Known.`);
     await load(level);
   };
 
