@@ -1,3 +1,4 @@
+import { parseStrict } from "../../parse.ts";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createFakeAuthoring } from "@ibbun/content-graph/testing";
@@ -10,8 +11,8 @@ import { contentGeneration } from "../../server/generate.ts";
 import { world } from "../../server/world.ts";
 import { contextOf } from "./context.ts";
 
-const learnerId = LearnerId.parse(randomUUID());
-const item = (id: string) => StudyItemId.parse(id);
+const learnerId = parseStrict(LearnerId, randomUUID(), "learner id");
+const item = (id: string) => parseStrict(StudyItemId, id, "study item id");
 
 const passage = (summary: string) => ({
   title: "かいもの",
@@ -140,7 +141,6 @@ describe("batch-text.generate", () => {
     await t.met(known, "learn", "srs");
     await t.met(shaky, "learn");
     await t.pick([t.wordId]);
-    // 2 of the 6 N5 items are met, so 80 + 170 / 3 = 137 characters.
     const prompt = t.prompts[0]!;
     expect(prompt).toContain("about 137 characters");
     expect(prompt).toContain("gloss of つくえ");
@@ -182,7 +182,6 @@ describe("batch-text.generate", () => {
     const [first] = await t.auth.rows("readingPassage", { id: request!.targetId });
     const oldLinks = await t.auth.rows("passageContainsSentence", { passageId: first!.id });
 
-    // content-approval rejects the draft and enqueues the next attempt.
     expect((await t.auth.failAttempt(request!.id)).status).toBe("open");
     await t.jobs.enqueue(ContentGenerate, { requestId: request!.id, feedback: "The batch word 食べる does not appear." });
     await t.jobs.drain();

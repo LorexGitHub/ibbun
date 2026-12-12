@@ -13,7 +13,6 @@ const clock = () => {
   return { now: () => new Date((t += 1000)), newId: randomUUID };
 };
 
-/** A draft Grammar Point imported from `dataset`. */
 const importedPoint = (graph: Graph, life: { provenanceId: string }, dataset: string, title: string, meaning: string, level: "N5" | "N4" | null) => {
   const id = randomUUID();
   const draft = { approval: "draft" as const, retired: false, provenanceId: life.provenanceId };
@@ -55,7 +54,6 @@ describe("merge_proposal", () => {
 
   it("queues the Tanos entry the model picked, with its reason and the Generation Run", async () => {
     const { t, hanabira, tai } = grammar();
-    // The Tanos dataset also keys Kanji; only its Grammar Points are candidates.
     t.graph.sourceKey.push({ dataset: "tanos", upstreamKey: "食", recordId: t.kanjiId });
     const request = await t.run(hanabira, "merge_proposal");
 
@@ -114,5 +112,18 @@ describe("merge_proposal", () => {
     const hanabira = importedPoint(t.graph, t.life, "hanabira", "〜たい", "want to do", null);
     const request = await t.run(hanabira, "merge_proposal");
     expect((await t.auth.rows("generationRequest", { id: request.id }))[0]!.status).toBe("failed");
+  });
+
+  it.each([
+    ["a key it was not asked for", { match: 1, confidence: "high", reason: "same", extra: 1 }],
+    ["a blank reason", { match: 1, confidence: "high", reason: "  " }],
+    ["a reason of 1001 characters", { match: 1, confidence: "high", reason: "x".repeat(1001) }],
+  ])("queues nothing when the model answers with %s", async (_, bad) => {
+    const t = setup(() => bad);
+    const hanabira = importedPoint(t.graph, t.life, "hanabira", "〜たい", "want to do", null);
+    importedPoint(t.graph, t.life, "tanos", "〜たい", "want to do", "N5");
+    const request = await t.run(hanabira, "merge_proposal");
+    expect(await t.auth.queue({ reason: "merge proposal" })).toEqual([]);
+    expect((await t.auth.rows("generationRequest", { id: request.id }))[0]).toMatchObject({ status: "failed" });
   });
 });

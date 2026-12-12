@@ -10,8 +10,7 @@ describe("loadGenerationConfig", () => {
     expect(loadGenerationConfig({ DAILY_TOKEN_BUDGET: "500000" }).dailyTokenBudget).toBe(500_000);
   });
 
-  it("rejects a budget that is not a positive whole number", () => {
-    expect(() => loadGenerationConfig({ DAILY_TOKEN_BUDGET: "-5" })).toThrow();
-    expect(() => loadGenerationConfig({ DAILY_TOKEN_BUDGET: "lots" })).toThrow();
+  it.each(["-5", "lots", "", " ", "0", "1.5", " 500", "500 ", "1e6", "0x10", "00500", "99999999999999999"])("rejects the budget %j", (budget) => {
+    expect(() => loadGenerationConfig({ DAILY_TOKEN_BUDGET: budget })).toThrow(/environment/);
   });
 });

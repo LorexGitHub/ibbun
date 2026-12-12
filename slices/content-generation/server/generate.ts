@@ -3,10 +3,12 @@ import type { Authoring, GenerationRequest } from "@ibbun/content-graph/authorin
 import { handler, type JobHandler, type Jobs } from "@ibbun/jobs";
 import { LlmError, type Llm } from "@ibbun/llm";
 import type { Progress, Texts } from "@ibbun/progress";
-import type { LearnerId } from "@ibbun/shared";
+import { z } from "zod";
+import { parseStrict, text } from "../parse.ts";
 import { KINDS } from "../kinds/index.ts";
-import type { Plan } from "../kinds/kind.ts";
-import { reasonOf, type BatchContext } from "../kinds/reading-passage/context.ts";
+import type { Kind, Plan } from "../kinds/kind.ts";
+import { InvalidReason } from "../kinds/passage/reason.ts";
+import { BatchContext, reasonOf } from "../kinds/reading-passage/context.ts";
 import { passageIdOf } from "../kinds/reading-passage/index.ts";
 import { requestPracticeText } from "../kinds/practice-text/index.ts";
 import { alertExhausted, isSpent, poolOf } from "./budget.ts";
@@ -15,22 +17,18 @@ import type { GenerationConfig } from "./config.ts";
 export type GenerationDeps = {
   auth: Authoring;
   llm: Llm;
-  /** Where `content.review` and the next attempt are enqueued. */
   jobs: Jobs;
-  /** The Learner's Reviews, Batch Texts and Practice Texts, for kinds written for one Learner. */
   progress: Progress;
   texts: Texts;
   config: GenerationConfig;
   now?: () => Date;
 };
 
-/** Uses an attempt. Unless that was the last, the next one starts with `feedback`. */
 const retry = async ({ auth, jobs }: GenerationDeps, requestId: string, feedback: string) => {
   const { status } = await auth.failAttempt(requestId);
   if (status === "open") await jobs.enqueue(ContentGenerate, { requestId, feedback });
 };
 
-/** One LLM call. A call that gave no usable answer is still a Generation Run: it used tokens. */
 const call = async ({ auth, llm }: GenerationDeps, request: GenerationRequest, plan: Plan) => {
   const record = (model: string, tokens: number, cost: number) =>
     auth.recordGenerationRun({ requestId: request.id, model, promptTemplateVersion: plan.templateVersion, inputs: plan.inputs, tokens, cost });
@@ -45,7 +43,6 @@ const call = async ({ auth, llm }: GenerationDeps, request: GenerationRequest, p
   }
 };
 
-/** The claimed attempt. A crash gives the claim back, so the redelivered job can try again. */
 const attempt = async (deps: GenerationDeps, request: GenerationRequest, plan: Plan) => {
   try {
     const result = await call(deps, request, plan);
@@ -57,7 +54,19 @@ const attempt = async (deps: GenerationDeps, request: GenerationRequest, plan: P
   }
 };
 
-const generate = async (deps: GenerationDeps, requestId: string, feedback: string | undefined) => {
+const planOf = async (kind: Kind | undefined, ...args: Parameters<Kind["plan"]>) => {
+  try {
+    return await kind?.plan(...args);
+  } catch (error) {
+    if (error instanceof InvalidReason) return error;
+    throw error;
+  }
+};
+
+const GeneratePayload = z.strictObject({ requestId: z.uuid(), feedback: text(5000).optional() });
+
+const generate = async (deps: GenerationDeps, input: unknown) => {
+  const { requestId, feedback } = parseStrict(GeneratePayload, input, "content.generate payload");
   const { auth, jobs, config, progress, texts, now = () => new Date() } = deps;
   const [request] = await auth.rows("generationRequest", { id: requestId });
   if (!request || request.status !== "open") return;
@@ -66,7 +75,9 @@ const generate = async (deps: GenerationDeps, requestId: string, feedback: strin
   if (await isSpent(auth, config, pool, now())) return alertExhausted(auth, pool);
 
   const kind = KINDS.find((k) => k.name === request.kind);
-  const plan = await kind?.plan(auth, request, feedback, { progress, texts, now });
+  const planned = await planOf(kind, auth, request, feedback, { progress, texts, now });
+  if (planned instanceof InvalidReason) return retry(deps, requestId, planned.message);
+  const plan = planned;
   if (!kind || !plan) return retry(deps, requestId, `no ${request.kind} can be generated for ${request.targetId}`);
 
   if (!(await auth.claimGeneration(requestId))) return;
@@ -76,8 +87,8 @@ const generate = async (deps: GenerationDeps, requestId: string, feedback: strin
   await jobs.enqueue(ContentReview, { requestId, runId: result.run.id });
 };
 
-/** Opens the Generation Request for a Batch Text and starts its first attempt. Does nothing if the batch already has one. */
-const requestBatchText = async ({ auth, jobs, texts }: GenerationDeps, context: BatchContext) => {
+const requestBatchText = async ({ auth, jobs, texts }: GenerationDeps, input: unknown) => {
+  const context = parseStrict(BatchContext, input, "batch text context");
   const targetId = passageIdOf(context);
   if ((await texts.batchTexts(context.learnerId)).some((t) => t.passageId === targetId)) return;
   const request = await auth.requestGeneration({ targetId, kind: "batch-text", reason: reasonOf(context) });
@@ -86,24 +97,19 @@ const requestBatchText = async ({ auth, jobs, texts }: GenerationDeps, context: 
 
 export type ContentGeneration = {
   handlers: JobHandler[];
-  /** One attempt at a request, as the `content.generate` handler runs it. */
-  generate(payload: { requestId: string; feedback?: string }): Promise<void>;
-  /** Opens the Generation Request for a picked batch, as the `batch-text.generate` handler does. */
-  requestBatchText(context: BatchContext): Promise<void>;
-  /** Opens the Generation Request for a recorded Practice Text, as the `practice.generate` handler does. */
-  requestPracticeText(payload: { learnerId: LearnerId; practiceTextId: string }): Promise<void>;
-  /** Re-enqueues every open request whose pool has budget again. Returns how many. */
+  generate(payload: unknown): Promise<void>;
+  requestBatchText(context: unknown): Promise<void>;
+  requestPracticeText(payload: unknown): Promise<void>;
   resumePaused(): Promise<number>;
 };
 
-/** Handles `content.generate` (content-approval.md#wiring). */
 export const contentGeneration = (deps: GenerationDeps): ContentGeneration => ({
   handlers: [
-    handler(ContentGenerate, ({ requestId, feedback }) => generate(deps, requestId, feedback)),
+    handler(ContentGenerate, (payload) => generate(deps, payload)),
     handler(BatchTextGenerate, (context) => requestBatchText(deps, context)),
     handler(PracticeGenerate, (payload) => requestPracticeText(deps, payload)),
   ],
-  generate: ({ requestId, feedback }) => generate(deps, requestId, feedback),
+  generate: (payload) => generate(deps, payload),
   requestBatchText: (context) => requestBatchText(deps, context),
   requestPracticeText: (payload) => requestPracticeText(deps, payload),
   async resumePaused() {
