@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+import "./dom-globals.ts";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RunReport } from "../contract.ts";
@@ -50,7 +50,9 @@ describe("ReportScreen", () => {
   it("loads the runs from the API", async () => {
     vi.stubGlobal("fetch", async (url: string) => (url === "/api/import/runs" ? Response.json({ runs: [run()] }) : new Response("", { status: 404 })));
     render(<ReportScreen />);
+    expect(screen.getByText("Loading…")).toBeTruthy();
     await waitFor(() => expect(screen.getByRole("heading", { level: 2 }).textContent).toContain("jmdict 3.6.2"));
+    expect(screen.queryByText("Loading…")).toBeNull();
   });
 
   it("tells a visitor without a session to log in, and a Learner that it is for the supervisor", async () => {

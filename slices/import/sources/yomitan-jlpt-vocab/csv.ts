@@ -1,4 +1,3 @@
-/** A quoted field starting at `at` (the opening quote): its text, and where the text after the closing quote starts. */
 const quoted = (text: string, at: number): [string, number] => {
   let value = "";
   let i = at + 1;
@@ -10,7 +9,6 @@ const quoted = (text: string, at: number): [string, number] => {
   return [value, i];
 };
 
-/** An unquoted field starting at `at`, up to the next comma or line break. */
 const UNQUOTED = /[^,\n]*/y;
 const plain = (text: string, at: number): [string, number] => {
   UNQUOTED.lastIndex = at;
@@ -18,7 +16,6 @@ const plain = (text: string, at: number): [string, number] => {
   return [field.replace(/\r$/, ""), at + field.length];
 };
 
-/** RFC 4180 rows: quoted fields may hold commas, doubled quotes and line breaks. Blank lines are dropped. */
 export const parseCsv = (text: string): string[][] => {
   const rows: string[][] = [];
   let row: string[] = [];

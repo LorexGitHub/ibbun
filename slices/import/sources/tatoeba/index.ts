@@ -7,7 +7,6 @@ import { mapLimited, sudachiLinks, tokenize } from "./tokens.ts";
 
 const EXPORTS = "https://downloads.tatoeba.org/exports";
 
-/** The export files a run reads, as raw files named after themselves. */
 const FILES = {
   japanese: { name: "jpn_sentences_detailed.tsv.bz2", url: `${EXPORTS}/per_language/jpn/jpn_sentences_detailed.tsv.bz2` },
   cc0: { name: "jpn_sentences_CC0.tsv.bz2", url: `${EXPORTS}/per_language/jpn/jpn_sentences_CC0.tsv.bz2` },
@@ -17,7 +16,6 @@ const FILES = {
   indices: { name: "jpn_indices.csv", url: `${EXPORTS}/jpn_indices.csv` },
 } as const;
 
-/** Sudachi calls in flight at once. */
 const TOKENIZE_CONCURRENCY = 16;
 
 type Fetch = typeof fetch;
@@ -28,7 +26,6 @@ const get = async (fetchImpl: Fetch, url: string, method = "GET") => {
   return response;
 };
 
-/** The text of each export file, decompressed. */
 export type Exports = { [K in keyof typeof FILES]: string };
 
 export const decodeExports = (files: RawFile[]): Exports =>
@@ -43,23 +40,17 @@ export const decodeExports = (files: RawFile[]): Exports =>
 
 type Posts = ReturnType<typeof parseDetailed>;
 
-/** English ids per Japanese id, for links whose both ends are in the exports. */
 const translationsOf = (pairs: [string, string][], japanese: Posts, english: Posts): Map<string, string[]> => {
   const translations = new Map<string, string[]>();
-  for (const [jpn, eng] of pairs.filter(([j, e]) => japanese.has(j) && english.has(e))) translations.set(jpn, [...(translations.get(jpn) ?? []), eng]);
+  for (const [jpn, eng] of pairs.filter(([j, e]) => japanese.has(j) && english.has(e))) translations.set(jpn, [...(translations.get(jpn) || []), eng]);
   return translations;
 };
 
-/** `jpn_indices` links where it covers the Sentence (the line of the chosen translation, else the first), else Sudachi's. */
 const linksOf = (covering: { english: string; line: string }[] | undefined, translation: string, text: string, tokens: SentenceRecord["tokens"]) => {
-  const line = (covering?.find((c) => c.english === translation) ?? covering?.[0])?.line;
+  const line = (covering?.find((c) => c.english === translation) || covering?.[0])?.line;
   return line ? parseIndexLine(line, text) : sudachiLinks(tokens);
 };
 
-/**
- * Japanese Sentences with an English translation, the translation the fixed rule chose, Sudachi tokens, and
- * Sentence-uses-Word links: `jpn_indices` where it covers the Sentence, else Sudachi's (import-pipeline.md#derived-links).
- */
 export const buildSentences = async (exports: Exports, nlp: Nlp): Promise<SentenceRecord[]> => {
   const japanese = parseDetailed(exports.japanese);
   const english = parseDetailed(exports.english);
@@ -90,10 +81,6 @@ const dateOf = (response: Response): string => {
   return new Date(modified).toISOString().slice(0, 10);
 };
 
-/**
- * Tatoeba's weekly export (import-pipeline.md#tatoeba). Upstream keeps only the newest export, so the version is its
- * date and an older one cannot be downloaded again; a replay parses the kept raw files instead.
- */
 export const tatoebaSource = (nlp: Nlp, fetchImpl: Fetch = fetch): Source<"tatoeba"> => {
   const latest = async () => dateOf(await get(fetchImpl, FILES.japanese.url, "HEAD"));
   return {

@@ -52,6 +52,12 @@ describe("parseIndexLine", () => {
   });
 });
 
+describe("parseIndexLine with empty parentheses", () => {
+  it("reads empty parentheses as no reading", () => {
+    expect(parseIndexLine("パン()", "パン")).toEqual([{ entry: null, form: "パン", reading: null, sense: null, start: 0, end: 2 }]);
+  });
+});
+
 describe("parseIndices", () => {
   it("keeps a line per translation of each Japanese Sentence and skips short rows", () => {
     const found = parseIndices("11\t1\ta b\n12\t1\tc\n13\t2\td\nbroken\n14\t3");
@@ -125,6 +131,25 @@ describe("buildSentences", () => {
   it("fails when the Sudachi sidecar fails, so a half-tokenised run cannot apply", async () => {
     const broken = { tokenize: async () => Promise.reject(new Error("sidecar down")) };
     await expect(buildSentences(exports, broken)).rejects.toThrow(/sidecar down/);
+  });
+});
+
+describe("buildSentences, links and indices", () => {
+  const withLinks = (links: string, indices: string): Exports => ({ ...exports, links, indices });
+
+  it("leaves out a link whose Japanese or English Sentence is not in the export", async () => {
+    const sentences = await buildSentences(withLinks("1\t10\n3\t99\n4\t10\n", ""), nlp);
+    expect(sentences.map((s) => [s.key, s.translationEn])).toEqual([["1", "I eat bread."]]);
+  });
+
+  it("takes the index line of the chosen translation, even when it is not the first", async () => {
+    const [covered] = await buildSentences(withLinks("1\t10\n1\t11\n", "10\t1\tパン(ぱん)\n11\t1\tパン を 食べる[01]{食べ}\n"), nlp);
+    expect(covered!.links!.map((l) => [l.form, l.reading])).toEqual([["パン", null], ["を", null], ["食べる", null]]);
+  });
+
+  it("falls back to the first index line when none is for the chosen translation", async () => {
+    const [covered] = await buildSentences(withLinks("1\t11\n", "13\t1\tパン(ぱん)\n14\t1\t食べる\n"), nlp);
+    expect(covered!.links!.map((l) => [l.form, l.reading])).toEqual([["パン", "ぱん"]]);
   });
 });
 

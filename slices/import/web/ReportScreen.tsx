@@ -15,7 +15,6 @@ const COUNT_LABELS: [string, string][] = [
 
 const held = (run: RunReport) => run.status === "breaker tripped";
 
-/** One Import Run: what it added, changed and retired, what it flagged, and the way into the queue. */
 export const RunCard = ({ run }: { run: RunReport }) => (
   <Card className="import-run">
     <h2>
@@ -26,7 +25,7 @@ export const RunCard = ({ run }: { run: RunReport }) => (
       {COUNT_LABELS.map(([key, label]) => (
         <div key={key}>
           <dt>{label}</dt>
-          <dd>{run.counts[key] ?? 0}</dd>
+          <dd>{run.counts[key] || 0}</dd>
         </div>
       ))}
     </dl>
@@ -44,14 +43,15 @@ export const RunList = ({ runs }: { runs: RunReport[] }) =>
 
 type State = { kind: "loading" } | { kind: "failed"; message: string } | { kind: "ready"; runs: RunReport[] };
 
-/** The Import Run report screen, for the supervisor. */
 export const ReportScreen = () => {
   const [state, setState] = useState<State>({ kind: "loading" });
   useEffect(() => {
     fetch("/api/import/runs")
       .then(async (response) => {
         if (!response.ok) throw new Error(response.status === 401 ? "Log in as the supervisor to see Import Runs." : "Import Runs are for the supervisor.");
-        setState({ kind: "ready", runs: RunsResponse.parse(await response.json()).runs });
+        const body = RunsResponse.safeParse(await response.json());
+        if (!body.success) throw new Error("The Import Runs response is not in the expected shape.");
+        setState({ kind: "ready", runs: body.data.runs });
       })
       .catch((error: Error) => setState({ kind: "failed", message: error.message }));
   }, []);

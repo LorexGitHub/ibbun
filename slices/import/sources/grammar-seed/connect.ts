@@ -10,7 +10,6 @@ export const required = (env: Record<string, string | undefined>, name: string):
   return value;
 };
 
-/** Sudachi and the job queue are only needed when the one-time seed runs, so neither is called until then. */
 export const connectGrammarSeed = (db: Db, env: Record<string, string | undefined>): GrammarSeedDeps => {
   const nlp = createSudachiNlp({ url: required(env, "SUDACHI_URL") });
   return {
