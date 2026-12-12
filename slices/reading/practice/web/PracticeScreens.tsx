@@ -23,7 +23,6 @@ const Notice = ({ outcome }: { outcome: Outcome }) => {
   return null;
 };
 
-/** Every choice comes from a list: nothing a Learner types reaches the LLM (listening.md#what-the-learner-chooses). */
 const GenerateForm = ({ options, onOutcome }: { options: PracticeOptions; onOutcome: (outcome: Outcome) => void }) => {
   const navigate = useNavigate();
   const [level, setLevel] = useState<JlptLevel>(options.clearedLevels[0]!);
