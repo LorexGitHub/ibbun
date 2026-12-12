@@ -23,7 +23,7 @@ const PER_EMAIL: Record<string, RateLimitRule> = { [LOGIN]: PER_IP[LOGIN]! };
 const Ip = z.union([z.ipv4(), z.ipv6()]);
 
 export const ipOf = (call: { request?: { headers: Headers } } | null | undefined): string | null => {
-  const first = call?.request?.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const first = call?.request?.headers.get("x-forwarded-for")?.split(",")[0]!.trim();
   const ip = Ip.safeParse(first);
   return ip.success ? ip.data : null;
 };
