@@ -1,41 +1,45 @@
 import { z } from "zod";
 import { LearnerId, StudyItemId, Timestamp } from "@ibbun/shared";
+import { nonBlank } from "./parse.ts";
 
-/**
- * Every Review `kind` (ADR 0001). Only `srs` and `manual` feed the Scheduler;
- * the rest are logged so nothing a Learner did is lost. A Lookup is not a Review (ADR 0019); see `Lookups`.
- */
 export const ReviewKind = z.enum(["srs", "manual", "learn", "wrap-up", "ghost", "cram"]);
 export type ReviewKind = z.infer<typeof ReviewKind>;
 
-/** One graded facet of an answer (review-answer-model.md#what-a-review-records). */
-export const FacetResult = z.object({
-  facet: z.string().min(1),
-  rawInput: z.string(),
-  normalisedInput: z.string(),
+export const FacetResult = z.strictObject({
+  facet: nonBlank(100),
+  rawInput: z.string().max(2000),
+  normalisedInput: z.string().max(2000),
   outcome: z.enum(["pass", "fail"]),
-  matchedAnswerId: z.string().optional(),
+  matchedAnswerId: nonBlank(100).optional(),
 });
 export type FacetResult = z.infer<typeof FacetResult>;
 
-/**
- * Who made a Review that needs saying. `placement` and `learn-skip` mark a `manual` Review (Placement, or "I know this"
- * in Learn). `learn-now` marks a Review Learn now made.
- */
 export const ManualSource = z.enum(["placement", "learn-skip", "learn-now"]);
 
-export const ReviewDetail = z.object({
-  exampleId: z.string().optional(),
-  facets: z.array(FacetResult).default([]),
-  attempts: z.array(z.object({ facet: z.string().min(1), input: z.string() })).default([]),
-  hintsOpened: z.array(z.string()).default([]),
-  revealed: z.boolean().default(false),
-  timeToAnswerMs: z.number().int().nonnegative().optional(),
+const MAX_TIME_TO_ANSWER_MS = 86_400_000;
+
+export const ReviewDetail = z.strictObject({
+  exampleId: nonBlank(100).optional(),
+  facets: z.array(FacetResult).max(50).optional(),
+  attempts: z.array(z.strictObject({ facet: nonBlank(100), input: z.string().max(2000) })).max(200).optional(),
+  hintsOpened: z.array(nonBlank(100)).optional(),
+  revealed: z.boolean().optional(),
+  timeToAnswerMs: z.number().int().nonnegative().max(MAX_TIME_TO_ANSWER_MS).optional(),
   source: ManualSource.optional(),
 });
 export type ReviewDetail = z.infer<typeof ReviewDetail>;
 
-/** A Review as a caller hands it to `record()`. */
+type Collections = "facets" | "attempts" | "hintsOpened" | "revealed";
+export type CompleteDetail = Omit<ReviewDetail, Collections> & Required<Pick<ReviewDetail, Collections>>;
+
+export const completeDetail = ({ facets = [], attempts = [], hintsOpened = [], revealed = false, ...rest }: ReviewDetail): CompleteDetail => ({
+  ...rest,
+  facets,
+  attempts,
+  hintsOpened,
+  revealed,
+});
+
 export const NewReview = ReviewDetail.extend({
   learnerId: LearnerId,
   studyItemId: StudyItemId,
@@ -45,5 +49,4 @@ export const NewReview = ReviewDetail.extend({
 });
 export type NewReview = z.input<typeof NewReview>;
 
-/** A Review as the log holds it. */
-export type Review = z.output<typeof NewReview> & { id: string };
+export type Review = Omit<z.output<typeof NewReview>, Collections> & CompleteDetail & { id: string };

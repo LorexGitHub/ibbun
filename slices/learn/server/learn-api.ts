@@ -6,18 +6,23 @@ import type { Jobs } from "@ibbun/jobs";
 import type { Learners } from "@ibbun/learner";
 import type { LearningPath } from "@ibbun/learning-path";
 import type { Progress, Texts } from "@ibbun/progress";
-import { isShowcase, JlptLevel, type LearnerId, type StudyItemId } from "@ibbun/shared";
+import { isShowcase, StudyItemId, type JlptLevel, type LearnerId } from "@ibbun/shared";
 import {
   BATCH_TEXT_LIMIT_24H,
+  BatchTextQuery,
   BatchTextRequest,
+  CompleteRequest,
   LevelChange,
+  LevelQuery,
   LookupRequest,
   ReadRequest,
+  SkipRequest,
   type Batch,
   type BatchTextStatus,
   type State,
 } from "../contract.ts";
 import { createNowIds } from "../learn-now/now.ts";
+import { parseBody, parseParam, parseQuery } from "./input.ts";
 import { createActions, type Refusal } from "./actions.ts";
 import { batchLevel, lookupView, sameItems, textView } from "./reading.ts";
 import { createTeacher } from "./teach.ts";
@@ -48,19 +53,17 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
     return { preferences: { convertRomaji, explanations }, items: taught.flatMap((t) => (t ? [t] : [])) };
   };
 
-  /** The Learner's Batch Text for exactly this batch, once generation has written it. */
   const textOf = async (learnerId: LearnerId, ids: readonly string[]) =>
     (await texts.batchTexts(learnerId)).find((t) => sameItems(t.studyItemIds, ids));
 
-  /** The next batch from the active levels, or from one level when the door was opened for it. */
   const batch = async (learnerId: LearnerId, level?: JlptLevel): Promise<Batch> => {
     const { batchSize } = await learners.preferences(learnerId);
     return batchOf(learnerId, await (level ? learningPath.nextAt(learnerId, level, batchSize) : learningPath.next(learnerId, batchSize)));
   };
 
   const nowIds = createNowIds({ teacher, learningPath });
-  const batchNow = async (learnerId: LearnerId, raw: string): Promise<Batch | { refusal: Refusal }> => {
-    const ids = await nowIds(learnerId, raw);
+  const batchNow = async (learnerId: LearnerId, id: StudyItemId): Promise<Batch | { refusal: Refusal }> => {
+    const ids = await nowIds(learnerId, id);
     return "refusal" in ids ? ids : batchOf(learnerId, ids);
   };
 
@@ -71,15 +74,18 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
     .get("/state", async (c) => c.json(await state(c.get("learner").learnerId)))
     .put("/levels", async (c) => {
       const { learnerId } = c.get("learner");
-      const change = LevelChange.safeParse(await c.req.json().catch(() => null));
-      if (!change.success) return c.json({ message: "not a valid list of levels" }, 400);
+      const change = await parseBody(c, LevelChange);
+      if ("reject" in change) return change.reject;
       await learningPath.setActiveLevels(learnerId, change.data.levels);
       return c.json(await state(learnerId));
     })
-    .get("/batch", async (c) => c.json(await batch(c.get("learner").learnerId, JlptLevel.safeParse(c.req.query("level")).data)))
+    .get("/batch", async (c) => {
+      const query = parseQuery(c, LevelQuery);
+      return "reject" in query ? query.reject : c.json(await batch(c.get("learner").learnerId, query.data.level));
+    })
     .post("/batch-text", async (c) => {
-      const request = BatchTextRequest.safeParse(await c.req.json().catch(() => null));
-      if (!request.success) return c.json({ message: "not a valid batch" }, 400);
+      const request = await parseBody(c, BatchTextRequest);
+      if ("reject" in request) return request.reject;
       const { learnerId } = c.get("learner");
       const { studyItemIds } = request.data;
       const limited = (await texts.countLast24h(learnerId, "batch", now())) >= BATCH_TEXT_LIMIT_24H;
@@ -89,8 +95,9 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
     })
     .get("/batch-text", async (c) => {
       const { learnerId } = c.get("learner");
-      const ids = (c.req.query("ids") ?? "").split(",").filter(Boolean);
-      const text = ids.length > 0 ? await textOf(learnerId, ids) : undefined;
+      const query = parseQuery(c, BatchTextQuery);
+      if ("reject" in query) return query.reject;
+      const text = await textOf(learnerId, query.data.ids);
       const passage = text && (await contentGraph.readingPassage(text.passageId));
       if (!text || !passage) return c.json<BatchTextStatus>({ status: "preparing" });
       const [{ furigana }, items] = await Promise.all([learners.preferences(learnerId), progress.items(learnerId)]);
@@ -99,31 +106,36 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
       return c.json<BatchTextStatus>({ status: "ready", textId: text.id, text: textView(passage, reader) });
     })
     .post("/batch-text/read", async (c) => {
-      const request = ReadRequest.safeParse(await c.req.json().catch(() => null));
-      if (!request.success) return c.json({ message: "not a Batch Text" }, 400);
+      const request = await parseBody(c, ReadRequest);
+      if ("reject" in request) return request.reject;
       const { learnerId } = c.get("learner");
       if (!(await texts.batchTexts(learnerId)).some((t) => t.id === request.data.textId)) return c.json({ message: "no such Batch Text" }, 404);
       await texts.markRead(learnerId, request.data.textId, now());
       return c.json({ read: true });
     })
     .post("/lookups", async (c) => {
-      const request = LookupRequest.safeParse(await c.req.json().catch(() => null));
-      if (!request.success) return c.json({ message: "not a lookup" }, 400);
+      const request = await parseBody(c, LookupRequest);
+      if ("reject" in request) return request.reject;
       const page = await contentGraph.studyItem(request.data.wordId);
       if (page?.item.type !== "word") return c.json({ message: "no such Word" }, 404);
-      const { learnerId } = c.get("learner");
       return c.json(lookupView(page.item));
     })
     .get("/now/:id", async (c) => {
-      const found = await batchNow(c.get("learner").learnerId, c.req.param("id"));
+      const id = parseParam(c, "id", StudyItemId);
+      if ("reject" in id) return id.reject;
+      const found = await batchNow(c.get("learner").learnerId, id.data);
       return "refusal" in found ? c.json({ message: found.refusal.message }, found.refusal.status) : c.json(found);
     })
     .post("/skip", async (c) => {
-      const done = await skip(c.get("learner").learnerId, await c.req.json().catch(() => null));
+      const request = await parseBody(c, SkipRequest);
+      if ("reject" in request) return request.reject;
+      const done = await skip(c.get("learner").learnerId, request.data);
       return "refusal" in done ? c.json({ message: done.refusal.message }, done.refusal.status) : c.json(done);
     })
     .post("/complete", async (c) => {
-      const done = await complete(c.get("learner").learnerId, await c.req.json().catch(() => null));
+      const request = await parseBody(c, CompleteRequest);
+      if ("reject" in request) return request.reject;
+      const done = await complete(c.get("learner").learnerId, request.data);
       return "refusal" in done ? c.json({ message: done.refusal.message }, done.refusal.status) : c.json({ recorded: done.recorded });
     });
 };
