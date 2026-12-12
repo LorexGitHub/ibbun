@@ -9,12 +9,9 @@ export const MAX_BODY_BYTES = 1024;
 const reply = (status: number, message: string) => Response.json({ message }, { status });
 
 const readChange = async (request: Request): Promise<{ change: PreferencesChange } | Response> => {
-  if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") {
-    return reply(415, "send application/json");
-  }
-  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (!/^\s*application\/json\s*(;|$)/i.test(String(request.headers.get("content-type")))) return reply(415, "send application/json");
   const text = await request.text();
-  if (declared > MAX_BODY_BYTES || Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) return reply(413, "body too large");
+  if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) return reply(413, "body too large");
   let json: unknown;
   try {
     json = JSON.parse(text);

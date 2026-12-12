@@ -144,6 +144,21 @@ describe("sign-up and verification", () => {
     expect(await w.auth.learners.findByEmail(email)).toMatchObject({ role: "learner", deactivated: false });
   });
 
+  it.each([
+    ["a role", { role: "supervisor" }, { role: "learner" }],
+    ["a deactivation", { deactivated: true }, { deactivated: false }],
+  ])("keeps a Learner from giving themselves %s through update-user", async (_, change, kept) => {
+    const w = world();
+    const email = newEmail();
+    const b = await verifiedLearner(w, email);
+    await b.fetch(`${APP}/api/auth/update-user`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(change),
+    });
+    expect(await w.auth.learners.findByEmail(email)).toMatchObject(kept);
+  });
+
   it("sends no new link when an unverified Learner tries to log in", async () => {
     const w = world();
     const b = browser(w.auth);
@@ -560,13 +575,20 @@ describe("preferences over the client", () => {
       ["text that is not JSON", { headers: json, body: "not json" }, 400],
       ["a JSON array", { headers: json, body: "[]" }, 400],
       ["JSON null", { headers: json, body: "null" }, 400],
-      ["a missing content type", { body: "{}" }, 415],
+      ["a missing content type", { body: new TextEncoder().encode("{}") }, 415],
+      ["a content type that only starts like JSON", { headers: { "content-type": "application/jsonp" }, body: "{}" }, 415],
       ["another content type", { headers: { "content-type": "text/plain" }, body: "{}" }, 415],
-      ["a body over 1024 bytes", { headers: json, body: JSON.stringify({ furigana: "x".repeat(2000) }) }, 413],
+      ["a body of 1025 bytes", { headers: json, body: JSON.stringify({ furigana: "x".repeat(1010) }) }, 413],
+      ["a body of exactly 1024 bytes, for its content and not its size", { headers: json, body: JSON.stringify({ furigana: "x".repeat(1009) }) }, 400],
     ])("refuses %s and changes nothing", async (_, init, status) => {
       const b = await verifiedLearner(world());
       expect((await put(b, init)).status).toBe(status);
       expect(await b.client.preferences()).toMatchObject({ data: { batchSize: 5 } });
+    });
+
+    it.each([["application/json; charset=utf-8"], [" Application/JSON "]])("accepts the content type %j", async (type) => {
+      const b = await verifiedLearner(world());
+      expect((await put(b, { headers: { "content-type": type }, body: JSON.stringify({ batchSize: 8 }) })).status).toBe(200);
     });
 
     it("answers an error with a message", async () => {

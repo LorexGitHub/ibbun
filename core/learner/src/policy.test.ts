@@ -56,6 +56,10 @@ describe("ipOf", () => {
     expect(ipOf(over(new Headers({ "x-forwarded-for": " 203.0.113.9 , 10.0.0.1" })))).toBe("203.0.113.9");
   });
 
+  it.each([[null], [undefined], [{}]])("answers null for the call %j", (call) => {
+    expect(ipOf(call)).toBeNull();
+  });
+
   it("answers null without the header", () => {
     expect(ipOf(over(new Headers()))).toBeNull();
     expect(ipOf(over(new Headers({ "x-forwarded-for": "" })))).toBeNull();
