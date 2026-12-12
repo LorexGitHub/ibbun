@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@ibbun/shared": "workspace:*",
-    "hono": "^4.9.0"
+    "hono": "^4.9.0",
+    "zod": "^4.1.0"
   }
 }
