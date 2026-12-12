@@ -1,5 +1,3 @@
-/* The Learn screens: the start page, a lesson card with two sides, the quiz, and the Tally. */
-
 .learn-start,
 .learn-session,
 .tally {
@@ -16,7 +14,6 @@
   font-size: var(--text-lead);
 }
 
-/* The source: one level out of six as a single ruled strip */
 .source {
   display: flex;
   flex-wrap: wrap;
@@ -58,7 +55,6 @@
   color: var(--color-paper);
 }
 
-/* Next up: the batch as one line of print between two rules, not a row of boxes */
 .face-list,
 .tally-list {
   margin: 0;
@@ -88,7 +84,6 @@
   display: none;
 }
 
-/* A lesson: the item large and alone, then what there is to know about it under a rule */
 .lesson-card,
 .question {
   display: grid;
@@ -164,7 +159,6 @@
   padding-top: var(--space-md);
 }
 
-/* The quiz: the count beside its name, the Sentence at reading size, every field under its own name */
 .quiz {
   display: grid;
   gap: var(--space-lg);
@@ -268,8 +262,6 @@
   margin-left: auto;
 }
 
-/* Motion: each card arrives from a little lower than a screen does; turning one brings its back up under the
-   sentence, and the reading settles in above the word. The quiz's verdict is stamped by the kit (motion.css). */
 .lesson-card,
 .question {
   --rise: 16px;
@@ -298,8 +290,6 @@
   }
 }
 
-/* What is asked sits in the middle of the card: the item or its sentence, and the English that goes with it.
-   The quiz's answer fields stay set from the left edge. */
 .lesson-card h2,
 .lesson-translation,
 .question .sentence,
@@ -308,13 +298,10 @@
   text-align: center;
 }
 
-/* A turned lesson card is centred throughout: the meaning, the formation and casual forms as a label-and-value pair in
-   the middle (labels set right against their values), the explanation and the Example. */
 .lesson-card {
   text-align: center;
 }
 .lesson-details {
-  /* The values may be long (a formation can list several patterns): their column stops at 28rem and wraps, so the pair stays centred */
   grid-template-columns: max-content fit-content(28rem);
   justify-content: center;
   text-align: start;
@@ -330,8 +317,6 @@
   justify-items: center;
 }
 
-/* Tide (ADR 0024): the lesson sits in the sky and the seabed, and the pattern floats on the surface as the glyph. It is printed
-   dry and wet, so it can be half under water; the surface rides --tide-y. A long pattern such as 〜てしまう gets the smaller size. */
 .learn-glyph {
   position: absolute;
   left: 7vw;
@@ -349,7 +334,6 @@
 .learn-glyph--small {
   font-size: min(15vh, 10vw);
 }
-/* In a band the glyph is the number: plain ink type at the top of the sky, printed once */
 .tide-number .learn-glyph {
   position: static;
   font-size: var(--text-display);
