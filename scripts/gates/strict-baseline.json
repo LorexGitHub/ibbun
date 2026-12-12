@@ -42,12 +42,6 @@
     "comment-not-why": 6,
     "unsafe-cast": 2
   },
-  "platform/jobs": {
-    "comment-count": 2,
-    "comment-jsdoc": 28,
-    "parse-without-400": 1,
-    "strict-object": 3
-  },
   "platform/mail": {
     "comment-jsdoc": 8
   },
