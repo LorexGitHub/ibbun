@@ -12,5 +12,6 @@ export const DEFAULT_CONFIG: LearningPathConfig = { strategy: "grammar-v2" };
 export const learningPathConfigFromEnv = (env: Record<string, string | undefined>): LearningPathConfig => {
   const parsed = Env.safeParse({ LEARNING_PATH_STRATEGY: env.LEARNING_PATH_STRATEGY });
   if (!parsed.success) throw new Error(parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
-  return { strategy: parsed.data.LEARNING_PATH_STRATEGY ?? DEFAULT_CONFIG.strategy };
+  const { LEARNING_PATH_STRATEGY: strategy = DEFAULT_CONFIG.strategy } = parsed.data;
+  return { strategy };
 };

@@ -48,7 +48,7 @@ export const createLearningPathOver = ({ store, contentGraph, progress, config =
     if (stored) return stored;
     const seed = parseStrict(Seed, newSeed(), "seed");
     await store.insert(learnerId, { seed, activeLevels: DEFAULT_ACTIVE_LEVELS }, tx);
-    return (await read(learnerId, tx)) ?? { seed, activeLevels: DEFAULT_ACTIVE_LEVELS };
+    return (await read(learnerId, tx)) || { seed, activeLevels: DEFAULT_ACTIVE_LEVELS };
   };
   const plan = async (learnerId: LearnerId, tx?: DbOrTx): Promise<{ plan: Plan; path: LearnerPath }> => {
     const [path, items, introduced] = await Promise.all([learnerPath(learnerId, tx), contentGraph.pathItems(), progress.introduced(learnerId, tx)]);

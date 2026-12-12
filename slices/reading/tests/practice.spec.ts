@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-// Runs as a logged-in Learner (playwright.config.ts, project `learner`). A fresh Learner has cleared no level,
-// so the journey accepts the locked state, or fills the Generate form when the stack has a Cleared Level.
 test("a Learner sees how Practice Texts unlock, or the Generate form", async ({ page }) => {
   await page.goto("/reading/practice");
   await expect(page.getByRole("heading", { level: 1, name: "Practice texts" })).toBeVisible();

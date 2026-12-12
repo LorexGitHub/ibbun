@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { parseStrict } from "../parse.ts";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
-import type { Progress } from "../progress.ts";
+import type { Progress, StudyItemExists } from "../progress.ts";
 import type { NewReview } from "../review.ts";
 
-const learner = () => LearnerId.parse(randomUUID());
-const item = () => StudyItemId.parse(randomUUID());
+const learner = () => parseStrict(LearnerId, randomUUID(), "id");
+const item = () => parseStrict(StudyItemId, randomUUID(), "id");
 const DAY = 86_400_000;
 const T0 = Date.parse("2026-11-01T00:00:00.000Z");
 const day = (n: number) => new Date(T0 + n * DAY).toISOString();
@@ -14,7 +15,6 @@ type Kind = NewReview["kind"];
 const rev = (l: LearnerId, i: StudyItemId, kind: Kind, passed: boolean, at: string): NewReview =>
   ({ learnerId: l, studyItemId: i, kind, passed, at });
 
-/** Behaviour the real module and the fake share. */
 export const progressContract = (make: () => Promise<Progress>) => {
   const setup = async (...steps: [Kind, boolean, number][]) => {
     const progress = await make();
@@ -157,7 +157,66 @@ export const progressContract = (make: () => Promise<Progress>) => {
     const { progress, l } = await setup(["learn", true, 0], ["srs", true, 0], ["srs", false, 3], ["srs", true, 4]);
     await progress.record(rev(l, item(), "manual", true, day(1)));
     const fresh = await make();
-    for (const r of await progress.log(l)) await fresh.record(r);
+    for (const { id: _, ...r } of await progress.log(l)) await fresh.record(r);
     expect(await fresh.items(l)).toEqual(await progress.items(l));
+  });
+
+  describe("rejected Reviews", () => {
+    const rejects = async (change: Record<string, unknown>) => {
+      const progress = await make();
+      const l = learner();
+      const base = rev(l, item(), "srs", true, day(0));
+      await expect(progress.record({ ...base, ...change } as NewReview)).rejects.toThrow();
+      expect(await progress.log(l)).toEqual([]);
+    };
+    const detail = { facet: "dictation", rawInput: "ねこ", normalisedInput: "ねこ", outcome: "pass" };
+
+    it("rejects an unknown key", () => rejects({ extra: 1 }));
+    it("rejects an unknown key inside a facet", () => rejects({ facets: [{ ...detail, extra: 1 }] }));
+    it("rejects an unknown key inside an attempt", () => rejects({ attempts: [{ facet: "dictation", input: "ね", extra: 1 }] }));
+    it("rejects a blank Example id", () => rejects({ exampleId: "   " }));
+    it("rejects an empty facet name", () => rejects({ facets: [{ ...detail, facet: "" }] }));
+    it("rejects a whitespace-only hint", () => rejects({ hintsOpened: [" \t"] }));
+    it("rejects a timestamp without a time", () => rejects({ at: "2026-11-01" }));
+    it("rejects a timestamp with no offset", () => rejects({ at: "2026-11-01T00:00:00" }));
+    it("rejects a Review passed as a string", () => rejects({ passed: "true" }));
+    it("rejects more facets than the bound", () => rejects({ facets: Array.from({ length: 51 }, () => detail) }));
+    it("rejects more attempts than the bound", () => rejects({ attempts: Array.from({ length: 201 }, () => ({ facet: "f", input: "" })) }));
+    it("rejects an input longer than the bound", () => rejects({ attempts: [{ facet: "f", input: "あ".repeat(2001) }] }));
+    it("rejects a negative time to answer", () => rejects({ timeToAnswerMs: -1 }));
+    it("rejects a fractional time to answer", () => rejects({ timeToAnswerMs: 1.5 }));
+    it("rejects a time to answer longer than a day", () => rejects({ timeToAnswerMs: 86_400_001 }));
+    it("rejects a Study Item id that is not a UUID", () => rejects({ studyItemId: "nope" }));
+    it("rejects an unknown manual source", () => rejects({ source: "typed" }));
+  });
+
+  describe("rejected reads", () => {
+    it("rejects an invalid date for due", async () => {
+      const progress = await make();
+      await expect(progress.due(learner(), new Date(Number.NaN))).rejects.toThrow();
+    });
+
+    it("rejects a malformed or ambiguous target for met", async () => {
+      const progress = await make();
+      await expect(progress.met({} as never)).rejects.toThrow();
+      await expect(progress.met({ exampleId: "" })).rejects.toThrow();
+      await expect(progress.met({ exampleId: "  " })).rejects.toThrow();
+      await expect(progress.met({ exampleId: "ex-1", studyItemId: item() } as never)).rejects.toThrow();
+      await expect(progress.met({ studyItemId: "nope" as never })).rejects.toThrow();
+    });
+  });
+};
+
+export const unknownStudyItemContract = (make: (studyItemExists: StudyItemExists) => Promise<Progress>) => {
+  describe("a Review for an unknown Study Item", () => {
+    it("is rejected and not logged, while a known one is recorded", async () => {
+      const known = item();
+      const progress = await make(async (id) => id === known);
+      const l = learner();
+      await expect(progress.record(rev(l, item(), "srs", true, day(0)))).rejects.toThrow(/unknown Study Item/);
+      expect(await progress.log(l)).toEqual([]);
+      await progress.record(rev(l, known, "srs", true, day(0)));
+      expect(await progress.log(l)).toHaveLength(1);
+    });
   });
 };

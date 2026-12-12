@@ -65,6 +65,25 @@ describe("a stored row that fails the schema", () => {
   });
 });
 
+describe("a first read that races another writer", () => {
+  const graph = { pathItems: async () => [] } as unknown as ContentGraph;
+  const racing = (reads: unknown[]) => {
+    let call = 0;
+    const store = { get: async () => (reads[call++] ?? null) as never, insert: async () => {}, setActiveLevels: async () => {} };
+    return createLearningPathOver({ contentGraph: graph, progress: createFakeProgress(), store, newSeed: () => "mine" });
+  };
+
+  it("adopts the row the winner stored", async () => {
+    const path = racing([null, { seed: "theirs", activeLevels: ["N3"] }]);
+    expect(await path.activeLevels(randomUUID() as LearnerId)).toEqual(["N3"]);
+  });
+
+  it("falls back to its own seed's defaults when the row is still absent", async () => {
+    const path = racing([null, null]);
+    expect(await path.activeLevels(randomUUID() as LearnerId)).toEqual(["N5"]);
+  });
+});
+
 describe("the Active Levels migration", () => {
   const pg = useLearningPathDb();
   const migration = readFileSync(resolve(import.meta.dirname, "../db/migrations/20261201090000_learning_path_active_levels.sql"), "utf8");
