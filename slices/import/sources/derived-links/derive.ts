@@ -11,8 +11,6 @@ export type Inputs = {
   readings: Row<"wordReading">[];
   sentences: Row<"sentence">[];
   coveredSentences: Set<string>;
-  clips: Set<string>;
-  examples: Row<"example">[];
 };
 
 const group = <T, K>(rows: T[], key: (row: T) => K) => {

@@ -11,13 +11,12 @@ const live = { approval: "approved", retired: false } as const;
 const readInputs = async (a: Authoring): Promise<Inputs> => {
   const items = await a.rows("studyItem");
   const idsOf = (type: string, retired: boolean) => new Set(items.filter((i) => i.type === type && i.retired === retired && (retired || i.approval === "approved")).map((i) => i.id));
-  const [kanji, wordRows, forms, readings, sentences, examples, uses, derived] = await Promise.all([
+  const [kanji, wordRows, forms, readings, sentences, uses, derived] = await Promise.all([
     a.rows("kanji"),
     a.rows("word"),
     a.rows("wordForm", { retired: false }),
     a.rows("wordReading", { retired: false }),
     a.rows("sentence", live),
-    a.rows("example", live),
     a.rows("sentenceUsesWord"),
     a.rows("provenance"),
   ]);
@@ -32,8 +31,6 @@ const readInputs = async (a: Authoring): Promise<Inputs> => {
     readings,
     sentences,
     coveredSentences: new Set(uses.filter((u) => !rebuilt.has(u.provenanceId)).map((u) => u.sentenceId)),
-    clips: idsOf("listening_clip", false),
-    examples,
   };
 };
 

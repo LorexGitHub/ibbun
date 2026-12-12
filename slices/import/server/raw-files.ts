@@ -34,7 +34,7 @@ export const directoryRawFiles = (root: string): RawFiles => ({
       (await readdir(parent)).map(async (name) => ({ name, at: (await stat(join(parent, name))).mtimeMs })),
     );
     const old = runs.sort((a, b) => b.at - a.at || b.name.localeCompare(a.name)).slice(RAW_RUNS_KEPT);
-    for (const { name } of old) await rm(join(parent, name), { recursive: true, force: true });
+    for (const { name } of old) await rm(join(parent, name), { recursive: true });
   },
 });
 
