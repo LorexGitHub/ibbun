@@ -134,6 +134,20 @@ describe("a rebuild's writes and counts", () => {
     expect(w.graph.computedLevel.find((c) => c.recordId === sentence)).toMatchObject({ level: null });
   });
 
+  it("rewrites a Sentence's cache when only its count of unlevelled Words changes", async () => {
+    const w = world();
+    const taberu = w.word();
+    w.level(taberu, "N5", "list");
+    const sentence = w.sentence([taberu, w.word()]);
+    const { levels } = counted(w.graph);
+    await levels.rebuild();
+    expect(w.graph.computedLevel.find((c) => c.recordId === sentence)).toMatchObject({ level: "N5", unlevelledWordCount: 1 });
+    const more = w.word();
+    w.graph.sentenceUsesWord.push({ ...w.graph.sentenceUsesWord.find((l) => l.sentenceId === sentence)!, id: randomUUID(), wordId: more });
+    await levels.rebuild();
+    expect(w.graph.computedLevel.find((c) => c.recordId === sentence)).toMatchObject({ level: "N5", unlevelledWordCount: 2 });
+  });
+
   it("re-levels a passage whose Sentence an incremental rebuild touches", async () => {
     const w = world();
     const taberu = w.word();
