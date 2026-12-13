@@ -18,6 +18,15 @@ const contract = (make: () => Promise<Harness>) => {
   const flag = () => ({ exampleId: randomUUID(), reviewId: randomUUID(), facet: "cloze", input: "みづ" });
   const openFor = async (exampleId: string) => (await h.authoring.queue({ reason: "answer flag" })).filter((e) => e.recordId === exampleId);
 
+  it.each([
+    ["an unknown key", { extra: 1 }],
+    ["a blank facet", { facet: " " }],
+    ["an example id that is not a uuid", { exampleId: "x" }],
+    ["an oversized input", { input: "a".repeat(1001) }],
+  ])("rejects %s", async (_, patch) => {
+    await expect(h.flags.flag({ ...flag(), ...patch })).rejects.toThrow(/invalid answer flag/);
+  });
+
   it("queues an answer flag for the Example, with the Review, facet and input", async () => {
     const f = flag();
     await h.flags.flag(f);

@@ -1,13 +1,8 @@
-/**
- * The one grader (docs/review-answer-model.md#the-grader). Pure and dependency-free,
- * so the web client and the API run the same code.
- */
 
 export type Outcome = "pass" | "fail" | "retry";
 
 export type GradeResult = { outcome: Outcome; matchedAnswerId?: string; message?: string };
 
-/** An Example's answer row: a written form, its kana reading, and a nudge or explanation. */
 export type Answer = { id: string; written: string; reading?: string | null; message?: string | null };
 
 export type JapaneseAnswerData = {
@@ -49,7 +44,6 @@ export function grade<D extends AnswerData>(answerData: D, input: InputFor<D>): 
   }
 }
 
-/** NFKC, trimmed, and the final 。！？ removed. */
 export function normalise(text: string): string {
   return text.normalize("NFKC").trim().replace(/[。!?]$/u, "").trim();
 }
@@ -64,7 +58,6 @@ function toHiragana(text: string): string {
   return text.replace(/[ァ-ヶ]/gu, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 }
 
-/** Hiragana and katakana count as the same only when the accepted form is in katakana. */
 function matchesForm(input: string, form: string): boolean {
   return input === form || (KATAKANA.test(form) && toHiragana(input) === toHiragana(form));
 }
@@ -96,7 +89,6 @@ function gradeJapanese(data: JapaneseAnswerData, raw: string): GradeResult {
   return FAIL;
 }
 
-/** Lower-cased, punctuation removed, a leading "to " or article dropped. */
 export function normaliseMeaning(text: string): string {
   return normalise(text)
     .toLowerCase()
@@ -106,7 +98,6 @@ export function normaliseMeaning(text: string): string {
     .replace(/^(to|a|an|the) /u, "");
 }
 
-/** 1 minus the Levenshtein distance over the longer length. */
 export function similarity(a: string, b: string): number {
   const longer = Math.max(a.length, b.length);
   return longer === 0 ? 1 : 1 - levenshtein(a, b) / longer;
@@ -137,7 +128,6 @@ function gradeMeaning(data: MeaningAnswerData, raw: string): GradeResult {
   return best && best.score >= MEANING_THRESHOLD ? result("pass", best.meaning) : FAIL;
 }
 
-/** Dictation also ignores all punctuation and spaces. */
 function stripForDictation(text: string): string {
   return normalise(text).replace(/[\p{P}\p{S}\s]/gu, "");
 }
@@ -151,7 +141,6 @@ function gradeDictation(data: DictationAnswerData, raw: string): GradeResult {
   return spells(input, tokens) ? PASS : FAIL;
 }
 
-/** Whether the input is the tokens in order, each typed as its surface or its reading. */
 function spells(input: string, tokens: string[][]): boolean {
   const reachable = new Set([0]);
   for (const forms of tokens) {

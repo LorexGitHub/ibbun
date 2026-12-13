@@ -20,6 +20,8 @@ const invalid = [
   [PracticeGenerate, { learnerId, practiceTextId: id(3), level: "N4", kind: "essay" }],
   [ContentGenerate, {}],
   [ContentReview, { requestId: id(6) }],
+  [ContentReview, { requestId: id(6), runId: id(7), extra: 1 }],
+  [ContentGenerate, { requestId: id(6), extra: 1 }],
 ] as const;
 
 describe("job contracts", () => {

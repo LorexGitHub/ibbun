@@ -1,12 +1,6 @@
 import type { StudyItemId } from "@ibbun/shared";
 import { emptyGraph, type Graph } from "../graph.ts";
 
-/**
- * The hand-made N5 fixture graph for dev and test (#58): ibbun-owned content, all rights
- * reserved, written by an agent. It holds Grammar Points, Sentences and Words only (ADR 0019).
- * Every Grammar Point has two approved Examples that meet the approval rule
- * (docs/review-answer-model.md#approval-rule); each Word has two Sentences that use it.
- */
 
 type Line = { text: string; en: string; target: string; reading: string; hint: string };
 
@@ -81,7 +75,6 @@ const GRAMMAR: GrammarData[] = [
             line("今日は行きません。", "I'm not going today.", "ません", "ません", "don't (polite)")] },
 ];
 
-/** Fixture ids are fixed so a reload finds what an earlier load wrote. */
 const fixtureId = (n: number) => `00000058-0000-7000-8000-${n.toString().padStart(12, "0")}`;
 export const FIXTURE_PROVENANCE_ID = fixtureId(0);
 
@@ -94,7 +87,6 @@ const spanOf = (text: string, target: string) => {
 export type N5Fixture = { graph: Graph; ids: { words: Ids; grammar: Ids } };
 type Ids = Record<string, StudyItemId>;
 
-/** Builds the N5 fixture graph. Pure: each call returns a fresh copy. */
 export const n5Fixture = (): N5Fixture => {
   let n = 0;
   const next = () => fixtureId(++n);

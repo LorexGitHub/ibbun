@@ -8,7 +8,6 @@ export type { Row, TableName, Where } from "./store.ts";
 export * from "./schema.ts";
 export * from "./snapshot/types.ts";
 
-/** The authoring interface over Postgres. Pass a transaction to join a slice's own. */
 export const createAuthoring = (db: DbOrTx, clock?: Clock): Authoring => authoring(postgresStore(db), clock);
 export * from "./checks/index.ts";
 export * from "../fixture/index.ts";

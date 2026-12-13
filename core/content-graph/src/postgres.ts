@@ -4,14 +4,13 @@ import type { DbOrTx } from "@ibbun/db";
 import type { JlptLevel, StudyItemId } from "@ibbun/shared";
 import { emptyGraph, type Graph } from "./graph.ts";
 import { creditsOf, recordProvenance } from "./licensing.ts";
+import { guarded } from "./read-input.ts";
 import { DEFAULT_SEARCH_LIMIT, reader, searchTerms, type ContentGraph } from "./read.ts";
 import * as t from "./schema.ts";
 
-/**
- * The read interface over Postgres. Each read finds its candidate Study Items in
- * SQL, loads their rows, and hands them to the same pure `reader` the fake uses.
- */
-export const createContentGraph = (db: DbOrTx): ContentGraph => ({
+export const createContentGraph = (db: DbOrTx): ContentGraph => guarded(rawContentGraph(db));
+
+const rawContentGraph = (db: DbOrTx): ContentGraph => ({
   async studyItem(id) {
     return (await readerOver(db, await loadPage(db, id))).studyItem(id);
   },
@@ -73,7 +72,6 @@ export const createContentGraph = (db: DbOrTx): ContentGraph => ({
   },
 });
 
-/** The visible Study Items of `type` with a visible Level Candidate at `level`; the reader then settles the current level. */
 const candidateIds = async (db: DbOrTx, level: JlptLevel, type: t.StudyItemType) =>
   (
     await db
@@ -99,7 +97,6 @@ const loadPath = async (db: DbOrTx): Promise<Graph> => {
 const visible = (table: { approval: PgColumn; retired: PgColumn }) =>
   and(eq(table.approval, "approved"), eq(table.retired, false));
 
-/** drizzle's `inArray` overflows the stack past about 120,000 ids, so a long list is read a chunk at a time. */
 const CHUNK = 1_000;
 export const inChunks = async <T>(ids: string[], read: (chunk: string[]) => Promise<T[]>): Promise<T[]> => {
   const rows: T[] = [];
@@ -130,7 +127,6 @@ const loadWords = async (db: DbOrTx, ids: string[]): Promise<Graph> => {
   return withOverrides(db, { ...emptyGraph(), word, wordForm, wordReading, wordSense, levelCandidate });
 };
 
-/** The rows a Browse page needs: the item, its Examples with Sentences and answers, and its links with what they point at. */
 const loadPage = async (db: DbOrTx, id: string): Promise<Graph> => {
   const [example, grammarRelatesTo] = await Promise.all([
     db.select().from(t.example).where(eq(t.example.studyItemId, id)),
@@ -143,7 +139,6 @@ const loadPage = async (db: DbOrTx, id: string): Promise<Graph> => {
   return loadItems(db, unique([id, ...grammarRelatesTo.map((l) => l.toId)]), { ...emptyGraph(), example, exampleAnswer, sentence, grammarRelatesTo });
 };
 
-/** The rows a Reading Passage needs: it, its Sentence links, the Sentences, and the Words and Grammar Points they use. */
 const loadPassage = async (db: DbOrTx, id: string): Promise<Graph> => {
   const [readingPassage, passageContainsSentence] = await Promise.all([
     db.select().from(t.readingPassage).where(eq(t.readingPassage.id, id)),
@@ -180,10 +175,6 @@ const withOverrides = async (db: DbOrTx, graph: Graph): Promise<Graph> => {
 
 const uuids = (ids: string[]) => sql`ARRAY[${sql.join(ids.map((id) => sql`${id}`), sql`, `)}]::uuid[]`;
 
-/**
- * A reader over `graph` plus the Provenance its records owe Attribution to: their own, and their inputs', transitively,
- * with the Import Runs that name their datasets.
- */
 const readerOver = async (db: DbOrTx, graph: Graph) => {
   const links = recordProvenance(graph);
   const { rows } = await db.execute<{ id: string }>(sql`

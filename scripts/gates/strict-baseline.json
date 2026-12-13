@@ -13,12 +13,6 @@
     "comment-not-why": 42,
     "comment-reference": 1
   },
-  "core/content-graph": {
-    "comment-count": 15,
-    "comment-jsdoc": 253,
-    "comment-not-why": 2,
-    "strict-object": 4
-  },
   "e2e": {
     "comment-not-why": 7,
     "comment-reference": 1

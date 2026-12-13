@@ -11,7 +11,6 @@ export const levelProcess = contentGraph.table("level_process", {
   provenanceId: uuid("provenance_id").notNull(),
 });
 
-/** Cache: current levels of Grammar Points and Words, computed levels of Sentences and Reading Passages. */
 export const computedLevel = contentGraph.table("computed_level", {
   recordId: uuid("record_id").primaryKey(),
   recordTable: text("record_table").$type<LevelledTable>().notNull(),
