@@ -35,8 +35,7 @@ const world = async (kind: "batch-text" | "practice-text", lines: Line[] = WATER
   const approved = { approval: "approved" as const, retired: false, provenanceId: authored };
   const word = (form: string, level: "N5" | "N1") => {
     const id = randomUUID();
-    graph.studyItem.push({ id, type: "word", ...approved });
-    graph.word.push({ studyItemId: id, priorityTags: [], usuallyKana: false });
+    graph.word.push({ id, priorityTags: [], usuallyKana: false, ...approved });
     graph.wordForm.push({ id: randomUUID(), wordId: id, position: 0, text: form, ...approved });
     graph.levelCandidate.push({ id: randomUUID(), studyItemId: id, level, kind: "list", ...approved });
     return id;
@@ -157,7 +156,7 @@ describe("reviewing a Batch Text", () => {
   it("reads a spelling shared by several JMdict Words as the easiest levelled one", async () => {
     const w = await world("batch-text");
     const other = randomUUID();
-    w.graph.studyItem.push({ id: other, type: "word", approval: "approved", retired: false, provenanceId: w.graph.provenance[0]!.id });
+    w.graph.word.push({ id: other, priorityTags: [], usuallyKana: false, approval: "approved", retired: false, provenanceId: w.graph.provenance[0]!.id });
     w.graph.wordForm.unshift({ id: randomUUID(), wordId: other, position: 0, text: "飲む", approval: "approved", retired: false, provenanceId: w.graph.provenance[0]!.id });
     await review(w, verdicts(BATCH));
     expect(approvals(w).passage).toBe("approved");

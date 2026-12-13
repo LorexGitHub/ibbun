@@ -173,9 +173,9 @@ describe("grammarFieldsDrafts", () => {
     const approved = await world();
     itemRow(approved).approval = "approved";
     expect(await grammarFieldsDrafts(approved.a, approved.run.id)).toEqual([]);
-    const word = await world();
-    itemRow(word).type = "word";
-    expect(await grammarFieldsDrafts(word.a, word.run.id)).toEqual([]);
+    const gone = await world();
+    gone.graph.studyItem.length = 0;
+    expect(await grammarFieldsDrafts(gone.a, gone.run.id)).toEqual([]);
   });
 
   it("lists the proposed links before the Study Item, which is last", async () => {

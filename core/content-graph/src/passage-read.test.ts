@@ -32,7 +32,10 @@ describe("readingPassage", () => {
       graph.sentence.push({ id: ID(n), text: `文${n}`, translationEn: null, tokens: [], unlevelledWordCount: 0, ...life });
       graph.passageContainsSentence.push({ id: ID(n + 10), passageId: ID(passage), sentenceId: ID(n), position, speaker: null, ...life, ...extra });
     }
-    graph.studyItem.push({ id: ID(20), type: "word", ...life }, { id: ID(21), type: "word", ...life }, { id: ID(22), type: "word", ...life, approval: "draft" });
+    const word = (id: string, approval: "approved" | "draft" = "approved") => graph.word.push({ id, priorityTags: [], usuallyKana: false, ...life, approval });
+    word(ID(20));
+    word(ID(21));
+    word(ID(22), "draft");
     const uses = (n: number, sentence: number, word: number, start: number, extra: object = {}) =>
       graph.sentenceUsesWord.push({ id: ID(n), sentenceId: ID(sentence), wordId: ID(word), formId: null, readingId: null, senseId: null, spanStart: start, spanEnd: start + 1, ...life, ...extra });
     uses(30, 3, 21, 4);

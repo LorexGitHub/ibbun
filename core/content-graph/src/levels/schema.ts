@@ -2,7 +2,7 @@ import { integer, text, uuid } from "drizzle-orm/pg-core";
 import type { JlptLevel } from "@ibbun/shared";
 import { contentGraph } from "../schema.ts";
 
-export const LEVELLED_TABLES = ["study_item", "sentence", "reading_passage", "listening_clip"] as const;
+export const LEVELLED_TABLES = ["study_item", "word", "sentence", "reading_passage"] as const;
 export type LevelledTable = (typeof LEVELLED_TABLES)[number];
 
 export const levelProcess = contentGraph.table("level_process", {

@@ -22,12 +22,9 @@ const GRAMMAR_A = ID(1);
 const GRAMMAR_B = ID(2);
 const SUSPENDED = ID(3);
 const N4_GRAMMAR = ID(4);
-const KANJI = ID(5);
 const NEW_ID = "00000000-0000-7000-8000-0000000000aa";
 
-const pathItem = (id: StudyItemId, level: PathItem["level"], suspended = false, type: PathItem["type"] = "grammar_point"): PathItem => ({
-  id, type, level, suspended, priorityTags: [], frequency: null, grade: null, dependsOn: [], demonstrates: [],
-});
+const pathItem = (id: StudyItemId, level: PathItem["level"], suspended = false): PathItem => ({ id, type: "grammar_point", level, suspended, demonstrates: [] });
 
 const PASSAGE = { id: NEW_ID, title: "旅行のメモ", form: "prose", comprehensionQuestions: [], sentences: [], attribution: [] } as unknown as ReadingPassage;
 
@@ -43,7 +40,7 @@ const setup = async (known: StudyItemId[], opts: { ready?: boolean; dailyLimit?:
   let clock = Date.parse("2026-03-01T10:00:00Z");
   let ready = opts.ready ?? true;
   const slept: number[] = [];
-  let path = opts.path ?? [pathItem(GRAMMAR_A, "N5"), pathItem(GRAMMAR_B, "N5"), pathItem(SUSPENDED, "N5", true), pathItem(N4_GRAMMAR, "N4"), pathItem(KANJI, "N5", false, "kanji")];
+  let path = opts.path ?? [pathItem(GRAMMAR_A, "N5"), pathItem(GRAMMAR_B, "N5"), pathItem(SUSPENDED, "N5", true), pathItem(N4_GRAMMAR, "N4")];
   const contentGraph = {
     ...createFakeContentGraph(emptyGraph()),
     pathItems: async () => path,
@@ -82,11 +79,6 @@ describe("Practice Texts of Reading Passages", () => {
       expect((await (await t.send("/options")).json()).clearedLevels).toEqual(["N5"]);
       t.setPath([pathItem(GRAMMAR_A, "N5"), pathItem(GRAMMAR_B, "N5"), pathItem(ID(6), "N5")]);
       expect((await (await t.send("/options")).json()).clearedLevels).toEqual(["N5"]);
-    });
-
-    it("offers nothing for Kanji alone", async () => {
-      t = await setup([KANJI], { path: [pathItem(KANJI, "N5", false, "kanji")] });
-      expect((await (await t.send("/options")).json()).clearedLevels).toEqual([]);
     });
 
     it("offers nothing while one Grammar Point of the level is unknown", async () => {

@@ -40,7 +40,7 @@ type Options = {
   attempts?: number;
   kind?: string;
   explanation?: string;
-  item?: "word" | "grammar" | "kanji";
+  item?: "word" | "grammar";
   rule?: unknown;
   span?: [number, number];
   kanji?: { literal: string; grade: number | null };
@@ -56,16 +56,16 @@ const world = async (options: Options = {}) => {
 
   const word = (form: string) => {
     const id = randomUUID();
-    graph.studyItem.push({ id, type: "word", ...life(authored) });
-    graph.word.push({ studyItemId: id, priorityTags: [], usuallyKana: false });
+    graph.word.push({ id, priorityTags: [], usuallyKana: false, ...life(authored) });
     graph.wordForm.push({ id: randomUUID(), wordId: id, position: 0, text: form, ...life(authored) });
     graph.levelCandidate.push({ id: randomUUID(), studyItemId: id, level: "N5", kind: "list", ...life(authored) });
     return id;
   };
   const water = word("水");
   word("飲む");
+  const grammar = options.item === "grammar" || (options.item === undefined && (options.kind ?? "examples") === "examples");
   const targetId = (() => {
-    if (options.item === "grammar") {
+    if (grammar) {
       const id = randomUUID();
       graph.studyItem.push({ id, type: "grammar_point", ...life(authored) });
       const rule = "rule" in options ? options.rule : { pattern: [{ lemma: "飲む" }] };
@@ -73,17 +73,10 @@ const world = async (options: Options = {}) => {
       graph.levelCandidate.push({ id: randomUUID(), studyItemId: id, level: "N5", kind: "list", ...life(authored) });
       return id;
     }
-    if (options.item === "kanji") {
-      const id = randomUUID();
-      graph.studyItem.push({ id, type: "kanji", ...life(authored) });
-      return id;
-    }
     return water;
   })();
   if (options.kanji) {
-    const id = randomUUID();
-    graph.studyItem.push({ id, type: "kanji", ...life(authored) });
-    graph.kanji.push({ studyItemId: id, literal: options.kanji.literal, meanings: [], onReadings: [], kunReadings: [], grade: options.kanji.grade, frequency: null, strokeCount: 1, components: [], strokes: [], knownWrongMeanings: [] });
+    graph.kanji.push({ id: randomUUID(), literal: options.kanji.literal, grade: options.kanji.grade, level: null });
   }
 
   const request = await a.requestGeneration({ targetId, kind: options.kind ?? "examples", reason: "test" });
@@ -96,14 +89,13 @@ const world = async (options: Options = {}) => {
   const example = randomUUID();
   const text = options.text ?? "水を飲む。";
   graph.sentence.push({ id: sentence, text, translationEn: options.translation === undefined ? "I drink water." : options.translation, tokens: [], unlevelledWordCount: 0, ...life(generated, "draft") });
-  const [spanStart, spanEnd] = options.span ?? [0, 1];
+  const [spanStart, spanEnd] = options.span ?? (grammar ? [2, 4] : [0, 1]);
   graph.example.push({ id: example, sentenceId: sentence, studyItemId: targetId, spanStart, spanEnd, targetSenseId: null, hint: "water", comprehensionQuestion: null, ...life(generated, "draft") });
-  graph.exampleAnswer.push({ id: randomUUID(), exampleId: example, kind: "accepted", written: "水", reading: options.reading ?? "みず", message: options.answerMessage ?? null, ...life(generated, "draft") });
+  graph.exampleAnswer.push({ id: randomUUID(), exampleId: example, kind: "accepted", written: grammar ? "飲む" : "水", reading: options.reading ?? (grammar ? "のむ" : "みず"), message: options.answerMessage ?? null, ...life(generated, "draft") });
 
   if (options.explanation !== undefined) {
     const sense = randomUUID();
     graph.wordSense.push({ id: sense, wordId: water, position: 0, partsOfSpeech: ["n"], glosses: ["water"], ...life(authored) });
-    const grammar = options.item === "grammar";
     graph.japaneseExplanation.push({ id: randomUUID(), wordSenseId: grammar ? null : sense, grammarPointId: grammar ? targetId : null, text: options.explanation, ...life(generated, "draft") });
   }
   return { graph, a, request, run, sentence, example, water, targetId };
@@ -237,7 +229,7 @@ describe("content.review", () => {
   it("shows the reviewer a reading disagreement without failing the draft", async () => {
     const w = await world({ reading: "すい" });
     const { llm } = await run(w);
-    expect(llm.calls()[0]!.prompt).toContain("generator すい, Sudachi みず");
+    expect(llm.calls()[0]!.prompt).toContain("generator すい, Sudachi のむ");
     expect(exampleRow(w).approval).toBe("approved");
   });
 
@@ -308,15 +300,10 @@ describe("content.review", () => {
     await expect(run(w)).rejects.toThrow(/has no Matcher Rule/);
   });
 
-  it("has no automatic checks for a Kanji Example yet", async () => {
-    const w = await world({ item: "kanji" });
-    await expect(run(w)).rejects.toThrow(/no automatic checks for Examples of a kanji Study Item/);
-  });
-
   it("shows the reviewer the answer data, with each answer's message", async () => {
     const w = await world({ answerMessage: "plain water" });
     const { llm } = await run(w);
-    expect(llm.calls()[0]!.prompt).toContain("- accepted: 水 (みず) — plain water");
+    expect(llm.calls()[0]!.prompt).toContain("- accepted: 飲む (のむ) — plain water");
   });
 
   it("holds a Grammar Point explanation to the Grammar Point's own title and forms", async () => {
@@ -362,7 +349,7 @@ describe("content.review", () => {
 
   it("checks an Example of an Unlevelled target at N1", async () => {
     const w = await world();
-    w.graph.levelCandidate = w.graph.levelCandidate.filter((c) => c.studyItemId !== w.water);
+    w.graph.levelCandidate = w.graph.levelCandidate.filter((c) => c.studyItemId !== w.targetId);
     const { llm } = await run(w);
     expect(llm.calls()[0]!.prompt).toContain("JLPT Level of the target: N1");
     expect(exampleRow(w).approval).toBe("approved");
@@ -409,7 +396,7 @@ describe("content.review", () => {
 
   it("tells the reviewer when the explained item is Unlevelled", async () => {
     const w = await world({ kind: "japanese_explanation", explanation: "のむことができる、いろのないもの。" });
-    w.graph.levelCandidate = w.graph.levelCandidate.filter((c) => c.studyItemId !== w.water);
+    w.graph.levelCandidate = w.graph.levelCandidate.filter((c) => c.studyItemId !== w.targetId);
     const { llm } = await run(w, explanationVerdicts);
     expect(llm.calls()[0]!.prompt).toContain("JLPT Level of the target: Unlevelled");
     expect(llm.calls()[0]!.prompt).toContain("Known meaning (English): water");

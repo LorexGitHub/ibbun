@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeSessionResolver } from "@ibbun/auth";
 import { createFakeContentGraph, emptyGraph, n5Fixture, type Graph, type Token } from "@ibbun/content-graph/testing";
-import type { Word } from "@ibbun/content-graph";
+import type { DictionaryWord } from "@ibbun/content-graph";
 import { BatchTextGenerate } from "@ibbun/content-graph/jobs";
 import { createFakeJobs } from "@ibbun/jobs";
 import { createFakeLearners } from "@ibbun/learner/testing";
@@ -232,8 +232,8 @@ describe("the learn API", () => {
       expect((await t.send("POST", "/skip", { studyItemId: "nope" })).status).toBe(400);
     });
 
-    it("refuses a Word or a Kanji, which Learn does not teach", async () => {
-      const other = parsed(StudyItemId, t.fixture.graph.studyItem.find((i) => i.type !== "grammar_point")!.id);
+    it("refuses a Word, which Learn does not teach", async () => {
+      const other = parsed(StudyItemId, t.fixture.graph.word[0]!.id);
       expect((await t.send("POST", "/skip", { studyItemId: other })).status).toBe(404);
       expect(await t.progress.log(t.learner, other)).toEqual([]);
     });
@@ -245,6 +245,7 @@ const PASSAGE = ID(100);
 const TABERU = ID(10);
 const MIRU = ID(11);
 const NOMU = ID(12);
+const [TE, KARA, NODE] = [ID(13), ID(14), ID(15)];
 const TEXT_NOW = new Date("2026-03-01T10:00:00Z");
 const life = { approval: "approved" as const, retired: false, provenanceId: ID(1) };
 
@@ -260,8 +261,7 @@ const buildGraph = (): Graph => {
     unlevelledWordCount: 0, ...life,
   });
   const word = (id: string, form: string, level: "N5" | "N3" | null, n: number) => {
-    graph.studyItem.push({ id, type: "word", ...life });
-    graph.word.push({ studyItemId: id, priorityTags: [], usuallyKana: false });
+    graph.word.push({ id, priorityTags: [], usuallyKana: false, ...life });
     graph.wordForm.push({ id: ID(n), wordId: id, position: 0, text: form, ...life });
     graph.wordReading.push({ id: ID(n + 1), wordId: id, position: 0, text: form, pitchAccent: null, ...life });
     graph.wordSense.push({ id: ID(n + 2), wordId: id, position: 0, partsOfSpeech: ["v1"], glosses: [`to ${form}`], ...life });
@@ -270,6 +270,14 @@ const buildGraph = (): Graph => {
   word(TABERU, "食べる", "N5", 20);
   word(MIRU, "見る", "N3", 30);
   word(NOMU, "飲む", null, 40);
+  const point = (id: string, level: "N5" | "N3" | null, n: number) => {
+    graph.studyItem.push({ id, type: "grammar_point", ...life });
+    graph.grammarPoint.push({ studyItemId: id, title: id, forms: [], formation: [], register: "neutral", meaning: "", notes: null, matcherRule: null });
+    if (level) graph.levelCandidate.push({ id: ID(n), studyItemId: id, level, kind: "editorial", ...life });
+  };
+  point(TE, "N5", 80);
+  point(KARA, "N3", 81);
+  point(NODE, null, 82);
   graph.sentenceUsesWord.push(
     { id: ID(60), sentenceId: ID(2), wordId: TABERU, formId: null, readingId: null, senseId: null, spanStart: 0, spanEnd: 3, ...life },
     { id: ID(61), sentenceId: ID(2), wordId: MIRU, formId: null, readingId: null, senseId: null, spanStart: 3, spanEnd: 5, ...life },
@@ -327,12 +335,12 @@ describe("the Batch Text hand-off", () => {
     it("sends the batch's hardest level, an Unlevelled item counting as hardest", async () => {
       const seen: unknown[] = [];
       await t.jobs.work([{ contract: BatchTextGenerate, handle: async (p) => void seen.push(p) }]);
-      await t.post("/batch-text", { studyItemIds: [TABERU, MIRU] });
-      await t.post("/batch-text", { studyItemIds: [TABERU, NOMU] });
+      await t.post("/batch-text", { studyItemIds: [TE, KARA] });
+      await t.post("/batch-text", { studyItemIds: [TE, NODE] });
       await t.jobs.drain();
       expect(seen).toEqual([
-        { learnerId: t.learner.id, level: "N3", itemIds: [TABERU, MIRU] },
-        { learnerId: t.learner.id, level: "unlevelled", itemIds: [TABERU, NOMU] },
+        { learnerId: t.learner.id, level: "N3", itemIds: [TE, KARA] },
+        { learnerId: t.learner.id, level: "unlevelled", itemIds: [TE, NODE] },
       ]);
     });
 
@@ -426,7 +434,7 @@ describe("the Batch Text hand-off", () => {
     });
 
     it("shows what it has of a Word with no forms, readings or glosses", () => {
-      expect(lookupView({ forms: [], readings: [], senses: [] } as unknown as Word)).toEqual({ label: "", reading: null, meanings: [] });
+      expect(lookupView({ forms: [], readings: [], senses: [] } as unknown as DictionaryWord)).toEqual({ label: "", reading: null, meanings: [] });
     });
   });
 });

@@ -6,7 +6,7 @@ export const contentGraph = pgSchema("content_graph");
 export const APPROVALS = ["draft", "approved", "rejected"] as const;
 export type Approval = (typeof APPROVALS)[number];
 
-export const STUDY_ITEM_TYPES = ["kanji", "word", "grammar_point", "listening_clip"] as const;
+export const STUDY_ITEM_TYPES = ["grammar_point"] as const;
 export type StudyItemType = (typeof STUDY_ITEM_TYPES)[number];
 
 export const LICENCES = [
@@ -74,23 +74,17 @@ export const studyItem = contentGraph.table("study_item", {
 });
 
 export const kanji = contentGraph.table("kanji", {
-  studyItemId: uuid("study_item_id").primaryKey(),
+  id: uuid("id").primaryKey(),
   literal: text("literal").notNull(),
-  meanings: text("meanings").array().notNull(),
-  onReadings: text("on_readings").array().notNull(),
-  kunReadings: text("kun_readings").array().notNull(),
   grade: integer("grade"),
-  frequency: integer("frequency"),
-  strokeCount: integer("stroke_count").notNull(),
-  components: text("components").array().notNull(),
-  strokes: text("strokes").array().notNull(),
-  knownWrongMeanings: jsonb("known_wrong_meanings").$type<{ answer: string; explanation: string }[]>().notNull(),
+  level: text("level").$type<JlptLevel>(),
 });
 
 export const word = contentGraph.table("word", {
-  studyItemId: uuid("study_item_id").primaryKey(),
+  id: uuid("id").primaryKey(),
   priorityTags: text("priority_tags").array().notNull(),
   usuallyKana: boolean("usually_kana").notNull().default(false),
+  ...lifecycle(),
 });
 
 export const wordForm = contentGraph.table("word_form", {
@@ -130,11 +124,6 @@ export const grammarPoint = contentGraph.table("grammar_point", {
   meaning: text("meaning").notNull(),
   notes: text("notes"),
   matcherRule: jsonb("matcher_rule").$type<unknown>(),
-});
-
-export const listeningClip = contentGraph.table("listening_clip", {
-  studyItemId: uuid("study_item_id").primaryKey(),
-  kind: text("kind").$type<"sentence" | "dialogue">().notNull(),
 });
 
 export const japaneseExplanation = contentGraph.table("japanese_explanation", {
@@ -186,14 +175,6 @@ export const exampleAnswer = contentGraph.table("example_answer", {
   ...lifecycle(),
 });
 
-export const wordContainsKanji = contentGraph.table("word_contains_kanji", {
-  id: uuid("id").primaryKey(),
-  wordId: uuid("word_id").notNull(),
-  kanjiId: uuid("kanji_id").notNull(),
-  position: integer("position").notNull(),
-  ...lifecycle(),
-});
-
 export const sentenceUsesWord = contentGraph.table("sentence_uses_word", {
   id: uuid("id").primaryKey(),
   sentenceId: uuid("sentence_id").notNull(),
@@ -212,16 +193,6 @@ export const sentenceDemonstratesGrammar = contentGraph.table("sentence_demonstr
   grammarPointId: uuid("grammar_point_id").notNull(),
   spanStart: integer("span_start").notNull(),
   spanEnd: integer("span_end").notNull(),
-  ...lifecycle(),
-});
-
-export const clipVoicesSentence = contentGraph.table("clip_voices_sentence", {
-  id: uuid("id").primaryKey(),
-  clipId: uuid("clip_id").notNull(),
-  sentenceId: uuid("sentence_id").notNull(),
-  position: integer("position").notNull(),
-  speaker: text("speaker").$type<"男" | "女">().notNull(),
-  voice: text("voice").notNull(),
   ...lifecycle(),
 });
 

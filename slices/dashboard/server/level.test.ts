@@ -7,7 +7,7 @@ import { buildLevel } from "./level.ts";
 import { parsedAs } from "./parsed-as.ts";
 
 const { graph, ids } = n5Fixture();
-const kanji = Object.values(ids.kanji);
+const words = Object.values(ids.words);
 const grammar = Object.values(ids.grammar);
 const contentGraph = createFakeContentGraph(graph);
 const me = parsedAs(LearnerId, "00000000-0000-7000-8000-0000000000aa");
@@ -53,10 +53,10 @@ describe("buildLevel", () => {
     expect((await page("N4")).textsRead).toBe(1);
   });
 
-  it("leaves another level's Known and due Grammar Points out, and ignores a Kanji left in the log", async () => {
+  it("leaves another level's Known and due Grammar Points out, and ignores a Word left in the log", async () => {
     const { pass, page } = setup();
     await pass(grammar[0]!, LONG_AGO);
-    await pass(kanji[0]!, LONG_AGO);
+    await pass(words[0]!, LONG_AGO);
     expect(await page("N4")).toEqual({ level: "N4", grammarPoint: { total: 0, known: 0 }, due: 0, textsRead: 0 });
     expect((await page()).due).toBe(1);
   });

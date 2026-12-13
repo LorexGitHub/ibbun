@@ -10,19 +10,7 @@ export type WordRecord = {
   usuallyKana: boolean;
 };
 
-export type KanjiRecord = {
-  key: string;
-  meanings: string[];
-  onReadings: string[];
-  kunReadings: string[];
-  grade: number | null;
-  frequency: number | null;
-  strokeCount: number;
-  components: string[];
-  strokes: string[];
-};
-
-export type KanjiStrokesRecord = { key: string; strokes: string[] };
+export type KanjiRecord = { key: string; grade: number | null };
 
 export type SentenceLink = { entry: string | null; form: string; reading: string | null; sense: number | null; start: number; end: number };
 
@@ -47,7 +35,6 @@ export type UnidicRecord = { key: string; form: string; reading: string; pitchAc
 export type Records = {
   jmdict: WordRecord;
   kanjidic: KanjiRecord;
-  kanjivg: KanjiStrokesRecord;
   tatoeba: SentenceRecord;
   tanos: KanjiLevelRecord;
   yomitan: WordLevelRecord;

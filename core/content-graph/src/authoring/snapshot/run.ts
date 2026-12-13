@@ -101,10 +101,10 @@ export const runContext = (tx: Store, clock: Clock, dataset: Dataset, importRunI
     ...examples(b),
     currentLevel: (studyItemId: string) => currentLevel(tx, studyItemId),
 
-    retireItem: async (id: string, successor: string | null) => {
+    retireWord: async (id: string, successor: string | null) => {
       b.counts.retired++;
       await countLevelLoss(b, id, successor);
-      await tx.update("studyItem", { id }, { retired: true });
+      await tx.update("word", { id }, { retired: true });
       await o.orphanOverrides(id, successor);
     },
   };

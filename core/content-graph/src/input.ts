@@ -145,18 +145,7 @@ export const RECORDS = {
     priorityTags: strings(50, 50),
     usuallyKana: z.boolean(),
   }),
-  kanjidic: z.strictObject({
-    key: text(8),
-    meanings: strings(50, 200),
-    onReadings: strings(50, 50),
-    kunReadings: strings(50, 50),
-    grade: count.max(10).nullable(),
-    frequency: count.nullable(),
-    strokeCount: count.min(1).max(100),
-    components: strings(50, 8),
-    strokes: strings(200, 5000),
-  }),
-  kanjivg: z.strictObject({ key: z.string().regex(/^[0-9a-f]{5}$/), strokes: strings(200, 5000) }),
+  kanjidic: z.strictObject({ key: text(8), grade: count.max(10).nullable() }),
   tatoeba: z.strictObject({
     key,
     text: text(2000),
@@ -186,7 +175,7 @@ export const SnapshotOptions = z.strictObject({
 export const KanjiText = text(10_000);
 
 export const Level = JlptLevel;
-export const BrowsableType = z.enum(["kanji", "word", "grammar_point"]);
+export const BrowsableType = z.enum(["grammar_point"]);
 export const SearchOptions = z.strictObject({ limit: z.number().int().min(1).max(200).optional(), type: BrowsableType.optional() });
 export const SearchQuery = text(200);
 export const IdList = z.array(Uuid).max(200_000);

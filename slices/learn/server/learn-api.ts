@@ -116,9 +116,9 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
     .post("/lookups", async (c) => {
       const request = await parseBody(c, LookupRequest);
       if ("reject" in request) return request.reject;
-      const page = await contentGraph.studyItem(request.data.wordId);
-      if (page?.item.type !== "word") return c.json({ message: "no such Word" }, 404);
-      return c.json(lookupView(page.item));
+      const word = await contentGraph.word(request.data.wordId);
+      if (!word) return c.json({ message: "no such Word" }, 404);
+      return c.json(lookupView(word));
     })
     .get("/now/:id", async (c) => {
       const id = parseParam(c, "id", StudyItemId);

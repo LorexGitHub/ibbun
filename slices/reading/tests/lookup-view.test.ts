@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GrammarPoint, Word } from "@ibbun/content-graph";
+import type { DictionaryWord as Word, GrammarPoint } from "@ibbun/content-graph";
 import { grammarLookup, wordLookup } from "../server/reading-api.ts";
 
 const word = (parts: Partial<Pick<Word, "forms" | "readings" | "senses" | "level">>): Word =>
@@ -8,12 +8,12 @@ const sense = (...glosses: string[]) => ({ glosses }) as Word["senses"][number];
 
 describe("wordLookup", () => {
   it("names the Word by its first written form, with its first reading and its level", () => {
-    const view = wordLookup(word({ level: "N5", forms: [{ id: "1", text: "食べる" }], readings: [{ id: "2", text: "たべる", pitchAccent: null }], senses: [sense("to eat")] }));
+    const view = wordLookup(word({ level: "N5", forms: [{ id: "1", text: "食べる" }], readings: [{ id: "2", text: "たべる" }], senses: [sense("to eat")] }));
     expect(view).toEqual({ kind: "word", label: "食べる", reading: "たべる", meanings: ["to eat"], level: "N5" });
   });
 
   it("falls back to the reading when the Word has no written form", () => {
-    const view = wordLookup(word({ readings: [{ id: "2", text: "ええ", pitchAccent: null }], senses: [sense("yes")] }));
+    const view = wordLookup(word({ readings: [{ id: "2", text: "ええ" }], senses: [sense("yes")] }));
     expect(view).toMatchObject({ label: "ええ", reading: "ええ" });
   });
 

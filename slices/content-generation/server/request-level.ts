@@ -75,7 +75,7 @@ const openMissing = async ({ auth, jobs }: Deps, { kind, reason, targets }: Stag
 };
 
 const batchesAt = async (auth: Authoring, learnerId: LearnerId, level: JlptLevel): Promise<BatchContext[]> => {
-  const words = await auth.rows("studyItem", { type: "word", approval: "approved", ...live });
+  const words = await auth.rows("word", { approval: "approved", ...live });
   const ids: string[] = [];
   for (const { id } of words) if (currentLevel(await auth.rows("levelCandidate", { studyItemId: id })) === level) ids.push(id);
   ids.sort();

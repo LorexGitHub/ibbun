@@ -139,8 +139,8 @@ describe("browse api", () => {
       expect((await page(topic)).related).toEqual([{ summary: expect.objectContaining({ id: subject, label: "〜が", type: "grammar_point" }), note: "は sets the topic; が marks the subject." }]);
     });
 
-    it("answers 404 for a Kanji, a Word and an unknown id", async () => {
-      for (const id of [s.ids.kanji["日"], s.ids.words["日本"], "00000058-0000-7000-8000-0000000fffff"]) {
+    it("answers 404 for a Word and an unknown id", async () => {
+      for (const id of [s.ids.words["日本"], "00000058-0000-7000-8000-0000000fffff"]) {
         expect((await s.get(`/items/${id}`)).status).toBe(404);
       }
     });

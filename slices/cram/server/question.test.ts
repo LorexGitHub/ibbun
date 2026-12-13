@@ -16,11 +16,6 @@ describe("questionFor", () => {
     expect(grade(q.facets[0]!.answerData, "です")).toMatchObject({ outcome: "pass" });
   });
 
-  it("answers null for a Word and a Kanji: Cram practises Grammar Points only", async () => {
-    expect(questionFor(await page(ids.words["山"]!))).toBeNull();
-    expect(questionFor(await page(ids.kanji["山"]!))).toBeNull();
-  });
-
   it("rotates to the Example after the one given, wrapping round", async () => {
     const p = await page(ids.grammar["〜です"]!);
     const first = questionFor(p)!;
@@ -39,8 +34,4 @@ describe("questionFor", () => {
     expect(questionFor({ ...p, examples: [] })).toBeNull();
   });
 
-  it("answers null for a Listening Clip, which the listening slice practises", async () => {
-    const p = await page(ids.grammar["〜です"]!);
-    expect(questionFor({ ...p, item: { type: "listening_clip", id: p.item.id, level: "N5", kind: "sentence" } })).toBeNull();
-  });
 });

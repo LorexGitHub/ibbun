@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { createAuthGuards } from "@ibbun/auth";
-import { headword, type ContentGraph, type GrammarPoint, type ReadingPassage, type Word } from "@ibbun/content-graph";
+import { headword, type ContentGraph, type DictionaryWord, type GrammarPoint, type ReadingPassage } from "@ibbun/content-graph";
 import type { Learners } from "@ibbun/learner";
 import type { ClearedLevels, Lookups, Progress, Texts } from "@ibbun/progress";
 import { JlptLevel, type LearnerId, type StudyItemId } from "@ibbun/shared";
@@ -24,7 +24,7 @@ export type ReadingDeps = {
   practice: PracticeRuntime;
 };
 
-export const wordLookup = (word: Word): WordLookup => ({
+export const wordLookup = (word: DictionaryWord): WordLookup => ({
   kind: "word",
   label: headword(word),
   reading: word.readings[0]?.text ?? null,
@@ -56,10 +56,12 @@ const readerFor = async ({ contentGraph, learners }: Reads, learnerId: LearnerId
 };
 
 const lookupOf = async ({ contentGraph, progress }: Reads, learnerId: LearnerId, { kind, targetId }: Pick<LookupRequest, "kind" | "targetId">): Promise<LookupView | null> => {
-  const item = (await contentGraph.studyItem(targetId))?.item;
-  if (kind === "word" && item?.type === "word") return wordLookup(item);
-  if (kind === "grammar_point" && item?.type === "grammar_point") return grammarLookup(item, (await progress.introduced(learnerId)).includes(targetId));
-  return null;
+  if (kind === "word") {
+    const word = await contentGraph.word(targetId);
+    return word && wordLookup(word);
+  }
+  const point = (await contentGraph.studyItem(targetId))?.item;
+  return point ? grammarLookup(point, (await progress.introduced(learnerId)).includes(targetId)) : null;
 };
 
 export const createReadingApi = (deps: ReadingDeps) => {

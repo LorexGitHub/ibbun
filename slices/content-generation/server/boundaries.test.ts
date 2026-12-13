@@ -6,7 +6,7 @@ import { createFakeLlm, loadLlmConfig } from "@ibbun/llm";
 import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { alertExhausted } from "./budget.ts";
 import { contentGeneration } from "./generate.ts";
-import { world } from "./world.ts";
+import { world } from "./world.testing.ts";
 
 const setup = () => {
   const w = world();

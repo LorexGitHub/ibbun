@@ -145,7 +145,7 @@ const importContract = (name: string, make: () => Promise<World>) =>
       expect(released.report.status).toBe("applied");
       expect(state.downloads).toBe(2);
       expect((await w.snapshots.latest("jmdict"))?.upstreamVersion).toBe("v2");
-      expect((await w.authoring.rows("studyItem")).filter((i) => i.retired)).toHaveLength(2);
+      expect((await w.authoring.rows("word")).filter((i) => i.retired)).toHaveLength(2);
     });
 
     it("finishes the snapshot of a version that applied but crashed before the snapshot was written", async () => {

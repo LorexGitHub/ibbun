@@ -54,11 +54,6 @@ describe("next", () => {
     expect(plan([unlevelled, n5]).next(["unlevelled"], 5)).toEqual([unlevelled.id]);
   });
 
-  it("offers nothing but Grammar Points", () => {
-    const items = [pathItem("kanji", "N5", { frequency: 1 }), pathItem("word", "N5"), pathItem("listening_clip", "N5")];
-    expect(plan(items).next([...ACTIVE_LEVELS], 9)).toEqual([]);
-  });
-
   it("skips introduced and Suspended items, and Retired ones never block because they are not there", () => {
     const [a, b, c] = [1, 2, 3].map(() => pathItem("grammar_point", "N5"));
     const order = all([a!, { ...b!, suspended: true }, c!]);
@@ -81,7 +76,7 @@ describe("next", () => {
 
   it("pulls in no dependencies", () => {
     const base = pathItem("grammar_point", "N5");
-    const dependent = pathItem("grammar_point", "N5", { dependsOn: [base.id], demonstrates: [base.id] });
+    const dependent = pathItem("grammar_point", "N5", { demonstrates: [base.id] });
     expect(plan([dependent, base]).next(["N5"], 1)).toEqual([base.id]);
     expect(plan([dependent]).next(["N5"], 1)).toEqual([dependent.id]);
   });
@@ -96,8 +91,6 @@ describe("forItem and isLocked", () => {
     expect(plan(items).forItem(second.id)).toEqual([second.id]);
     expect(plan(items, { introduced: [first.id] }).forItem(second.id)).toEqual([second.id]);
     expect(plan(items).forItem("missing")).toEqual([]);
-    const word = pathItem("word", "N5");
-    expect(plan([word]).forItem(word.id)).toEqual([]);
   });
 
   it("unlocks only the next Grammar Point of each level and every introduced one", () => {
@@ -109,11 +102,5 @@ describe("forItem and isLocked", () => {
     expect(plan(items, { introduced: [first.id] }).isLocked(second.id)).toBe(false);
     expect(plan([{ ...first, suspended: true }]).isLocked(first.id)).toBe(true);
     expect(plan(items).isLocked("missing")).toBe(true);
-  });
-
-  it("locks an item that is not a Grammar Point unless it was introduced", () => {
-    const kanji = pathItem("kanji", "N5", { frequency: 1 });
-    expect(plan([kanji]).isLocked(kanji.id)).toBe(true);
-    expect(plan([kanji], { introduced: [kanji.id] }).isLocked(kanji.id)).toBe(false);
   });
 });

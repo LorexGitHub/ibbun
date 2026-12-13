@@ -9,20 +9,14 @@ export const world = () => {
 
   const wordId = randomUUID();
   const senseId = randomUUID();
-  graph.studyItem.push({ id: wordId, type: "word", ...life });
-  graph.word.push({ studyItemId: wordId, priorityTags: [], usuallyKana: false });
+  graph.word.push({ id: wordId, priorityTags: [], usuallyKana: false, ...life });
   graph.wordForm.push({ id: randomUUID(), wordId, position: 0, text: "食べる", ...life });
   graph.wordReading.push({ id: randomUUID(), wordId, position: 0, text: "たべる", pitchAccent: null, ...life });
   graph.wordSense.push({ id: senseId, wordId, position: 0, partsOfSpeech: ["v1"], glosses: ["to eat"], ...life });
   graph.levelCandidate.push({ id: randomUUID(), studyItemId: wordId, level: "N5", kind: "list", ...life });
 
   const kanjiId = randomUUID();
-  graph.studyItem.push({ id: kanjiId, type: "kanji", ...life });
-  graph.kanji.push({
-    studyItemId: kanjiId, literal: "食", meanings: ["eat"], onReadings: ["ショク"], kunReadings: ["た.べる"], grade: 2, frequency: null,
-    strokeCount: 9, components: [], strokes: [], knownWrongMeanings: [],
-  });
-  graph.levelCandidate.push({ id: randomUUID(), studyItemId: kanjiId, level: "N4", kind: "list", ...life });
+  graph.kanji.push({ id: kanjiId, literal: "食", grade: 2, level: "N4" });
 
   const grammarId = randomUUID();
   graph.studyItem.push({ id: grammarId, type: "grammar_point", ...life });

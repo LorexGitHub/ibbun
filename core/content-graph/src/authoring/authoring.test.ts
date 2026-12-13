@@ -23,8 +23,11 @@ const world = (...examples: Approval[]) => {
   const life = (approval: Approval = "approved") => ({ approval, retired: false, provenanceId });
   graph.provenance.push({ id: provenanceId, source: { kind: "authored", by: "test" }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
   const item = randomUUID();
-  graph.studyItem.push({ id: item, type: "word", ...life() });
-  graph.word.push({ studyItemId: item, priorityTags: [], usuallyKana: false });
+  graph.studyItem.push({ id: item, type: "grammar_point", ...life() });
+  graph.grammarPoint.push({ studyItemId: item, title: "〜る", forms: [], formation: [], register: "neutral", meaning: "", notes: null, matcherRule: null });
+  graph.japaneseExplanation.push({ id: randomUUID(), wordSenseId: null, grammarPointId: item, text: "説明。", ...life() });
+  const word = randomUUID();
+  graph.word.push({ id: word, priorityTags: [], usuallyKana: false, ...life() });
   const sentence = randomUUID();
   graph.sentence.push({ id: sentence, text: "パンを食べる。", translationEn: null, tokens: [], unlevelledWordCount: 0, ...life() });
   const exampleIds = examples.map((approval) => {
@@ -34,7 +37,7 @@ const world = (...examples: Approval[]) => {
   });
   const importRun = randomUUID();
   graph.importRun.push({ id: importRun, dataset: "jmdict", upstreamVersion: "1", checksum: "x", status: "applied", counts: {}, appliedAt: null });
-  return { graph, item, sentence, examples: exampleIds, importRun };
+  return { graph, item, word, sentence, examples: exampleIds, importRun };
 };
 
 const TABETEIRU: Token[] = [
@@ -124,13 +127,13 @@ const contract = (make: () => Promise<Harness>) => {
   });
 
   describe("derived links", () => {
-    const link = (item: string, provenanceId: string) => ({ id: randomUUID(), retiredWordId: item, wordId: item, approval: "approved" as const, retired: false, provenanceId });
+    const link = (word: string, provenanceId: string) => ({ id: randomUUID(), retiredWordId: word, wordId: word, approval: "approved" as const, retired: false, provenanceId });
 
     it("hard-deletes derived links by id and leaves the rest", async () => {
       const w = world();
       const derived = randomUUID();
       w.graph.provenance.push({ id: derived, source: { kind: "derived", process: "p", version: "1" }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
-      const [gone, kept] = [link(w.item, derived), link(w.item, derived)];
+      const [gone, kept] = [link(w.word, derived), link(w.word, derived)];
       w.graph.wordSupersededBy.push(gone, kept);
       await h.seed(w.graph);
       await h.authoring.removeDerivedLinks("wordSupersededBy", [gone.id]);
@@ -141,7 +144,7 @@ const contract = (make: () => Promise<Harness>) => {
       const w = world();
       const derived = randomUUID();
       w.graph.provenance.push({ id: derived, source: { kind: "derived", process: "p", version: "1" }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
-      const [fine, authored] = [link(w.item, derived), link(w.item, w.graph.provenance[0]!.id)];
+      const [fine, authored] = [link(w.word, derived), link(w.word, w.graph.provenance[0]!.id)];
       w.graph.wordSupersededBy.push(fine, authored);
       await h.seed(w.graph);
       await expect(h.authoring.removeDerivedLinks("wordSupersededBy", [fine.id, authored.id])).rejects.toThrow(/not a derived link/);
@@ -208,9 +211,9 @@ const contract = (make: () => Promise<Harness>) => {
     rejects("queue: a filter with an unknown key", (a) => a.queue({ x: 1 } as never));
     rejects("queue: an import run id that is not a uuid", (a) => a.queue({ importRunId: "x" }));
     rejects("resolve: an id that is not a uuid", (a) => a.resolve("x"));
-    rejects("removeDerivedLinks: an empty id list", (a) => a.removeDerivedLinks("wordContainsKanji", []));
-    rejects("removeDerivedLinks: a repeated id", (a) => a.removeDerivedLinks("wordContainsKanji", [w0, w0]));
-    rejects("removeDerivedLinks: an id that is not a uuid", (a) => a.removeDerivedLinks("wordContainsKanji", ["x"]));
+    rejects("removeDerivedLinks: an empty id list", (a) => a.removeDerivedLinks("sentenceUsesWord", []));
+    rejects("removeDerivedLinks: a repeated id", (a) => a.removeDerivedLinks("sentenceUsesWord", [w0, w0]));
+    rejects("removeDerivedLinks: an id that is not a uuid", (a) => a.removeDerivedLinks("sentenceUsesWord", ["x"]));
   });
 
   describe("Approval Decisions", () => {
@@ -343,25 +346,14 @@ const contract = (make: () => Promise<Harness>) => {
   describe("Kanji facts", () => {
     const kanjiWorld = () => {
       const graph = emptyGraph();
-      const provenanceId = randomUUID();
-      const life = (approval: Approval = "approved") => ({ approval, retired: false, provenanceId });
-      graph.provenance.push({ id: provenanceId, source: { kind: "authored", by: "test" }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
-      const kanji = (literal: string, grade: number | null) => {
-        const id = randomUUID();
-        graph.studyItem.push({ id, type: "kanji", ...life() });
-        graph.kanji.push({ studyItemId: id, literal, meanings: [], onReadings: [], kunReadings: [], grade, frequency: null, strokeCount: 1, components: [], strokes: [], knownWrongMeanings: [] });
-        return id;
-      };
-      const shoku = kanji("食", 2);
+      const kanji = (literal: string, grade: number | null, level: "N4" | null = null) =>
+        graph.kanji.push({ id: randomUUID(), literal, grade, level });
+      kanji("食", 2, "N4");
       kanji("曖", 8);
       kanji("薔", null);
       kanji("叶", 9);
       kanji("一", 1);
       kanji("乂", 0);
-      graph.levelCandidate.push(
-        { id: randomUUID(), studyItemId: shoku, level: "N4", kind: "list", ...life() },
-        { id: randomUUID(), studyItemId: shoku, level: "N3", kind: "editorial", ...life("draft") },
-      );
       return graph;
     };
 

@@ -27,8 +27,7 @@ const world = () => {
   const life = (approval: "approved" | "draft" = "approved") => ({ approval, retired: false, provenanceId });
 
   const word = randomUUID();
-  graph.studyItem.push({ id: word, type: "word", ...life() });
-  graph.word.push({ studyItemId: word, priorityTags: [], usuallyKana: false });
+  graph.word.push({ id: word, priorityTags: [], usuallyKana: false, ...life() });
   graph.levelCandidate.push({ id: randomUUID(), studyItemId: word, level: "N5", kind: "list", ...life() });
   const form = randomUUID();
   graph.wordForm.push({ id: form, wordId: word, position: 0, text: "水", ...life() });

@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Decider, DecisionOutcome, GenerationStatus, QueueReason, Verdict } from "./schema.ts";
 import { parseLicence } from "../licensing.ts";
-import { currentLevel } from "../levels/levels.ts";
 import { checkMatcherRule, kanjiIn, type KanjiFacts } from "./checks/explanation.ts";
 import type { MatcherRule } from "./checks/matcher.ts";
 import { fail, type Failure } from "./checks/types.ts";
@@ -24,7 +23,7 @@ export type Decision = {
   reason?: string | null;
 };
 
-export const DERIVED_LINK_TABLES = ["wordContainsKanji", "sentenceUsesWord", "clipVoicesSentence", "wordSupersededBy"] as const;
+export const DERIVED_LINK_TABLES = ["sentenceUsesWord", "wordSupersededBy"] as const;
 export type DerivedLinkTable = (typeof DERIVED_LINK_TABLES)[number];
 
 export type GenerationRequest = Row<"generationRequest">;
@@ -111,7 +110,6 @@ export const rules = (s: Store, clock: Clock, tag: Partial<NewQueueEntry> = {}) 
   const hasExample = async (studyItemId: string) => (await s.rows("example", { studyItemId, approval: "approved", retired: false })).length > 0;
 
   const lacksExplanation = async (studyItemId: string) =>
-    (await s.rows("grammarPoint", { studyItemId })).length > 0 &&
     !(await s.rows("japaneseExplanation", { grammarPointId: studyItemId, approval: "approved", retired: false })).length;
 
   const isSuspended = async (studyItemId: string) => !(await hasExample(studyItemId)) || (await lacksExplanation(studyItemId));
@@ -178,7 +176,7 @@ const kanjiFacts = async (s: Store, text: string): Promise<Map<string, KanjiFact
   const facts = new Map<string, KanjiFacts>();
   for (const literal of kanjiIn(text)) {
     const [row] = await s.rows("kanji", { literal });
-    if (row) facts.set(literal, { level: currentLevel(await s.rows("levelCandidate", { studyItemId: row.studyItemId })), joyo: isJoyo(row.grade) });
+    if (row) facts.set(literal, { level: row.level, joyo: isJoyo(row.grade) });
   }
   return facts;
 };
