@@ -11,12 +11,10 @@ export { n5Fixture, type N5Fixture } from "./fixture/n5.ts";
 export { emptyGraph, type Graph } from "./graph.ts";
 export * from "./schema.ts";
 
-/** Applies the content_graph migrations to a test database. */
 export const migrateContentGraph = async (db: Db) => {
   await migrate(db.$client, await collectMigrations([resolve(import.meta.dirname, "..")]));
 };
 
-/** Inserts every row of `graph` into a migrated test database. */
 export const seedContentGraph = async (db: Db, graph: Graph) => {
   for (const [name, table] of Object.entries(tables)) {
     const rows = graph[name as keyof Graph];
@@ -24,5 +22,4 @@ export const seedContentGraph = async (db: Db, graph: Graph) => {
   }
 };
 
-/** The derived-level process over rows held in memory; it writes into `graph`. */
 export const createFakeLevels = (graph: Graph, clock?: Clock): Levels => levels(memoryStore(graph), clock);

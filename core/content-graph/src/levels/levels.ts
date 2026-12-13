@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { JlptLevel } from "@ibbun/shared";
 import type { Clock } from "../authoring/authoring.ts";
+import { Changed, parseInput } from "../input.ts";
 import type { Row, Store } from "../authoring/store.ts";
 import type { LevelledTable } from "./schema.ts";
 
-/** The derived-level process (docs/jlpt-levels.md#the-derived-level-process). Bump VERSION to force a full rebuild. */
 export const PROCESS = "content-graph/levels";
 export const VERSION = "1";
 
@@ -15,7 +15,6 @@ const visible = (row: Lifecycle) => row.approval === "approved" && !row.retired;
 const PRECEDENCE = { editorial: 0, list: 1, derived: 2 } as const;
 const HARDNESS: Record<JlptLevel, number> = { N5: 0, N4: 1, N3: 2, N2: 3, N1: 4 };
 
-/** Editorial over List over Derived; within a kind, the newest. Null means Unlevelled. */
 export const currentLevel = (candidates: readonly Candidate[]): JlptLevel | null => {
   const [best] = candidates
     .filter(visible)
@@ -23,25 +22,20 @@ export const currentLevel = (candidates: readonly Candidate[]): JlptLevel | null
   return best ? best.level : null;
 };
 
-/** The one Derived rule: a jōyō Kanji (KANJIDIC2 grade 1–8) with no List candidate gets N1. */
 export const derivedLevel = (grade: number | null, candidates: readonly Candidate[]): JlptLevel | null =>
   grade !== null && grade >= 1 && grade <= 8 && !candidates.some((c) => c.kind === "list" && visible(c)) ? "N1" : null;
 
-export const hardest = (levels: readonly JlptLevel[]): JlptLevel | null =>
-  levels.reduce<JlptLevel | null>((max, l) => (max === null || HARDNESS[l] > HARDNESS[max] ? l : max), null);
+export const hardest = (levels: readonly JlptLevel[]): JlptLevel | null => [...levels].sort((a, b) => HARDNESS[b] - HARDNESS[a])[0] || null;
 
-/** Highest current level among linked Words and Grammar Points; Unlevelled Words are ignored and counted. */
 export const computedLevel = (words: ReadonlyMap<string, JlptLevel | null>, grammar: readonly (JlptLevel | null)[]) => ({
   level: hardest([...words.values(), ...grammar].filter((l): l is JlptLevel => l !== null)),
   unlevelledWordCount: [...words.values()].filter((l) => l === null).length,
 });
 
-/** Inputs that changed since the last rebuild. Omit for a full rebuild. */
 export type Changed = { studyItemIds?: readonly string[]; sentenceIds?: readonly string[] };
 export type RebuildResult = { full: boolean; changedLevels: number; derivedAdded: number; derivedRetired: number; disagreements: number };
 
 export interface Levels {
-  /** Rebuilds the cache for what changed; in full when `changed` is omitted or the process version changed. */
   rebuild(changed?: Changed): Promise<RebuildResult>;
 }
 
@@ -49,12 +43,15 @@ const defaultClock: Clock = { now: () => new Date(), newId: randomUUID };
 
 const groupBy = <T>(rows: readonly T[], key: (row: T) => string) => {
   const map = new Map<string, T[]>();
-  for (const row of rows) map.set(key(row), [...(map.get(key(row)) ?? []), row]);
+  for (const row of rows) map.set(key(row), [...(map.get(key(row)) || []), row]);
   return map;
 };
 
 export const levels = (root: Store, clock: Clock = defaultClock): Levels => ({
-  rebuild: (changed) => root.atomically((store) => rebuild(store, clock, changed)),
+  rebuild: async (changed) => {
+    const parsed = changed === undefined ? undefined : parseInput(Changed, changed, "changed");
+    return root.atomically((store) => rebuild(store, clock, parsed));
+  },
 });
 
 const processProvenance = async (store: Store, clock: Clock) => {
@@ -121,21 +118,20 @@ const rebuild = async (store: Store, clock: Clock, changed?: Changed): Promise<R
   const { provenanceId, versionChanged } = await processProvenance(store, clock);
   const full = !changed || versionChanged;
   const [items, kanji, candidates, usesWord, demonstrates, inPassage, inClip, passages, clips, cache, queue] = await load(store);
-  const ctx = context(store, clock, provenanceId, full, items, candidates, cache, changed?.studyItemIds ?? []);
+  const ctx = context(store, clock, provenanceId, full, items, candidates, cache, changed?.studyItemIds || []);
   const grades = new Map(kanji.map((k) => [k.studyItemId, k.grade] as const));
-  for (const id of ctx.scope) await derive(ctx, id, grades.get(id) ?? null);
+  for (const id of ctx.scope) await derive(ctx, id, grades.get(id) || null);
   const clipIds = clips.map((c) => c.id);
   await levelStudyItems(ctx, clipIds, queue);
   const sentenceLevel = levelOfSentences(ctx, usesWord, demonstrates);
-  const touched = await levelSentences(ctx, sentenceLevel, [...usesWord, ...demonstrates], changed?.sentenceIds ?? []);
+  const touched = await levelSentences(ctx, sentenceLevel, [...usesWord, ...demonstrates], changed?.sentenceIds || []);
   await levelContainers(ctx, sentenceLevel, touched, groupBy(inPassage.filter(visible), (l) => l.passageId), passages.map((p) => p.id), "reading_passage");
   await levelContainers(ctx, sentenceLevel, touched, groupBy(inClip.filter(visible), (l) => l.clipId), clipIds, "listening_clip");
   return ctx.result;
 };
 
-/** Converges an item's Derived candidates to what the rule wants under this process version. */
 const derive = async (ctx: Ctx, id: string, grade: number | null) => {
-  const own = ctx.byItem.get(id) ?? [];
+  const own = ctx.byItem.get(id) || [];
   const want = ctx.live.has(id) ? derivedLevel(grade, own) : null;
   const derived = own.filter((c) => c.kind === "derived" && !c.retired);
   for (const c of derived.filter((c) => c.provenanceId !== ctx.provenanceId || c.level !== want)) {
@@ -150,7 +146,7 @@ const derive = async (ctx: Ctx, id: string, grade: number | null) => {
   ctx.result.derivedAdded++;
 };
 
-const levelOf = (ctx: Ctx, id: string) => (ctx.live.has(id) ? currentLevel(ctx.byItem.get(id) ?? []) : null);
+const levelOf = (ctx: Ctx, id: string) => (ctx.live.has(id) ? currentLevel(ctx.byItem.get(id) || []) : null);
 
 const write = async (ctx: Ctx, recordId: string, recordTable: LevelledTable, level: JlptLevel | null, unlevelledWordCount: number) => {
   const before = ctx.cached.get(recordId);
@@ -161,11 +157,10 @@ const write = async (ctx: Ctx, recordId: string, recordTable: LevelledTable, lev
   if (before?.level !== level) ctx.result.changedLevels++;
 };
 
-/** Caches the current level and queues each List level that disagrees with it, once. */
 const levelStudyItem = async (ctx: Ctx, id: string, queued: Set<string>) => {
   const level = levelOf(ctx, id);
   await write(ctx, id, "study_item", level, 0);
-  const lists = (ctx.byItem.get(id) ?? []).filter((c) => c.kind === "list" && visible(c) && c.level !== level && ctx.live.has(id));
+  const lists = (ctx.byItem.get(id) || []).filter((c) => c.kind === "list" && visible(c) && c.level !== level && ctx.live.has(id));
   for (const list of new Set(lists.map((c) => c.level))) {
     const detail = { list, current: level };
     const key = JSON.stringify([id, detail]);
@@ -185,8 +180,8 @@ const levelOfSentences = (ctx: Ctx, usesWord: readonly Row<"sentenceUsesWord">[]
     const words = new Map<string, JlptLevel | null>();
     const grammar: (JlptLevel | null)[] = [];
     for (const s of sentenceIds) {
-      for (const w of wordsOf.get(s) ?? []) words.set(w.wordId, levelOf(ctx, w.wordId));
-      for (const g of grammarOf.get(s) ?? []) grammar.push(levelOf(ctx, g.grammarPointId));
+      for (const w of wordsOf.get(s) || []) words.set(w.wordId, levelOf(ctx, w.wordId));
+      for (const g of grammarOf.get(s) || []) grammar.push(levelOf(ctx, g.grammarPointId));
     }
     return computedLevel(words, grammar);
   };
@@ -195,7 +190,6 @@ const levelOfSentences = (ctx: Ctx, usesWord: readonly Row<"sentenceUsesWord">[]
 type SentenceLevel = ReturnType<typeof levelOfSentences>;
 type Link = { sentenceId: string } & ({ wordId: string } | { grammarPointId: string });
 
-/** Levels the Sentences in scope; returns them, or null when every Sentence was levelled. */
 const levelSentences = async (ctx: Ctx, sentenceLevel: SentenceLevel, links: readonly Link[], changedSentences: readonly string[]) => {
   const linked = links.filter((l) => ctx.scope.has("wordId" in l ? l.wordId : l.grammarPointId)).map((l) => l.sentenceId);
   const touched = ctx.full ? null : new Set([...changedSentences, ...linked]);
@@ -208,7 +202,6 @@ const levelSentences = async (ctx: Ctx, sentenceLevel: SentenceLevel, links: rea
   return touched;
 };
 
-/** Levels Reading Passages or Listening Clips that hold a touched Sentence (all of them when `touched` is null). */
 const levelContainers = async (
   ctx: Ctx,
   sentenceLevel: SentenceLevel,
@@ -218,14 +211,13 @@ const levelContainers = async (
   table: LevelledTable,
 ) => {
   for (const id of ids) {
-    const sentenceIds = (members.get(id) ?? []).map((l) => l.sentenceId);
+    const sentenceIds = (members.get(id) || []).map((l) => l.sentenceId);
     if (touched && !sentenceIds.some((s) => touched.has(s))) continue;
     const { level, unlevelledWordCount } = sentenceLevel(sentenceIds);
     await write(ctx, id, table, level, unlevelledWordCount);
   }
 };
 
-/** Every Study Item in scope but Listening Clips, which take the level of their Sentences. */
 const levelStudyItems = async (ctx: Ctx, clipIds: readonly string[], queue: readonly Row<"queueEntry">[]) => {
   const queued = new Set(queue.map((q) => JSON.stringify([q.recordId, q.detail])));
   for (const id of ctx.scope) if (!clipIds.includes(id)) await levelStudyItem(ctx, id, queued);

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { z } from "zod";
 import type { Decider, DecisionOutcome, GenerationStatus, QueueReason, Verdict } from "./schema.ts";
 import { parseLicence } from "../licensing.ts";
 import { currentLevel } from "../levels/levels.ts";
@@ -6,10 +7,10 @@ import { checkMatcherRule, kanjiIn, type KanjiFacts } from "./checks/explanation
 import type { MatcherRule } from "./checks/matcher.ts";
 import { fail, type Failure } from "./checks/types.ts";
 import type { Row, Store, TableName, Where } from "./store.ts";
+import * as input from "../input.ts";
 import { applySnapshot } from "./snapshot/apply.ts";
 import type { Dataset, Records, Run, SnapshotOptions, SnapshotReport } from "./snapshot/types.ts";
 
-/** Tables whose rows are Content Graph records: an `id`, an approval state and a retired flag. */
 export type RecordTable = {
   [N in TableName]: Row<N> extends { id: string; approval: unknown; retired: boolean } ? N : never;
 }[TableName];
@@ -23,7 +24,6 @@ export type Decision = {
   reason?: string | null;
 };
 
-/** The link tables a rebuild may replace: nothing points at their rows (ADR 0004). */
 export const DERIVED_LINK_TABLES = ["wordContainsKanji", "sentenceUsesWord", "clipVoicesSentence", "wordSupersededBy"] as const;
 export type DerivedLinkTable = (typeof DERIVED_LINK_TABLES)[number];
 
@@ -38,50 +38,35 @@ export type NewQueueEntry = Pick<QueueEntry, "reason"> & Partial<Omit<QueueEntry
 export const MAX_ATTEMPTS = 3;
 const LIVE: GenerationStatus[] = ["open", "in review"];
 
-/** The `content-graph/authoring` interface: writes, approval, retirement, Generation Requests and the queue. */
 export type Authoring = {
-  /** Reads every row of a table that matches, drafts, rejected and retired included. */
   rows<N extends TableName>(name: N, where?: Where<N>): Promise<Row<N>[]>;
   insert<N extends TableName>(name: N, rows: Row<N>[]): Promise<void>;
   update<N extends TableName>(name: N, where: Where<N>, patch: Partial<Row<N>>): Promise<void>;
 
-  /** Appends an Approval Decision and moves the record to it. Retiring or rejecting an Example may Suspend its Study Item. */
   decide(decision: Decision): Promise<ApprovalDecision>;
   decisions(recordId: string): Promise<ApprovalDecision[]>;
-  /** The outcome of the record's latest decision, or null if none was made. */
   approvalState(recordId: string): Promise<DecisionOutcome | null>;
 
-  /** What the Japanese Explanation check knows of each Kanji in `text` that has a Kanji record: its current level and whether it is jōyō. */
   kanjiFacts(text: string): Promise<Map<string, KanjiFacts>>;
 
-  /** Suspended: the Study Item has no approved, non-retired Example, or it is a Grammar Point with no approved, non-retired Japanese Explanation. */
   isSuspended(studyItemId: string): Promise<boolean>;
-  /** Queues `suspended` when the Study Item is Suspended, and a Generation Request for Examples when it has none. Returns whether it is. */
   checkSuspension(studyItemId: string): Promise<boolean>;
 
-  /** Runs `rule` against the Grammar Point's approved demonstrates-link Sentences and approved Examples; fails when it has none (ADR 0022). */
   checkMatcherRule(grammarPointId: string, rule: MatcherRule): Promise<Failure[]>;
 
-  /** Opens a Generation Request, or returns the one already open for (target, kind). */
   requestGeneration(request: { targetId: string; kind: string; reason: string }): Promise<GenerationRequest>;
   setGenerationStatus(id: string, status: "in review" | "done"): Promise<void>;
-  /** Atomically moves an `open` request to `in review` before its Claude call. False if another run already claimed it. */
   claimGeneration(id: string): Promise<boolean>;
-  /** Gives a claimed request back to `open`, for a run that failed before it could use an attempt. */
   releaseGeneration(id: string): Promise<void>;
-  /** Uses one attempt; after the last, the request fails and goes to the queue as `generation failed`. */
   failAttempt(id: string): Promise<GenerationRequest>;
   recordGenerationRun(run: Omit<GenerationRun, "id" | "at">): Promise<GenerationRun>;
 
   enqueue(entry: NewQueueEntry): Promise<QueueEntry>;
-  /** Unresolved queue entries, oldest first. */
   queue(filter?: QueueFilter): Promise<QueueEntry[]>;
   resolve(entryId: string): Promise<void>;
 
-  /** Hard-deletes derived links by id, the one exception to "nothing is hard-deleted". Rejects a link whose Provenance is not `derived`. */
   removeDerivedLinks(name: DerivedLinkTable, ids: string[]): Promise<void>;
 
-  /** Applies one dataset's normalised snapshot in one transaction under the refresh rules (import-pipeline.md). */
   applySnapshot<D extends Dataset>(dataset: D, run: Run, records: Records[D][], options?: SnapshotOptions): Promise<SnapshotReport>;
 };
 
@@ -97,7 +82,6 @@ const RECORD_PATCH: Record<DecisionOutcome, { approval?: "approved" | "rejected"
   retired: { retired: true },
 };
 
-/** The rules that run inside a caller's transaction; `tag` lands on every queue entry they write. */
 export const rules = (s: Store, clock: Clock, tag: Partial<NewQueueEntry> = {}) => {
   const enqueue = async (entry: NewQueueEntry): Promise<QueueEntry> => {
     const row: QueueEntry = {
@@ -144,7 +128,6 @@ export const rules = (s: Store, clock: Clock, tag: Partial<NewQueueEntry> = {}) 
   return { enqueue, requestGeneration, isSuspended, checkSuspension };
 };
 
-/** What a decision on an Example sets off: a top-up when one is retired, and Suspension when none is left. */
 const afterExampleDecision = async (tx: Store, clock: Clock, exampleId: string, outcome: DecisionOutcome) => {
   const [example] = await tx.rows("example", { id: exampleId });
   if (!example || outcome === "approved") return;
@@ -153,7 +136,6 @@ const afterExampleDecision = async (tx: Store, clock: Clock, exampleId: string, 
   await r.checkSuspension(example.studyItemId);
 };
 
-/** Rejecting or retiring a Grammar Point's Japanese Explanation may Suspend the point. */
 const afterExplanationDecision = async (tx: Store, clock: Clock, explanationId: string, outcome: DecisionOutcome) => {
   const [explanation] = await tx.rows("japaneseExplanation", { id: explanationId });
   if (!explanation?.grammarPointId || outcome === "approved") return;
@@ -190,7 +172,6 @@ const failAttempt = async (tx: Store, clock: Clock, id: string): Promise<Generat
   return { ...request, attempts, status };
 };
 
-/** KANJIDIC2 grades 1–6 and 8 are the jōyō Kanji, 9 and 10 jinmeiyō; other Kanji have no grade (docs/jlpt-levels.md). */
 const isJoyo = (grade: number | null) => grade !== null && grade >= 1 && grade <= 8;
 
 const kanjiFacts = async (s: Store, text: string): Promise<Map<string, KanjiFacts>> => {
@@ -228,49 +209,70 @@ const removeDerivedLinks = async (s: Store, name: DerivedLinkTable, ids: string[
 export const authoring = (s: Store, clock: Clock = systemClock): Authoring => {
   const { enqueue, isSuspended } = rules(s, clock);
   const decisions: Authoring["decisions"] = async (recordId) => byTime(await s.rows("approvalDecision", { recordId }));
+  const id = (value: unknown, what = "id") => input.parseInput(input.Uuid, value, what);
+  const table = (value: unknown) => input.parseInput(input.TableName, value, "table name");
+  const where = (name: TableName, value: unknown) => input.parseInput(input.whereSchema(name), value, `${name} filter`) as Where<typeof name>;
 
   return {
-    rows: (name, where) => s.rows(name, where),
+    rows: async (name, filter = {}) => s.rows(table(name) as typeof name, where(name, filter)),
     insert: async (name, rows) => {
+      table(name);
+      input.parseInput(z.array(input.rowSchema(name)).max(input.MAX_ROWS), rows, `${name} rows`);
       if (name === "provenance") for (const row of rows) parseLicence((row as Row<"provenance">).licence);
       await s.insert(name, rows);
     },
-    update: async (name, where, patch) => {
+    update: async (name, filter, patch) => {
+      table(name);
+      where(name, filter);
+      input.parseInput(input.patchSchema(name), patch, `${name} patch`);
       if (name === "provenance" && "licence" in patch) parseLicence(patch.licence);
-      await s.update(name, where, patch);
+      await s.update(name, filter, patch);
     },
 
-    decide: (decision) => s.atomically((tx) => decide(tx, clock, decision)),
-    decisions,
+    decide: async (decision) => s.atomically((tx) => decide(tx, clock, input.parseInput(input.Decision, decision, "decision") as Decision)),
+    decisions: async (recordId) => decisions(id(recordId, "record id")),
     approvalState: async (recordId) => {
-      const latest = (await decisions(recordId)).at(-1);
+      const latest = (await decisions(id(recordId, "record id"))).at(-1);
       return latest ? latest.outcome : null;
     },
 
-    kanjiFacts: (text) => kanjiFacts(s, text),
+    kanjiFacts: async (text) => kanjiFacts(s, input.parseInput(input.KanjiText, text, "text")),
 
-    isSuspended,
-    checkSuspension: (studyItemId) => s.atomically((tx) => rules(tx, clock).checkSuspension(studyItemId)),
+    isSuspended: async (studyItemId) => isSuspended(id(studyItemId, "study item id")),
+    checkSuspension: async (studyItemId) => s.atomically((tx) => rules(tx, clock).checkSuspension(id(studyItemId, "study item id"))),
 
-    checkMatcherRule: (grammarPointId, rule) => checkPointMatcherRule(s, grammarPointId, rule),
+    checkMatcherRule: async (grammarPointId, rule) =>
+      checkPointMatcherRule(s, id(grammarPointId, "grammar point id"), input.parseInput(input.MatcherRule, rule, "matcher rule") as MatcherRule),
 
-    requestGeneration: (request) => s.atomically((tx) => rules(tx, clock).requestGeneration(request)),
-    setGenerationStatus: (id, status) => s.update("generationRequest", { id }, { status }),
-    claimGeneration: (id) => s.claim("generationRequest", { id, status: "open" }, { status: "in review" }),
-    releaseGeneration: (id) => s.update("generationRequest", { id, status: "in review" }, { status: "open" }),
-    failAttempt: (id) => s.atomically((tx) => failAttempt(tx, clock, id)),
+    requestGeneration: async (request) => {
+      const parsed = input.parseInput(input.GenerationRequestInput, request, "generation request");
+      return s.atomically((tx) => rules(tx, clock).requestGeneration(parsed));
+    },
+    setGenerationStatus: async (requestId, status) =>
+      s.update("generationRequest", { id: id(requestId, "generation request id") }, { status: input.parseInput(input.GenerationStatusInput, status, "status") }),
+    claimGeneration: async (requestId) => s.claim("generationRequest", { id: id(requestId, "generation request id"), status: "open" }, { status: "in review" }),
+    releaseGeneration: async (requestId) => s.update("generationRequest", { id: id(requestId, "generation request id"), status: "in review" }, { status: "open" }),
+    failAttempt: async (requestId) => s.atomically((tx) => failAttempt(tx, clock, id(requestId, "generation request id"))),
     recordGenerationRun: async (run) => {
-      const row: GenerationRun = { id: clock.newId(), ...run, at: clock.now() };
+      const row: GenerationRun = { id: clock.newId(), ...input.parseInput(input.GenerationRunInput, run, "generation run"), at: clock.now() };
       await s.insert("generationRun", [row]);
       return row;
     },
 
-    enqueue,
-    queue: async (filter = {}) => byTime(await s.rows("queueEntry", { ...filter, resolved: false })),
-    resolve: (id) => s.update("queueEntry", { id }, { resolved: true }),
+    enqueue: async (entry) => enqueue(input.parseInput(input.NewQueueEntry, entry, "queue entry") as NewQueueEntry),
+    queue: async (filter = {}) => byTime(await s.rows("queueEntry", { ...input.parseInput(input.QueueFilter, filter, "queue filter"), resolved: false })),
+    resolve: async (entryId) => s.update("queueEntry", { id: id(entryId, "queue entry id") }, { resolved: true }),
 
-    removeDerivedLinks: (name, ids) => s.atomically((tx) => removeDerivedLinks(tx, name, ids)),
+    removeDerivedLinks: async (name, ids) => {
+      const link = input.parseInput(z.enum(DERIVED_LINK_TABLES), name, "link table");
+      const wanted = input.parseInput(input.DerivedLinkIds, ids, "link ids");
+      return s.atomically((tx) => removeDerivedLinks(tx, link, wanted));
+    },
 
-    applySnapshot: (dataset, run, records, options) => applySnapshot(s, clock, dataset, run, records, options),
+    applySnapshot: async (dataset, run, records, options = {}) => {
+      const name = input.parseInput(input.Dataset, dataset, "dataset");
+      input.parseInput(z.array(input.RECORDS[name]).max(input.MAX_RECORDS), records, `${name} records`);
+      return applySnapshot(s, clock, dataset, input.parseInput(input.Run, run, "run"), records, input.parseInput(input.SnapshotOptions, options, "snapshot options"));
+    },
   };
 };

@@ -2,7 +2,6 @@ import * as a from "./authoring/schema.ts";
 import * as l from "./levels/schema.ts";
 import * as t from "./schema.ts";
 
-/** Every table, in an order that inserts satisfy foreign keys in. */
 export const tables = {
   importRun: t.importRun,
   provenance: t.provenance,
@@ -37,7 +36,6 @@ export const tables = {
   computedLevel: l.computedLevel,
 };
 
-/** Content Graph rows, table by table: what the fake holds and what Postgres reads load. */
 export type Graph = { [K in keyof typeof tables]: (typeof tables)[K]["$inferSelect"][] };
 
 export const emptyGraph = (): Graph =>

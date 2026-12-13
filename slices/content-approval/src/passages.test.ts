@@ -115,20 +115,23 @@ describe("what the reviewer is shown of a passage", () => {
     const graph = emptyGraph();
     const a = createFakeAuthoring(graph);
     const life = { approval: "draft" as const, retired: false, provenanceId: "p1" };
-    graph.readingPassage.push({ id: "rp", title: "t", form: "dialogue", comprehensionQuestions: [], ...life });
+    const rp = randomUUID();
+    const ids = { s1: randomUUID(), s2: randomUUID() };
+    graph.readingPassage.push({ id: rp, title: "t", form: "dialogue", comprehensionQuestions: [], ...life });
     for (const [n, position, speaker, translationEn] of [["s2", 2, null, "Bye."], ["s1", 1, "男", null]] as const) {
-      graph.sentence.push({ id: n, text: n === "s1" ? "やあ。" : "じゃあ。", translationEn, tokens: [], unlevelledWordCount: 0, ...life });
-      graph.passageContainsSentence.push({ id: `l${n}`, passageId: "rp", sentenceId: n, position, speaker, ...life });
+      graph.sentence.push({ id: ids[n], text: n === "s1" ? "やあ。" : "じゃあ。", translationEn, tokens: [], unlevelledWordCount: 0, ...life });
+      graph.passageContainsSentence.push({ id: randomUUID(), passageId: rp, sentenceId: ids[n], position, speaker, ...life });
     }
-    const unit = await passageUnit(a, "rp");
-    expect(unit!.lines.map(({ sentence }) => sentence.id)).toEqual(["s1", "s2"]);
+    const unit = await passageUnit(a, rp);
+    expect(unit!.lines.map(({ sentence }) => sentence.id)).toEqual([ids.s1, ids.s2]);
     expect(sentenceLines(unit!.lines)).toBe("男: やあ。 (none)\nじゃあ。 (Bye.)");
   });
 
   it("leaves out a Grammar Point whose fields are gone", async () => {
     const graph = emptyGraph();
     const a = createFakeAuthoring(graph);
-    graph.studyItem.push({ id: "gp", type: "grammar_point", approval: "approved", retired: false, provenanceId: "p1" });
-    expect(await textItems(a, ["gp"])).toEqual([]);
+    const gp = randomUUID();
+    graph.studyItem.push({ id: gp, type: "grammar_point", approval: "approved", retired: false, provenanceId: "p1" });
+    expect(await textItems(a, [gp])).toEqual([]);
   });
 });

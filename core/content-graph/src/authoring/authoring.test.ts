@@ -8,16 +8,15 @@ import { createFakeAuthoring, migrateContentGraph, seedContentGraph } from "../t
 import { createAuthoring, MAX_ATTEMPTS, type Authoring, type Clock, type MatcherRule } from "./index.ts";
 import { memoryStore, postgresStore, type Store } from "./store.ts";
 
+const w0 = randomUUID();
 const supervisor = { kind: "supervisor" } as const;
 const reviewer = { kind: "reviewer", model: "opus", rubricVersion: "r1" } as const;
 
-/** A clock that ticks one second per read, so "latest" never ties. */
 const tickingClock = (): Clock => {
   let t = Date.parse("2026-11-06T00:00:00Z");
   return { now: () => new Date((t += 1000)), newId: randomUUID };
 };
 
-/** One Word with a Sentence and the given Examples, on fresh IDs. */
 const world = (...examples: Approval[]) => {
   const graph = emptyGraph();
   const provenanceId = randomUUID();
@@ -38,7 +37,6 @@ const world = (...examples: Approval[]) => {
   return { graph, item, sentence, examples: exampleIds, importRun };
 };
 
-/** 食べている。 tokenised, as Sudachi gives it. */
 const TABETEIRU: Token[] = [
   { surface: "食べ", reading: "たべ", lemma: "食べる", partOfSpeech: ["動詞", "一般"], conjugationForm: "連用形-一般", start: 0, end: 2 },
   { surface: "て", reading: "て", lemma: "て", partOfSpeech: ["助詞", "接続助詞"], conjugationForm: null, start: 2, end: 3 },
@@ -47,7 +45,6 @@ const TABETEIRU: Token[] = [
 ];
 const TE_IRU: MatcherRule = { pattern: [{ lemma: "て" }, { lemma: "いる" }] };
 
-/** One Grammar Point with the given Examples and Japanese Explanations, on fresh IDs. */
 const grammarWorld = ({ examples = [], explanations = [] }: { examples?: Approval[]; explanations?: Approval[] }) => {
   const graph = emptyGraph();
   const provenanceId = randomUUID();
@@ -152,8 +149,68 @@ const contract = (make: () => Promise<Harness>) => {
     });
 
     it("refuses a table that holds no derived links", async () => {
-      await expect(h.authoring.removeDerivedLinks("example" as never, [])).rejects.toThrow(/not a derived link table/);
+      await expect(h.authoring.removeDerivedLinks("example" as never, [])).rejects.toThrow(/invalid link table/);
     });
+  });
+
+  describe("rejected input", () => {
+    const rejects = (name: string, call: (a: Authoring, w: Awaited<ReturnType<typeof given>>) => Promise<unknown>) =>
+      it(name, async () => {
+        const w = await given("draft");
+        await expect(call(w.a, w)).rejects.toThrow(/invalid/);
+      });
+    const base = (w: Awaited<ReturnType<typeof given>>) => ({ recordTable: "example" as const, recordId: w.examples[0]!, outcome: "approved" as const, decider: supervisor });
+
+    rejects("rows: a table that does not exist", (a) => a.rows("nope" as never));
+    rejects("rows: a filter column that does not exist", (a) => a.rows("example", { nope: 1 } as never));
+    rejects("rows: an id filter that is not a uuid", (a) => a.rows("queueEntry", { id: "x" }));
+    rejects("rows: a filter value of undefined", (a) => a.rows("example", { hint: undefined }));
+    rejects("insert: a row with an unknown key", (a, w) => a.insert("sentence", [{ ...w.graph.sentence[0]!, id: randomUUID(), extra: 1 } as never]));
+    rejects("insert: a row missing a column", (a, w) => a.insert("sentence", [{ id: randomUUID(), text: "x" } as never]));
+    rejects("insert: a null in a required column", (a, w) => a.insert("sentence", [{ ...w.graph.sentence[0]!, id: randomUUID(), text: null } as never]));
+    rejects("insert: an id that is not a uuid", (a, w) => a.insert("sentence", [{ ...w.graph.sentence[0]!, id: "x" }]));
+    rejects("insert: an approval outside the enum", (a, w) => a.insert("sentence", [{ ...w.graph.sentence[0]!, id: randomUUID(), approval: "maybe" as never }]));
+    rejects("update: an empty patch", (a, w) => a.update("example", { id: w.examples[0]! }, {}));
+    rejects("update: a patch with an unknown key", (a, w) => a.update("example", { id: w.examples[0]! }, { nope: 1 } as never));
+    rejects("update: a filter that is not a uuid", (a) => a.update("example", { id: "x" }, { hint: "h" }));
+    rejects("decide: an unknown key", (a, w) => a.decide({ ...base(w), extra: 1 } as never));
+    rejects("decide: a record table without approval state", (a, w) => a.decide({ ...base(w), recordTable: "queueEntry" } as never));
+    rejects("decide: a record id that is not a uuid", (a, w) => a.decide({ ...base(w), recordId: "x" }));
+    rejects("decide: an empty reason", (a, w) => a.decide({ ...base(w), reason: "" }));
+    rejects("decide: a whitespace-only reason", (a, w) => a.decide({ ...base(w), reason: "  " }));
+    rejects("decide: a decider with an unknown key", (a, w) => a.decide({ ...base(w), decider: { kind: "supervisor", x: 1 } } as never));
+    rejects("decide: a reviewer decider without a model", (a, w) => a.decide({ ...base(w), decider: { kind: "reviewer", rubricVersion: "r" } } as never));
+    rejects("decisions: an id that is not a uuid", (a) => a.decisions("x"));
+    rejects("approvalState: an id that is not a uuid", (a) => a.approvalState("x"));
+    rejects("kanjiFacts: blank text", (a) => a.kanjiFacts("  "));
+    rejects("kanjiFacts: oversized text", (a) => a.kanjiFacts("食".repeat(10_001)));
+    rejects("isSuspended: an id that is not a uuid", (a) => a.isSuspended("x"));
+    rejects("checkSuspension: an id that is not a uuid", (a) => a.checkSuspension("x"));
+    rejects("checkMatcherRule: a rule with an unknown key", (a, w) => a.checkMatcherRule(w.item, { pattern: [{ lemma: "て" }], x: 1 } as never));
+    rejects("checkMatcherRule: an empty pattern", (a, w) => a.checkMatcherRule(w.item, { pattern: [] } as never));
+    rejects("checkMatcherRule: a step that constrains nothing", (a, w) => a.checkMatcherRule(w.item, { pattern: [{}] }));
+    rejects("checkMatcherRule: a grammar point id that is not a uuid", (a) => a.checkMatcherRule("x", { pattern: [{ lemma: "て" }] }));
+    rejects("requestGeneration: a blank kind", (a, w) => a.requestGeneration({ targetId: w.item, kind: " ", reason: "r" }));
+    rejects("requestGeneration: an unknown key", (a, w) => a.requestGeneration({ targetId: w.item, kind: "k", reason: "r", x: 1 } as never));
+    rejects("requestGeneration: a target that is not a uuid", (a) => a.requestGeneration({ targetId: "x", kind: "k", reason: "r" }));
+    rejects("setGenerationStatus: a status the caller may not set", (a, w) => a.setGenerationStatus(w.item, "failed" as never));
+    rejects("setGenerationStatus: an id that is not a uuid", (a) => a.setGenerationStatus("x", "done"));
+    rejects("claimGeneration: an id that is not a uuid", (a) => a.claimGeneration("x"));
+    rejects("releaseGeneration: an id that is not a uuid", (a) => a.releaseGeneration("x"));
+    rejects("failAttempt: an id that is not a uuid", (a) => a.failAttempt("x"));
+    const run = { requestId: randomUUID(), model: "m", promptTemplateVersion: "1", inputs: [], tokens: 1, cost: 0.5 };
+    rejects("recordGenerationRun: a negative cost", (a) => a.recordGenerationRun({ ...run, cost: -1 }));
+    rejects("recordGenerationRun: a fractional token count", (a) => a.recordGenerationRun({ ...run, tokens: 1.5 }));
+    rejects("recordGenerationRun: an unknown key", (a) => a.recordGenerationRun({ ...run, x: 1 } as never));
+    rejects("enqueue: a reason outside the list", (a) => a.enqueue({ reason: "because" as never }));
+    rejects("enqueue: an unknown key", (a) => a.enqueue({ reason: "suspended", x: 1 } as never));
+    rejects("enqueue: a record id that is not a uuid", (a) => a.enqueue({ reason: "suspended", recordId: "x" }));
+    rejects("queue: a filter with an unknown key", (a) => a.queue({ x: 1 } as never));
+    rejects("queue: an import run id that is not a uuid", (a) => a.queue({ importRunId: "x" }));
+    rejects("resolve: an id that is not a uuid", (a) => a.resolve("x"));
+    rejects("removeDerivedLinks: an empty id list", (a) => a.removeDerivedLinks("wordContainsKanji", []));
+    rejects("removeDerivedLinks: a repeated id", (a) => a.removeDerivedLinks("wordContainsKanji", [w0, w0]));
+    rejects("removeDerivedLinks: an id that is not a uuid", (a) => a.removeDerivedLinks("wordContainsKanji", ["x"]));
   });
 
   describe("Approval Decisions", () => {
@@ -284,7 +341,6 @@ const contract = (make: () => Promise<Harness>) => {
   });
 
   describe("Kanji facts", () => {
-    /** Kanji the Japanese Explanation check reads: 食 is jōyō at N4, 一 and 曖 jōyō with no level (grades 1 and 8), 薔, the jinmeiyō 叶 and the grade-0 乂 not. */
     const kanjiWorld = () => {
       const graph = emptyGraph();
       const provenanceId = randomUUID();
@@ -366,11 +422,11 @@ const contract = (make: () => Promise<Harness>) => {
       expect(await a.approvalState(randomUUID())).toBeNull();
     });
 
-    it("keeps an empty reason and a given verdict list as they were", async () => {
+    it("keeps a given verdict list as it was", async () => {
       const { a, examples } = await given("draft");
       const verdicts = [{ criterion: "natural", pass: true }];
-      const d = await a.decide({ recordTable: "example", recordId: examples[0]!, outcome: "approved", decider: supervisor, reason: "", verdicts });
-      expect(d).toMatchObject({ reason: "", verdicts });
+      const d = await a.decide({ recordTable: "example", recordId: examples[0]!, outcome: "approved", decider: supervisor, verdicts });
+      expect(d).toMatchObject({ verdicts });
     });
 
     it("records a decision on an Example that does not exist", async () => {
@@ -424,7 +480,6 @@ const contract = (make: () => Promise<Harness>) => {
 
 };
 
-/** Every write a decision makes lands together or not at all. */
 const atomicity = (make: () => Promise<{ store: Store; graph: Graph | null; count: () => Promise<number> }>) => {
   it("rolls back every write when the work throws", async () => {
     const { store, count } = await make();

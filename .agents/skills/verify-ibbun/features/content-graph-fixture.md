@@ -24,3 +24,4 @@ Preconditions: the stack is up (`verify.sh up`) and migrations have run.
 
 - Fixture ids are fixed (`00000058-…`), so the load is idempotent by its Provenance row, not by content.
 - Sentences carry no Sudachi tokens, so Dictation cannot be graded against fixture Sentences.
+- The content-graph interfaces reject malformed input with a `TypeError` starting `invalid`: a blank `search` query, a non-uuid id, an unknown key. The fixture load is unaffected.

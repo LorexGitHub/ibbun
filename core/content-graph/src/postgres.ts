@@ -4,14 +4,13 @@ import type { DbOrTx } from "@ibbun/db";
 import type { JlptLevel, StudyItemId } from "@ibbun/shared";
 import { emptyGraph, type Graph } from "./graph.ts";
 import { creditsOf, recordProvenance } from "./licensing.ts";
+import { guarded } from "./read-input.ts";
 import { DEFAULT_SEARCH_LIMIT, reader, searchTerms, type ContentGraph } from "./read.ts";
 import * as t from "./schema.ts";
 
-/**
- * The read interface over Postgres. Each read finds its candidate Study Items in
- * SQL, loads their rows, and hands them to the same pure `reader` the fake uses.
- */
-export const createContentGraph = (db: DbOrTx): ContentGraph => ({
+export const createContentGraph = (db: DbOrTx): ContentGraph => guarded(rawContentGraph(db));
+
+const rawContentGraph = (db: DbOrTx): ContentGraph => ({
   async studyItem(id) {
     return (await readerOver(db, await loadPage(db, id))).studyItem(id);
   },
@@ -52,7 +51,6 @@ export const createContentGraph = (db: DbOrTx): ContentGraph => ({
     if (!terms.length) return [];
     const likes = terms.map((term) => term.replace(/[\\%_]/g, (c) => `\\${c}`));
     const any = (match: (like: string) => SQL) => sql.join(likes.map(match), sql` OR `);
-    // Within a tier, items on a level come first, so the limit cuts a rare kanji that means water rather than 水
     const { rows } = await db.execute<{ study_item_id: string }>(sql`
       SELECT study_item_id,
              min(CASE WHEN lower(text) IN (${sql.join(terms.map((term) => sql`${term}`), sql`, `)}) THEN 0
@@ -78,7 +76,6 @@ export const createContentGraph = (db: DbOrTx): ContentGraph => ({
   },
 });
 
-/** The visible Study Items of `type` with a visible Level Candidate at `level`; the reader then settles the current level. */
 const candidateIds = async (db: DbOrTx, level: JlptLevel, type: t.StudyItemType) =>
   (
     await db
@@ -90,14 +87,8 @@ const candidateIds = async (db: DbOrTx, level: JlptLevel, type: t.StudyItemType)
 
 const PATH_SENTENCES = sql`(SELECT sentence_id FROM content_graph.example UNION SELECT sentence_id FROM content_graph.clip_voices_sentence)`;
 const HEARD_SENTENCES = sql`(SELECT sentence_id FROM content_graph.clip_voices_sentence)`;
-/** Every Study Item with a Level Candidate, and every Word a Listening Clip's Sentences use. */
 const PATH_WORDS = sql`(SELECT study_item_id FROM content_graph.level_candidate UNION SELECT word_id FROM content_graph.sentence_uses_word WHERE sentence_id IN ${HEARD_SENTENCES})`;
 
-/**
- * The visible rows the Learning Path reads: items, levels, first forms, Examples, Sentences and fact links.
- * A Word with no level that no clip uses stays in the database, with its forms, and so do the Sentences of no Example or clip:
- * the dictionary is twenty times the path. Every override comes along, since the path has more records than one query can name.
- */
 const loadPath = async (db: DbOrTx): Promise<Graph> => {
   const [studyItem, levelCandidate, wordForm, example, sentence, wordContainsKanji, sentenceUsesWord, sentenceDemonstratesGrammar, clipVoicesSentence, kanji, word, override, japaneseExplanation] =
     await Promise.all([
@@ -121,7 +112,6 @@ const loadPath = async (db: DbOrTx): Promise<Graph> => {
 const visible = (table: { approval: PgColumn; retired: PgColumn }) =>
   and(eq(table.approval, "approved"), eq(table.retired, false));
 
-/** drizzle's `inArray` overflows the stack past about 120,000 ids, so a long list is read a chunk at a time. */
 const CHUNK = 1_000;
 export const inChunks = async <T>(ids: string[], read: (chunk: string[]) => Promise<T[]>): Promise<T[]> => {
   const rows: T[] = [];
@@ -131,7 +121,6 @@ export const inChunks = async <T>(ids: string[], read: (chunk: string[]) => Prom
 
 const unique = (ids: (string | null)[]) => [...new Set(ids.filter((id): id is string => id !== null))];
 
-/** The rows a summary or a Study Item needs: the item, its details, sub-entries, explanations, Level Candidates and overrides. */
 const loadItems = async (db: DbOrTx, ids: string[], graph: Graph = emptyGraph()): Promise<Graph> => {
   const [studyItem, kanji, word, grammarPoint, listeningClip, wordForm, wordReading, wordSense, levelCandidate] = await Promise.all([
     inChunks(ids, (c) => db.select().from(t.studyItem).where(inArray(t.studyItem.id, c))),
@@ -153,7 +142,6 @@ const loadItems = async (db: DbOrTx, ids: string[], graph: Graph = emptyGraph())
   return withOverrides(db, loaded);
 };
 
-/** The rows a Browse page needs: the item, its Examples with Sentences and answers, and its links with what they point at. */
 const loadPage = async (db: DbOrTx, id: string): Promise<Graph> => {
   const [example, wordContainsKanji, grammarRelatesTo, clipVoicesSentence] = await Promise.all([
     db.select().from(t.example).where(eq(t.example.studyItemId, id)),
@@ -169,7 +157,6 @@ const loadPage = async (db: DbOrTx, id: string): Promise<Graph> => {
   return loadItems(db, ends, { ...emptyGraph(), example, exampleAnswer, sentence, wordContainsKanji, grammarRelatesTo, clipVoicesSentence });
 };
 
-/** The rows a Reading Passage needs: it, its Sentence links, the Sentences, and the Words and Grammar Points they use. */
 const loadPassage = async (db: DbOrTx, id: string): Promise<Graph> => {
   const [readingPassage, passageContainsSentence] = await Promise.all([
     db.select().from(t.readingPassage).where(eq(t.readingPassage.id, id)),
@@ -203,10 +190,6 @@ const withOverrides = async (db: DbOrTx, graph: Graph): Promise<Graph> => {
 
 const uuids = (ids: string[]) => sql`ARRAY[${sql.join(ids.map((id) => sql`${id}`), sql`, `)}]::uuid[]`;
 
-/**
- * A reader over `graph` plus the Provenance its records owe Attribution to: their own, and their inputs', transitively,
- * with the Import Runs that name their datasets.
- */
 const readerOver = async (db: DbOrTx, graph: Graph) => {
   const links = recordProvenance(graph);
   const { rows } = await db.execute<{ id: string }>(sql`
