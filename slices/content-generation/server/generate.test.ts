@@ -6,7 +6,7 @@ import { createFakeJobs } from "@ibbun/jobs";
 import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { createFakeLlm, loadLlmConfig } from "@ibbun/llm";
 import { contentGeneration } from "./generate.ts";
-import { world } from "./world.ts";
+import { world } from "./world.testing.ts";
 
 const clock = () => {
   let t = Date.parse("2026-11-06T09:00:00Z");

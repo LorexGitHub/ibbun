@@ -26,6 +26,10 @@ describe("the N5 fixture graph", () => {
     expect(await createFakeContentGraph(graph).word(ids.words["日本"]!)).toMatchObject({ level: "N5", forms: [{ text: "日本" }] });
   });
 
+  it("writes every Word in Kanji, none of them usually-kana", () => {
+    expect(graph.word.every((w) => !w.usuallyKana)).toBe(true);
+  });
+
   it("gives each Word two Sentences that use it", () => {
     for (const id of Object.values(ids.words)) expect(graph.sentenceUsesWord.filter((u) => u.wordId === id)).toHaveLength(2);
   });

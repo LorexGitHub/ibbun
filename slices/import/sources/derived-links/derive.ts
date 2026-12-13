@@ -22,7 +22,6 @@ const group = <T, K>(rows: T[], key: (row: T) => K) => {
   return groups;
 };
 
-const byPosition = <T extends { position: number }>(rows: T[]) => [...rows].sort((a, b) => a.position - b.position);
 
 export const toHiragana = (text: string) => text.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 

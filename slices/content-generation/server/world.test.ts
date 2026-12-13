@@ -1,7 +1,7 @@
 import type { StudyItemId } from "@ibbun/shared";
 import { describe, expect, it } from "vitest";
 import { createFakeContentGraph } from "@ibbun/content-graph/testing";
-import { world } from "./world.ts";
+import { world } from "./world.testing.ts";
 
 describe("the slice's test world", () => {
   it("numbers its Word's form, reading and sense from the first position", () => {

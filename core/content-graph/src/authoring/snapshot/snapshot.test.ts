@@ -350,6 +350,7 @@ const contract = (make: () => Promise<Harness>) => {
       expect((await h.a.rows("kanji", { id }))[0]!.grade).toBe(3);
       expect((await apply("kanjidic", [])).counts.retired).toBe(1);
       expect(await h.a.rows("kanji", { id })).toEqual([]);
+      expect((await apply("kanjidic", [])).counts.retired || 0).toBe(0);
       expect((await apply("kanjidic", [{ key: "食", grade: 2 }])).counts.changed).toBe(1);
       expect((await h.a.rows("kanji", { id }))[0]).toEqual({ id, literal: "食", grade: 2, level: null });
     });
@@ -365,6 +366,13 @@ const contract = (make: () => Promise<Harness>) => {
         expect(report.counts).toMatchObject({ added: 1, levelsChanged: 1 });
         expect(await idOf("tanos", "食")).toBe(await idOf("kanjidic", "食"));
         expect((await apply("tanos", [{ key: "食", level: "N4" }])).counts).toMatchObject({ changed: 0, levelsChanged: 0 });
+      });
+
+      it("leaves a list entry alone once KANJIDIC2 has deleted its Kanji", async () => {
+        await apply("kanjidic", [shoku]);
+        await apply("tanos", [{ key: "食", level: "N4" }]);
+        await apply("kanjidic", []);
+        expect((await apply("tanos", [])).counts.retired || 0).toBe(0);
       });
 
       it("skips a Kanji KANJIDIC2 does not have and says so in the report", async () => {
@@ -504,6 +512,13 @@ const contract = (make: () => Promise<Harness>) => {
       expect((await h.a.rows("example", { id }))[0]!.approval).toBe("draft");
       expect(await h.a.isSuspended(item)).toBe(true);
       expect(await reasons(report.importRunId)).toEqual(["example redrafted", "suspended"]);
+    });
+
+    it("counts no Suspension for a Study Item that keeps another approved Example", async () => {
+      const { item } = await withExample("パンを食べる。", [3, 6]);
+      await exampleOn(item);
+      const report = await apply("tatoeba", [sentence("10", "食べる、食べる。")]);
+      expect(report.counts).toMatchObject({ examplesRedrafted: 1, suspended: 0 });
     });
 
     it("redrafts every Example when the translation changes, and only updates credit when the author does", async () => {

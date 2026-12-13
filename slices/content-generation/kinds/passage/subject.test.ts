@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createFakeAuthoring } from "@ibbun/content-graph/testing";
-import { world } from "../../server/world.ts";
+import { world } from "../../server/world.testing.ts";
 import { subjectOf } from "./subject.ts";
 
 const setup = () => {

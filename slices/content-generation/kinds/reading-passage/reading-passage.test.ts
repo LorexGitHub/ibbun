@@ -8,7 +8,7 @@ import { createFakeLlm, loadLlmConfig } from "@ibbun/llm";
 import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { contentGeneration } from "../../server/generate.ts";
-import { world } from "../../server/world.ts";
+import { world } from "../../server/world.testing.ts";
 import { contextOf } from "./context.ts";
 
 const learnerId = parseStrict(LearnerId, randomUUID(), "learner id");

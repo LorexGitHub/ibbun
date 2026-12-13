@@ -6,7 +6,7 @@ import type { JlptLevel, LearnerId, StudyItemId } from "@ibbun/shared";
 import { contextOf, reasonOf } from "../kinds/reading-passage/context.ts";
 import { nextLevel } from "./next-level.ts";
 import { optionsOf, requestLevel } from "./request-level.ts";
-import { world } from "./world.ts";
+import { world } from "./world.testing.ts";
 
 const learnerId = randomUUID() as LearnerId;
 

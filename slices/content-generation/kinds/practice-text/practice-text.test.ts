@@ -9,7 +9,7 @@ import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import type { NewPracticeText } from "@ibbun/progress";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { contentGeneration } from "../../server/generate.ts";
-import { world } from "../../server/world.ts";
+import { world } from "../../server/world.testing.ts";
 
 const learnerId = parseStrict(LearnerId, randomUUID(), "learner id");
 
