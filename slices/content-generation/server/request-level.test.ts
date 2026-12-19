@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeAuthoring } from "@ibbun/content-graph/testing";
 import { createFakeJobs } from "@ibbun/jobs";
 import type { JlptLevel, LearnerId, StudyItemId } from "@ibbun/shared";
-import { contextOf, reasonOf } from "../kinds/reading-passage/context.ts";
+import { contextOf, reasonOf } from "../kinds/batch-text/context.ts";
 import { nextLevel } from "./next-level.ts";
 import { optionsOf, requestLevel } from "./request-level.ts";
 import { world } from "./world.testing.ts";

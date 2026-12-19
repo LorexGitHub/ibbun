@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Authoring, GenerationRequest } from "@ibbun/content-graph/authoring";
 import type { Subject } from "../example-sentence/subject.ts";
-import { LENGTH_TOLERANCE } from "../reading-passage/config.ts";
+import { LENGTH_TOLERANCE } from "../passage/config.ts";
 
 export const TextPlan = z.strictObject({
   givenIds: z.array(z.string().min(1).max(100)).max(500),

@@ -39,7 +39,7 @@ const setup = ({ dailyTokenBudget = 1_000_000 }: { dailyTokenBudget?: number } =
       return passage;
     },
   });
-  const generation = contentGeneration({ auth, llm, jobs, progress, texts, config: { dailyTokenBudget, batchTextShare: 0.5 }, now: clock.now });
+  const generation = contentGeneration({ auth, llm, jobs, progress, texts, config: { dailyTokenBudget, batchTextShare: 0.5, batchTextRetries: 2 }, now: clock.now });
   const ready = jobs.work(generation.handlers);
 
   const generate = async ({ level = "N5", passageType = "memo", length = "short", topic }: Partial<Choices> = {}) => {

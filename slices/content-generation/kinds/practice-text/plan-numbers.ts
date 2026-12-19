@@ -1,6 +1,6 @@
 import type { JlptLevel } from "@ibbun/shared";
-import { PASSAGE_TYPES } from "../reading-passage/config.ts";
-import { earlierItemCount, targetLength } from "../reading-passage/plan-numbers.ts";
+import { PASSAGE_TYPES } from "../passage/config.ts";
+import { earlierItemCount, targetLength } from "../passage/plan-numbers.ts";
 import { LENGTH_SHARE, type Length } from "./config.ts";
 
 export type Shape = { size: number; type: string; weakest: number };

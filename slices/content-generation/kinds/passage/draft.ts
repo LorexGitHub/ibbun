@@ -13,7 +13,7 @@ export type PassageDraft = {
   title: string;
   form: "prose" | "dialogue";
   comprehensionQuestions: ComprehensionQuestion[];
-  sentences: readonly { text: string; translationEn: string; speaker: "男" | "女" | null }[];
+  sentences: readonly { text: string; translationEn: string | null; speaker: "男" | "女" | null }[];
 };
 
 export const writePassageDraft = async (auth: Authoring, passageId: string, run: GenerationRun, inputs: string[], draft: PassageDraft) => {

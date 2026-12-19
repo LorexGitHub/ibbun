@@ -9,7 +9,7 @@ import { definePlan, type Kind, type Services } from "../kind.ts";
 import { factsOf, subjects, writePassageDraft, type PassageDraft } from "../passage/draft.ts";
 import { idsOf, lengthRange, savePlan, TextPlan } from "../passage/plan.ts";
 import { reasonCodec } from "../passage/reason.ts";
-import { earlierItems, levelsByItem } from "../reading-passage/earlier.ts";
+import { earlierItems, levelsByItem } from "../passage/earlier.ts";
 import { passageShape, type Shape } from "./plan-numbers.ts";
 
 export const TEMPLATE_VERSION = "practice-text/1";

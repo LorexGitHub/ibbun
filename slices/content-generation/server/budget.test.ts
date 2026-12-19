@@ -3,7 +3,7 @@ import type { Authoring } from "@ibbun/content-graph/authoring";
 import { isSpent, limitOf, poolOf, spentToday } from "./budget.ts";
 import type { GenerationConfig } from "./config.ts";
 
-const config: GenerationConfig = { dailyTokenBudget: 1_000, batchTextShare: 0.25 };
+const config: GenerationConfig = { dailyTokenBudget: 1_000, batchTextShare: 0.25, batchTextRetries: 2 };
 const NOW = new Date("2026-11-06T15:30:00.000Z");
 const MIDNIGHT = new Date("2026-11-06T00:00:00.000Z");
 

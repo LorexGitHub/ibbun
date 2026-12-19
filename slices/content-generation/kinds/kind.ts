@@ -13,9 +13,11 @@ export type Plan<S extends z.ZodType = z.ZodType> = {
 
 export const definePlan = <S extends z.ZodType>(plan: Plan<S>): Plan => plan as unknown as Plan;
 
-export type Services = { progress: Progress; texts: Texts; now: () => Date };
+export type Services = { progress: Progress; texts: Texts; now: () => Date; batchTextRetries: number };
+
+export type FeedbackSource = "checks" | "review";
 
 export type Kind = {
   readonly name: string;
-  plan(auth: Authoring, request: GenerationRequest, feedback: string | undefined, services: Services): Promise<Plan | null>;
+  plan(auth: Authoring, request: GenerationRequest, feedback: string | undefined, services: Services, source?: FeedbackSource): Promise<Plan | null>;
 };
