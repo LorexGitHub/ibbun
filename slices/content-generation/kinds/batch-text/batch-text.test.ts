@@ -181,6 +181,35 @@ describe("batch-text.generate", () => {
     expect(await t.lines()).toEqual(["ゆきはパンを食べる。", "たろうは「いいですね。」と言った。"]);
   });
 
+  it("keeps a first attempt going when the request has used attempts but there is no feedback", async () => {
+    const t = setup({ retries: 0 });
+    const request = await t.auth.requestGeneration({
+      targetId: randomUUID(),
+      kind: "batch-text",
+      reason: `batch-text ${JSON.stringify({ learnerId, level: "N5", itemIds: [IS, TOPIC] })}`,
+    });
+    await t.auth.failAttempt(request.id);
+    await t.pick([IS]);
+    await t.jobs.enqueue(ContentGenerate, { requestId: request.id });
+    await t.jobs.drain();
+    expect(t.calls.some((c) => c.prompt.includes("Two named characters"))).toBe(true);
+  });
+
+  it("marks no fix when review feedback arrives before any text exists, or when check feedback arrives", async () => {
+    const t = setup();
+    const request = await t.auth.requestGeneration({
+      targetId: randomUUID(),
+      kind: "batch-text",
+      reason: `batch-text ${JSON.stringify({ learnerId, level: "N5", itemIds: [IS, TOPIC] })}`,
+    });
+    await t.pick([OBJECT]);
+    await t.jobs.enqueue(ContentGenerate, { requestId: request.id, feedback: "a: wrong", feedbackSource: "review" });
+    await t.jobs.drain();
+    const [after] = await t.auth.rows("generationRequest", { id: request.id });
+    expect(contextOf(after!.reason)?.fixed).toBeUndefined();
+    expect(t.calls.at(-1)!.prompt).toContain("Two named characters");
+  });
+
   it("does not count a fix against the check retries", async () => {
     const t = setup({ retries: 0 });
     await t.pick();

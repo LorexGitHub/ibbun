@@ -22,6 +22,14 @@ describe("sentencesOf", () => {
     expect(sentencesOf("ゆきは来た（たろうも）。次。")).toEqual(["ゆきは来た（たろうも）。", "次。"]);
   });
 
+  it("splits again after a quote's tail ends its sentence", () => {
+    expect(sentencesOf("「はい。」と言った。とても嬉しい。")).toEqual(["「はい。」と言った。", "とても嬉しい。"]);
+  });
+
+  it("splits at a line break inside a quote tail", () => {
+    expect(sentencesOf("「はい。」\nと言った。")).toEqual(["「はい。」", "と言った。"]);
+  });
+
   it("returns nothing for blank text", () => {
     expect(sentencesOf(" \n ")).toEqual([]);
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TextPlan } from "./plan.ts";
+import { lengthRange, TextPlan } from "./plan.ts";
 
 const ok = { givenIds: ["a"], length: { min: 0, max: 100_000 } };
 
@@ -20,5 +20,12 @@ describe("TextPlan", () => {
     ["an unknown key", { ...ok, extra: 1 }],
   ])("refuses %s", (_, plan) => {
     expect(TextPlan.safeParse(plan).success).toBe(false);
+  });
+});
+
+describe("lengthRange", () => {
+  it("is half to one and a half times the target", () => {
+    expect(lengthRange(100)).toEqual({ min: 50, max: 150 });
+    expect(lengthRange(137)).toEqual({ min: 69, max: 206 });
   });
 });
