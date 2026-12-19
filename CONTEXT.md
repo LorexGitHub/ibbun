@@ -71,7 +71,7 @@ A Learner opening a Word's gloss or a Grammar Point from a text. It is logged as
 _Avoid_: Lookup review, click
 
 **Batch Text**:
-The Reading Passage generated for one Learner after a Learn batch: the main-flow text, read straight after the quiz. It uses every Grammar Point in the batch, is a story of its own with two characters, and is read, never reviewed. It is not approved; it is shown with its Confidence. It is not a Study Item.
+A Reading Passage generated for one Learner after every N Learn batches (N is the Learner's `batchTextEvery`, 3 or 5): the main-flow text, read straight after the quiz of the Nth batch. The texts of one trigger together cover the Grammar Points of the last N Learn batches, split into texts of 4–5 points. Each is a story of its own with two characters, and is read, never reviewed. It is not approved; it is shown with its Confidence. It is not a Study Item.
 _Avoid_: Lesson text, story, recap
 
 **Confidence**:
@@ -217,7 +217,7 @@ _Avoid_: Mastered, learned
 ### Studying
 
 **Learn**:
-A Learner's first meeting with a batch of New Grammar Points, ending in a quiz that must be answered fully correctly before they go into Reviews. The batch's Batch Text follows.
+A Learner's first meeting with a batch of New Grammar Points, ending in a quiz that must be answered fully correctly before they go into Reviews. Every Nth batch is followed by its Batch Texts.
 _Avoid_: Lesson, unlock
 
 **Wrap-Up**:

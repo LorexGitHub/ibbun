@@ -49,7 +49,7 @@ Locked Grammar Points can always be read in Library and practised in Cram.
 
 ## Batch Texts
 
-A batch can mix levels. For its [Batch Text](batch-text.md), a batch's level is the hardest level among its Grammar Points, with Unlevelled counting as the hardest. A Learn now batch has a Batch Text like any other.
+A Batch Text comes after every N Learn batches ([batch-text.md](batch-text.md#when-a-batch-text-comes)). A text can mix levels; its level is the hardest level among its Grammar Points, with Unlevelled counting as the hardest. A Learn now batch counts toward N like any other.
 
 ## Storage and swapping
 

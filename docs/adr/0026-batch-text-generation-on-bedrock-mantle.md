@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-19
 - Decided after: a prompt and model lab on Amazon Bedrock, 2026-12-19
+- Changed by: [ADR 0027](0027-batch-text-every-n-learn-batches.md) (a Batch Text comes every N Learn batches, in texts of 4–5 points)
 - Changes: [ADR 0008](0008-batch-texts-generated-per-learner.md) and [ADR 0020](0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md) (Batch Texts are no longer approved before a Learner sees them)
 - Supersedes: [ADR 0016](0016-local-llm-providers-for-content-generation.md) where it applies to Batch Texts
 

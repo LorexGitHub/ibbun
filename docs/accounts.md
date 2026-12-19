@@ -64,12 +64,22 @@ The rules follow OWASP (Password Storage and Authentication Cheat Sheets) and NI
 
 ## LLM quotas
 
-Open sign-up means Learners trigger LLM spend: every Learn batch asks for a Batch Text ([batch-text.md](batch-text.md)). Two limits keep that spend bounded and protect Content Approval. Both are config values.
+Open sign-up means Learners trigger LLM spend: every Nth Learn batch asks for a set of Batch Texts ([batch-text.md](batch-text.md#when-a-batch-text-comes)). Two limits keep that spend bounded and protect Content Approval. Both are config values.
 
-- **Per Learner:** at most **5 Batch Texts** in any rolling 24 h. `learn` checks the count through `progress` before it enqueues `batch-text.generate`. Over the limit, Learn works as normal, but the batch has no Batch Text and nothing is enqueued.
+- **Per Learner:** at most **5 Batch Texts** in any rolling 24 h. The limit counts texts, not triggers: one trigger can make several. `learn` checks the count through `progress` before it enqueues each `batch-text.generate`. Over the limit, Learn works as normal, but the texts that do not fit have no Batch Text and nothing is enqueued for them.
 - **Per pool:** the daily token budget ([content-approval.md](content-approval.md#budget)) has two pools. Batch Texts, including the reviewer calls that judge them, may use at most **50%**. All other generation and review keep the rest. When the Batch Text pool is spent, Batch Text generation stops for the day, and other work carries on.
 
 `/admin` shows the day's spend per pool. A `budget exhausted` alert names the pool.
+
+## Learner preferences
+
+Preferences are stored in `learner` and set on the `account` slice's preferences screens. This table lists the one other docs depend on; the rest are described with the feature they change ([review-answer-model.md](review-answer-model.md), [batch-text.md](batch-text.md#furigana)).
+
+| Preference | Values | Default | Does |
+|---|---|---|---|
+| `batchTextEvery` | `3` or `5` | `3` | A set of Batch Texts comes after every this many completed Learn batches ([batch-text.md](batch-text.md#when-a-batch-text-comes)) |
+
+`batchTextEvery` is a strict enum, not a free number: any other value is a 400 ([ADR 0025](adr/0025-strict-input-and-minimal-comments.md)). A new account gets the default.
 
 ## Deactivating and deleting
 
