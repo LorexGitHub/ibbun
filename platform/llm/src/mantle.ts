@@ -22,18 +22,19 @@ export type MantleLlmOptions = {
   readonly log?: (line: string) => void;
 };
 
+const MAX_CHOICES = 100;
+
 // why: the endpoint sends more fields than ibbun reads; each field it does read is checked.
+const Choice = z.looseObject({
+  finish_reason: z.string().max(100).nullable(),
+  message: z.looseObject({ content: z.string().max(MAX_CONTENT) }),
+});
+
 const ChatAnswer = z.looseObject({
   model: z.string().min(1).max(200),
   choices: z
-    .array(
-      z.looseObject({
-        finish_reason: z.string().max(100).nullable(),
-        message: z.looseObject({ content: z.string().max(MAX_CONTENT).nullable() }),
-      }),
-    )
-    .min(1)
-    .max(100),
+    .tuple([Choice], Choice)
+    .refine((choices) => choices.length <= MAX_CHOICES, { error: "has too many choices" }),
   usage: z.looseObject({ prompt_tokens: Tokens, completion_tokens: Tokens }),
 });
 
@@ -60,11 +61,7 @@ export class Sha256 implements Checksum {
 
 const withoutThinking = (text: string) => text.replace(/<think>[\s\S]*?<\/think>/g, "").replace(/<think>[\s\S]*$/, "");
 
-const jsonObjectIn = (text: string): string | undefined => {
-  const open = text.indexOf("{");
-  const close = text.lastIndexOf("}");
-  return open === -1 || close < open ? undefined : text.slice(open, close + 1);
-};
+const jsonObjectIn = (text: string): string | undefined => /\{[\s\S]*\}/.exec(text)?.[0];
 
 const isThrottled = (status: number, body: string) => status === 429 || /throttl/i.test(body);
 
@@ -118,8 +115,8 @@ const readAnswer = <S extends z.ZodType>(model: string, serviceTier: ServiceTier
   const usage = { inputTokens: parsed.data.usage.prompt_tokens, outputTokens: parsed.data.usage.completion_tokens };
   const spent: Spent = { model, usage, costUsd: costUsd(model, usage) * (serviceTier === "flex" ? FLEX_RATE : 1) };
 
-  if (choice?.finish_reason !== "stop") throw failedCall(spent, `stopped with ${choice?.finish_reason}`);
-  const value = jsonAnswer(spent, choice.message.content ?? "");
+  if (choice.finish_reason !== "stop") throw failedCall(spent, `stopped with ${choice.finish_reason}`);
+  const value = jsonAnswer(spent, choice.message.content);
   return shapeAnswer(spent, value, output);
 };
 

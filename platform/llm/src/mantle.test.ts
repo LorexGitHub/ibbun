@@ -178,7 +178,14 @@ describe("createMantleLlm answer", () => {
 
   it("throws on null content", async () => {
     const { llm } = harness([{ status: 200, body: answer(null) }]);
-    await failure(llm.generate(draftRequest));
+    expect((await failure(llm.generate(draftRequest))).message).toContain("unreadable response");
+  });
+
+  it("reads the object around stray braces and prose", async () => {
+    const { llm } = harness([ok(`} stray ${DRAFT_JSON} trailing {`)]);
+    expect((await llm.generate(draftRequest)).output).toEqual({ sentence: "猫が魚を食べました。" });
+    const { llm: tidy } = harness([ok(`Here it is: ${DRAFT_JSON} Done.`)]);
+    expect((await tidy.generate(draftRequest)).output).toEqual({ sentence: "猫が魚を食べました。" });
   });
 
   it("throws when the JSON is outside the requested shape", async () => {
@@ -195,7 +202,9 @@ describe("createMantleLlm answer", () => {
 
   it("throws on a response that does not match the schema", async () => {
     const { llm } = harness([{ status: 200, body: { choices: [] } }]);
-    expect((await failure(llm.generate(draftRequest))).message).toContain("unreadable response");
+    const error = await failure(llm.generate(draftRequest));
+    expect(error.message).toContain("unreadable response");
+    expect(error.costUsd).toBe(0);
   });
 
   it("throws on a response that is not JSON", async () => {
@@ -206,8 +215,8 @@ describe("createMantleLlm answer", () => {
   it("throws a non-retryable LlmError on another non-2xx status", async () => {
     const { llm, sent } = harness([{ status: 403, body: { message: "denied" } }]);
     const error = await failure(llm.generate(draftRequest));
-    expect(error).toMatchObject({ retryable: false, model: "moonshotai.kimi-k2.5" });
-    expect(error.message).toContain("403");
+    expect(error).toMatchObject({ retryable: false, model: "moonshotai.kimi-k2.5", costUsd: 0, usage: { inputTokens: 0, outputTokens: 0 } });
+    expect(error.message).toBe('moonshotai.kimi-k2.5 answered 403: {"message":"denied"}');
     expect(sent).toHaveLength(1);
   });
 });
@@ -269,6 +278,15 @@ describe("createMantleLlm usage log", () => {
       costUsd: expect.any(Number),
       latencyMs: expect.any(Number),
     });
+    const { latencyMs } = z.looseObject({ latencyMs: z.number() }).parse(JSON.parse(lines[0] ?? ""));
+    expect(latencyMs).toBeGreaterThanOrEqual(0);
+    expect(latencyMs).toBeLessThan(5000);
+  });
+
+  it("logs a call that failed before the endpoint answered with no spend", async () => {
+    const { llm, lines } = harness([ok(DRAFT_JSON)]);
+    await expect(llm.generate({ ...draftRequest, prompt: " " })).rejects.toThrow();
+    expect(JSON.parse(lines[0] ?? "")).toMatchObject({ outcome: "error", inputTokens: 0, outputTokens: 0, costUsd: 0 });
   });
 
   it("logs one line for a failed call with the spend it caused", async () => {
