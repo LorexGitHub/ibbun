@@ -24,7 +24,7 @@ export const PracticeGenerate = defineJob(
 
 export const ContentGenerate = defineJob(
   "content.generate",
-  z.strictObject({ requestId: z.uuid(), feedback: z.string().min(1).optional() }),
+  z.strictObject({ requestId: z.uuid(), feedback: z.string().min(1).optional(), feedbackSource: z.enum(["checks", "review"]).optional() }),
 );
 
 export const ContentReview = defineJob("content.review", z.strictObject({ requestId: z.uuid(), runId: z.uuid() }));

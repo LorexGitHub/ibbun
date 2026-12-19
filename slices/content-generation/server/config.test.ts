@@ -3,7 +3,7 @@ import { loadGenerationConfig } from "./config.ts";
 
 describe("loadGenerationConfig", () => {
   it("defaults to 2,000,000 tokens a day with Batch Texts at half", () => {
-    expect(loadGenerationConfig({})).toEqual({ dailyTokenBudget: 2_000_000, batchTextShare: 0.5 });
+    expect(loadGenerationConfig({})).toEqual({ dailyTokenBudget: 2_000_000, batchTextShare: 0.5, batchTextRetries: 2 });
   });
 
   it("reads DAILY_TOKEN_BUDGET", () => {

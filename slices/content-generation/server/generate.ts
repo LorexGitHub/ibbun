@@ -8,8 +8,8 @@ import { parseStrict, text } from "../parse.ts";
 import { KINDS } from "../kinds/index.ts";
 import type { Kind, Plan } from "../kinds/kind.ts";
 import { InvalidReason } from "../kinds/passage/reason.ts";
-import { BatchContext, reasonOf } from "../kinds/reading-passage/context.ts";
-import { passageIdOf } from "../kinds/reading-passage/index.ts";
+import { BatchContext, reasonOf } from "../kinds/batch-text/context.ts";
+import { passageIdOf } from "../kinds/batch-text/id.ts";
 import { requestPracticeText } from "../kinds/practice-text/index.ts";
 import { alertExhausted, isSpent, poolOf } from "./budget.ts";
 import type { GenerationConfig } from "./config.ts";
@@ -63,28 +63,38 @@ const planOf = async (kind: Kind | undefined, ...args: Parameters<Kind["plan"]>)
   }
 };
 
-const GeneratePayload = z.strictObject({ requestId: z.uuid(), feedback: text(5000).optional() });
+const GeneratePayload = z.strictObject({ requestId: z.uuid(), feedback: text(5000).optional(), feedbackSource: z.enum(["checks", "review"]).optional() });
+
+type Source = z.infer<typeof GeneratePayload>["feedbackSource"];
+
+const isFix = (request: GenerationRequest, source: Source) => source === "review" && request.status === "in review";
+
+const noPlan = (deps: GenerationDeps, request: GenerationRequest, source: Source) =>
+  source === "review" ? undefined : retry(deps, request.id, `no ${request.kind} can be generated for ${request.targetId}`);
+
+const write = async (deps: GenerationDeps, request: GenerationRequest, plan: Plan, source: Source) => {
+  if (isFix(request, source)) await deps.auth.releaseGeneration(request.id);
+  if (!(await deps.auth.claimGeneration(request.id))) return;
+  const result = await attempt(deps, request, plan);
+  if (!result.ok) return retry(deps, request.id, result.error.message);
+  await deps.jobs.enqueue(ContentReview, { requestId: request.id, runId: result.run.id });
+};
 
 const generate = async (deps: GenerationDeps, input: unknown) => {
-  const { requestId, feedback } = parseStrict(GeneratePayload, input, "content.generate payload");
-  const { auth, jobs, config, progress, texts, now = () => new Date() } = deps;
+  const { requestId, feedback, feedbackSource } = parseStrict(GeneratePayload, input, "content.generate payload");
+  const { auth, config, progress, texts, now = () => new Date() } = deps;
   const [request] = await auth.rows("generationRequest", { id: requestId });
-  if (!request || request.status !== "open") return;
+  if (!request || (request.status !== "open" && !isFix(request, feedbackSource))) return;
 
   const pool = poolOf(request.kind);
   if (await isSpent(auth, config, pool, now())) return alertExhausted(auth, pool);
 
   const kind = KINDS.find((k) => k.name === request.kind);
-  const planned = await planOf(kind, auth, request, feedback, { progress, texts, now });
+  const planned = await planOf(kind, auth, request, feedback, { progress, texts, now, batchTextRetries: config.batchTextRetries }, feedbackSource);
   if (planned instanceof InvalidReason) return retry(deps, requestId, planned.message);
-  const plan = planned;
-  if (!kind || !plan) return retry(deps, requestId, `no ${request.kind} can be generated for ${request.targetId}`);
+  if (!planned) return noPlan(deps, request, feedbackSource);
 
-  if (!(await auth.claimGeneration(requestId))) return;
-  const result = await attempt(deps, request, plan);
-  if (!result.ok) return retry(deps, requestId, result.error.message);
-
-  await jobs.enqueue(ContentReview, { requestId, runId: result.run.id });
+  await write(deps, request, planned, feedbackSource);
 };
 
 const requestBatchText = async ({ auth, jobs, texts }: GenerationDeps, input: unknown) => {

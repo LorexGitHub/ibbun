@@ -13,7 +13,7 @@ const setup = () => {
   const auth = createFakeAuthoring(w.graph, { now: () => new Date("2026-11-21T09:00:00Z"), newId: randomUUID });
   const jobs = createFakeJobs();
   const llm = createFakeLlm({ config: loadLlmConfig({}), answer: () => ({ text: "せつめい。" }) });
-  const generation = contentGeneration({ auth, llm, jobs, progress: createFakeProgress(), texts: createFakeTexts(), config: { dailyTokenBudget: 1_000_000, batchTextShare: 0.5 } });
+  const generation = contentGeneration({ auth, llm, jobs, progress: createFakeProgress(), texts: createFakeTexts(), config: { dailyTokenBudget: 1_000_000, batchTextShare: 0.5, batchTextRetries: 2 } });
   return { ...w, auth, jobs, llm, generation };
 };
 

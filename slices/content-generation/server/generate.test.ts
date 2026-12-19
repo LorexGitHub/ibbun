@@ -24,7 +24,7 @@ const setup = ({ answer = (): unknown => good, dailyTokenBudget = 1_000_000 }: {
   const llm = createFakeLlm({ config: loadLlmConfig({}), answer: ({ prompt }) => answer(prompt) });
   const progress = createFakeProgress();
   const texts = createFakeTexts();
-  const generation = contentGeneration({ auth, llm, jobs, progress, texts, config: { dailyTokenBudget, batchTextShare: 0.5 }, now: c.now });
+  const generation = contentGeneration({ auth, llm, jobs, progress, texts, config: { dailyTokenBudget, batchTextShare: 0.5, batchTextRetries: 2 }, now: c.now });
   const ready = jobs.work(generation.handlers);
   const request = (targetId: string, kind = "examples") => auth.requestGeneration({ targetId, kind, reason: "suspended" });
   const run = async (targetId: string, feedback?: string) => {
@@ -257,7 +257,7 @@ describe("the daily token budget", () => {
     await t.jobs.drain();
     expect(await t.generation.resumePaused()).toBe(0);
 
-    const raised = contentGeneration({ auth: t.auth, llm: t.llm, jobs: t.jobs, progress: t.progress, texts: t.texts, config: { dailyTokenBudget: 1_000_000, batchTextShare: 0.5 } });
+    const raised = contentGeneration({ auth: t.auth, llm: t.llm, jobs: t.jobs, progress: t.progress, texts: t.texts, config: { dailyTokenBudget: 1_000_000, batchTextShare: 0.5, batchTextRetries: 2 } });
     await t.jobs.work(raised.handlers);
     expect(await raised.resumePaused()).toBe(1);
     await t.jobs.drain();

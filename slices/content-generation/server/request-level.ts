@@ -8,8 +8,8 @@ import { parseStrict } from "../parse.ts";
 import { TARGET } from "../kinds/example-sentence/index.ts";
 import { linkExamples } from "./link-examples.ts";
 import { heldForMerge } from "./merge-hold.ts";
-import { passageIdOf } from "../kinds/reading-passage/index.ts";
-import { contextOf, reasonOf, type BatchContext } from "../kinds/reading-passage/context.ts";
+import { passageIdOf } from "../kinds/batch-text/id.ts";
+import { contextOf, reasonOf, type BatchContext } from "../kinds/batch-text/context.ts";
 
 type Deps = { auth: Authoring; jobs: Jobs };
 type Options = { level: JlptLevel; learnerId?: LearnerId; points?: number; texts?: number };

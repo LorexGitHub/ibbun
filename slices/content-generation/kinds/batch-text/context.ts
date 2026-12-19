@@ -8,6 +8,7 @@ export const BatchContext = z.strictObject({
   level: z.union([JlptLevel, z.literal("unlevelled")]),
   itemIds: z.array(StudyItemId).min(1).max(500),
   plan: TextPlan.optional(),
+  fixed: z.literal(true).optional(),
 });
 export type BatchContext = z.output<typeof BatchContext>;
 

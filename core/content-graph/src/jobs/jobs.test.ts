@@ -9,6 +9,7 @@ const valid = [
   [BatchTextGenerate, "batch-text.generate", { learnerId, level: "N5", itemIds: [id(1), id(2)] }],
   [PracticeGenerate, "practice.generate", { learnerId, practiceTextId: id(3), level: "N4", kind: "dialogue" }],
   [ContentGenerate, "content.generate", { requestId: id(6), feedback: "unnatural Japanese" }],
+  [ContentGenerate, "content.generate", { requestId: id(6), feedback: "x", feedbackSource: "review" }],
   [ContentGenerate, "content.generate", { requestId: id(6) }],
   [ContentReview, "content.review", { requestId: id(6), runId: id(7) }],
 ] as const;
@@ -22,6 +23,7 @@ const invalid = [
   [ContentReview, { requestId: id(6) }],
   [ContentReview, { requestId: id(6), runId: id(7), extra: 1 }],
   [ContentGenerate, { requestId: id(6), extra: 1 }],
+  [ContentGenerate, { requestId: id(6), feedback: "x", feedbackSource: "other" }],
 ] as const;
 
 describe("job contracts", () => {

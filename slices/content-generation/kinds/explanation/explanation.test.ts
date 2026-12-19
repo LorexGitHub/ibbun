@@ -19,7 +19,7 @@ const setup = (answer: (prompt: string) => unknown = () => ({ text: "ものを�
   const auth = createFakeAuthoring(w.graph, c);
   const jobs = createFakeJobs();
   const llm = createFakeLlm({ config: loadLlmConfig({}), answer: ({ prompt }) => answer(prompt) });
-  const ready = jobs.work(contentGeneration({ auth, llm, jobs, progress: createFakeProgress(), texts: createFakeTexts(), config: { dailyTokenBudget: 1_000_000, batchTextShare: 0.5 }, now: c.now }).handlers);
+  const ready = jobs.work(contentGeneration({ auth, llm, jobs, progress: createFakeProgress(), texts: createFakeTexts(), config: { dailyTokenBudget: 1_000_000, batchTextShare: 0.5, batchTextRetries: 2 }, now: c.now }).handlers);
   const run = async (targetId: string, feedback?: string) => {
     await ready;
     const request = await auth.requestGeneration({ targetId, kind: "explanation", reason: "missing" });
