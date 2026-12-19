@@ -276,11 +276,8 @@ describe("createMantleLlm usage log", () => {
       inputTokens: 1000,
       outputTokens: 200,
       costUsd: expect.any(Number),
-      latencyMs: expect.any(Number),
+      latencyMs: { asymmetricMatch: (value: unknown) => typeof value === "number" && value >= 0 && value < 5000 },
     });
-    const { latencyMs } = z.looseObject({ latencyMs: z.number() }).parse(JSON.parse(lines[0] ?? ""));
-    expect(latencyMs).toBeGreaterThanOrEqual(0);
-    expect(latencyMs).toBeLessThan(5000);
   });
 
   it("logs a call that failed before the endpoint answered with no spend", async () => {
