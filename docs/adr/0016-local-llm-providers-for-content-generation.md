@@ -1,5 +1,7 @@
 # ADR 0016: Local LLM providers for content generation
 
+> **Superseded for Batch Texts 2026-12-19** by [ADR 0026](0026-batch-text-generation-on-bedrock-mantle.md): Batch Texts are written by Kimi K2.5 and reviewed by DeepSeek V3.2 on Amazon Bedrock (Mantle, eu-north-1). The rest still applies to other generated content.
+
 > **Changed 2026-11-30** by [ADR 0019](0019-grammar-points-are-the-only-study-item.md) and [ADR 0022](0022-grammar-points-made-studyable-level-by-level.md): Listening Clips are gone. Grammar Point content is generated on these local providers one JLPT Level at a time, N5 first.
 
 - Status: Accepted

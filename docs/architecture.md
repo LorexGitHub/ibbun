@@ -62,7 +62,7 @@ Each external service has an adapter package with an interface and a fake: `nlp`
 | `cram` | Learner | Choosing Grammar Points and practising without changing Mastery |
 | `placement` | Learner | The per-level Grammar Point ledger that makes points Known |
 | `browse` | Learner | Library: Grammar Point pages, search, level lists |
-| `reading` | Learner | The reading session, Unread texts, the Learner's past Batch Texts as episodes per level, tappable grammar and Lookups, Practice Texts and their Generate screen ([batch-text.md](batch-text.md)) |
+| `reading` | Learner | The reading session, Unread texts, the Learner's past Batch Texts per level, tappable grammar and Lookups, Practice Texts and their Generate screen ([batch-text.md](batch-text.md)) |
 | `dashboard` | Learner | Due counts, Unread texts and Mastery by level |
 | `account` | Learner | Sign-up, verify, login, reset, sessions, account deletion and settings screens (the data lives in `learner`; [accounts.md](accounts.md)) |
 | `import` | Admin | Scheduled fetch and parse of JMdict, KANJIDIC2, Tatoeba and yomitan-jlpt-vocab into snapshots, one-time parse of the Tanos kanji lists ([jlpt-levels.md](jlpt-levels.md)), Import Run reports, derived-link rebuilds. One-time parse of hanabira and Tanos grammar, and Matcher Rule runs ([grammar-points.md](grammar-points.md)). Mapping, retirement and override rules are in core `applySnapshot()` |

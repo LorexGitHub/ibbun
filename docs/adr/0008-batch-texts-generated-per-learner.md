@@ -1,6 +1,8 @@
 # Batch Texts are generated per Learner and approved like any other content
 - Status: Accepted- Date: 2026-11-05
 
+> **Changed 2026-12-19** by [ADR 0026](0026-batch-text-generation-on-bedrock-mantle.md): Batch Texts are no longer approved. Kimi K2.5 writes, the automatic checks run, DeepSeek V3.2 flags problems, and the Learner sees the text with a Confidence. Each text is a story of its own, so the running story summary goes.
+
 > **Built on 2026-11-30** by [ADR 0020](0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md): the Batch Text is the main-flow text, opened after every Learn batch, read and never reviewed. Its batch holds Grammar Points only ([ADR 0019](0019-grammar-points-are-the-only-study-item.md)).
 
 After each Learn batch, the Learner reads a short text that uses every Study Item in the batch ([batch-text.md](../batch-text.md)). Batches are unique to each Learner, because the Learning Path shuffles order per Learner (#15), so no text written in advance can cover a batch. We generate one per Learner when the batch is picked, and it goes through the normal #4 Content Approval: automatic checks, then the reviewer agent, then supervisor spot-checks.
