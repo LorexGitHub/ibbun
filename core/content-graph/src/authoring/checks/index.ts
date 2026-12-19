@@ -1,3 +1,5 @@
+export * from "./blind-spot-list.ts";
+export * from "./blind-spots.ts";
 export * from "./explanation.ts";
 export * from "./learner.ts";
 export * from "./matcher.ts";

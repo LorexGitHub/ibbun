@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  BLIND_SPOTS,
   checkBatchText,
+  checkBlindSpots,
   checkExampleSentence,
   checkJapaneseExplanation,
   checkMatcherRule,
@@ -8,6 +10,7 @@ import {
   checkReadingPassage,
   computedLevel,
   matchRule,
+  parseBlindSpots,
   similarity,
   type CheckedSentence,
   type ExampleTarget,
@@ -292,7 +295,7 @@ describe("Matcher Rule self-match", () => {
 describe("Batch Text checks", () => {
   const desu: TextItem = { type: "grammar_point", id: "g-desu", rule: { pattern: [{ lemma: "です" }] } };
   const ga: TextItem = { type: "grammar_point", id: "g-ga", rule: { pattern: [{ lemma: "が" }] } };
-  const base = { sentences: [sentence(cat())], level: "N5" as Level, batch: [desu, ga], earlier: [], known: new Set<string>(), length: { min: 1, max: 20 } };
+  const base = { sentences: [sentence(cat())], level: "N5" as Level, batch: [desu, ga], earlier: [], known: new Set<string>(), length: { min: 1, max: 20 }, blindSpots: [] };
 
   it("passes when every batch Grammar Point appears and everything else is within reach", () => {
     expect(checkBatchText(base)).toEqual([]);
@@ -401,5 +404,70 @@ describe("Practice Text checks", () => {
       "reuse",
       "length",
     ]);
+  });
+});
+
+describe("Blind Spots", () => {
+  const swimTe = (form: string): CheckedSentence => sentence(tokens(["泳い", "泳ぐ", "動詞", null, form], ["で", "て", "助詞"]));
+  const quiet = sentence(tokens(["静か", "静か", "形状詞"], ["に", "に", "助詞"], ["し", "する", "動詞"], ["ない", "ない", "助動詞"], ["で", "で", "助詞"], ["ください", "下さる", "動詞"]));
+  const spot = { id: "s", description: "a wrong thing", pattern: [{ lemma: "泳ぐ", conjugationForm: "連用形-撥音便" }] as [{ lemma: string; conjugationForm: string }] };
+
+  it("matches over tokens: 泳いで passes and 泳んで fails", () => {
+    expect(checkBlindSpots([swimTe("連用形-イ音便")], BLIND_SPOTS, new Set(), [])).toEqual([]);
+    expect(checkBlindSpots([swimTe("連用形-撥音便")], BLIND_SPOTS, new Set(), [])).toEqual([
+      { check: "blind-spot", message: "The sentence 「泳いで」 contains a known mistake: a wrong 泳ぐ conjugation. Rewrite it." },
+    ]);
+  });
+
+  it("fails 〜ないでください after a verb that is good behaviour", () => {
+    expect(checkBlindSpots([quiet], BLIND_SPOTS, new Set(), []).map((f) => f.message)).toEqual([
+      "The sentence 「静かにしないでください」 contains a known mistake: 〜ないでください forbidding good behaviour. Rewrite it.",
+    ]);
+    const naughty = sentence(tokens(["走ら", "走る", "動詞"], ["ない", "ない", "助動詞"], ["で", "で", "助詞"], ["ください", "下さる", "動詞"]));
+    expect(checkBlindSpots([naughty], BLIND_SPOTS, new Set(), [])).toEqual([]);
+  });
+
+  it("fails 〜たことがある only when a specific time comes before it", () => {
+    const made = (time: string, lemma: string) =>
+      sentence(tokens([time, lemma, "名詞"], ["、", "、", "補助記号"], ["京都", "京都", "名詞"], ["に", "に", "助詞"], ["行っ", "行く", "動詞"], ["た", "た", "助動詞"], ["こと", "事", "名詞"], ["が", "が", "助詞"], ["ある", "有る", "動詞"]));
+    const plain = sentence(tokens(["京都", "京都", "名詞"], ["に", "に", "助詞"], ["行っ", "行く", "動詞"], ["た", "た", "助動詞"], ["こと", "事", "名詞"], ["が", "が", "助詞"], ["ある", "有る", "動詞"]));
+    expect(checkBlindSpots([plain], BLIND_SPOTS, new Set(), [])).toEqual([]);
+    for (const [time, lemma] of [["昨日", "昨日"], ["先週", "先週"], ["去年", "去年"]]) {
+      expect(checkBlindSpots([made(time!, lemma!)], BLIND_SPOTS, new Set(), [])).toHaveLength(1);
+    }
+  });
+
+  it("never gives a corrected sentence in the reason", () => {
+    const [failure] = checkBlindSpots([swimTe("連用形-撥音便")], BLIND_SPOTS, new Set(), []);
+    expect(failure!.message).not.toContain("泳いだ");
+  });
+
+  it("applies a Blind Spot tied to a Grammar Point only when it is in the batch or Known", () => {
+    const tied = [{ ...spot, grammarPointId: "g-x" }];
+    const s = [swimTe("連用形-撥音便")];
+    expect(checkBlindSpots(s, tied, new Set(), [])).toEqual([]);
+    expect(checkBlindSpots(s, tied, new Set(["g-x"]), [])).toHaveLength(1);
+    expect(checkBlindSpots(s, tied, new Set(), [{ id: "g-x" }])).toHaveLength(1);
+    expect(checkBlindSpots(s, tied, new Set(["g-other"]), [{ id: "g-other" }])).toEqual([]);
+  });
+
+  it("reports one failure per sentence per Blind Spot", () => {
+    const s = swimTe("連用形-撥音便");
+    expect(checkBlindSpots([s, s], [spot, { ...spot, id: "t" }], new Set(), [])).toHaveLength(4);
+  });
+
+  it("validates the table: unknown keys, repeated ids, empty patterns, blank text", () => {
+    const ok = { id: "a", description: "d", pattern: [{ lemma: "x" }] };
+    expect(parseBlindSpots([ok])).toEqual([ok]);
+    for (const bad of [[{ ...ok, extra: 1 }], [ok, ok], [{ ...ok, pattern: [] }], [{ ...ok, pattern: [{}] }], [{ ...ok, description: " " }], [{ ...ok, id: "" }], "x"]) {
+      expect(() => parseBlindSpots(bad)).toThrow(/^invalid blind spots/);
+    }
+  });
+
+  it("is returned after required and within-reach failures by checkBatchText", () => {
+    const hard = sentence(tokens(["泳", "泳ぐ", "動詞", ["w-oyogu", "N3"], "連用形-撥音便"]));
+    const desu: TextItem = { type: "grammar_point", id: "g-desu", rule: { pattern: [{ lemma: "です" }] } };
+    const checks = checkBatchText({ sentences: [hard], level: "N5", batch: [desu], earlier: [], known: new Set(), length: { min: 0, max: 99 }, blindSpots: BLIND_SPOTS }).map((f) => f.check);
+    expect(checks).toEqual(["batch-item", "out-of-reach", "blind-spot"]);
   });
 });

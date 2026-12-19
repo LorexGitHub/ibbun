@@ -1,3 +1,4 @@
+import { checkBlindSpots, type BlindSpot } from "./blind-spots.ts";
 import { matchRule, type MatcherRule } from "./matcher.ts";
 import { fail, isContent, withinLevel, type CheckedSentence, type Failure, type Level } from "./types.ts";
 
@@ -57,11 +58,13 @@ export type BatchTextInput = {
   earlier: readonly TextItem[];
   known: KnownSet;
   length: LengthRange;
+  blindSpots: readonly BlindSpot[];
 };
 
 export const checkBatchText = (input: BatchTextInput): Failure[] => [
   ...checkBatchItemsAppear(input.sentences, input.batch, input.known),
   ...checkWithinReach(input.sentences, input.batch, input.level, input.known),
+  ...checkBlindSpots(input.sentences, input.blindSpots, input.known, input.batch),
   ...checkHalfUsed(input.sentences, input.earlier),
   ...checkTextLength(input.sentences, input.length),
 ];
