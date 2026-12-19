@@ -5,3 +5,5 @@ export { LlmError, type Llm, type LlmRequest, type LlmResult, type LlmRole, type
 export { createFakeLlm, type FakeLlm, type FakeLlmCall } from "./fake-llm.ts";
 export { createLlmFromEnv } from "./from-env.ts";
 export { createOllamaLlm, type OllamaLlmOptions } from "./ollama.ts";
+export { createMantleLlm, type MantleLlmOptions } from "./mantle.ts";
+export { loadMantleConfig, type MantleConfig } from "./mantle-config.ts";

@@ -3,7 +3,17 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "dependencies": { "@anthropic-ai/sdk": "^1.4.0", "zod": "^4.1.0" },
-  "devDependencies": { "@types/node": "^24.0.0" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.4.0",
+    "@aws-sdk/credential-providers": "^3.1168.0",
+    "@smithy/signature-v4": "^5.7.5",
+    "@smithy/types": "^4.20.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0"
+  }
 }

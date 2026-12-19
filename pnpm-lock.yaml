@@ -517,6 +517,15 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.4.0
         version: 1.5.0(zod@4.6.7)
+      '@aws-sdk/credential-providers':
+        specifier: ^3.1168.0
+        version: 3.1168.0
+      '@smithy/signature-v4':
+        specifier: ^5.7.5
+        version: 5.7.5
+      '@smithy/types':
+        specifier: ^4.20.0
+        version: 4.20.0
       zod:
         specifier: ^4.1.0
         version: 4.6.7
