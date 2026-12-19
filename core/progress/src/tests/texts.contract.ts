@@ -105,10 +105,11 @@ export const textsContract = (make: () => Promise<Texts>) => {
     it("records a Batch Text with no Confidence and sets it once", async () => {
       const texts = await make();
       const l = learner();
-      const text = await texts.record(batch(l, hour(0)));
+      const earlier = await texts.record(batch(l, hour(0)));
+      const text = await texts.record(batch(l, hour(1), 2));
       expect(text).toMatchObject({ confidence: null });
       await texts.setConfidence(l, text.id, "medium");
-      expect(await texts.batchTexts(l)).toEqual([{ ...text, confidence: "medium" }]);
+      expect(await texts.batchTexts(l)).toEqual([earlier, { ...text, confidence: "medium" }]);
     });
 
     it("refuses to set a Confidence twice", async () => {
