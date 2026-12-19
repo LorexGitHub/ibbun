@@ -94,14 +94,14 @@ test("a Learner saves a ✓ and a ✗ on two occurrences of a Grammar Point", as
   await hits.nth(0).focus();
   const popover = page.getByRole("dialog", { name: "Grammar Point" });
   await expect(popover.getByText("〜を食べる")).toBeVisible();
-  await popover.getByRole("button", { name: "Understood" }).click();
+  await popover.getByRole("button", { name: "Understood", exact: true }).click();
   await expect(hits.nth(0)).toHaveAttribute("data-mark", "understood");
 
   await page.keyboard.press("Escape");
   await expect(popover).toHaveCount(0);
 
   await hits.nth(1).focus();
-  await page.getByRole("dialog", { name: "Grammar Point" }).getByRole("button", { name: "Not understood" }).click();
+  await page.getByRole("dialog", { name: "Grammar Point" }).getByRole("button", { name: "Not understood", exact: true }).click();
   await expect(hits.nth(1)).toHaveAttribute("data-mark", "not_understood");
   await expect(hits.nth(0)).toHaveAttribute("data-mark", "understood");
   expect(marks).toEqual([
