@@ -1,16 +1,35 @@
 # Batch Texts
 
-Decided in [#31](https://github.com/LorexGitHub/ibbun/issues/31). Terms follow [CONTEXT.md](../CONTEXT.md). Why each Learner gets their own generated text is in [ADR 0008](adr/0008-batch-texts-generated-per-learner.md), and why it is the main-flow text, read and never reviewed, is in [ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md). How a text is written, reviewed and given a Confidence is in [ADR 0026](adr/0026-batch-text-generation-on-bedrock-mantle.md). The JLPT passage formats are summarised in [research/jlpt-reading-formats.md](research/jlpt-reading-formats.md).
+Decided in [#31](https://github.com/LorexGitHub/ibbun/issues/31). Terms follow [CONTEXT.md](../CONTEXT.md). Why each Learner gets their own generated text is in [ADR 0008](adr/0008-batch-texts-generated-per-learner.md), and why it is the main-flow text, read and never reviewed, is in [ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md). How a text is written, reviewed and given a Confidence is in [ADR 0026](adr/0026-batch-text-generation-on-bedrock-mantle.md). Why a Batch Text comes every N Learn batches, in texts of 4–5 Grammar Points, is in [ADR 0027](adr/0027-batch-text-every-n-learn-batches.md). The JLPT passage formats are summarised in [research/jlpt-reading-formats.md](research/jlpt-reading-formats.md).
 
-After each Learn batch, the Learner reads a short text that uses every Grammar Point in that batch, so they meet new grammar in context and not in isolation. The main flow is learn, then read. The aim is for Learners to read as much as possible and enjoy it.
+After every N Learn batches, the Learner reads short texts that together use every Grammar Point of those batches, so they meet new grammar in context and not in isolation. The main flow is learn, then read. The aim is for Learners to read as much as possible and enjoy it.
 
-Batches are unique to each Learner, because order is shuffled per Learner ([learning-path.md](learning-path.md)). A batch can mix levels; its level here is the hardest level among its items, with Unlevelled counting as the hardest. So the text is generated for each Learner when they pick the batch.
+Batches are unique to each Learner, because order is shuffled per Learner ([learning-path.md](learning-path.md)). So the texts are generated for each Learner when they complete the Nth batch.
+
+## When a Batch Text comes
+
+- **Trigger:** the Nth completed Learn batch since the Learner's last trigger. A batch is completed when its quiz passes. A Learn now batch counts like any other. The count lives in `progress`.
+- **N** is the Learner preference `batchTextEvery`: **3** (default) or **5** ([accounts.md](accounts.md#learner-preferences)). A change applies to the count already running: a Learner already at or past the new N triggers on the next completed batch.
+- A batch that does not trigger ends on Today, with no text.
+- **The text set** covers every Grammar Point of the N batches. One trigger makes one or more Batch Texts.
+
+### Splitting the points into texts
+
+More than 5 Grammar Points in one text makes forced, error-prone sentences ([ADR 0027](adr/0027-batch-text-every-n-learn-batches.md)). With `T` points in the set:
+
+1. **Count.** There are `k = ceil(T / 5)` texts, and the points are shared out as evenly as possible, so every text has 4 or 5 points. Only when `T` has no 4–5 split (fewer than 4, or 6, 7 or 11) does a text have fewer: 3, or `T`.
+2. **Keep a batch together.** The points are taken batch by batch, in the order the Learner learned them, and cut where a text is full. A batch is split only where a cut falls inside it.
+3. **Fit one Setting.** A situation tag is the situation a Grammar Point needs, as given to the prompt ([Prompt recipe](#prompt-recipe)), and each tag fits a set of Settings (config). Where several groupings keep batches together equally well, take the one in which each text's tags fit one Setting best. A split batch gives up the points that fit the other text's Setting best.
+
+The grouping is one pure function, `groupBatchTextPoints(batches, tagsFor)`, in core `content-graph` next to the job contract, because `learn` calls it and can't import a slice. It returns each text's Grammar Point IDs in reading order. Its tests check the sizes for `T` from 1 to 25, and that no Grammar Point is dropped or repeated.
+
+Each text has its own level: the hardest level among **its** Grammar Points, with Unlevelled counting as the hardest.
 
 ## Generation and Confidence
 
 A Batch Text is not approved before the Learner sees it ([ADR 0026](adr/0026-batch-text-generation-on-bedrock-mantle.md)). It is written, checked and reviewed, and shown with a **Confidence**. Every model call goes to Amazon Bedrock through the Mantle endpoint in eu-north-1.
 
-1. **Write.** Kimi K2.5 (`moonshotai.kimi-k2.5`) writes the text from the [prompt recipe](#prompt-recipe).
+1. **Write.** Kimi K2.5 (`moonshotai.kimi-k2.5`) writes each text from the [prompt recipe](#prompt-recipe).
 2. **Check.** The [automatic checks](#automatic-checks) run. On a failure, Kimi writes again with the failures as feedback, at most **2** times (config).
 3. **Review.** DeepSeek V3.2 (`deepseek.v3.2`) reads the text for wrong conjugations, a Grammar Point used with the wrong meaning, and contradictory or illogical sentences. It only flags problems and never rewrites.
 4. **Fix.** If the reviewer flags something, Kimi rewrites the text with the flags as feedback, and the rewrite must pass the automatic checks again.
@@ -21,7 +40,7 @@ A Batch Text is not approved before the Learner sees it ([ADR 0026](adr/0026-bat
 | Medium | amber | The reviewer flagged something, and the fix passed the checks |
 | Low | red | The fix failed the checks. The text is still shown |
 
-If a batch Grammar Point is missing from the final text, the batch has no Batch Text.
+If a Grammar Point of the text is missing from the final text, that text is not shown.
 
 A text costs about $0.005 ($0.0033 for Kimi, $0.0016 for the review), so about $1.50 per Learner for all of N5–N1.
 
@@ -30,7 +49,7 @@ A text costs about $0.005 ($0.0033 for Kimi, $0.0016 for the review), so about $
 | What | Where | Notes |
 |---|---|---|
 | The passage, its Sentences (with English translations) and their links | `content-graph`, as a Reading Passage | Shared content, never deleted. Its Sentences can become Examples elsewhere, but only through their own approval |
-| The **Batch Text** record: Learner, JLPT Level (or Unlevelled), the batch's Grammar Point IDs, the passage ID, its Confidence, and when it was read | `progress` | Learner data, so it stays out of the Content Graph. Additive change; `progress` → `content-graph` IDs is already allowed. A text with no read time is Unread |
+| The **Batch Text** record: Learner, JLPT Level (or Unlevelled), the text's Grammar Point IDs, the trigger it belongs to, the passage ID, its Confidence, and when it was read | `progress` | Learner data, so it stays out of the Content Graph. Additive change; `progress` → `content-graph` IDs is already allowed. A text with no read time is Unread |
 | Lookups: Learner, text, the Word or Grammar Point opened, time | `progress` | Learner data, not Reviews |
 | Comprehension Marks: Learner, text, Grammar Point, ✓ or ✗, time | `progress` | Learner data, not Reviews |
 
@@ -38,13 +57,14 @@ A Batch Text is not offered to other Learners.
 
 ## Flow
 
-1. `learn` picks a batch. If the Learner already has **5** Batch Texts in the last 24 h (config, [accounts.md](accounts.md#llm-quotas)), the batch has no Batch Text and nothing is enqueued. Otherwise `learn` enqueues `batch-text.generate` with the Learner ID, level and batch item IDs. The job name and its Zod payload schema live in core `content-graph` (see [Wiring](#wiring)).
-2. `content-generation` handles the job. It picks the earlier items, target length, passage type and setting, calls `llm`, and writes the Reading Passage through `content-graph/authoring` and the Batch Text record through `progress`.
-3. `content-approval` runs the automatic checks and the reviewer, and the text gets its Confidence ([above](#generation-and-confidence)).
-4. If no text with every batch Grammar Point comes out, the batch has no Batch Text. The failure is logged to the Content Approval queue so the supervisor can see the failure rate.
-5. When the quiz ends, `learn` waits up to **20 s** (config) for the text and opens it. If it isn't ready, the screen says the text is still being prepared. The text is then Unread, and waits on Today and in Reading.
+1. The Learner passes the quiz of a Learn batch. If it is not the Nth since the last trigger, the flow ends on Today.
+2. On the Nth, `learn` splits the points of the N batches into texts ([above](#splitting-the-points-into-texts)). The quota counts texts, not triggers: at most **5** Batch Texts in any rolling 24 h (config, [accounts.md](accounts.md#llm-quotas)). `learn` enqueues one `batch-text.generate` per text, in reading order, with the Learner ID, level and the text's Grammar Point IDs, until the quota is used. Texts left over have no Batch Text and nothing is enqueued for them. The job name and its Zod payload schema live in core `content-graph` (see [Wiring](#wiring)).
+3. `content-generation` handles each job. It picks the earlier items, target length, passage type and setting, calls `llm`, and writes the Reading Passage through `content-graph/authoring` and the Batch Text record through `progress`.
+4. `content-approval` runs the automatic checks and the reviewer, and the text gets its Confidence ([above](#generation-and-confidence)).
+5. If no text with every Grammar Point of its set comes out, that text is missing. The failure is logged to the Content Approval queue so the supervisor can see the failure rate.
+6. When the quiz ends, `learn` waits up to **20 s** (config) for the first text and opens it. If it isn't ready, the screen says the text is still being prepared. The other texts are not waited for. Every text not yet read is Unread, and waits on Today and in Reading, in reading order.
 
-No text is stitched together from the batch's Examples: the Learner has just seen those Sentences.
+No text is stitched together from the Examples of the batches: the Learner has just seen those Sentences.
 
 ## Wiring
 
@@ -52,7 +72,7 @@ No text is stitched together from the batch's Examples: the Learner has just see
 
 | Slice | Does |
 |---|---|
-| `learn` | Enqueues the job, opens the newest Batch Text at the end of Learn |
+| `learn` | Counts completed batches, splits the points into texts, enqueues the jobs, opens the first text of the set at the end of Learn |
 | `content-generation` | Handles the job: generation and retries |
 | `content-approval` | Automatic checks, the DeepSeek review, Confidence, failure log |
 | `reading` | The reading session, Unread texts first, then the Learner's past Batch Texts per level, for rereading |
@@ -62,23 +82,23 @@ No text is stitched together from the batch's Examples: the Learner has just see
 
 Over Sudachi tokens:
 
-- **Every batch item appears:** each batch Grammar Point's [Matcher Rule](grammar-points.md) matches.
+- **Every point of the text appears:** each of the text's Grammar Points' [Matcher Rule](grammar-points.md) matches.
 - **Everything else is within reach** ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)):
-  - Every Word has a JLPT Level at or below the batch's level. Knowing a Word doesn't count: Words are never Known.
-  - Every other Grammar Point is Known to the Learner, or levelled at or below the batch's level.
-  - For an Unlevelled batch, any levelled Word, and any Known or levelled Grammar Point, is allowed. Proper nouns and numbers don't count.
+  - Every Word has a JLPT Level at or below the text's level. Knowing a Word doesn't count: Words are never Known.
+  - Every other Grammar Point is Known to the Learner, or levelled at or below the text's level.
+  - For an Unlevelled text, any levelled Word, and any Known or levelled Grammar Point, is allowed. Proper nouns and numbers don't count.
   - Kanji have no rule of their own: the Word they sit in bounds them.
 - **Earlier items:** at least half of the earlier items given to the generator appear.
 - **Length:** within the target range.
 - **Known blind spots:** forms the writer often gets wrong, such as 泳ぐ forms, 静かにしないで, and 〜たことがある with a specific time. The list is config.
 
-A batch Grammar Point the Learner skipped in Learn ("I know this", a `manual` Known) is not required. It is treated like any other Known Grammar Point.
+A Grammar Point of the text that the Learner skipped in Learn ("I know this", a `manual` Known) is not required. It is treated like any other Known Grammar Point.
 
 The reviewer checks only what the automatic checks can't see: conjugations, each Grammar Point's meaning, and the logic of the text ([above](#generation-and-confidence)).
 
 ## Style
 
-The generator uses the JLPT reading section's own passage types for the batch's level and rotates through them, so batches don't feel the same:
+The generator uses the JLPT reading section's own passage types for the text's level and rotates through them, so texts don't feel the same:
 
 | Level | Passage types |
 |---|---|
@@ -94,7 +114,7 @@ Prose only in v1. Tables (情報検索) and two-text comparisons (統合理解) 
 Each text is a story of its own. There is no recurring cast and no running summary across texts ([ADR 0026](adr/0026-batch-text-generation-on-bedrock-mantle.md)).
 
 - **Role:** a teacher who writes graded readers, told that learners copy what they read.
-- **Grammar:** 4–5 Grammar Points per text. For each, the prompt gives its form, the situation it needs (for example "someone ASKS permission for their own action…"), and one example sentence picked at random from a pool of 3–5.
+- **Grammar:** 4–5 Grammar Points per text, from the [split](#splitting-the-points-into-texts). For each, the prompt gives its form, the situation it needs (for example "someone ASKS permission for their own action…"), and one example sentence picked at random from a pool of 3–5.
 - **Story:** two named characters through one afternoon or evening, in time order.
 - **Plot:** want, then problem, then solution. The problem causes any request or rule in the text.
 - **Mistakes:** the prompt names kinds of mistakes, never with corrected sentences. A canned sentence in the prompt gets copied into every text.
@@ -112,7 +132,7 @@ Length grows as the Learner works through a level.
 
 ### Earlier items
 
-Besides the batch, the text brings back **earlier items**: Grammar Points of the same level the Learner met in earlier batches. Their number grows with length, so later texts reuse more of what came before.
+Besides its own points, the text brings back **earlier items**: Grammar Points of the same level the Learner met in earlier triggers. The other texts of the same trigger are not earlier items. Their number grows with length, so later texts reuse more of what came before.
 
 - About one earlier item per 50 characters of target length (config).
 - The weakest come first: Relearning, then Learning, then Young with the lowest stability, then the rest.
@@ -125,7 +145,7 @@ Reading a text is a session ([ADR 0020](adr/0020-batch-texts-are-the-main-flow-a
 - While a text is open the dock is hidden. The session ends on **Done for now**, which marks the text read and offers the next Unread text, or goes back to Today.
 - A text is read, never reviewed. It has no graded question, doesn't feed the scheduler and shows no grade. Marking a Grammar Point as Known from a text still counts.
 - The text's **Confidence** is shown: green, amber or red.
-- Each Grammar Point the text demonstrates is highlighted: batch items with a tinted fill, earlier items with a dotted underline.
+- Each Grammar Point the text demonstrates is highlighted: the text's own points with a tinted fill, earlier items with a dotted underline.
 - Hovering a highlighted Grammar Point lets the Learner set a **Comprehension Mark**, ✓ or ✗, to say whether they understood it. It is Learner data in `progress`, not a Review.
 - Tapping a Grammar Point shows its pattern, meaning and formation, with a link to the Grammar Point. If the Learner hasn't met it yet, it offers **Learn now**.
 - Tapping a Word shows the Word, its reading, meaning and JLPT Level. A Word is dictionary data, so there is no Learn now.
