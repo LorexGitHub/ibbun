@@ -93,3 +93,16 @@ describe("tide.css band", () => {
     expect(tide).toContain(".app-dock .app-footer { pointer-events: none; }");
   });
 });
+
+describe("tokens.css", () => {
+  const tokens = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
+
+  it("gives --color-caution an amber for light and another for dark, apart from success and error", () => {
+    const values = [...tokens.matchAll(/--color-caution:\s*(oklch\([^)]*\))/g)].map(([, v]) => v);
+    expect(values).toHaveLength(3);
+    expect(new Set(values).size).toBe(2);
+    expect(tokens).toMatch(/\[data-mode="dark"\][^}]*--color-caution/);
+    expect(tokens).toMatch(/:root:not\(\[data-mode\]\)[^}]*--color-caution/);
+    expect(tokens).not.toMatch(/--color-caution:\s*var\(--color-(success|error)\)/);
+  });
+});

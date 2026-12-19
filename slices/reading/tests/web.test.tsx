@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { Screen, STILL, useWater } from "@ibbun/ui";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { EpisodeLists, LookupView, Run, TextView } from "../contract.ts";
+import type { EpisodeLists, LookupView, MarkRequest, Run, TextView } from "../contract.ts";
 import { EpisodeList } from "../web/EpisodeList.tsx";
 import { DRY_ROOM } from "../web/tide.ts";
 import { piecesOf, TextReader, wordsOf, type Finish } from "../web/TextReader.tsx";
@@ -40,9 +40,13 @@ const OTHER = "00000000-0000-7000-8000-00000000000b";
 const BATCH_POINT = "00000000-0000-7000-8000-00000000000c";
 const EARLIER_POINT = "00000000-0000-7000-8000-00000000000d";
 const PASSAGE = "00000000-0000-7000-8000-000000000064";
+const BATCH_TEXT = "00000000-0000-7000-8000-000000000065";
 
 const run = (text: string, extra: Partial<Run> = {}): Run => ({ text, reading: null, wordId: null, grammar: null, ...extra });
 const text: TextView = {
+  batchTextId: BATCH_TEXT,
+  confidence: "medium",
+  marks: [],
   passageId: PASSAGE,
   title: "朝ごはん",
   episode: { level: "N5", number: 2 },
@@ -50,19 +54,17 @@ const text: TextView = {
   sentences: [
     {
       id: "00000000-0000-7000-8000-000000000002",
-      translation: "I eat bread.",
       runs: [
         run("パン"),
-        run("を", { grammar: { id: BATCH_POINT as never, kind: "batch" } }),
-        run("食べる", { reading: "たべる", wordId: WORD as never, grammar: { id: BATCH_POINT as never, kind: "batch" } }),
+        run("を", { grammar: { id: BATCH_POINT as never, kind: "batch", occurrence: 0 } }),
+        run("食べる", { reading: "たべる", wordId: WORD as never, grammar: { id: BATCH_POINT as never, kind: "batch", occurrence: 0 } }),
       ],
     },
     {
       id: "00000000-0000-7000-8000-000000000003",
-      translation: null,
       runs: [
         run("見る", { wordId: OTHER as never }),
-        run("ので", { grammar: { id: EARLIER_POINT as never, kind: "earlier" } }),
+        run("ので", { grammar: { id: EARLIER_POINT as never, kind: "earlier", occurrence: 0 } }),
         run("食べる", { reading: "たべる", wordId: WORD as never }),
       ],
     },
@@ -73,15 +75,18 @@ const wordLookup: LookupView = { kind: "word", label: "食べる", reading: "た
 const grammarLookup = (met: boolean): LookupView => ({ kind: "grammar_point", id: BATCH_POINT as never, pattern: "〜を食べる", meaning: "eating something", formation: ["noun + を + verb"], met });
 
 const finishing = (next: string | null = null): Finish => ({ read: vi.fn().mockResolvedValue(next), back: { to: "/", label: "Back to Today" } });
-const read = (value: TextView = text, onLookup = vi.fn().mockResolvedValue(wordLookup), finish = finishing()) => ({
+const read = (value: TextView = text, onLookup = vi.fn().mockResolvedValue(wordLookup), finish = finishing(), onMark: ((mark: MarkRequest) => Promise<void>) | null = vi.fn().mockResolvedValue(undefined)) => ({
   onLookup,
   finish,
+  onMark,
   ...render(
     <MemoryRouter>
-      <TextReader text={value} onLookup={onLookup} finish={finish} />
+      <TextReader text={value} onLookup={onLookup} onMark={onMark} finish={finish} />
     </MemoryRouter>,
   ),
 });
+const grammarHit = (container: HTMLElement) => container.querySelector<HTMLButtonElement>("button.grammar-batch")!;
+const popover = (name: string) => screen.findByRole(name === "Word" ? "tooltip" : "dialog", { name });
 const flip = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
 const wordList = () => screen.queryByRole("complementary", { name: "Words" });
@@ -106,20 +111,11 @@ describe("TextReader", () => {
     expect(container.querySelectorAll("rt")).toHaveLength(2);
   });
 
-  describe("translations", () => {
-    it("hides each Sentence's English until that Sentence is tapped", () => {
-      read();
-      expect(screen.queryByText("I eat bread.")).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Show translation" }));
-      expect(screen.getByText("I eat bread.")).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: "Hide translation" }));
-      expect(screen.queryByText("I eat bread.")).toBeNull();
-    });
-
-    it("offers no translation button for a Sentence that has none", () => {
-      read();
-      expect(screen.getAllByRole("button", { name: "Show translation" })).toHaveLength(1);
-    });
+  it("has no tap-to-translate and no legend", () => {
+    const { container } = read();
+    expect(screen.queryByRole("button", { name: /translat/i })).toBeNull();
+    expect(container.querySelector(".legend, [aria-label*='legend' i]")).toBeNull();
+    expect(screen.queryByText("I eat bread.")).toBeNull();
   });
 
   describe("Grammar Points", () => {
@@ -128,11 +124,12 @@ describe("TextReader", () => {
         [null, ["パン"]],
         [BATCH_POINT, ["を", "食べる"]],
       ]);
-      expect(piecesOf([run("a", { grammar: { id: BATCH_POINT as never, kind: "batch" } }), run("b"), run("c", { grammar: { id: BATCH_POINT as never, kind: "batch" } })]).map((p) => p.runs.length)).toEqual([1, 1, 1]);
+      expect(piecesOf([run("a", { grammar: { id: BATCH_POINT as never, kind: "batch", occurrence: 0 } }), run("b"), run("c", { grammar: { id: BATCH_POINT as never, kind: "batch", occurrence: 0 } })]).map((p) => p.runs.length)).toEqual([1, 1, 1]);
+      expect(piecesOf([run("a", { grammar: { id: BATCH_POINT as never, kind: "batch", occurrence: 0 } }), run("b", { grammar: { id: BATCH_POINT as never, kind: "batch", occurrence: 1 } })]).map((p) => p.runs.length)).toEqual([1, 1]);
     });
 
     it("joins adjacent runs of one Grammar Point wherever they start, even as the first piece", () => {
-      const batch = { grammar: { id: BATCH_POINT as never, kind: "batch" as const } };
+      const batch = { grammar: { id: BATCH_POINT as never, kind: "batch" as const, occurrence: 0 } };
       const texts = (runs: Run[]) => piecesOf(runs).map((p) => p.runs.map((r) => r.text));
       expect(texts([run("a", batch), run("b", batch)])).toEqual([["a", "b"]]);
       expect(texts([run("x"), run("y"), run("a", batch), run("b", batch)])).toEqual([["x"], ["y"], ["a", "b"]]);
@@ -140,15 +137,15 @@ describe("TextReader", () => {
 
     it("leaves out the formation line when the Grammar Point has none", async () => {
       const { container } = read(text, vi.fn().mockResolvedValue({ ...grammarLookup(true), formation: [] }));
-      fireEvent.click(container.querySelector("button.grammar-batch")!);
-      await screen.findByRole("status");
-      expect(within(screen.getByRole("status")).getByText("eating something")).toBeTruthy();
-      expect(screen.getByRole("status").querySelectorAll("p")).toHaveLength(1);
+      fireEvent.focus(grammarHit(container));
+      const card = await popover("Grammar Point");
+      expect(within(card).getByText("eating something")).toBeTruthy();
+      expect(card.textContent).not.toContain("noun");
     });
 
     it("tints this batch's Grammar Points and underlines earlier ones with a dotted line", () => {
       const { container } = read();
-      const batch = container.querySelector("button.grammar-batch")!;
+      const batch = grammarHit(container);
       expect(batch.getAttribute("data-grammar")).toBe("batch");
       expect(batch.textContent).toBe("を食べる(たべる)");
       const earlier = container.querySelector("button.grammar-earlier")!;
@@ -158,17 +155,17 @@ describe("TextReader", () => {
 
     it("looks the Grammar Point up, not the Word inside it, and names the passage it was read in", async () => {
       const { onLookup, container } = read(text, vi.fn().mockResolvedValue(grammarLookup(true)));
-      fireEvent.click(container.querySelector("button.grammar-batch")!);
-      await screen.findByRole("status");
+      fireEvent.focus(grammarHit(container));
+      await popover("Grammar Point");
       expect(onLookup).toHaveBeenCalledTimes(1);
       expect(onLookup).toHaveBeenCalledWith({ kind: "grammar_point", targetId: BATCH_POINT, passageId: PASSAGE });
     });
 
     it("shows pattern, meaning and formation, with a link to the Grammar Point", async () => {
       const { container } = read(text, vi.fn().mockResolvedValue(grammarLookup(true)));
-      fireEvent.click(container.querySelector("button.grammar-batch")!);
-      await waitFor(() => expect(screen.getByRole("status").textContent).toContain("〜を食べる"));
-      const card = within(screen.getByRole("status"));
+      fireEvent.focus(grammarHit(container));
+      const card = within(await popover("Grammar Point"));
+      await waitFor(() => expect(card.getByText("〜を食べる")).toBeTruthy());
       expect(card.getByText("eating something")).toBeTruthy();
       expect(card.getByText("noun + を + verb")).toBeTruthy();
       expect(card.getByRole("link", { name: "Open Grammar Point" }).getAttribute("href")).toBe(`/browse/items/${BATCH_POINT}`);
@@ -176,13 +173,13 @@ describe("TextReader", () => {
 
     it("offers Learn now only for a Grammar Point the Learner has not met", async () => {
       const { container } = read(text, vi.fn().mockResolvedValue(grammarLookup(false)));
-      fireEvent.click(container.querySelector("button.grammar-batch")!);
+      fireEvent.focus(grammarHit(container));
       const learn = await screen.findByRole("link", { name: "Learn now" });
       expect(learn.getAttribute("href")).toBe(`/learn?now=${BATCH_POINT}`);
       cleanup();
       const met = read(text, vi.fn().mockResolvedValue(grammarLookup(true)));
-      fireEvent.click(met.container.querySelector("button.grammar-batch")!);
-      await screen.findByRole("status");
+      fireEvent.focus(grammarHit(met.container));
+      await screen.findByRole("link", { name: "Open Grammar Point" });
       expect(screen.queryByRole("link", { name: "Learn now" })).toBeNull();
     });
   });
@@ -191,22 +188,144 @@ describe("TextReader", () => {
     it("makes a button of a Word outside any Grammar Point, and none of a run that is no Word", () => {
       read();
       expect(screen.getByRole("button", { name: "見る" }).className).toBe("word");
+      expect(screen.getByRole("button", { name: "見る" }).tabIndex).toBe(0);
       expect(screen.queryByRole("button", { name: /パン/ })).toBeNull();
     });
 
-    it("looks a Word up when tapped and shows its reading, meaning and level, with no Learn now", async () => {
+    it("shows a Word's reading and meaning on hover, once, and logs it as a Lookup", async () => {
       const { onLookup } = read();
-      expect(screen.queryByRole("status")).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: /^食べる/ }));
-      await waitFor(() => expect(screen.getByRole("status").textContent).toBe("食べる たべる N5to eat; to devourClose"));
-      expect(onLookup).toHaveBeenCalledWith({ kind: "word", targetId: WORD, passageId: PASSAGE });
+      expect(screen.queryByRole("tooltip")).toBeNull();
+      const word = screen.getByRole("button", { name: "見る" });
+      fireEvent.mouseEnter(word.parentElement!);
+      const tip = await popover("Word");
+      await waitFor(() => expect(tip.textContent).toBe("食べる たべるto eat; to devour"));
+      expect(onLookup).toHaveBeenCalledWith({ kind: "word", targetId: OTHER, passageId: PASSAGE });
       expect(screen.queryByRole("link", { name: "Learn now" })).toBeNull();
+      fireEvent.mouseLeave(word.parentElement!);
+      expect(screen.queryByRole("tooltip")).toBeNull();
+      fireEvent.mouseEnter(word.parentElement!);
+      await popover("Word");
+      expect(onLookup).toHaveBeenCalledTimes(1);
     });
 
-    it("leaves the reading out when the Word has none, and says when it has no level", async () => {
-      read(text, vi.fn().mockResolvedValue({ ...wordLookup, reading: null, level: null }));
-      fireEvent.click(screen.getByRole("button", { name: "見る" }));
-      await waitFor(() => expect(screen.getByRole("status").textContent).toBe("食べる No levelto eat; to devourClose"));
+    it("shows the same on focus and on tap, and goes on Escape", async () => {
+      read();
+      const word = screen.getByRole("button", { name: "見る" });
+      fireEvent.focus(word);
+      await popover("Word");
+      expect(word.getAttribute("aria-describedby")).toBe(screen.getByRole("tooltip").id);
+      fireEvent.keyDown(word, { key: "Escape" });
+      expect(screen.queryByRole("tooltip")).toBeNull();
+      fireEvent.blur(word);
+      fireEvent.click(word);
+      await popover("Word");
+      fireEvent.blur(word);
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+
+    it("leaves the reading out when the Word has none", async () => {
+      read(text, vi.fn().mockResolvedValue({ ...wordLookup, reading: null }));
+      fireEvent.focus(screen.getByRole("button", { name: "見る" }));
+      const tip = await popover("Word");
+      await waitFor(() => expect(tip.textContent).toBe("食べるto eat; to devour"));
+    });
+
+    it("says so when the Word could not be looked up, and tries again on the next hover", async () => {
+      const onLookup = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(wordLookup);
+      read(text, onLookup);
+      const word = screen.getByRole("button", { name: "見る" });
+      fireEvent.focus(word);
+      expect((await screen.findByRole("alert")).textContent).toBe("This did not load.");
+      fireEvent.blur(word);
+      fireEvent.focus(word);
+      await waitFor(() => expect(screen.getByRole("tooltip").textContent).toContain("to eat"));
+      expect(onLookup).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("the Confidence mark", () => {
+    const markOf = (container: HTMLElement) => container.querySelector(".reader-title [data-confidence]")!;
+
+    it.each([
+      ["high", "確認済み"],
+      ["medium", "修正済み"],
+      ["low", "要注意"],
+    ] as const)("names a %s text %s, as its accessible name and its hover text", (confidence, label) => {
+      const { container } = read({ ...text, confidence });
+      expect(screen.getByRole("img", { name: label })).toBe(markOf(container));
+      expect(markOf(container).querySelector(".confidence-tip")!.textContent).toBe(label);
+      expect(markOf(container).tabIndex).toBe(0);
+    });
+
+    it("differs in shape, not only colour: filled, half, hollow", () => {
+      const shapes = (["high", "medium", "low"] as const).map((confidence) => {
+        const { container } = read({ ...text, confidence });
+        const svg = markOf(container).querySelector("svg")!.innerHTML;
+        cleanup();
+        return svg;
+      });
+      expect(new Set(shapes).size).toBe(3);
+      expect(shapes[0]).toContain('fill="currentColor"');
+      expect(shapes[1]).toContain("path");
+      expect(shapes[2]).not.toContain('fill="currentColor"');
+    });
+
+    it("sits by the title and shows nothing for a text approved before ADR 0026", () => {
+      const { container } = read();
+      expect(markOf(container).parentElement!.querySelector("h1")!.textContent).toBe("朝ごはん");
+      cleanup();
+      expect(read({ ...text, confidence: null }).container.querySelector("[data-confidence]")).toBeNull();
+    });
+  });
+
+  describe("Comprehension Marks", () => {
+    it("offers ✓ and ✗ in a Grammar Point's popover and saves the one pressed", async () => {
+      const { container, onMark } = read(text, vi.fn().mockResolvedValue(grammarLookup(true)));
+      fireEvent.focus(grammarHit(container));
+      const card = within(await popover("Grammar Point"));
+      await waitFor(() => expect(card.getByRole("button", { name: "Understood" })).toBeTruthy());
+      expect(card.getByRole("button", { name: "Understood" }).textContent).toBe("✓");
+      expect(card.getByRole("button", { name: "Not understood" }).textContent).toBe("✗");
+      fireEvent.click(card.getByRole("button", { name: "Understood" }));
+      await waitFor(() => expect(grammarHit(container).getAttribute("data-mark")).toBe("understood"));
+      expect(onMark).toHaveBeenCalledWith({ grammarPointId: BATCH_POINT, occurrence: 0, mark: "understood" });
+      expect(card.getByRole("button", { name: "Understood" }).getAttribute("aria-pressed")).toBe("true");
+      fireEvent.click(card.getByRole("button", { name: "Not understood" }));
+      await waitFor(() => expect(grammarHit(container).className).toContain("mark-not_understood"));
+      expect(onMark).toHaveBeenLastCalledWith({ grammarPointId: BATCH_POINT, occurrence: 0, mark: "not_understood" });
+    });
+
+    it("starts from the marks already saved", () => {
+      const { container } = read({ ...text, marks: [{ grammarPointId: BATCH_POINT as never, occurrence: 0, mark: "not_understood" }] });
+      expect(grammarHit(container).getAttribute("data-mark")).toBe("not_understood");
+      expect(container.querySelector("button.grammar-earlier")!.getAttribute("data-mark")).toBeNull();
+    });
+
+    it("keeps the old tint and says so when the mark could not be saved", async () => {
+      const { container } = read(text, vi.fn().mockResolvedValue(grammarLookup(true)), finishing(), vi.fn().mockRejectedValue(new Error("down")));
+      fireEvent.focus(grammarHit(container));
+      fireEvent.click(await screen.findByRole("button", { name: "Understood" }));
+      expect((await screen.findByRole("alert")).textContent).toBe("That could not be saved.");
+      expect(grammarHit(container).getAttribute("data-mark")).toBeNull();
+    });
+
+    it("offers no ✓ or ✗ where the text has no Batch Text to mark", async () => {
+      const { container } = read({ ...text, batchTextId: null }, vi.fn().mockResolvedValue(grammarLookup(true)), finishing(), null);
+      fireEvent.focus(grammarHit(container));
+      await screen.findByRole("link", { name: "Open Grammar Point" });
+      expect(screen.queryByRole("button", { name: "Understood" })).toBeNull();
+    });
+
+    it("closes the popover on Escape and when focus leaves", async () => {
+      const { container } = read(text, vi.fn().mockResolvedValue(grammarLookup(true)));
+      fireEvent.focus(grammarHit(container));
+      await popover("Grammar Point");
+      fireEvent.keyDown(grammarHit(container), { key: "Escape" });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.focus(grammarHit(container));
+      await popover("Grammar Point");
+      fireEvent.blur(grammarHit(container), { relatedTarget: document.body });
+      expect(screen.queryByRole("dialog")).toBeNull();
     });
   });
 
@@ -271,7 +390,8 @@ describe("TextReader", () => {
 
     it("carries the gloss in the seabed, not in the text, and lets it go on Close", async () => {
       const { container } = read();
-      fireEvent.click(screen.getByRole("button", { name: /^食べる/ }));
+      flip("Words");
+      fireEvent.click(within(wordList()!).getByRole("button", { name: /^食べる/ }));
       const gloss = await screen.findByRole("status");
       expect(gloss.closest("[data-tide=seabed]")).not.toBeNull();
       expect(container.querySelector("[data-tide=sky] [role=status]")).toBeNull();
@@ -282,7 +402,8 @@ describe("TextReader", () => {
     const tapWordAt = async (wordBottom: number, glossTop: number) => {
       const { scrollBy } = scrolling({ height: 1000, visible: 400 });
       read();
-      const word = screen.getByRole("button", { name: /^食べる/ });
+      flip("Words");
+      const word = within(wordList()!).getByRole("button", { name: /^食べる/ });
       word.getBoundingClientRect = () => ({ bottom: wordBottom }) as DOMRect;
       Element.prototype.getBoundingClientRect = () => ({ top: glossTop }) as DOMRect;
       fireEvent.click(word);
@@ -358,7 +479,7 @@ describe("the reader's word list", () => {
   });
 
   it("says so when the text has no Words", () => {
-    read({ ...text, sentences: [{ id: "00000000-0000-7000-8000-000000000004", translation: null, runs: [run("パン")] }] });
+    read({ ...text, sentences: [{ id: "00000000-0000-7000-8000-000000000004", runs: [run("パン")] }] });
     flip("Words");
     expect(within(wordList()!).getByText("This text has no Words to look up.")).toBeTruthy();
     expect(within(wordList()!).queryAllByRole("listitem")).toEqual([]);

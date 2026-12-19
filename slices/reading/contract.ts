@@ -18,7 +18,9 @@ export const EpisodeLists = z.strictObject({
 });
 export type EpisodeLists = z.infer<typeof EpisodeLists>;
 
-export const GrammarMark = z.strictObject({ id: StudyItemId, kind: z.enum(["batch", "earlier"]) });
+const Occurrence = z.number().int().min(0).max(10_000);
+
+export const GrammarMark = z.strictObject({ id: StudyItemId, kind: z.enum(["batch", "earlier"]), occurrence: Occurrence });
 export type GrammarMark = z.infer<typeof GrammarMark>;
 
 export const Run = z.strictObject({
@@ -29,12 +31,25 @@ export const Run = z.strictObject({
 });
 export type Run = z.infer<typeof Run>;
 
-export const SentenceView = z.strictObject({ id: z.uuid(), runs: z.array(Run), translation: z.string().nullable() });
+export const SentenceView = z.strictObject({ id: z.uuid(), runs: z.array(Run) });
 export type SentenceView = z.infer<typeof SentenceView>;
 
 export const Credit = z.strictObject({ text: z.string(), href: z.string().optional() });
 
+export const ConfidenceLevel = z.enum(["high", "medium", "low"]);
+export type ConfidenceLevel = z.infer<typeof ConfidenceLevel>;
+
+export const MarkRequest = z.strictObject({
+  grammarPointId: StudyItemId,
+  occurrence: Occurrence,
+  mark: z.enum(["understood", "not_understood"]),
+});
+export type MarkRequest = z.infer<typeof MarkRequest>;
+
 export const TextView = z.strictObject({
+  batchTextId: z.uuid().nullable(),
+  confidence: ConfidenceLevel.nullable(),
+  marks: z.array(MarkRequest),
   passageId: z.uuid(),
   title: z.string(),
   episode: z.strictObject({ level: TextLevel, number: z.number().int().positive() }).nullable(),

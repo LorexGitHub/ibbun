@@ -12,11 +12,14 @@ afterEach(() => {
 const WORD = "00000000-0000-7000-8000-00000000000a";
 const PASSAGE = "00000000-0000-7000-8000-000000000064";
 const view = {
+  batchTextId: null,
+  confidence: null,
+  marks: [],
   passageId: PASSAGE,
   title: "朝ごはん",
   episode: null,
   credits: [],
-  sentences: [{ id: "00000000-0000-7000-8000-000000000002", translation: null, runs: [{ text: "食べる", reading: null, wordId: WORD, grammar: null }] }],
+  sentences: [{ id: "00000000-0000-7000-8000-000000000002", runs: [{ text: "食べる", reading: null, wordId: WORD, grammar: null }] }],
 };
 
 const stub = (routes: Record<string, { status?: number; body: unknown }>) => {
@@ -75,11 +78,29 @@ describe("reading screens", () => {
       "/api/reading/lookups": { body: { kind: "word", label: "食べる", reading: "たべる", meanings: ["to eat"], level: "N5" } },
     });
     at("/reading/texts/t1", "/reading/texts/:id", <BatchTextScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: /食べる/ }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("to eat"));
+    fireEvent.focus(await screen.findByRole("button", { name: /食べる/ }));
+    await waitFor(() => expect(screen.getByRole("tooltip").textContent).toContain("to eat"));
     const lookup = calls.find((c) => c.url === "/api/reading/lookups");
     expect(lookup?.init?.method).toBe("POST");
     expect(JSON.parse(lookup?.init?.body as string)).toEqual({ kind: "word", targetId: WORD, passageId: PASSAGE });
+  });
+
+  it("saves a Comprehension Mark through the Batch Text's marks route", async () => {
+    const POINT = "00000000-0000-7000-8000-00000000000c";
+    const calls = stub({
+      "/api/reading/batch-texts/t1": {
+        body: { ...view, batchTextId: PASSAGE, sentences: [{ ...view.sentences[0], runs: [{ text: "を", reading: null, wordId: null, grammar: { id: POINT, kind: "batch", occurrence: 0 } }] }] },
+      },
+      "/api/reading/lookups": { body: { kind: "grammar_point", id: POINT, pattern: "〜を", meaning: "marks the object", formation: [], met: true } },
+      "/api/reading/batch-texts/t1/marks": { body: { grammarPointId: POINT, occurrence: 0, mark: "not_understood" } },
+    });
+    at("/reading/texts/t1", "/reading/texts/:id", <BatchTextScreen />);
+    fireEvent.focus(await screen.findByRole("button", { name: "を" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Not understood" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "を" }).getAttribute("data-mark")).toBe("not_understood"));
+    const saved = calls.find((c) => c.url === "/api/reading/batch-texts/t1/marks");
+    expect(saved?.init?.method).toBe("POST");
+    expect(JSON.parse(saved?.init?.body as string)).toEqual({ grammarPointId: POINT, occurrence: 0, mark: "not_understood" });
   });
 
   it("marks the Batch Text read when its ending is reached, and offers the next Unread text", async () => {

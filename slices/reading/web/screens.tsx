@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { Loading, State, useLevelFilter } from "@ibbun/ui";
-import type { EpisodeLists, TextView } from "../contract.ts";
-import { loadBatchText, loadEpisodes, loadPassage, lookUp, markRead } from "./api.ts";
+import type { EpisodeLists, MarkRequest, TextView } from "../contract.ts";
+import { loadBatchText, loadEpisodes, loadPassage, lookUp, markRead, saveMark } from "./api.ts";
 import { EpisodeList } from "./EpisodeList.tsx";
 import { TextReader, type Finish } from "./TextReader.tsx";
 
@@ -37,14 +37,14 @@ export const EpisodesScreen = () => {
   return <Shown<EpisodeLists> loaded={useLoaded(() => loadEpisodes(level), `episodes:${level}`)}>{(lists) => <EpisodeList lists={lists} />}</Shown>;
 };
 
-export const TextShown = ({ loaded, finish }: { loaded: Loaded<TextView>; finish: Finish }) => (
-  <Shown loaded={loaded}>{(text) => <TextReader text={text} onLookup={lookUp} finish={finish} />}</Shown>
+export const TextShown = ({ loaded, finish, onMark = null }: { loaded: Loaded<TextView>; finish: Finish; onMark?: ((mark: MarkRequest) => Promise<void>) | null }) => (
+  <Shown loaded={loaded}>{(text) => <TextReader text={text} onLookup={lookUp} onMark={onMark} finish={finish} />}</Shown>
 );
 
 export const BatchTextScreen = () => {
   const { id = "" } = useParams();
   const finish: Finish = { read: () => markRead(id).then(({ next }) => next), back: { to: "/", label: "Back to Today" } };
-  return <TextShown loaded={useLoaded(() => loadBatchText(id), `batch:${id}`)} finish={finish} />;
+  return <TextShown loaded={useLoaded(() => loadBatchText(id), `batch:${id}`)} finish={finish} onMark={(mark) => saveMark(id, mark)} />;
 };
 
 export const PassageScreen = () => {
