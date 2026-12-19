@@ -96,5 +96,18 @@
  "pv-tide-today": 368,
  "pv-infra": 369,
  "pv-credits": 370,
- "pv-cg-delete": 409
-}
+ "pv-cg-delete": 409,
+ "bt-docs": 493,
+ "llm-mantle": 494,
+ "progress-confidence": 495,
+ "checks-blind-spots": 496,
+ "gen-batch-text-prompt": 497,
+ "gen-batch-text-writer": 498,
+ "approval-batch-text": 499,
+ "reading-confidence-marks": 500,
+ "approval-confidence-dashboard": 501,
+ "bt-cadence-docs": 502,
+ "learn-bt-cadence": 503,
+ "account-bt-every": 504,
+ "bt-pools-data": 505
+}

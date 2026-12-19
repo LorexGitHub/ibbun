@@ -165,6 +165,24 @@ python3 scripts/build-plan/plan.py file    # create or update issues; idempotent
 | #369 Pivot: drop VOICEVOX from the AWS stack and cost model | `wave-0` | 5 | `infra, scripts/cost-model.mjs` | #364, #341 |
 | #370 Pivot: credits without KanjiVG, UniDic pitch, ja Wiktionary and VOICEVOX | `slice` | 5 | `slices/credits` | #351, #364, #341 |
 
-98 issues in 8 layers. An issue's layer is one more than its deepest blocker's; everything in one layer can run in parallel once the layer before it is closed.
+### M5: Batch Text generation (13 issues)
+
+| Issue | Type | Layer | Folder | Blocked by |
+|---|---|---|---|---|
+| #493 Docs: ADR 0026, Confidence and the Batch Text glossary | `docs` | 0 | `docs, CONTEXT.md` | none |
+| #502 Docs: Batch Text every N Learn batches, split into texts of 4–5 Grammar Points | `docs` | 0 | `docs, CONTEXT.md` | none |
+| #494 Platform: llm provider for Bedrock Mantle (SigV4, Flex tier, token logging) | `wave-0` | 0 | `platform/llm` | none |
+| #495 Core: progress Confidence on Batch Texts and Comprehension Marks | `wave-0` | 1 | `core/progress (texts)` | #493 |
+| #496 Core: Batch Text checks with Blind Spots as data | `wave-0` | 1 | `core/content-graph (authoring/checks)` | #493 |
+| #497 Slice: content-generation Batch Text prompt builder, Genre and Setting pools | `slice` | 1 | `slices/content-generation/kinds/batch-text/prompt` | #493 |
+| #503 Slice: learn triggers a Batch Text every N batches, with the points split into texts | `slice` | 1 | `slices/learn` | #502, #493 |
+| #504 Slice: account preference for how often a Batch Text comes (every 3 or 5 batches) | `slice` | 1 | `slices/account` | #502 |
+| #498 Slice: content-generation Batch Text writer with Kimi K2.5 and feedback retries | `slice` | 2 | `slices/content-generation/kinds/batch-text` | #494, #495, #497 |
+| #499 Slice: content-approval Batch Text checks, DeepSeek review and Confidence | `slice` | 2 | `slices/content-approval/rubrics/batch-text` | #494, #495, #496 |
+| #500 Slice: reading Confidence mark, Comprehension Marks and kanji hover | `slice` | 2 | `slices/reading` | #493, #495 |
+| #505 Data: Batch Text prompt pools for every Grammar Point (form, situation, tags, examples) | `seed` | 2 | `data (Grammar Point pools)` | #494, #497 |
+| #501 Slice: content-approval Confidence and token cost row | `slice` | 3 | `slices/content-approval/confidence` | #495, #499 |
+
+111 issues in 8 layers. An issue's layer is one more than its deepest blocker's; everything in one layer can run in parallel once the layer before it is closed.
 
 <!-- END GENERATED -->

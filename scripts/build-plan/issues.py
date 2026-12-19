@@ -690,3 +690,45 @@ ISSUES += [
            "ADRs 0004, 0007, 0009, 0010, 0013 and 0016 carry a note pointing at the ADR that changed them",
            "`README.md`'s one-line description says grammar and texts"]),
 ]
+
+
+# ------------------------------------------------- M5: Batch Text generation on Bedrock Mantle
+M5 = "M5: Batch Text generation"
+A26 = "[ADR 0026](https://github.com/LorexGitHub/ibbun/blob/main/docs/adr/0026-batch-text-generation-on-bedrock-mantle.md)"
+GEN = "batch-text.md#generation-and-confidence"
+
+
+def bt(key, type_, folder, title, blocked_by, spec, criteria):
+    return dict(key=key, type=type_, milestone=M5, folder=folder, title=title, blocked_by=blocked_by,
+                spec=spec, decided=[A26], criteria=criteria)
+
+
+ISSUES += [
+    bt("bt-docs", DOCS, "docs, CONTEXT.md", "Docs: ADR 0026, Confidence and the Batch Text glossary", [],
+       [GEN], ["ADR 0026 merged", "CONTEXT.md and the Batch Text docs use Confidence, Genre, Setting, Blind Spot and Comprehension Mark",
+               "These issues are rows in the build plan under M5"]),
+    bt("bt-cadence-docs", DOCS, "docs, CONTEXT.md", "Docs: Batch Text every N Learn batches, split into texts of 4–5 Grammar Points", [],
+       ["batch-text.md#flow"], ["The docs describe a Batch Text every N Learn batches"]),
+    bt("llm-mantle", W0, "platform/llm", "Platform: llm provider for Bedrock Mantle (SigV4, Flex tier, token logging)", [],
+       ["architecture.md#layout"], ["`createMantleLlm(config)` implements `Llm.generate` and `Llm.review`", "Every call logs model, tokens, cost and latency"]),
+    bt("progress-confidence", W0, "core/progress (texts)", "Core: progress Confidence on Batch Texts and Comprehension Marks", ["bt-docs"],
+       [GEN, "batch-text.md#storage"], ["`decideConfidence` and a nullable `confidence` on the Batch Text record", "Comprehension Marks are Learner data, never a Review"]),
+    bt("checks-blind-spots", W0, "core/content-graph (authoring/checks)", "Core: Batch Text checks with Blind Spots as data", ["bt-docs"],
+       ["batch-text.md#automatic-checks"], ["Blind Spots are a validated table matched over Sudachi tokens", "`checkBatchText` returns required, within-reach and Blind Spot failures"]),
+    bt("gen-batch-text-prompt", SLICE, "slices/content-generation/kinds/batch-text/prompt", "Slice: content-generation Batch Text prompt builder, Genre and Setting pools", ["bt-docs"],
+       ["batch-text.md#prompt-recipe"], ["Pure prompt builder; code picks Genre and Setting from pools"]),
+    bt("gen-batch-text-writer", SLICE, "slices/content-generation/kinds/batch-text", "Slice: content-generation Batch Text writer with Kimi K2.5 and feedback retries",
+       ["llm-mantle", "progress-confidence", "gen-batch-text-prompt"], [GEN], ["Kimi writes, retries up to 2 times on check failures, and fixes once on reviewer flags"]),
+    bt("approval-batch-text", SLICE, "slices/content-approval/rubrics/batch-text", "Slice: content-approval Batch Text checks, DeepSeek review and Confidence",
+       ["llm-mantle", "progress-confidence", "checks-blind-spots"], [GEN], ["Checks, DeepSeek V3.2 review and Confidence; no Approval Decision"]),
+    bt("reading-confidence-marks", SLICE, "slices/reading", "Slice: reading Confidence mark, Comprehension Marks and kanji hover",
+       ["bt-docs", "progress-confidence"], ["batch-text.md#reading-screen"], ["Confidence mark, Comprehension Marks, kanji hover; no Sentence translations and no legend"]),
+    bt("approval-confidence-dashboard", SLICE, "slices/content-approval/confidence", "Slice: content-approval Confidence and token cost row",
+       ["progress-confidence", "approval-batch-text"], [GEN], ["Admin row with Confidence shares and token cost per text"]),
+    bt("learn-bt-cadence", SLICE, "slices/learn", "Slice: learn triggers a Batch Text every N batches, with the points split into texts",
+       ["bt-cadence-docs", "bt-docs"], ["batch-text.md#flow"], ["Learn triggers a Batch Text every N batches"]),
+    bt("account-bt-every", SLICE, "slices/account", "Slice: account preference for how often a Batch Text comes (every 3 or 5 batches)",
+       ["bt-cadence-docs"], ["batch-text.md#flow"], ["A preference of 3 or 5 batches"]),
+    bt("bt-pools-data", SEED, "data (Grammar Point pools)", "Data: Batch Text prompt pools for every Grammar Point (form, situation, tags, examples)",
+       ["llm-mantle", "gen-batch-text-prompt"], ["batch-text.md#prompt-recipe"], ["A pool entry for every Grammar Point"]),
+]
