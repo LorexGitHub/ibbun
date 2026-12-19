@@ -3,7 +3,7 @@ import { createAuthGuards, createFakeSessionResolver } from "@ibbun/auth";
 import { createFakeContentGraph, emptyGraph, type Graph, type Token } from "@ibbun/content-graph/testing";
 import { createFakeJobs } from "@ibbun/jobs";
 import { createFakeLearners } from "@ibbun/learner/testing";
-import { createFakeClearedLevels, createFakeLookups, createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
+import { createFakeClearedLevels, createFakeComprehensionMarks, createFakeLookups, createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { StudyItemId } from "@ibbun/shared";
 import { MAX_BODY_BYTES } from "../server/input.ts";
 import { createReadingApi } from "../server/reading-api.ts";
@@ -66,17 +66,18 @@ const buildGraph = (): Graph => {
   return graph;
 };
 
-const setup = async () => {
+const setup = async (graph: Graph = buildGraph()) => {
   const sessions = createFakeSessionResolver();
   const learners = createFakeLearners();
   const progress = createFakeProgress();
   const texts = createFakeTexts();
   const lookups = createFakeLookups();
+  const comprehensionMarks = createFakeComprehensionMarks();
   const learner = await learners.add({ email: "a@example.com" });
   const headers = sessions.signIn({ learnerId: learner.id, role: "learner" });
   const app = createReadingApi({
-    contentGraph: createFakeContentGraph(buildGraph()),
-    progress, texts, lookups, learners,
+    contentGraph: createFakeContentGraph(graph),
+    progress, texts, lookups, comprehensionMarks, learners,
     clearedLevels: createFakeClearedLevels(),
     guards: createAuthGuards(sessions),
     now: () => new Date("2026-03-01T10:00:00Z"),
@@ -87,7 +88,7 @@ const setup = async () => {
     app.request(path, { method: "POST", headers: new Headers([...h, ["content-type", "application/json"]]), body: JSON.stringify(body) });
   const batchText = (episode: number, level: "N5" | "N4" | "unlevelled", passageId: string, at = "2026-02-01T10:00:00Z") =>
     texts.record({ kind: "batch", learnerId: learner.id, passageId, at, level, episode, studyItemIds: [BATCH_POINT], episodeSummary: "", cast: ["たろう"] });
-  return { app, learner, learners, progress, texts, lookups, headers, get, post, batchText };
+  return { app, learner, learners, progress, texts, lookups, comprehensionMarks, headers, get, post, batchText };
 };
 
 const furiganaOf = (view: { sentences: { runs: { text: string; reading: string | null }[] }[] }) =>
@@ -230,11 +231,12 @@ describe("reading API", () => {
   });
 
   describe("a Batch Text", () => {
-    it("serves its Sentences with translations, Word links and the passage it Looks up in", async () => {
+    it("serves its Sentences without translations, with Word links and the passage it Looks up in", async () => {
       const text = await t.batchText(3, "N5", PASSAGE);
       const view = await (await t.get(`/batch-texts/${text.id}`)).json();
       expect(view).toMatchObject({ passageId: PASSAGE, title: "朝ごはん", episode: { level: "N5", number: 3 } });
-      expect(view.sentences.map((s: { translation: string | null }) => s.translation)).toEqual(["I eat bread.", null]);
+      expect(JSON.stringify(view)).not.toContain("I eat bread.");
+      expect(view.sentences.every((s: object) => !("translation" in s))).toBe(true);
       const eat = view.sentences[0].runs.find((r: { text: string }) => r.text === "食べる");
       expect(eat).toMatchObject({ wordId: TABERU });
       expect(view.sentences[0].runs.find((r: { text: string }) => r.text === "パン")).toMatchObject({ wordId: null, grammar: null });
@@ -246,16 +248,34 @@ describe("reading API", () => {
       const grammar = (s: number) => view.sentences[s].runs.map((r: { text: string; grammar: unknown }) => [r.text, r.grammar]);
       expect(grammar(0)).toEqual([
         ["パン", null],
-        ["を", { id: BATCH_POINT, kind: "batch" }],
-        ["食べる", { id: BATCH_POINT, kind: "batch" }],
+        ["を", { id: BATCH_POINT, kind: "batch", occurrence: 0 }],
+        ["食べる", { id: BATCH_POINT, kind: "batch", occurrence: 0 }],
         ["。", null],
       ]);
       expect(grammar(1)).toEqual([
         ["本", null],
-        ["を", { id: EARLIER_POINT, kind: "earlier" }],
+        ["を", { id: EARLIER_POINT, kind: "earlier", occurrence: 0 }],
         ["見る", null],
         ["。", null],
       ]);
+    });
+
+    it("carries its Confidence, or none for a text approved before ADR 0026", async () => {
+      const text = await t.batchText(1, "N5", PASSAGE);
+      const viewOf = async () => (await t.get(`/batch-texts/${text.id}`)).json();
+      expect(await viewOf()).toMatchObject({ batchTextId: text.id, confidence: null });
+      await t.texts.setConfidence(t.learner.id, text.id, "medium");
+      expect(await viewOf()).toMatchObject({ confidence: "medium" });
+    });
+
+    it("numbers each occurrence of a Grammar Point in reading order", async () => {
+      const graph = buildGraph();
+      graph.sentenceDemonstratesGrammar.push({ id: ID(44), sentenceId: ID(3), grammarPointId: BATCH_POINT, spanStart: 2, spanEnd: 4, ...life });
+      const other = await setup(graph);
+      const text = await other.batchText(1, "N5", PASSAGE);
+      const view = await (await other.get(`/batch-texts/${text.id}`)).json();
+      const occurrences = view.sentences.flatMap((s: { runs: { grammar: { id: string; occurrence: number } | null }[] }) => s.runs.flatMap((r) => (r.grammar?.id === BATCH_POINT ? [r.grammar.occurrence] : [])));
+      expect(occurrences).toEqual([0, 0, 1]);
     });
 
     it("is not found for another id, a draft passage, or another Learner's text", async () => {
@@ -279,6 +299,41 @@ describe("reading API", () => {
     it("gives an Unlevelled batch furigana only for Words with no level", async () => {
       const text = await t.batchText(1, "unlevelled", PASSAGE);
       expect(furiganaOf(await (await t.get(`/batch-texts/${text.id}`)).json())).toEqual([[], ["ほん"]]);
+    });
+  });
+
+  describe("Comprehension Marks", () => {
+    const mark = { grammarPointId: BATCH_POINT, occurrence: 0, mark: "understood" as const };
+
+    it("saves a mark and serves it back with the text, the latest per occurrence", async () => {
+      const text = await t.batchText(1, "N5", PASSAGE);
+      expect((await t.post(`/batch-texts/${text.id}/marks`, mark)).status).toBe(200);
+      expect((await t.post(`/batch-texts/${text.id}/marks`, { ...mark, mark: "not_understood" })).status).toBe(200);
+      const view = await (await t.get(`/batch-texts/${text.id}`)).json();
+      expect(view.marks).toEqual([{ ...mark, mark: "not_understood" }]);
+    });
+
+    it("never writes a Review", async () => {
+      const text = await t.batchText(1, "N5", PASSAGE);
+      await t.post(`/batch-texts/${text.id}/marks`, mark);
+      expect(await t.progress.log(t.learner.id)).toEqual([]);
+    });
+
+    it("is not found for an occurrence the text does not have, or a text that is not theirs", async () => {
+      const text = await t.batchText(1, "N5", PASSAGE);
+      expect((await t.post(`/batch-texts/${text.id}/marks`, { ...mark, occurrence: 1 })).status).toBe(404);
+      expect((await t.post(`/batch-texts/${text.id}/marks`, { ...mark, grammarPointId: ID(77) })).status).toBe(404);
+      expect((await t.post(`/batch-texts/${ID(999)}/marks`, mark)).status).toBe(404);
+      expect(await t.comprehensionMarks.forText(t.learner.id, text.id)).toEqual([]);
+    });
+
+    it("answers 400 for an unknown key, a bad mark, a negative occurrence or a malformed id, and 401 without a session", async () => {
+      const text = await t.batchText(1, "N5", PASSAGE);
+      for (const body of [{ ...mark, extra: 1 }, { ...mark, mark: "good" }, { ...mark, occurrence: -1 }, { ...mark, grammarPointId: "x" }, {}]) {
+        expect((await t.post(`/batch-texts/${text.id}/marks`, body)).status).toBe(400);
+      }
+      expect((await t.post("/batch-texts/nope/marks", mark)).status).toBe(400);
+      expect((await t.post(`/batch-texts/${text.id}/marks`, mark, new Headers())).status).toBe(401);
     });
   });
 

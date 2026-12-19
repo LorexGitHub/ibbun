@@ -2,14 +2,14 @@ import { Hono } from "hono";
 import type { createAuthGuards } from "@ibbun/auth";
 import { headword, type ContentGraph, type DictionaryWord, type GrammarPoint, type ReadingPassage } from "@ibbun/content-graph";
 import type { Learners } from "@ibbun/learner";
-import type { ClearedLevels, Lookups, Progress, Texts } from "@ibbun/progress";
+import type { ClearedLevels, ComprehensionMarks, Lookups, Progress, Texts } from "@ibbun/progress";
 import { JlptLevel, type LearnerId, type StudyItemId } from "@ibbun/shared";
 import { z } from "zod";
-import { LookupRequest, type EpisodeLists, type GrammarLookup, type LookupView, type ReadResult, type TextView, type WordLookup } from "../contract.ts";
+import { LookupRequest, MarkRequest, type EpisodeLists, type GrammarLookup, type LookupView, type ReadResult, type TextView, type WordLookup } from "../contract.ts";
 import { episodeLists, readyTexts } from "./episodes.ts";
 import { holdLearnerId, type ReadingEnv } from "./learner-guard.ts";
 import { IdParams, NoParams, NoQuery, readBody, readInput, reject } from "./input.ts";
-import { textView, type Reader } from "./text.ts";
+import { hasOccurrence, textView, type Reader } from "./text.ts";
 import { createPracticeApi, type PracticeRuntime } from "../practice/server/practice-api.ts";
 
 export type ReadingDeps = {
@@ -17,6 +17,7 @@ export type ReadingDeps = {
   progress: Progress;
   texts: Texts;
   lookups: Lookups;
+  comprehensionMarks: ComprehensionMarks;
   clearedLevels: ClearedLevels;
   learners: Learners;
   guards: ReturnType<typeof createAuthGuards>;
@@ -65,7 +66,7 @@ const lookupOf = async ({ contentGraph, progress }: Reads, learnerId: LearnerId,
 };
 
 export const createReadingApi = (deps: ReadingDeps) => {
-  const { contentGraph, progress, texts, lookups, clearedLevels, guards, now, practice } = deps;
+  const { contentGraph, progress, texts, lookups, comprehensionMarks, clearedLevels, guards, now, practice } = deps;
   const passageOf = (id: string) => contentGraph.readingPassage(id);
 
   return new Hono<ReadingEnv>()
@@ -95,7 +96,23 @@ export const createReadingApi = (deps: ReadingDeps) => {
       const passage = text && (await passageOf(text.passageId));
       if (!text || !passage) return c.json(notFound, 404);
       const reader = await readerFor(deps, learnerId, passage, text.level === "unlevelled" ? null : text.level, text.studyItemIds);
-      const body: TextView = textView(passage, reader, { level: text.level, number: text.episode });
+      const marks = (await comprehensionMarks.forText(learnerId, text.id)).map(({ grammarPointId, occurrence, mark }) => ({ grammarPointId, occurrence, mark }));
+      const body: TextView = textView(passage, reader, { level: text.level, number: text.episode }, { id: text.id, confidence: text.confidence, marks });
+      return c.json(body);
+    })
+
+    .post("/batch-texts/:id/marks", async (c) => {
+      const input = readInput(c.req, { query: NoQuery, params: IdParams });
+      if (!input.ok) return reject(c, input);
+      const sent = await readBody(c.req, MarkRequest);
+      if (!sent.ok) return reject(c, sent);
+      const learnerId = c.get("learnerId");
+      const text = (await texts.batchTexts(learnerId)).find((t) => t.id === input.data.params.id);
+      const passage = text && (await passageOf(text.passageId));
+      if (!text || !passage) return c.json(notFound, 404);
+      if (!hasOccurrence(passage, sent.data)) return c.json({ message: "no such Grammar Point in this text" }, 404);
+      await comprehensionMarks.record({ learnerId, batchTextId: text.id, ...sent.data, at: now().toISOString() });
+      const body: MarkRequest = sent.data;
       return c.json(body);
     })
 

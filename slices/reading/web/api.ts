@@ -1,7 +1,7 @@
 import type { JlptLevel } from "@ibbun/shared";
 import { levelQuery } from "@ibbun/ui";
 import type { z } from "zod";
-import { EpisodeLists, LookupView, ReadResult, TextView, type LookupRequest } from "../contract.ts";
+import { EpisodeLists, LookupView, MarkRequest, ReadResult, TextView, type LookupRequest } from "../contract.ts";
 
 const BASE = "/api/reading";
 
@@ -29,3 +29,7 @@ export const postJson = (path: string, body: unknown) =>
 export const lookUp = async (request: LookupRequest) => accept(LookupView, await postJson("/lookups", request));
 
 export const markRead = async (id: string) => accept(ReadResult, await postJson(`/batch-texts/${id}/read`, {}));
+
+export const saveMark = async (id: string, mark: MarkRequest) => {
+  accept(MarkRequest, await postJson(`/batch-texts/${id}/marks`, mark));
+};

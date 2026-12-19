@@ -1,8 +1,8 @@
 @import url("./palettes.css");
 
 :root { color-scheme: light; --lift: 55%; }
-[data-mode="dark"] { color-scheme: dark; --lift: 5%; }
-@media (prefers-color-scheme: dark) { :root:not([data-mode]) { color-scheme: dark; --lift: 5%; } }
+[data-mode="dark"] { color-scheme: dark; --lift: 5%; --color-caution: oklch(78% 0.14 80); }
+@media (prefers-color-scheme: dark) { :root:not([data-mode]) { color-scheme: dark; --lift: 5%; --color-caution: oklch(78% 0.14 80); } }
 
 :root {
   --color-paper: var(--p-bg);
@@ -25,6 +25,7 @@
   --color-mint-deep: oklch(52% 0.12 155);
   --color-error: oklch(58% 0.19 27);
   --color-success: oklch(55% 0.12 150);
+  --color-caution: oklch(62% 0.15 75);
   --color-hill-1: var(--color-paper-2);
   --color-hill-2: var(--color-paper-3);
   --color-kraft: var(--color-paper-3);
