@@ -13,14 +13,14 @@ import json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
-from issues import ISSUES, M1, M2, M3, M4  # noqa: E402
+from issues import ISSUES, M1, M2, M3, M4, M5  # noqa: E402
 
 REPO = "LorexGitHub/ibbun"
 DOCS_URL = f"https://github.com/{REPO}/blob/main/docs/"
 FILED = os.path.join(HERE, "filed.json")
 DOC = os.path.join(ROOT, "docs", "build-plan.md")
 BEGIN, END = "<!-- BEGIN GENERATED -->", "<!-- END GENERATED -->"
-MILESTONES = [M1, M2, M3, M4]
+MILESTONES = [M1, M2, M3, M4, M5]
 BY_KEY = {i["key"]: i for i in ISSUES}
 
 
