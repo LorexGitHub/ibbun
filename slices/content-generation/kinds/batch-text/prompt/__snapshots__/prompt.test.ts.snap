@@ -1,0 +1,39 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildPrompt > is the same for a fixed seed 1`] = `
+{
+  "prompt": "Write a short story told by a narrator, about 300 characters long. Use only words and grammar at JLPT N5 or easier, apart from the Grammar Points below.
+It happens in a school club room after classes, on a weekday afternoon.
+Two named characters, with Japanese names, go through one afternoon or evening. Tell it in time order.
+The plot: a character wants something, a problem gets in the way, and the two find a solution. The problem is what causes any request or rule in the text.
+
+Use every one of these 4 Grammar Points at least once, in a situation where it is natural. The examples show the form only; do not copy them.
+Grammar Point: N + です
+  Situation it needs: someone says what a person or thing is, politely, as a plain statement of identity
+  Example of the form: これはペンです。
+Grammar Point: N + は (topic)
+  Situation it needs: someone names a topic first, then says something about it
+  Example of the form: わたしは田中です。
+Grammar Point: N + が (subject)
+  Situation it needs: someone points out that something exists or is happening, new information the listener did not have
+  Example of the form: 犬がいます。
+Grammar Point: N + を + V (object)
+  Situation it needs: someone does something to a thing: eat, read, buy, watch
+  Example of the form: 本を読みます。
+
+Where it fits, also bring back these items the learner has met before:
+- 〜か (question marker)
+
+Avoid these kinds of mistakes:
+- a verb conjugated wrongly, above all in the て-form and the た-form of verbs that end in う, く, ぐ, す, つ, ぬ, ぶ, む or る
+- a particle that does not fit the verb or the noun before it
+- a negative or polite form built on the wrong stem
+- a time expression that clashes with the tense of its verb
+- a request, offer or permission with the wrong person doing the action
+- a sentence that contradicts an earlier one, or a result told before its cause
+- a character who knows something the story has not told them yet
+- words or grammar from a harder level than the stated one, apart from the target points
+- Chinese characters used as Chinese, or romaji, in the Japanese text",
+  "system": "You are a teacher who writes graded readers for learners of Japanese. Learners copy what they read, so every sentence must be natural, correct Japanese that you would be happy to see them reuse. Answer with JSON only, in exactly this shape: {"title": "<a short Japanese title>", "text": "<the whole text>"}.",
+}
+`;
