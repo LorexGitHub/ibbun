@@ -66,7 +66,7 @@ The rules follow OWASP (Password Storage and Authentication Cheat Sheets) and NI
 
 Open sign-up means Learners trigger LLM spend: every Learn batch asks for a Batch Text ([batch-text.md](batch-text.md)). Two limits keep that spend bounded and protect Content Approval. Both are config values.
 
-- **Per Learner:** at most **5 Batch Texts** in any rolling 24 h. `learn` checks the count through `progress` before it enqueues `batch-text.generate`. Over the limit, Learn works as normal, but the batch has no Batch Text and nothing is enqueued. The next Batch Text continues the story from the last episode.
+- **Per Learner:** at most **5 Batch Texts** in any rolling 24 h. `learn` checks the count through `progress` before it enqueues `batch-text.generate`. Over the limit, Learn works as normal, but the batch has no Batch Text and nothing is enqueued.
 - **Per pool:** the daily token budget ([content-approval.md](content-approval.md#budget)) has two pools. Batch Texts, including the reviewer calls that judge them, may use at most **50%**. All other generation and review keep the rest. When the Batch Text pool is spent, Batch Text generation stops for the day, and other work carries on.
 
 `/admin` shows the day's spend per pool. A `budget exhausted` alert names the pool.

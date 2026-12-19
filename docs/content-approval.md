@@ -2,6 +2,8 @@
 
 Decided in [#16](https://github.com/LorexGitHub/ibbun/issues/16). Terms follow [CONTEXT.md](../CONTEXT.md). Why the reviewer agent has the final say is in [ADR 0010](adr/0010-reviewer-agent-approves-supervisor-samples.md). The policy comes from [#4](https://github.com/LorexGitHub/ibbun/issues/4): generated content uses the same schema as dataset content, passes automatic checks, is approved by a reviewer agent, and the supervisor spot-checks a sample.
 
+Batch Texts are the exception: they are not approved, and are shown to the Learner with a Confidence instead ([ADR 0026](adr/0026-batch-text-generation-on-bedrock-mantle.md), [batch-text.md](batch-text.md#generation-and-confidence)). Everything below about approval, rejection and sampling covers every other kind.
+
 ## Pipeline
 
 ```
@@ -30,7 +32,7 @@ Every Generation Request gets **3 attempts** (config). Each failed check or revi
 | Japanese Explanation | a Grammar Point | every Grammar Point (#24) |
 | Grammar Point fields and Matcher Rule | a Grammar Point | missing or rejected fields after the seed ([grammar-points.md](grammar-points.md)) |
 | Proposal | hanabira↔Tanos merges | the Grammar Point seed |
-| Reading Passage | a set of target Grammar Points, and a JLPT Level | Batch Texts and Practice Texts ([batch-text.md](batch-text.md)) |
+| Reading Passage | a set of target Grammar Points, and a JLPT Level | Practice Texts, and Batch Texts, which have their own pipeline and no approval ([batch-text.md](batch-text.md#generation-and-confidence)) |
 
 Bulk Word level proposals are still deferred ([jlpt-levels.md](jlpt-levels.md)). When they come, they use this pipeline.
 
@@ -60,6 +62,8 @@ A **Generation Run** is one LLM call made for a request. It records the model, t
 ### Models
 
 Generator and reviewer are **different models**, both config values: the generator a cheaper one (Sonnet 5.5), the reviewer a stronger one (Opus 5.5). The reviewer sees the draft and its inputs, never the generator's reasoning.
+
+Batch Texts use Kimi K2.5 to write and DeepSeek V3.2 to review, on Amazon Bedrock's Mantle endpoint in eu-north-1 ([ADR 0026](adr/0026-batch-text-generation-on-bedrock-mantle.md)).
 
 ### Budget
 
@@ -118,7 +122,7 @@ These reasons are operational and always go straight to the supervisor: `breaker
 ### Units of approval
 
 - An **Example and its answer data** are generated (or, for a Tatoeba Example, completed) and reviewed as one unit, approved or rejected together. A later Learner flag that is accepted adds one accepted answer through its own Approval Decision.
-- A **Reading Passage and all its Sentences** are reviewed and approved atomically.
+- A **Reading Passage and all its Sentences** are reviewed and approved atomically. A Batch Text is reviewed but not approved ([batch-text.md](batch-text.md#generation-and-confidence)).
 - A **Grammar Point's fields, Matcher Rule and proposed links** are reviewed and approved or rejected together. The reviewer judges the point at its draft level, so an approval also approves the point's draft Level Candidates. A rejection leaves them draft, so the redrafted point keeps its level ([jlpt-levels.md](jlpt-levels.md#level-candidates)). Approving the point doesn't wait for its Examples or its Japanese Explanation: each is approved on its own, and the point stays Suspended until both are.
 
 ## Grammar Points, level by level
@@ -136,7 +140,7 @@ Every decision is an append-only **Approval Decision** row: record, outcome (`ap
 
 ## Supervisor spot-checks
 
-- **Sample.** A random **5%** of the reviewer's approvals in each content kind.
+- **Sample.** A random **5%** of the reviewer's approvals in each content kind. Batch Texts have no approvals, so they are not sampled; the supervisor watches their Confidence levels instead.
 - **Calibration.** **Every** approval in the first **20** decisions after a rubric, prompt-template or model version changes.
 - **Error rate.** The supervisor's verdicts on samples give a running error rate per kind. If more than **10%** of the last **50** sampled items in a kind are rejected, auto-approval for that kind **pauses**: the reviewer's approvals wait for the supervisor until the supervisor resumes the kind.
 

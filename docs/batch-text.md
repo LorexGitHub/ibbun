@@ -1,32 +1,48 @@
 # Batch Texts
 
-Decided in [#31](https://github.com/LorexGitHub/ibbun/issues/31). Terms follow [CONTEXT.md](../CONTEXT.md). Why each Learner gets their own generated text is in [ADR 0008](adr/0008-batch-texts-generated-per-learner.md), and why it is the main-flow text, read and never reviewed, is in [ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md). The JLPT passage formats are summarised in [research/jlpt-reading-formats.md](research/jlpt-reading-formats.md).
+Decided in [#31](https://github.com/LorexGitHub/ibbun/issues/31). Terms follow [CONTEXT.md](../CONTEXT.md). Why each Learner gets their own generated text is in [ADR 0008](adr/0008-batch-texts-generated-per-learner.md), and why it is the main-flow text, read and never reviewed, is in [ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md). How a text is written, reviewed and given a Confidence is in [ADR 0026](adr/0026-batch-text-generation-on-bedrock-mantle.md). The JLPT passage formats are summarised in [research/jlpt-reading-formats.md](research/jlpt-reading-formats.md).
 
 After each Learn batch, the Learner reads a short text that uses every Grammar Point in that batch, so they meet new grammar in context and not in isolation. The main flow is learn, then read. The aim is for Learners to read as much as possible and enjoy it.
 
 Batches are unique to each Learner, because order is shuffled per Learner ([learning-path.md](learning-path.md)). A batch can mix levels; its level here is the hardest level among its items, with Unlevelled counting as the hardest. So the text is generated for each Learner when they pick the batch.
 
-## Approval
+## Generation and Confidence
 
-A Batch Text is approved the normal [#4](https://github.com/LorexGitHub/ibbun/issues/4) way ([content-approval.md](content-approval.md)), with no lighter tier. It arrives `draft`, must pass the automatic checks below, and then the reviewer agent must pass it. The supervisor spot-checks a sample. It reaches the Learner only once approved.
+A Batch Text is not approved before the Learner sees it ([ADR 0026](adr/0026-batch-text-generation-on-bedrock-mantle.md)). It is written, checked and reviewed, and shown with a **Confidence**. Every model call goes to Amazon Bedrock through the Mantle endpoint in eu-north-1.
+
+1. **Write.** Kimi K2.5 (`moonshotai.kimi-k2.5`) writes the text from the [prompt recipe](#prompt-recipe).
+2. **Check.** The [automatic checks](#automatic-checks) run. On a failure, Kimi writes again with the failures as feedback, at most **2** times (config).
+3. **Review.** DeepSeek V3.2 (`deepseek.v3.2`) reads the text for wrong conjugations, a Grammar Point used with the wrong meaning, and contradictory or illogical sentences. It only flags problems and never rewrites.
+4. **Fix.** If the reviewer flags something, Kimi rewrites the text with the flags as feedback, and the rewrite must pass the automatic checks again.
+
+| Confidence | Colour | When |
+|---|---|---|
+| High | green | It passed the checks and the reviewer flagged nothing |
+| Medium | amber | The reviewer flagged something, and the fix passed the checks |
+| Low | red | The fix failed the checks. The text is still shown |
+
+If a batch Grammar Point is missing from the final text, the batch has no Batch Text.
+
+A text costs about $0.005 ($0.0033 for Kimi, $0.0016 for the review), so about $1.50 per Learner for all of N5–N1.
 
 ## Storage
 
 | What | Where | Notes |
 |---|---|---|
 | The passage, its Sentences (with English translations) and their links | `content-graph`, as a Reading Passage | Shared content, never deleted. Its Sentences can become Examples elsewhere, but only through their own approval |
-| The **Batch Text** record: Learner, JLPT Level (or Unlevelled), episode number, the batch's Grammar Point IDs, the passage ID, the running episode summary, the cast, and when it was read | `progress` | Learner data, so it stays out of the Content Graph. Additive change; `progress` → `content-graph` IDs is already allowed. A text with no read time is Unread |
+| The **Batch Text** record: Learner, JLPT Level (or Unlevelled), the batch's Grammar Point IDs, the passage ID, its Confidence, and when it was read | `progress` | Learner data, so it stays out of the Content Graph. Additive change; `progress` → `content-graph` IDs is already allowed. A text with no read time is Unread |
 | Lookups: Learner, text, the Word or Grammar Point opened, time | `progress` | Learner data, not Reviews |
+| Comprehension Marks: Learner, text, Grammar Point, ✓ or ✗, time | `progress` | Learner data, not Reviews |
 
 A Batch Text is not offered to other Learners.
 
 ## Flow
 
 1. `learn` picks a batch. If the Learner already has **5** Batch Texts in the last 24 h (config, [accounts.md](accounts.md#llm-quotas)), the batch has no Batch Text and nothing is enqueued. Otherwise `learn` enqueues `batch-text.generate` with the Learner ID, level and batch item IDs. The job name and its Zod payload schema live in core `content-graph` (see [Wiring](#wiring)).
-2. `content-generation` handles the job. It picks the earlier items, target length and passage type, calls `llm`, and writes a `draft` Reading Passage through `content-graph/authoring` and the Batch Text record through `progress`.
-3. `content-approval` runs the automatic checks and then the reviewer agent.
-4. If a check fails, generation is retried with the failures fed back to the LLM, **3 attempts** in total (config). After the third failure, the batch has no Batch Text. The failure is logged to the Content Approval queue so the supervisor can see the failure rate.
-5. When the quiz ends, `learn` waits up to **20 s** (config) for an approved text and opens it. If it isn't ready, the screen says the text is still being prepared. The text is then Unread, and waits on Today and in Reading.
+2. `content-generation` handles the job. It picks the earlier items, target length, passage type and setting, calls `llm`, and writes the Reading Passage through `content-graph/authoring` and the Batch Text record through `progress`.
+3. `content-approval` runs the automatic checks and the reviewer, and the text gets its Confidence ([above](#generation-and-confidence)).
+4. If no text with every batch Grammar Point comes out, the batch has no Batch Text. The failure is logged to the Content Approval queue so the supervisor can see the failure rate.
+5. When the quiz ends, `learn` waits up to **20 s** (config) for the text and opens it. If it isn't ready, the screen says the text is still being prepared. The text is then Unread, and waits on Today and in Reading.
 
 No text is stitched together from the batch's Examples: the Learner has just seen those Sentences.
 
@@ -38,8 +54,8 @@ No text is stitched together from the batch's Examples: the Learner has just see
 |---|---|
 | `learn` | Enqueues the job, opens the newest Batch Text at the end of Learn |
 | `content-generation` | Handles the job: generation and retries |
-| `content-approval` | Automatic checks, reviewer agent, failure log |
-| `reading` | The reading session, Unread texts first, then the Learner's past Batch Texts per level as episodes, for rereading |
+| `content-approval` | Automatic checks, the DeepSeek review, Confidence, failure log |
+| `reading` | The reading session, Unread texts first, then the Learner's past Batch Texts per level, for rereading |
 | `dashboard` | Shows Unread texts on Today |
 
 ## Automatic checks
@@ -54,10 +70,11 @@ Over Sudachi tokens:
   - Kanji have no rule of their own: the Word they sit in bounds them.
 - **Earlier items:** at least half of the earlier items given to the generator appear.
 - **Length:** within the target range.
+- **Known blind spots:** forms the writer often gets wrong, such as 泳ぐ forms, 静かにしないで, and 〜たことがある with a specific time. The list is config.
 
 A batch Grammar Point the Learner skipped in Learn ("I know this", a `manual` Known) is not required. It is treated like any other Known Grammar Point.
 
-The reviewer agent also checks naturalness, translations, the passage type, and consistency with the episode summary.
+The reviewer checks only what the automatic checks can't see: conjugations, each Grammar Point's meaning, and the logic of the text ([above](#generation-and-confidence)).
 
 ## Style
 
@@ -72,9 +89,17 @@ The generator uses the JLPT reading section's own passage types for the batch's 
 
 Prose only in v1. Tables (情報検索) and two-text comparisons (統合理解) don't fit a Reading Passage made of ordered Sentences, and need their own issue.
 
-### A continuing story
+### Prompt recipe
 
-Each Learner gets a small recurring cast and setting for each level, generated with their first Batch Text at that level. Each later text is the next **episode**: the passage type still rotates, so one episode may be an email from a character and the next their diary. The generator gets the running episode summary, and each new episode updates it.
+Each text is a story of its own. There is no recurring cast and no running summary across texts ([ADR 0026](adr/0026-batch-text-generation-on-bedrock-mantle.md)).
+
+- **Role:** a teacher who writes graded readers, told that learners copy what they read.
+- **Grammar:** 4–5 Grammar Points per text. For each, the prompt gives its form, the situation it needs (for example "someone ASKS permission for their own action…"), and one example sentence picked at random from a pool of 3–5.
+- **Story:** two named characters through one afternoon or evening, in time order.
+- **Plot:** want, then problem, then solution. The problem causes any request or rule in the text.
+- **Mistakes:** the prompt names kinds of mistakes, never with corrected sentences. A canned sentence in the prompt gets copied into every text.
+- **Genre and setting:** code picks them, not the model.
+- No self-planning step and no proofreading by the same model.
 
 ## Length
 
@@ -99,14 +124,16 @@ Reading a text is a session ([ADR 0020](adr/0020-batch-texts-are-the-main-flow-a
 - It opens at the end of Learn, after the quiz. It is **skippable** and never blocks Reviews: the batch already went into Reviews when the quiz passed. A skipped or late text is **Unread**.
 - While a text is open the dock is hidden. The session ends on **Done for now**, which marks the text read and offers the next Unread text, or goes back to Today.
 - A text is read, never reviewed. It has no graded question, doesn't feed the scheduler and shows no grade. Marking a Grammar Point as Known from a text still counts.
+- The text's **Confidence** is shown: green, amber or red.
 - Each Grammar Point the text demonstrates is highlighted: batch items with a tinted fill, earlier items with a dotted underline.
+- Hovering a highlighted Grammar Point lets the Learner set a **Comprehension Mark**, ✓ or ✗, to say whether they understood it. It is Learner data in `progress`, not a Review.
 - Tapping a Grammar Point shows its pattern, meaning and formation, with a link to the Grammar Point. If the Learner hasn't met it yet, it offers **Learn now**.
 - Tapping a Word shows the Word, its reading, meaning and JLPT Level. A Word is dictionary data, so there is no Learn now.
 - Each tap is a **Lookup**, logged as Learner data in `progress`. It is not a Review, and it never changes what is within reach ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)).
 - Each Sentence's English translation is hidden until tapped.
 - Texts are not read aloud: there is no Sentence Audio or player.
 
-Outside a session, Reading is a library-style list: Unread texts first, then earlier episodes per level, then the Learner's Practice Texts.
+Outside a session, Reading is a library-style list: Unread texts first, then earlier Batch Texts per level, then the Learner's Practice Texts.
 
 ## Practice Texts
 
@@ -141,7 +168,7 @@ The same checks as Batch Texts ([above](#automatic-checks)), at the chosen level
 
 - **Practice only.** It is not a Study Item, gets no Mastery and never feeds the scheduler.
 - **A Reading Passage**, shown like a Batch Text: tap-to-translate, tappable grammar, Lookups logged.
-- **Approval.** Normal Content Approval, as for Batch Texts ([ADR 0008](adr/0008-batch-texts-generated-per-learner.md)): automatic checks, then the reviewer agent, then supervisor samples. 3 attempts.
+- **Approval.** Normal Content Approval ([ADR 0013](adr/0013-practice-texts-after-a-cleared-level.md)): automatic checks, then the reviewer agent, then supervisor samples. 3 attempts. Batch Texts no longer work this way ([ADR 0026](adr/0026-batch-text-generation-on-bedrock-mantle.md)).
 - **Waiting.** The Learner waits up to **20 s**. After that the text appears in Reading when ready.
 - **Private.** The Practice Text record (Learner, level, choices, passage ID) lives in `progress`. Other Learners never see it.
 
