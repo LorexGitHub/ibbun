@@ -35,8 +35,8 @@ export const comprehensionMarksContract = (make: () => Promise<ComprehensionMark
     it("keeps only the latest mark per occurrence of a Grammar Point", async () => {
       const marks = await make();
       const [l, text, gp] = [learner(), randomUUID(), grammarPoint()];
-      await marks.record(mark(l, text, { grammarPointId: gp, at: hour(0) }));
       const latest = await marks.record(mark(l, text, { grammarPointId: gp, at: hour(2), mark: "not_understood" }));
+      await marks.record(mark(l, text, { grammarPointId: gp, at: hour(0) }));
       const other = await marks.record(mark(l, text, { grammarPointId: gp, occurrence: 1, at: hour(1) }));
       expect(await marks.forText(l, text)).toEqual([latest, other]);
     });
