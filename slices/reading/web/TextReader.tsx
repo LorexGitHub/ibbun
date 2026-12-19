@@ -35,7 +35,7 @@ type Verdict = MarkRequest["mark"];
 
 type Marking = {
   lookupOnce: (target: Target) => Promise<LookupView>;
-  verdictOf: (hit: GrammarMark) => Verdict | null;
+  verdictOf: (hit: GrammarMark) => Verdict | undefined;
   mark: ((hit: GrammarMark, verdict: Verdict) => Promise<void>) | null;
 };
 
@@ -114,14 +114,10 @@ const useShown = (open: boolean, target: Target): Shown => {
   const [shown, setShown] = useState<Shown>({ state: "loading" });
   useEffect(() => {
     if (!open) return;
-    let live = true;
     lookupOnce(target).then(
-      (lookup) => live && setShown({ state: "ready", lookup }),
-      () => live && setShown({ state: "failed" }),
+      (lookup) => setShown({ state: "ready", lookup }),
+      () => setShown({ state: "failed" }),
     );
-    return () => {
-      live = false;
-    };
   }, [open]);
   return shown;
 };
@@ -367,7 +363,7 @@ const useReaderMarking = (text: TextView, onLookup: (request: LookupRequest) => 
       fresh.catch(() => seen.current.delete(key));
       return fresh;
     },
-    verdictOf: (hit) => marked.get(`${hit.id}#${hit.occurrence}`) ?? null,
+    verdictOf: (hit) => marked.get(`${hit.id}#${hit.occurrence}`),
     mark:
       onMark &&
       (async (hit, verdict) => {

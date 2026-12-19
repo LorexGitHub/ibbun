@@ -141,6 +141,7 @@ describe("TextReader", () => {
       const card = await popover("Grammar Point");
       expect(within(card).getByText("eating something")).toBeTruthy();
       expect(card.textContent).not.toContain("noun");
+      expect(card.querySelectorAll("p[lang=ja]")).toHaveLength(0);
     });
 
     it("tints this batch's Grammar Points and underlines earlier ones with a dotted line", () => {
@@ -230,6 +231,13 @@ describe("TextReader", () => {
       await waitFor(() => expect(tip.textContent).toBe("食べるto eat; to devour"));
     });
 
+    it("leaves the reading out and says No level in the Words list gloss when the Word has neither", async () => {
+      read(text, vi.fn().mockResolvedValue({ ...wordLookup, reading: null, level: null }));
+      flip("Words");
+      fireEvent.click(within(wordList()!).getByRole("button", { name: /食べる/ }));
+      await waitFor(() => expect(screen.getByRole("status").textContent).toBe("食べる No levelto eat; to devourClose"));
+    });
+
     it("says so when the Word could not be looked up, and tries again on the next hover", async () => {
       const onLookup = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(wordLookup);
       read(text, onLookup);
@@ -284,12 +292,14 @@ describe("TextReader", () => {
       fireEvent.focus(grammarHit(container));
       const card = within(await popover("Grammar Point"));
       await waitFor(() => expect(card.getByRole("button", { name: "Understood" })).toBeTruthy());
+      expect(card.queryByRole("alert")).toBeNull();
       expect(card.getByRole("button", { name: "Understood" }).textContent).toBe("✓");
       expect(card.getByRole("button", { name: "Not understood" }).textContent).toBe("✗");
       fireEvent.click(card.getByRole("button", { name: "Understood" }));
       await waitFor(() => expect(grammarHit(container).getAttribute("data-mark")).toBe("understood"));
       expect(onMark).toHaveBeenCalledWith({ grammarPointId: BATCH_POINT, occurrence: 0, mark: "understood" });
       expect(card.getByRole("button", { name: "Understood" }).getAttribute("aria-pressed")).toBe("true");
+      expect(card.queryByRole("alert")).toBeNull();
       fireEvent.click(card.getByRole("button", { name: "Not understood" }));
       await waitFor(() => expect(grammarHit(container).className).toContain("mark-not_understood"));
       expect(onMark).toHaveBeenLastCalledWith({ grammarPointId: BATCH_POINT, occurrence: 0, mark: "not_understood" });
@@ -316,10 +326,12 @@ describe("TextReader", () => {
       expect(screen.queryByRole("button", { name: "Understood" })).toBeNull();
     });
 
-    it("closes the popover on Escape and when focus leaves", async () => {
+    it("closes the popover on Escape and when focus leaves, and on no other key", async () => {
       const { container } = read(text, vi.fn().mockResolvedValue(grammarLookup(true)));
       fireEvent.focus(grammarHit(container));
       await popover("Grammar Point");
+      fireEvent.keyDown(grammarHit(container), { key: "a" });
+      expect(screen.getByRole("dialog")).toBeTruthy();
       fireEvent.keyDown(grammarHit(container), { key: "Escape" });
       expect(screen.queryByRole("dialog")).toBeNull();
       fireEvent.focus(grammarHit(container));
