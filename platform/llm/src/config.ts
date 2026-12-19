@@ -5,6 +5,8 @@ export const LLM_PRICES: Readonly<Record<string, { readonly input: number; reado
   "claude-sonnet-5-5": { input: 2, output: 10 },
   "claude-opus-5-5": { input: 4, output: 20 },
   "gemma4:12b": { input: 0, output: 0 },
+  "moonshotai.kimi-k2.5": { input: 0.6, output: 3 },
+  "deepseek.v3.2": { input: 0.62, output: 1.85 },
 };
 
 const PricedModel = z.string().refine((model) => model in LLM_PRICES, { error: "has no price in LLM_PRICES" });

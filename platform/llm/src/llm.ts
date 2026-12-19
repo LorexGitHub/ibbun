@@ -46,12 +46,14 @@ export class LlmError extends Error {
   readonly model: string;
   readonly usage: TokenUsage;
   readonly costUsd: number;
+  readonly retryable: boolean;
   // why: Node runs this file with type stripping only, so no parameter properties.
-  constructor(message: string, model: string, usage: TokenUsage, costUsd: number) {
+  constructor(message: string, model: string, usage: TokenUsage, costUsd: number, retryable = false) {
     super(message);
     this.model = model;
     this.usage = usage;
     this.costUsd = costUsd;
+    this.retryable = retryable;
   }
 }
 

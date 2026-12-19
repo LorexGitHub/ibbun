@@ -2,6 +2,8 @@ import { z } from "zod";
 import { createAnthropicLlm } from "./anthropic.ts";
 import { createClaudeCodeLlm } from "./claude-code.ts";
 import { loadLlmConfig, type LlmConfig } from "./config.ts";
+import { createMantleLlm } from "./mantle.ts";
+import { loadMantleConfig } from "./mantle-config.ts";
 import type { Llm } from "./llm.ts";
 import { createOllamaLlm } from "./ollama.ts";
 
@@ -10,10 +12,11 @@ type Env = Readonly<Record<string, string | undefined>>;
 const PROVIDERS = {
   anthropic: (config: LlmConfig) => createAnthropicLlm({ config }),
   ollama: (config: LlmConfig, host: string | undefined) => createOllamaLlm({ config, url: host }),
+  mantle: (_config: LlmConfig, _host: string | undefined, env: Env) => createMantleLlm({ config: loadMantleConfig(env) }),
   "claude-code": (config: LlmConfig) => createClaudeCodeLlm({ config }),
-} satisfies Record<string, (config: LlmConfig, host: string | undefined) => Llm>;
+} satisfies Record<string, (config: LlmConfig, host: string | undefined, env: Env) => Llm>;
 
-const ProviderName = z.enum(["anthropic", "ollama", "claude-code"]);
+const ProviderName = z.enum(["anthropic", "ollama", "claude-code", "mantle"]);
 
 const ProviderEnv = z.strictObject({
   LLM_PROVIDER: z
@@ -36,7 +39,7 @@ export const createLlmFromEnv = (env: Env): Llm => {
   if (!read.success) throw new Error(`LLM_PROVIDER must be one or two of ${ProviderName.options.join(", ")}: ${z.prettifyError(read.error)}`);
   const [generator = "anthropic", reviewer = generator] = read.data.LLM_PROVIDER;
   const host = read.data.OLLAMA_HOST;
-  const drafts = PROVIDERS[generator](config, host);
-  const reviews = PROVIDERS[reviewer](config, host);
+  const drafts = PROVIDERS[generator](config, host, env);
+  const reviews = PROVIDERS[reviewer](config, host, env);
   return { generate: (request) => drafts.generate(request), review: (request) => reviews.review(request) };
 };
