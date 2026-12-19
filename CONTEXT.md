@@ -82,6 +82,18 @@ _Avoid_: Quality score, approval state, rating
 The ✓ or ✗ a Learner sets by hovering a highlighted Grammar Point in a Batch Text, to say whether they understood it. It is Learner data, not a Review.
 _Avoid_: Self-grade, understood flag, rating
 
+**Genre**:
+The kind of text a Batch Text is (story, diary, letter, dialogue…). Code picks it, never the model.
+_Avoid_: Passage type, style
+
+**Setting**:
+Where and when a Batch Text's story happens. Code picks it from a pool tagged with situations, never the model.
+_Avoid_: Scene, topic
+
+**Blind Spot**:
+A known model mistake that the automatic checks reject by pattern, such as 泳ぐ conjugated wrongly, 静かにしないで, or 〜たことがある with a specific time.
+_Avoid_: Banned phrase, error list
+
 **Unread**:
 A Batch Text the Learner has not finished reading. It waits on Today and in Reading.
 _Avoid_: Pending, new text

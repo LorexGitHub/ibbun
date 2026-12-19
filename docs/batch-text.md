@@ -48,7 +48,7 @@ A text costs about $0.005 ($0.0033 for Kimi, $0.0016 for the review), so about $
 
 | What | Where | Notes |
 |---|---|---|
-| The passage, its Sentences (with English translations) and their links | `content-graph`, as a Reading Passage | Shared content, never deleted. Its Sentences can become Examples elsewhere, but only through their own approval |
+| The passage, its Sentences and their links | `content-graph`, as a Reading Passage | Shared content, never deleted. Its Sentences can become Examples elsewhere, but only through their own approval |
 | The **Batch Text** record: Learner, JLPT Level (or Unlevelled), the text's Grammar Point IDs, the trigger it belongs to, the passage ID, its Confidence, and when it was read | `progress` | Learner data, so it stays out of the Content Graph. Additive change; `progress` → `content-graph` IDs is already allowed. A text with no read time is Unread |
 | Lookups: Learner, text, the Word or Grammar Point opened, time | `progress` | Learner data, not Reviews |
 | Comprehension Marks: Learner, text, Grammar Point, ✓ or ✗, time | `progress` | Learner data, not Reviews |
@@ -148,9 +148,9 @@ Reading a text is a session ([ADR 0020](adr/0020-batch-texts-are-the-main-flow-a
 - Each Grammar Point the text demonstrates is highlighted: the text's own points with a tinted fill, earlier items with a dotted underline.
 - Hovering a highlighted Grammar Point lets the Learner set a **Comprehension Mark**, ✓ or ✗, to say whether they understood it. It is Learner data in `progress`, not a Review.
 - Tapping a Grammar Point shows its pattern, meaning and formation, with a link to the Grammar Point. If the Learner hasn't met it yet, it offers **Learn now**.
-- Tapping a Word shows the Word, its reading, meaning and JLPT Level. A Word is dictionary data, so there is no Learn now.
-- Each tap is a **Lookup**, logged as Learner data in `progress`. It is not a Review, and it never changes what is within reach ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)).
-- Each Sentence's English translation is hidden until tapped.
+- Hovering or tapping a Word with kanji shows its reading and meaning. A Word is dictionary data, so there is no Learn now.
+- Each hover or tap on a Word or Grammar Point is a **Lookup**, logged as Learner data in `progress`. It is not a Review, and it never changes what is within reach ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)).
+- There are no Sentence translations and no legend: the highlights explain themselves.
 - Texts are not read aloud: there is no Sentence Audio or player.
 
 Outside a session, Reading is a library-style list: Unread texts first, then earlier Batch Texts per level, then the Learner's Practice Texts.
@@ -187,7 +187,7 @@ The same checks as Batch Texts ([above](#automatic-checks)), at the chosen level
 ### What a Practice Text is
 
 - **Practice only.** It is not a Study Item, gets no Mastery and never feeds the scheduler.
-- **A Reading Passage**, shown like a Batch Text: tap-to-translate, tappable grammar, Lookups logged.
+- **A Reading Passage**, shown like a Batch Text: tappable grammar, Lookups logged.
 - **Approval.** Normal Content Approval ([ADR 0013](adr/0013-practice-texts-after-a-cleared-level.md)): automatic checks, then the reviewer agent, then supervisor samples. 3 attempts. Batch Texts no longer work this way ([ADR 0026](adr/0026-batch-text-generation-on-bedrock-mantle.md)).
 - **Waiting.** The Learner waits up to **20 s**. After that the text appears in Reading when ready.
 - **Private.** The Practice Text record (Learner, level, choices, passage ID) lives in `progress`. Other Learners never see it.
