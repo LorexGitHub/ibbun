@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { collectMigrations, migrate, type Db } from "@ibbun/db";
 
 export { createFakeClearedLevels } from "./fake-cleared-levels.ts";
+export { createFakeComprehensionMarks } from "./fake-comprehension-marks.ts";
 export { createFakeLookups } from "./fake-lookups.ts";
 export { createFakeProgress } from "./fake-progress.ts";
 export { createFakeTexts } from "./fake-texts.ts";

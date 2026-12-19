@@ -101,6 +101,39 @@ export const textsContract = (make: () => Promise<Texts>) => {
     });
   });
 
+  describe("Confidence", () => {
+    it("records a Batch Text with no Confidence and sets it once", async () => {
+      const texts = await make();
+      const l = learner();
+      const text = await texts.record(batch(l, hour(0)));
+      expect(text).toMatchObject({ confidence: null });
+      await texts.setConfidence(l, text.id, "medium");
+      expect(await texts.batchTexts(l)).toEqual([{ ...text, confidence: "medium" }]);
+    });
+
+    it("refuses to set a Confidence twice", async () => {
+      const texts = await make();
+      const l = learner();
+      const text = await texts.record(batch(l, hour(0)));
+      await texts.setConfidence(l, text.id, "low");
+      await expect(texts.setConfidence(l, text.id, "high")).rejects.toThrow(/already/);
+      expect(await texts.batchTexts(l)).toEqual([{ ...text, confidence: "low" }]);
+    });
+
+    it("refuses a Confidence on a text that is not the Learner's Batch Text, or one that is not offered", async () => {
+      const texts = await make();
+      const [l, other] = [learner(), learner()];
+      const mine = await texts.record(batch(l, hour(0)));
+      const practiced = await texts.record(practice(l, hour(0)));
+      await expect(texts.setConfidence(other, mine.id, "high")).rejects.toThrow();
+      await expect(texts.setConfidence(l, practiced.id, "high")).rejects.toThrow();
+      await expect(texts.setConfidence(l, "nope", "high")).rejects.toThrow();
+      await expect(texts.setConfidence(l, mine.id, "green" as never)).rejects.toThrow();
+      expect(await texts.batchTexts(l)).toEqual([mine]);
+      expect(await texts.practiceTexts(l)).toEqual([practiced]);
+    });
+  });
+
   describe("the rolling 24 h count", () => {
     it("counts each kind separately in the 24 h up to the given time", async () => {
       const texts = await make();

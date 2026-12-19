@@ -1,4 +1,4 @@
-import { bigint, boolean, jsonb, pgSchema, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, integer, jsonb, pgSchema, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 // why: only a Drizzle view; the migrations are the source of truth
 const progress = pgSchema("progress");
@@ -23,6 +23,7 @@ export const texts = progress.table("texts", {
   passageId: uuid("passage_id").notNull(),
   at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
   detail: jsonb("detail").notNull(),
+  confidence: text("confidence"),
 });
 
 export const textReads = progress.table("text_reads", {
@@ -50,3 +51,14 @@ export const clearedLevels = progress.table(
   },
   (t) => [primaryKey({ columns: [t.learnerId, t.level] })],
 );
+
+export const comprehensionMarks = progress.table("comprehension_marks", {
+  id: uuid("id").primaryKey(),
+  seq: bigint("seq", { mode: "number" }).generatedAlwaysAsIdentity(),
+  learnerId: uuid("learner_id").notNull(),
+  batchTextId: uuid("batch_text_id").notNull(),
+  grammarPointId: uuid("grammar_point_id").notNull(),
+  occurrence: integer("occurrence").notNull(),
+  mark: text("mark").notNull(),
+  at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
+});
