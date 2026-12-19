@@ -1,5 +1,8 @@
 export { createClearedLevels } from "./cleared-levels-postgres.ts";
 export { isLevelCleared, type ClearedLevel, type ClearedLevels } from "./cleared-levels.ts";
+export { createComprehensionMarks } from "./comprehension-marks-postgres.ts";
+export { NewComprehensionMark, type ComprehensionMark, type ComprehensionMarks } from "./comprehension-marks.ts";
+export { Confidence, decideConfidence, type ConfidenceOutcome } from "./confidence.ts";
 export { createLookups } from "./lookups-postgres.ts";
 export { NewLookup, type Lookup, type Lookups } from "./lookups.ts";
 export { createProgress } from "./progress-postgres.ts";
