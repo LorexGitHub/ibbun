@@ -6,7 +6,6 @@ import type { ExampleCheck, ExplanationCheck } from "./checks.ts";
 import type { ExampleDraft, ExplanationDraft } from "./drafts.ts";
 import type { GrammarFieldsDraft } from "../rubrics/grammar-fields/index.ts";
 import { practiceTextValues, type PracticeTextCheck, type PracticeTextDraft } from "../rubrics/practice-text/index.ts";
-import { batchTextValues, type BatchTextCheck, type BatchTextDraft } from "../rubrics/reading-passage/index.ts";
 import { grammarFieldsValues, type GrammarFieldsCheck } from "../rubrics/grammar-fields/index.ts";
 import { fill, rubricFor, type Rubric } from "./rubrics.ts";
 
@@ -39,14 +38,10 @@ const readings = (found: ReadingDisagreement[]): string =>
 const answerLines = (draft: ExampleDraft): string =>
   draft.answers.map((x) => `- ${x.kind}: ${x.written}${x.reading ? ` (${x.reading})` : ""}${x.message ? ` — ${x.message}` : ""}`).join("\n") || "none";
 
-type Reviewed = ExampleDraft | ExplanationDraft | GrammarFieldsDraft | BatchTextDraft | PracticeTextDraft;
-type Checked = ExampleCheck | ExplanationCheck | GrammarFieldsCheck | BatchTextCheck | PracticeTextCheck;
+type Reviewed = ExampleDraft | ExplanationDraft | GrammarFieldsDraft | PracticeTextDraft;
+type Checked = ExampleCheck | ExplanationCheck | GrammarFieldsCheck | PracticeTextCheck;
 
 const promptFor = (draft: Reviewed, check: Checked) => {
-  if (draft.kind === "reading-passage") {
-    const rubric = rubricFor("reading-passage");
-    return { rubric, prompt: fill(rubric.template, batchTextValues(draft, check as BatchTextCheck)) };
-  }
   if (draft.kind === "practice-text") {
     const rubric = rubricFor("practice-text");
     return { rubric, prompt: fill(rubric.template, practiceTextValues(draft)) };
@@ -90,7 +85,7 @@ const promptFor = (draft: Reviewed, check: Checked) => {
 };
 
 // why: whole texts have no single target whose reading the Learner is asked for, so only low confidence escalates them.
-const WHOLE_TEXTS = new Set<Reviewed["kind"]>(["reading-passage", "practice-text"]);
+const WHOLE_TEXTS = new Set<Reviewed["kind"]>(["practice-text"]);
 
 export type Asked = { answer: ReviewerAnswer; model: string } | { unusable: string; model: string };
 

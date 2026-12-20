@@ -1,0 +1,180 @@
+import { randomUUID } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
+import { ContentGenerate, ContentReview } from "@ibbun/content-graph/jobs";
+import { createFakeJobs, handler } from "@ibbun/jobs";
+import { createFakeLlm, loadLlmConfig, type FakeLlmCall } from "@ibbun/llm";
+import { createFakeNlp, type Token } from "@ibbun/nlp";
+import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
+import type { NewPracticeText } from "@ibbun/progress";
+import type { LearnerId } from "@ibbun/shared";
+import { practiceTextDrafts, practiceTextValues } from "./index.ts";
+import { DEFAULT_CONFIG } from "../../src/config.ts";
+import { rubricFor } from "../../src/rubrics.ts";
+import { reviewRun } from "../../src/review-job.ts";
+import { DEFAULT_SAMPLING } from "../../sampling/config.ts";
+import { createSampling } from "../../sampling/sampler.ts";
+import { createMemoryStore } from "../../sampling/store.ts";
+
+const learnerId = randomUUID() as LearnerId;
+const tok = (surface: string): Token => ({ surface, lemma: surface, reading: surface, partOfSpeech: ["名詞", "普通名詞", "一般"], conjugation: null });
+const nlp = createFakeNlp(["水", "みず", "を", "飲む", "酒", "。"].map(tok));
+
+type Line = { text: string; translationEn: string; speaker?: "男" | "女" };
+const WATER: Line[] = [{ text: "水を飲む。", translationEn: "I drink water." }];
+
+type Plan = { given: "used" | "unused"; length: { min: number; max: number } };
+
+const world = async (lines: Line[] = WATER, passage: { form?: "prose" | "dialogue"; questions?: { question: string; choices: string[]; answer: number }[] } = {}, opts: { plan?: Plan } = {}) => {
+  const graph = emptyGraph();
+  const a = createFakeAuthoring(graph);
+  const texts = createFakeTexts();
+  const authored = randomUUID();
+  graph.provenance.push({ id: authored, source: { kind: "authored", by: "test" }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
+  const approved = { approval: "approved" as const, retired: false, provenanceId: authored };
+  const word = (form: string, level: "N5" | "N1") => {
+    const id = randomUUID();
+    graph.word.push({ id, priorityTags: [], usuallyKana: false, ...approved });
+    graph.wordForm.push({ id: randomUUID(), wordId: id, position: 0, text: form, ...approved });
+    graph.levelCandidate.push({ id: randomUUID(), studyItemId: id, level, kind: "list", ...approved });
+    return id;
+  };
+  word("水", "N5");
+  word("飲む", "N5");
+  word("酒", "N1");
+  const drink = randomUUID();
+  graph.studyItem.push({ id: drink, type: "grammar_point", ...approved });
+  graph.grammarPoint.push({ studyItemId: drink, title: "〜を飲む", forms: [], formation: [], register: "neutral", meaning: "to drink something", notes: null, matcherRule: { pattern: [{ lemma: "飲む" }] } });
+
+  const unused = randomUUID();
+  graph.studyItem.push({ id: unused, type: "grammar_point", ...approved });
+  graph.grammarPoint.push({ studyItemId: unused, title: "〜ほしい", forms: [], formation: [], register: "neutral", meaning: "to want", notes: null, matcherRule: { pattern: [{ lemma: "ほしい" }] } });
+  const plan = opts.plan && { givenIds: [opts.plan.given === "used" ? drink : unused], length: opts.plan.length };
+
+  const passageId = randomUUID();
+  const at = "2026-11-15T09:00:00.000Z";
+  const record: NewPracticeText = { kind: "practice", learnerId, passageId, at, level: "N5", passageType: "any", length: "short", topic: "food" };
+  const recorded = await texts.record(record);
+  const reason = `practice-text ${JSON.stringify({ learnerId, practiceTextId: recorded.id, plan })}`;
+  const request = await a.requestGeneration({ targetId: passageId, kind: "practice-text", reason });
+  const run = await a.recordGenerationRun({ requestId: request.id, model: "gemma4:12b", promptTemplateVersion: "t/1", inputs: [], tokens: 10, cost: 0 });
+  const generated = randomUUID();
+  graph.provenance.push({ id: generated, source: { kind: "generated", model: "gemma4:12b", promptTemplateVersion: "t/1", generationRunId: run.id }, licence: "ibbun", author: null, sourceUrl: null, inputs: [] });
+  const draft = { approval: "draft" as const, retired: false, provenanceId: generated };
+  graph.readingPassage.push({ id: passageId, title: "水", form: passage.form ?? "prose", comprehensionQuestions: passage.questions ?? [], ...draft });
+  const sentences = lines.map((line, position) => {
+    const id = randomUUID();
+    graph.sentence.push({ id, text: line.text, translationEn: line.translationEn, tokens: [], unlevelledWordCount: 0, ...draft });
+    graph.passageContainsSentence.push({ id: randomUUID(), passageId, sentenceId: id, position, speaker: line.speaker ?? null, ...draft });
+    return id;
+  });
+  return { graph, a, texts, passageId, sentences, request, run };
+};
+type World = Awaited<ReturnType<typeof world>>;
+
+const verdicts = (criteria: string[], failing: string[] = []) => (call: FakeLlmCall) => {
+  void call;
+  return {
+    verdicts: criteria.map((criterion) => ({ criterion, pass: !failing.includes(criterion), note: failing.includes(criterion) ? `${criterion} is off` : "ok" })),
+    confidence: 0.95,
+    bothReadingsAcceptable: false,
+  };
+};
+const PRACTICE = rubricFor("practice-text").criteria;
+
+const review = async (w: World, answer: (call: FakeLlmCall) => unknown) => {
+  const jobs = createFakeJobs();
+  const llm = createFakeLlm({ config: loadLlmConfig({}), answer });
+  const progress = createFakeProgress();
+  const sampling = createSampling({ store: createMemoryStore(), authoring: w.a, progress, jobs, config: DEFAULT_SAMPLING });
+  const deps = { authoring: w.a, nlp, llm, jobs, config: DEFAULT_CONFIG, sampling, progress, texts: w.texts };
+  const generated: unknown[] = [];
+  await jobs.work([handler(ContentGenerate, async (p) => void generated.push(p)), handler(ContentReview, (p) => reviewRun(deps, p))]);
+  await jobs.enqueue(ContentReview, { requestId: w.request.id, runId: w.run.id });
+  await jobs.drain();
+  return { llm, generated };
+};
+
+const approvals = (w: World) => ({
+  passage: w.graph.readingPassage[0]!.approval,
+  sentences: w.graph.sentence.filter((s) => (w.sentences as string[]).includes(s.id)).map((s) => s.approval),
+  links: w.graph.passageContainsSentence.map((l) => l.approval),
+});
+
+describe("reviewing against what the generator was given", () => {
+  const FIT = { given: "used", length: { min: 1, max: 20 } } as const;
+
+  it("rejects a Practice Text that leaves out its weakest points, or is too long", async () => {
+    const unused = await world(WATER, {}, { plan: { ...FIT, given: "unused" } });
+    const reuse = (await review(unused, verdicts(PRACTICE))).generated;
+    expect(reuse).toEqual([{ requestId: unused.request.id, feedback: "reuse: Only 0 of the 1 given items appear; use at least half. Missing: 「〜ほしい」." }]);
+    const long = await world(WATER, {}, { plan: { ...FIT, length: { min: 1, max: 3 } } });
+    expect((await review(long, verdicts(PRACTICE))).generated).toEqual([{ requestId: long.request.id, feedback: "length: 5 characters; aim for 1–3." }]);
+  });
+
+  it("approves a Practice Text that fits its plan", async () => {
+    const w = await world(WATER, {}, { plan: FIT });
+    await review(w, verdicts(PRACTICE));
+    expect(approvals(w).passage).toBe("approved");
+  });
+});
+
+describe("reviewing a Practice Text", () => {
+  it("approves a passage, and says it has no questions", async () => {
+    const w = await world();
+    const { llm } = await review(w, verdicts(PRACTICE));
+    expect(llm.calls()[0]!.prompt).toContain("none: this is a passage");
+    expect(approvals(w)).toEqual({ passage: "approved", sentences: ["approved"], links: ["approved"] });
+  });
+});
+
+describe("a text that fails only because a Word's level looks wrong", () => {
+  const SAKE: Line[] = [{ text: "水を飲む酒。", translationEn: "Sake to drink with water." }];
+  const wordLevels = (levelLooksWrong: boolean, confidence = 0.9) => (call: FakeLlmCall) =>
+    call.prompt.includes("Words that fail the level check")
+      ? { words: [{ surface: "酒", levelLooksWrong, note: levelLooksWrong ? "酒 is everyday vocabulary" : "N1 is right" }], confidence }
+      : verdicts(PRACTICE)(call);
+
+  it("escalates the Word instead of rejecting the text, and leaves the text a draft", async () => {
+    const w = await world(SAKE);
+    const sake = w.graph.wordForm.find((f) => f.text === "酒")!.wordId;
+    const { llm, generated } = await review(w, wordLevels(true));
+    expect(llm.calls().map((c) => c.role)).toEqual(["reviewer"]);
+    expect(approvals(w)).toEqual({ passage: "draft", sentences: ["draft"], links: ["draft"] });
+    expect(generated).toEqual([]);
+    expect(w.graph.queueEntry.filter((e) => !e.resolved).map((e) => [e.reason, e.recordId])).toEqual([["escalated", sake], ["escalated", w.passageId]]);
+    expect(w.graph.queueEntry.find((e) => e.recordId === sake)!.detail).toMatchObject({ from: "out-of-reach", level: "N1", textId: w.passageId });
+    expect(w.graph.generationRequest.find((r) => r.id === w.request.id)!.status).toBe("in review");
+  });
+
+  it("rejects the text as before when the Word's level is right", async () => {
+    const w = await world(SAKE);
+    const { generated } = await review(w, wordLevels(false));
+    expect(approvals(w).passage).toBe("rejected");
+    expect(generated).toEqual([{ requestId: w.request.id, feedback: "out-of-reach: 「酒」 is N1, above the text's level N5. Replace it." }]);
+    expect(w.graph.queueEntry.filter((e) => e.reason === "escalated")).toEqual([]);
+  });
+
+  it("rejects the text when the reviewer is not sure of its answer", async () => {
+    const w = await world(SAKE);
+    await review(w, wordLevels(true, 0.2));
+    expect(approvals(w).passage).toBe("rejected");
+  });
+});
+
+describe("what the reviewer is told of a recorded text", () => {
+  it("names a Practice Text's topic, or none chosen", async () => {
+    const w = await world();
+    const [draft] = await practiceTextDrafts(w.a, w.texts, w.run.id);
+    expect(practiceTextValues(draft!)).toMatchObject({ topic: "food" });
+    expect(practiceTextValues({ ...draft!, record: { ...draft!.record, topic: undefined } })).toMatchObject({ topic: "none chosen" });
+  });
+
+  it("skips a Practice Text request whose record is gone", async () => {
+    const w = await world();
+    const request = w.graph.generationRequest.find((r) => r.id === w.request.id)!;
+    const { learnerId } = JSON.parse(request.reason.slice("practice-text ".length));
+    request.reason = `practice-text ${JSON.stringify({ learnerId, practiceTextId: randomUUID() })}`;
+    expect(await practiceTextDrafts(w.a, w.texts, w.run.id)).toEqual([]);
+  });
+});

@@ -8,7 +8,7 @@ import type { ApprovalConfig } from "./config.ts";
 import { draftsOfRun, type Draft } from "./drafts.ts";
 import { checkGrammarFields, type GrammarFieldsCheck } from "../rubrics/grammar-fields/index.ts";
 import { checkPracticeText, type PracticeTextCheck } from "../rubrics/practice-text/index.ts";
-import { checkBatchText, type BatchTextCheck } from "../rubrics/reading-passage/index.ts";
+import { reviewBatchText, type BatchTextDraft } from "../rubrics/batch-text/index.ts";
 import { retry } from "./retry.ts";
 import { escalateWords, outOfReachWords, wordsWithWrongLevel } from "./word-levels.ts";
 import type { Sampling } from "../sampling/sampler.ts";
@@ -20,20 +20,21 @@ const CHECKS: Decider = { kind: "derived", process: "content-approval/automatic-
 
 type Result = Judgement | { outcome: "held" };
 
-const decideUnit = async (a: Authoring, draft: Draft, outcome: DecisionOutcome, decider: Decider, reason?: string, verdicts: Review["verdicts"] = []) => {
+type Reviewable = Exclude<Draft, BatchTextDraft>;
+
+const decideUnit = async (a: Authoring, draft: Reviewable, outcome: DecisionOutcome, decider: Decider, reason?: string, verdicts: Review["verdicts"] = []) => {
   const levels = outcome === "approved" && draft.kind === "grammar-fields" ? draft.levels : [];
   const records = outcome === "escalated" ? [draft.primary] : [...levels, ...draft.records];
   for (const { table, id } of records) await a.decide({ recordTable: table, recordId: id, outcome, decider, reason, verdicts });
 };
 
-const automatic = (a: Authoring, d: ReviewDeps, draft: Draft): Promise<ExampleCheck | ExplanationCheck | GrammarFieldsCheck | BatchTextCheck | PracticeTextCheck> => {
+const automatic = (a: Authoring, d: ReviewDeps, draft: Reviewable): Promise<ExampleCheck | ExplanationCheck | GrammarFieldsCheck | PracticeTextCheck> => {
   if (draft.kind === "example") return checkExample(a, d.nlp, d.config, draft);
-  if (draft.kind === "reading-passage") return checkBatchText(a, d.nlp, d.progress, draft);
   if (draft.kind === "practice-text") return checkPracticeText(a, d.nlp, d.progress, draft);
   return draft.kind === "grammar-fields" ? checkGrammarFields(a, draft) : checkExplanation(a, draft);
 };
 
-const approve = async (d: ReviewDeps, draft: Draft, requestId: string, decider: Extract<Decider, { kind: "reviewer" }>, verdicts: Review["verdicts"]): Promise<Result> => {
+const approve = async (d: ReviewDeps, draft: Reviewable, requestId: string, decider: Extract<Decider, { kind: "reviewer" }>, verdicts: Review["verdicts"]): Promise<Result> => {
   const { model, rubricVersion } = decider;
   const gate = await d.sampling.admit({ kind: draft.kind, model, rubricVersion, primary: draft.primary, unit: draft.records, requestId });
   if (gate === "hold") return { outcome: "held" };
@@ -41,24 +42,23 @@ const approve = async (d: ReviewDeps, draft: Draft, requestId: string, decider: 
   return { outcome: "approved" };
 };
 
-const escalateWordLevels = async (d: ReviewDeps, draft: Draft, check: PracticeTextCheck | BatchTextCheck): Promise<Judgement | undefined> => {
-  if (draft.kind !== "reading-passage" && draft.kind !== "practice-text") return undefined;
+const escalateWordLevels = async (d: ReviewDeps, draft: Reviewable, check: PracticeTextCheck): Promise<Judgement | undefined> => {
+  if (draft.kind !== "practice-text") return undefined;
   const words = outOfReachWords(check.sentences, check.failures);
-  const level = draft.kind === "reading-passage" ? (draft.level ?? "Unlevelled") : draft.record.level;
-  const found = words && (await wordsWithWrongLevel(d.llm, d.config.minConfidence, level, words, check.sentences));
+  const found = words && (await wordsWithWrongLevel(d.llm, d.config.minConfidence, draft.record.level, words, check.sentences));
   if (!found) return undefined;
-  await escalateWords(d.authoring, draft.primary.id, level, found);
+  await escalateWords(d.authoring, draft.primary.id, draft.record.level, found);
   const reason = `${found.words.map((w) => `${w.surface} (${w.level})`).join("、")}: the JLPT Level looks wrong`;
   await decideUnit(d.authoring, draft, "escalated", { kind: "reviewer", model: found.model, rubricVersion: found.rubricVersion }, reason);
   return { outcome: "escalated", reason };
 };
 
-const decideDraft = async (d: ReviewDeps, draft: Draft, requestId: string): Promise<Result> => {
+const decideDraft = async (d: ReviewDeps, draft: Reviewable, requestId: string): Promise<Result> => {
   const a = d.authoring;
   const check = await automatic(a, d, draft);
   if (draft.kind === "example") await a.update("sentence", { id: draft.sentence.id }, { tokens: (check as ExampleCheck).tokens });
   if (check.failures.length) {
-    const escalated = await escalateWordLevels(d, draft, check as PracticeTextCheck | BatchTextCheck);
+    const escalated = await escalateWordLevels(d, draft, check as PracticeTextCheck);
     if (escalated) return escalated;
     const reason = check.failures.map((f) => `${f.check}: ${f.message}`).join("\n");
     await decideUnit(a, draft, "rejected", CHECKS, reason);
@@ -91,6 +91,9 @@ export const reviewRun = async (d: ReviewDeps, { requestId, runId }: { requestId
   if (!drafts.length) return;
   await d.authoring.setGenerationStatus(requestId, "in review");
   const results: Result[] = [];
-  for (const draft of drafts) results.push(await decideDraft(d, draft, requestId));
-  await settle(d, requestId, results);
+  for (const draft of drafts) {
+    if (draft.kind === "batch-text") await reviewBatchText(d, draft);
+    else results.push(await decideDraft(d, draft, requestId));
+  }
+  if (results.length) await settle(d, requestId, results);
 };

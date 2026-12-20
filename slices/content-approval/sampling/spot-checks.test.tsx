@@ -54,9 +54,9 @@ describe("spot-checks screen", () => {
     expect(render()).not.toContain("Calibrating");
   });
 
-  it("names the Batch Text and Practice Text kinds", () => {
-    const html = render({ kinds: [kind({ kind: "reading-passage" }), kind({ kind: "practice-text" })] });
-    expect(html).toContain("Batch Texts");
+  it("names the Practice Text kind and has no Batch Text card", () => {
+    const html = render({ kinds: [kind({ kind: "grammar-fields" }), kind({ kind: "practice-text" })] });
+    expect(html).not.toContain("Batch Texts");
     expect(html).toContain("Practice Texts");
   });
 
