@@ -17,7 +17,7 @@ const pointLines = async (a: Authoring, { batch, earlier }: BatchTextDraft): Pro
 export const askForProblems = async (d: { authoring: Authoring; llm: Llm }, draft: BatchTextDraft): Promise<Problem[] | undefined> => {
   const rubric = rubricFor("batch-text");
   const prompt = fill(rubric.template, {
-    level: draft.level ?? "Unlevelled",
+    level: draft.level === null ? "Unlevelled" : draft.level,
     points: await pointLines(d.authoring, draft),
     sentences: draft.lines.map(({ sentence }) => sentence.text).join("\n"),
   });
