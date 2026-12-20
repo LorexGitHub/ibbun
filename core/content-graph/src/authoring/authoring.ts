@@ -58,6 +58,7 @@ export type Authoring = {
   claimGeneration(id: string): Promise<boolean>;
   releaseGeneration(id: string): Promise<void>;
   failAttempt(id: string): Promise<GenerationRequest>;
+  failGeneration(id: string): Promise<GenerationRequest>;
   recordGenerationRun(run: Omit<GenerationRun, "id" | "at">): Promise<GenerationRun>;
 
   enqueue(entry: NewQueueEntry): Promise<QueueEntry>;
@@ -160,11 +161,11 @@ const decide = async (tx: Store, clock: Clock, { verdicts = [], reason = null, .
   return row;
 };
 
-const failAttempt = async (tx: Store, clock: Clock, id: string): Promise<GenerationRequest> => {
+const settleRequest = async (tx: Store, clock: Clock, id: string, attemptsAdded: number): Promise<GenerationRequest> => {
   const [request] = await tx.rows("generationRequest", { id });
   if (!request) throw new Error(`no Generation Request ${id}`);
-  const attempts = request.attempts + 1;
-  const status: GenerationStatus = attempts >= MAX_ATTEMPTS ? "failed" : "open";
+  const attempts = request.attempts + attemptsAdded;
+  const status: GenerationStatus = attemptsAdded === 0 || attempts >= MAX_ATTEMPTS ? "failed" : "open";
   await tx.update("generationRequest", { id }, { attempts, status });
   if (status === "failed") await rules(tx, clock).enqueue({ reason: "generation failed", generationRequestId: id, recordId: request.targetId });
   return { ...request, attempts, status };
@@ -250,7 +251,8 @@ export const authoring = (s: Store, clock: Clock = systemClock): Authoring => {
       s.update("generationRequest", { id: id(requestId, "generation request id") }, { status: input.parseInput(input.GenerationStatusInput, status, "status") }),
     claimGeneration: async (requestId) => s.claim("generationRequest", { id: id(requestId, "generation request id"), status: "open" }, { status: "in review" }),
     releaseGeneration: async (requestId) => s.update("generationRequest", { id: id(requestId, "generation request id"), status: "in review" }, { status: "open" }),
-    failAttempt: async (requestId) => s.atomically((tx) => failAttempt(tx, clock, id(requestId, "generation request id"))),
+    failAttempt: async (requestId) => s.atomically((tx) => settleRequest(tx, clock, id(requestId, "generation request id"), 1)),
+    failGeneration: async (requestId) => s.atomically((tx) => settleRequest(tx, clock, id(requestId, "generation request id"), 0)),
     recordGenerationRun: async (run) => {
       const row: GenerationRun = { id: clock.newId(), ...input.parseInput(input.GenerationRunInput, run, "generation run"), at: clock.now() };
       await s.insert("generationRun", [row]);

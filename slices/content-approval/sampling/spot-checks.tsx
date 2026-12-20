@@ -12,7 +12,7 @@ const REASON_NOTE: Record<string, string> = {
   "re-review": "queued by you for re-review",
 };
 
-const KIND_LABEL: Record<KindReport["kind"], string> = { example: "Examples", "japanese-explanation": "Japanese Explanations", "grammar-fields": "Grammar Point fields", "reading-passage": "Batch Texts", "practice-text": "Practice Texts" };
+const KIND_LABEL: Record<KindReport["kind"], string> = { example: "Examples", "japanese-explanation": "Japanese Explanations", "grammar-fields": "Grammar Point fields", "practice-text": "Practice Texts" };
 
 const kindLabel = (kind: KindReport["kind"]) => KIND_LABEL[kind];
 

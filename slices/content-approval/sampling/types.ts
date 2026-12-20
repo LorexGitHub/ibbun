@@ -1,6 +1,6 @@
 import type { Rec } from "../src/drafts.ts";
 
-export const SAMPLE_KINDS = ["example", "japanese-explanation", "grammar-fields", "reading-passage", "practice-text"] as const;
+export const SAMPLE_KINDS = ["example", "japanese-explanation", "grammar-fields", "practice-text"] as const;
 export type SampleKind = (typeof SAMPLE_KINDS)[number];
 
 export type SampleReason = "calibration" | "random" | "held" | "re-review";

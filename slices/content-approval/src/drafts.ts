@@ -2,7 +2,7 @@ import type { Authoring, RecordTable, Row } from "@ibbun/content-graph/authoring
 import type { Texts } from "@ibbun/progress";
 import { grammarFieldsDrafts, type GrammarFieldsDraft } from "../rubrics/grammar-fields/index.ts";
 import { practiceTextDrafts, type PracticeTextDraft } from "../rubrics/practice-text/index.ts";
-import { batchTextDrafts, type BatchTextDraft } from "../rubrics/reading-passage/index.ts";
+import { batchTextDrafts, type BatchTextDraft } from "../rubrics/batch-text/index.ts";
 
 export type Rec = { table: RecordTable; id: string };
 
@@ -29,7 +29,7 @@ export const RUBRIC_KIND: Record<string, Draft["kind"] | undefined> = {
   answer_data: "example",
   japanese_explanation: "japanese-explanation",
   "grammar-fields": "grammar-fields",
-  "batch-text": "reading-passage",
+  "batch-text": "batch-text",
   "practice-text": "practice-text",
 };
 
@@ -65,7 +65,7 @@ export const draftsOfRun = async (a: Authoring, texts: Texts, requestKind: strin
     return Promise.all(examples.map((example) => exampleDraft(a, example)));
   }
   if (kind === "grammar-fields") return grammarFieldsDrafts(a, runId);
-  if (kind === "reading-passage") return batchTextDrafts(a, texts, runId);
+  if (kind === "batch-text") return batchTextDrafts(a, texts, runId);
   if (kind === "practice-text") return practiceTextDrafts(a, texts, runId);
   const explanations = await inEachProvenance(ids, (provenanceId) => a.rows("japaneseExplanation", { provenanceId, approval: "draft" }));
   return explanations.map((explanation) => {

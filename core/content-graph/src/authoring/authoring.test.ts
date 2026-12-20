@@ -444,6 +444,15 @@ const contract = (make: () => Promise<Harness>) => {
       await expect(a.failAttempt(randomUUID())).rejects.toThrow(/no Generation Request/);
     });
 
+    it("fails a request at once, whatever its attempts, and queues it as generation failed", async () => {
+      const { a, item } = await given("approved");
+      const request = await a.requestGeneration({ targetId: item, kind: "examples", reason: "manual" });
+      expect(await a.failGeneration(request.id)).toMatchObject({ attempts: 0, status: "failed" });
+      expect((await a.queue({ reason: "generation failed" })).map((e) => e.generationRequestId)).toContain(request.id);
+      await expect(a.failGeneration(randomUUID())).rejects.toThrow(/no Generation Request/);
+      await expect(a.failGeneration("x")).rejects.toThrow();
+    });
+
     it("records a Generation Run", async () => {
       const { a, item } = await given("approved");
       const request = await a.requestGeneration({ targetId: item, kind: "examples", reason: "manual" });

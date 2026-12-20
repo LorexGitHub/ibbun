@@ -57,7 +57,6 @@ describe("the spot-check API", () => {
       { kind: "example", paused: false, calibrationLeft: 4, sampled: 0, errorRate: 0 },
       { kind: "japanese-explanation", paused: false },
       { kind: "grammar-fields", paused: false },
-      { kind: "reading-passage", paused: false },
       { kind: "practice-text", paused: false },
     ]);
   });
