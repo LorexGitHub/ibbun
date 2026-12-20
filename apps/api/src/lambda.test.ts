@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.stubEnv("DATABASE_URL", "postgres://nobody@127.0.0.1:1/none");
 vi.stubEnv("AUTH_SECRET", "lambda-test-secret-0123456789abcdef");
-vi.stubEnv("APP_URL", "https://mojibun.example");
+vi.stubEnv("APP_URL", "https://ibbun.example");
 vi.stubEnv("SSM_PARAMETER_PATH", undefined);
 
 const context = {

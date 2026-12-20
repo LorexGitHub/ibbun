@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { withBodyHash } from "./body-hash.ts";
 
-const ORIGIN = "https://mojibun.example";
+const ORIGIN = "https://ibbun.example";
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
 const sent = async (input: string, init?: RequestInit) => {
