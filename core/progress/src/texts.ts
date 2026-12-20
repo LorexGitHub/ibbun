@@ -34,6 +34,7 @@ export type BatchText = z.output<typeof NewBatchText> & { id: string; confidence
 export type PracticeText = z.output<typeof NewPracticeText> & { id: string };
 export type Text = BatchText | PracticeText;
 export type TextKind = Text["kind"];
+export type BatchConfidence = { passageId: string; confidence: Confidence | null; at: string };
 
 const DAY_MS = 86_400_000;
 
@@ -46,6 +47,7 @@ export type Texts = {
   readAt(learnerId: LearnerId, textId: string, tx?: DbOrTx): Promise<string | null>;
   countLast24h(learnerId: LearnerId, kind: TextKind, at: Date, tx?: DbOrTx): Promise<number>;
   setConfidence(learnerId: LearnerId, textId: string, confidence: Confidence, tx?: DbOrTx): Promise<void>;
+  batchConfidencesSince(since: Date, tx?: DbOrTx): Promise<BatchConfidence[]>;
 };
 
 export type TextStore = {
@@ -54,6 +56,7 @@ export type TextStore = {
   markRead(learnerId: LearnerId, textId: string, at: Date, tx?: DbOrTx): Promise<void>;
   reads(learnerId: LearnerId, tx?: DbOrTx): Promise<Map<string, string>>;
   setConfidenceOnce(textId: string, confidence: Confidence, tx?: DbOrTx): Promise<boolean>;
+  batchSince(since: Date, tx?: DbOrTx): Promise<BatchText[]>;
 };
 
 export const createTextsOver = (store: TextStore, newId: () => string): Texts => {
@@ -90,6 +93,10 @@ export const createTextsOver = (store: TextStore, newId: () => string): Texts =>
       const reads = await store.reads(learnerId, tx);
       const read = reads.get(id);
       return read === undefined ? null : read;
+    },
+    async batchConfidencesSince(since, tx) {
+      const from = parseStrict(Instant, since, "since");
+      return (await store.batchSince(from, tx)).map(({ passageId, confidence, at }) => ({ passageId, confidence, at }));
     },
     practiceTexts: async (learnerId, tx) => (await store.read(learnerId, "practice", tx)) as PracticeText[],
     async countLast24h(learnerId, kind, at, tx) {

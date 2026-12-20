@@ -15,6 +15,7 @@ export {
   NewBatchText,
   NewPracticeText,
   NewText,
+  type BatchConfidence,
   type BatchText,
   type PracticeText,
   type Text,

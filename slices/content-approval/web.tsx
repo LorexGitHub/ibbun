@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Pill, State } from "@ibbun/ui";
+import { ConfidenceRoute } from "./confidence/confidence-row.tsx";
 import { SpotChecksRoute } from "./sampling/spot-checks.tsx";
 import { QueueWire, readWire, type QueueItem } from "./src/wire.ts";
 
@@ -94,7 +95,12 @@ const QueueRoute = () => {
     await resolveEntry(id);
     await refresh();
   };
-  return <QueueScreen {...loaded} filter={filter} onFilter={setFilter} onResolve={resolve} />;
+  return (
+    <>
+      <ConfidenceRoute />
+      <QueueScreen {...loaded} filter={filter} onFilter={setFilter} onResolve={resolve} />
+    </>
+  );
 };
 
 export const routes = [

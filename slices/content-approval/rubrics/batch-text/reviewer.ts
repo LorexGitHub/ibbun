@@ -22,7 +22,7 @@ export const askForProblems = async (d: { authoring: Authoring; llm: Llm }, draf
     sentences: draft.lines.map(({ sentence }) => sentence.text).join("\n"),
   });
   const record = (model: string, usage: { inputTokens: number; outputTokens: number }, cost: number) =>
-    d.authoring.recordGenerationRun({ requestId: draft.requestId, model, promptTemplateVersion: rubric.version, inputs: draft.batch.map((item) => item.id), tokens: usage.inputTokens + usage.outputTokens, cost });
+    d.authoring.recordGenerationRun({ requestId: draft.requestId, model, promptTemplateVersion: rubric.version, inputs: draft.batch.map((item) => item.id), tokens: usage.inputTokens + usage.outputTokens, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, cost });
   for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
     try {
       const result = await d.llm.review({ system: `Flag problems in the text. Rubric ${rubric.version}.`, prompt, output: ReviewerProblems });

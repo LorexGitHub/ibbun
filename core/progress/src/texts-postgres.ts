@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, isNull } from "drizzle-orm";
 import type { Db, DbOrTx } from "@ibbun/db";
 import { textReads, texts } from "../db/progress-tables.ts";
 import { z } from "zod";
 import { Confidence } from "./confidence.ts";
 import { parseStrict } from "./parse.ts";
-import { createTextsOver, NewText, type Text, type Texts } from "./texts.ts";
+import { createTextsOver, NewText, type BatchText, type Text, type Texts } from "./texts.ts";
 
 const Detail = z.record(z.string(), z.unknown());
 
@@ -38,6 +38,14 @@ export const createTexts = (db: Db): Texts =>
           .where(and(eq(texts.learnerId, learnerId), eq(texts.kind, kind)))
           .orderBy(asc(texts.at), asc(texts.seq));
         return rows.map(toText);
+      },
+      async batchSince(since, tx: DbOrTx = db) {
+        const rows = await tx
+          .select()
+          .from(texts)
+          .where(and(eq(texts.kind, "batch"), gte(texts.at, since)))
+          .orderBy(asc(texts.at), asc(texts.seq));
+        return rows.map(toText).filter((t): t is BatchText => t.kind === "batch");
       },
       async markRead(learnerId, textId, at, tx: DbOrTx = db) {
         await tx.insert(textReads).values({ textId, learnerId, at }).onConflictDoNothing();

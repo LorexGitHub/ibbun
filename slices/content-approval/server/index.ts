@@ -8,6 +8,8 @@ import { createLlmFromEnv } from "@ibbun/llm";
 import { createMail, mailConfigFromEnv } from "@ibbun/mail";
 import { createSudachiNlp } from "@ibbun/nlp";
 import { createProgress, createTexts } from "@ibbun/progress";
+import { createConfidenceApi } from "../confidence/api.ts";
+import { DEFAULT_CONFIDENCE } from "../confidence/config.ts";
 import { createSamplingApi } from "../sampling/api.ts";
 import { DEFAULT_SAMPLING } from "../sampling/config.ts";
 import { createPostgresStore } from "../sampling/postgres.ts";
@@ -27,6 +29,7 @@ const authoring = createAuthoring(db);
 const queueJobs = createSqsJobsFromEnv(env);
 
 const progress = createProgress(db);
+const texts = createTexts(db);
 const sampling = createSampling({ store: createPostgresStore(db), authoring, progress, jobs: queueJobs, config: DEFAULT_SAMPLING });
 
 const reviewDeps = once(() => ({
@@ -37,7 +40,7 @@ const reviewDeps = once(() => ({
   config: DEFAULT_CONFIG,
   sampling,
   progress,
-  texts: createTexts(db),
+  texts,
 }));
 
 const sessions = once(
@@ -53,6 +56,7 @@ const resolver = { resolve: (headers: Headers) => sessions().resolve(headers) };
 
 export const api = new Hono()
   .route("/", createQueueApi({ authoring, sessions: resolver }))
-  .route("/sampling", createSamplingApi({ authoring, sampling, sessions: resolver }));
+  .route("/sampling", createSamplingApi({ authoring, sampling, sessions: resolver }))
+  .route("/confidence", createConfidenceApi({ authoring, texts, sessions: resolver, now: () => new Date(), config: DEFAULT_CONFIDENCE }));
 
 export const jobs = [handler(ContentReview, (payload) => reviewRun(reviewDeps(), payload))];

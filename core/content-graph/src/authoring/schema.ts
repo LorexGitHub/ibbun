@@ -41,6 +41,8 @@ export const generationRun = contentGraph.table("generation_run", {
   promptTemplateVersion: text("prompt_template_version").notNull(),
   inputs: jsonb("inputs").$type<unknown[]>().notNull(),
   tokens: integer("tokens").notNull(),
+  inputTokens: integer("input_tokens"),
+  outputTokens: integer("output_tokens"),
   cost: doublePrecision("cost").notNull(),
   at: timestamp("at", { withTimezone: true }).notNull(),
 });
