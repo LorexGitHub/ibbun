@@ -5,7 +5,7 @@ import { behindCloudFront, VIEWER_IP_HEADER } from "./cloudfront.ts";
 const echo = new Hono().all("*", async (c) =>
   c.json({ url: c.req.url, method: c.req.method, ip: c.req.header("x-forwarded-for") ?? null, body: await c.req.text() }),
 );
-const viewer = behindCloudFront("https://mojibun.example", echo);
+const viewer = behindCloudFront("https://ibbun.example", echo);
 
 describe("behind CloudFront", () => {
   it("serves each request on the app's origin, whatever host and protocol reached the function URL", async () => {
@@ -13,7 +13,7 @@ describe("behind CloudFront", () => {
       method: "POST",
       body: "{}",
     });
-    expect(await response.json()).toMatchObject({ url: "https://mojibun.example/api/auth/sign-in?next=%2Freviews", method: "POST", body: "{}" });
+    expect(await response.json()).toMatchObject({ url: "https://ibbun.example/api/auth/sign-in?next=%2Freviews", method: "POST", body: "{}" });
   });
 
   it("takes the viewer's IP from the edge's viewer header, not from a forwarded-for the viewer could write", async () => {

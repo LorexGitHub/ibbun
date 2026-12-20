@@ -9,9 +9,9 @@ const store: ReadParameters = async (path) => [
 
 describe("secrets from SSM", () => {
   it("adds every parameter under SSM_PARAMETER_PATH, named by its last segment, over the environment", async () => {
-    const env = await withSecrets({ SSM_PARAMETER_PATH: "/mojibun/prod", AUTH_SECRET: "stale", APP_URL: "https://m.example" }, store);
+    const env = await withSecrets({ SSM_PARAMETER_PATH: "/ibbun/prod", AUTH_SECRET: "stale", APP_URL: "https://m.example" }, store);
     expect(env).toEqual({
-      SSM_PARAMETER_PATH: "/mojibun/prod",
+      SSM_PARAMETER_PATH: "/ibbun/prod",
       AUTH_SECRET: "from-ssm",
       ANTHROPIC_API_KEY: "sk-test",
       APP_URL: "https://m.example",
