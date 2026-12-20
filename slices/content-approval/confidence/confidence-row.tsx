@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Card, Loading } from "@ibbun/ui";
-import { ConfidenceWire, Range, RANGES, readWire, type ConfidenceReport } from "./wire.ts";
+import { ConfidenceWire, RANGES, readWire, type ConfidenceReport, type Range } from "./wire.ts";
 
 export type Loaded = { report?: ConfidenceReport; error?: string };
 
-const RANGE_LABEL: Record<Range, string> = { "7d": "Last 7 days", "30d": "Last 30 days" };
+const RANGE_LABEL: Record<(typeof RANGES)[number], string> = { "7d": "Last 7 days", "30d": "Last 30 days" };
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 const usd = (value: number | null) => (value === null ? "no cost yet" : `$${value.toFixed(4)}`);
@@ -33,7 +33,7 @@ export const ConfidenceRow = ({ report, error, range, onRange }: { report?: Conf
     <h2>Batch Text Confidence</h2>
     <label>
       Range{" "}
-      <select value={range} onChange={(e) => onRange(Range.parse(e.target.value))}>
+      <select value={range} onChange={(e) => RANGES.filter((r) => r === e.target.value).forEach(onRange)}>
         {RANGES.map((r) => (
           <option key={r} value={r}>
             {RANGE_LABEL[r]}
