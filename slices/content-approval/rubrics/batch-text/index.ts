@@ -15,11 +15,11 @@ export type BatchReviewDeps = { authoring: Authoring; nlp: Nlp; llm: Llm; jobs: 
 
 const FEEDBACK_MAX = 5000;
 
-const feedbackOf = (problems: readonly Problem[]): string => {
-  const lines = problems.map(({ sentence, why }) => `「${sentence}」: ${why}`);
-  const fits = lines.reduce<string[]>((kept, line) => (kept.join("\n").length + line.length + 1 <= FEEDBACK_MAX ? [...kept, line] : kept), []);
-  return fits.join("\n");
-};
+const feedbackOf = (problems: readonly Problem[]): string =>
+  problems
+    .map(({ sentence, why }) => `「${sentence}」: ${why}`)
+    .reduce<string[]>((kept, line) => ([...kept, line].join("\n").length <= FEEDBACK_MAX ? [...kept, line] : kept), [])
+    .join("\n");
 
 const show = async ({ authoring: a, texts }: BatchReviewDeps, draft: BatchTextDraft, confidence: Confidence) => {
   if (draft.record.confidence === null) await texts.setConfidence(draft.learnerId, draft.record.id, confidence);

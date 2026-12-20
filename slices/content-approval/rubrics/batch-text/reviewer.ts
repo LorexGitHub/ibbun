@@ -12,14 +12,7 @@ export type Problem = z.output<typeof ReviewerProblems>["problems"][number];
 const ATTEMPTS = 2;
 
 const pointLines = async (a: Authoring, { batch, earlier }: BatchTextDraft): Promise<string> =>
-  (
-    await Promise.all(
-      [...batch, ...earlier].map(async (item) => {
-        const [point] = await a.rows("grammarPoint", { studyItemId: item.id });
-        return `- ${item.title || item.id}: ${point?.meaning ?? "no meaning recorded"}`;
-      }),
-    )
-  ).join("\n");
+  (await Promise.all([...batch, ...earlier].map((item) => a.rows("grammarPoint", { studyItemId: item.id })))).flat().map((point) => `- ${point.title}: ${point.meaning}`).join("\n");
 
 export const askForProblems = async (d: { authoring: Authoring; llm: Llm }, draft: BatchTextDraft): Promise<Problem[] | undefined> => {
   const rubric = rubricFor("batch-text");

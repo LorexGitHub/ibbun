@@ -147,6 +147,14 @@ describe("a Batch Text the reviewer finds clean", () => {
     expect(runs[0]!.tokens).toBeGreaterThan(0);
   });
 
+  it("calls an Unlevelled batch Unlevelled", async () => {
+    const w = await world();
+    const request = w.graph.generationRequest.find((r) => r.id === w.request.id)!;
+    request.reason = request.reason.replace('"level":"N5"', '"level":"unlevelled"');
+    const { llm } = await review(w);
+    expect(llm.calls()[0]!.prompt).toContain("JLPT level Unlevelled");
+  });
+
   it("is High, becomes visible, and has no Approval Decision", async () => {
     const w = await world();
     await review(w);
@@ -197,6 +205,19 @@ describe("a Batch Text the reviewer flags", () => {
     const { feedback } = (generated as { feedback: string }[])[0]!;
     expect(feedback.length).toBeLessThanOrEqual(5000);
     expect(feedback.split("\n").length).toBeLessThan(20);
+  });
+
+  it.each([
+    ["keeps every problem that fits exactly", 160, 9],
+    ["drops the problem that is one character over", 161, 8],
+  ])("%s", async (_, last, kept) => {
+    const w = await world();
+    const line = (length: number) => ({ sentence: "s".repeat(length - 4 - 1), why: "x" });
+    const full = Array.from({ length: 8 }, () => ({ sentence: "s".repeat(300), why: "x".repeat(300) }));
+    const { generated } = await review(w, () => ({ problems: [...full, line(last)] }));
+    const { feedback } = (generated as { feedback: string }[])[0]!;
+    expect(feedback.split("\n")).toHaveLength(kept);
+    expect(feedback.length).toBeLessThanOrEqual(5000);
   });
 
   it("is Medium when the fix passes the checks, without asking the reviewer again", async () => {
