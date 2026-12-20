@@ -22,6 +22,10 @@ export const createFakeTexts = (): Texts => {
         text.confidence = confidence;
         return true;
       },
+      async batchSince(since) {
+        const batch = all.filter((t): t is BatchText => t.kind === "batch" && Date.parse(t.at) >= since.getTime());
+        return structuredClone(batch.sort((x, y) => Date.parse(x.at) - Date.parse(y.at)));
+      },
       async reads(learnerId) {
         return new Map([...reads].filter(([, r]) => r.learnerId === learnerId).map(([id, r]) => [id, r.at]));
       },

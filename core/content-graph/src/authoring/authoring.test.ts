@@ -459,6 +459,39 @@ const contract = (make: () => Promise<Harness>) => {
       const run = await a.recordGenerationRun({ requestId: request.id, model: "sonnet", promptTemplateVersion: "p1", inputs: [item, "gloss"], tokens: 1200, cost: 0.004 });
       expect((await a.rows("generationRun", { id: run.id }))[0]).toEqual(run);
     });
+
+    it("records the input and output tokens of a Generation Run when it has them", async () => {
+      const { a, item } = await given("approved");
+      const request = await a.requestGeneration({ targetId: item, kind: "examples", reason: "manual" });
+      const split = await a.recordGenerationRun({ requestId: request.id, model: "m", promptTemplateVersion: "p1", inputs: [], tokens: 30, inputTokens: 20, outputTokens: 10, cost: 0 });
+      const lump = await a.recordGenerationRun({ requestId: request.id, model: "m", promptTemplateVersion: "p1", inputs: [], tokens: 30, cost: 0 });
+      expect([split.inputTokens, split.outputTokens, lump.inputTokens, lump.outputTokens]).toEqual([20, 10, null, null]);
+      expect((await a.rows("generationRun", { id: split.id }))[0]).toEqual(split);
+      expect((await a.rows("generationRun", { id: lump.id }))[0]).toEqual(lump);
+    });
+
+    it("groups the Generation Runs of a kind by request, for requests that ran since a time", async () => {
+      const { a, item } = await given("approved");
+      const old = await a.requestGeneration({ targetId: randomUUID(), kind: "batch-text", reason: "r" });
+      const oldRun = await a.recordGenerationRun({ requestId: old.id, model: "m", promptTemplateVersion: "p1", inputs: [], tokens: 1, cost: 1 });
+      const since = new Date(oldRun.at.getTime() + 500);
+      const fresh = await a.requestGeneration({ targetId: randomUUID(), kind: "batch-text", reason: "r" });
+      const first = await a.recordGenerationRun({ requestId: fresh.id, model: "m", promptTemplateVersion: "p1", inputs: [], tokens: 1, cost: 1 });
+      const second = await a.recordGenerationRun({ requestId: fresh.id, model: "m", promptTemplateVersion: "p2", inputs: [], tokens: 2, cost: 2 });
+      const other = await a.requestGeneration({ targetId: item, kind: "examples", reason: "r" });
+      await a.recordGenerationRun({ requestId: other.id, model: "m", promptTemplateVersion: "p1", inputs: [], tokens: 1, cost: 1 });
+      const grouped = await a.generationRunsSince("batch-text", since);
+      expect(grouped.map((g) => g.request.id)).toEqual([fresh.id]);
+      expect(grouped[0]!.runs.map((r) => r.id)).toEqual([first.id, second.id]);
+      const keepsEarlierRuns = await a.generationRunsSince("batch-text", new Date(second.at.getTime()));
+      expect(keepsEarlierRuns[0]!.runs).toHaveLength(2);
+    });
+
+    it("refuses a blank kind or an invalid time when grouping Generation Runs", async () => {
+      const { a } = await given("approved");
+      await expect(a.generationRunsSince(" ", new Date())).rejects.toThrow();
+      await expect(a.generationRunsSince("batch-text", new Date("nope"))).rejects.toThrow();
+    });
   });
 
   describe("the Content Approval queue", () => {

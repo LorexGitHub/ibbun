@@ -121,6 +121,29 @@ export const textsContract = (make: () => Promise<Texts>) => {
       expect(await texts.batchTexts(l)).toEqual([{ ...text, confidence: "low" }]);
     });
 
+    it("lists the Batch Text Confidences of every Learner from a time on, without Practice Texts", async () => {
+      const texts = await make();
+      const a = learner();
+      const b = learner();
+      const before = await texts.record(batch(a, hour(0)));
+      const pending = await texts.record(batch(b, hour(6)));
+      const rated = await texts.record(batch(a, hour(5)));
+      await texts.record(practice(b, hour(7)));
+      await texts.setConfidence(a, before.id, "high");
+      await texts.setConfidence(a, rated.id, "low");
+      const mine = new Set([before, rated, pending].map((t) => t.passageId));
+      const since = (await texts.batchConfidencesSince(new Date(hour(5)))).filter((t) => mine.has(t.passageId));
+      expect(since).toEqual([
+        { passageId: rated.passageId, confidence: "low", at: hour(5) },
+        { passageId: pending.passageId, confidence: null, at: hour(6) },
+      ]);
+    });
+
+    it("refuses an invalid time when listing Confidences", async () => {
+      const texts = await make();
+      await expect(texts.batchConfidencesSince(new Date("nope"))).rejects.toThrow();
+    });
+
     it("refuses a Confidence on a text that is not the Learner's Batch Text, or one that is not offered", async () => {
       const texts = await make();
       const [l, other] = [learner(), learner()];

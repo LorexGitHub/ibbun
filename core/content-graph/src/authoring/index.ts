@@ -3,7 +3,7 @@ import { authoring, type Authoring, type Clock } from "./authoring.ts";
 import { postgresStore } from "./store.ts";
 
 export { DERIVED_LINK_TABLES, MAX_ATTEMPTS } from "./authoring.ts";
-export type { ApprovalDecision, Authoring, Clock, Decision, DerivedLinkTable, GenerationRequest, GenerationRun, NewQueueEntry, QueueEntry, QueueFilter, RecordTable } from "./authoring.ts";
+export type { ApprovalDecision, Authoring, Clock, Decision, DerivedLinkTable, GenerationRequest, GenerationRun, NewGenerationRun, NewQueueEntry, QueueEntry, QueueFilter, RecordTable, RequestRuns } from "./authoring.ts";
 export type { Row, TableName, Where } from "./store.ts";
 export * from "./schema.ts";
 export * from "./snapshot/types.ts";

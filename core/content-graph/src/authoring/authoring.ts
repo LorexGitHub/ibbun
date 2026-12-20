@@ -28,6 +28,8 @@ export type DerivedLinkTable = (typeof DERIVED_LINK_TABLES)[number];
 
 export type GenerationRequest = Row<"generationRequest">;
 export type GenerationRun = Row<"generationRun">;
+export type NewGenerationRun = Omit<GenerationRun, "id" | "at" | "inputTokens" | "outputTokens"> & Partial<Pick<GenerationRun, "inputTokens" | "outputTokens">>;
+export type RequestRuns = { request: GenerationRequest; runs: GenerationRun[] };
 export type QueueEntry = Row<"queueEntry">;
 export type ApprovalDecision = Row<"approvalDecision">;
 
@@ -59,7 +61,8 @@ export type Authoring = {
   releaseGeneration(id: string): Promise<void>;
   failAttempt(id: string): Promise<GenerationRequest>;
   failGeneration(id: string): Promise<GenerationRequest>;
-  recordGenerationRun(run: Omit<GenerationRun, "id" | "at">): Promise<GenerationRun>;
+  recordGenerationRun(run: NewGenerationRun): Promise<GenerationRun>;
+  generationRunsSince(kind: string, since: Date): Promise<RequestRuns[]>;
 
   enqueue(entry: NewQueueEntry): Promise<QueueEntry>;
   queue(filter?: QueueFilter): Promise<QueueEntry[]>;
@@ -254,9 +257,18 @@ export const authoring = (s: Store, clock: Clock = systemClock): Authoring => {
     failAttempt: async (requestId) => s.atomically((tx) => settleRequest(tx, clock, id(requestId, "generation request id"), 1)),
     failGeneration: async (requestId) => s.atomically((tx) => settleRequest(tx, clock, id(requestId, "generation request id"), 0)),
     recordGenerationRun: async (run) => {
-      const row: GenerationRun = { id: clock.newId(), ...input.parseInput(input.GenerationRunInput, run, "generation run"), at: clock.now() };
+      const row: GenerationRun = { id: clock.newId(), inputTokens: null, outputTokens: null, ...input.parseInput(input.GenerationRunInput, run, "generation run"), at: clock.now() };
       await s.insert("generationRun", [row]);
       return row;
+    },
+    generationRunsSince: async (kind, since) => {
+      const [wanted, from] = input.parseInput(input.GenerationRunsSince, [kind, since], "generation runs filter");
+      const requests = await s.rows("generationRequest", { kind: wanted });
+      const runs = await s.rows("generationRun");
+      return requests.flatMap((request) => {
+        const own = byTime(runs.filter((run) => run.requestId === request.id));
+        return own.some((run) => run.at >= from) ? [{ request, runs: own }] : [];
+      });
     },
 
     enqueue: async (entry) => enqueue(input.parseInput(input.NewQueueEntry, entry, "queue entry") as NewQueueEntry),

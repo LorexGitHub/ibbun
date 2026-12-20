@@ -30,15 +30,14 @@ const retry = async ({ auth, jobs }: GenerationDeps, requestId: string, feedback
 };
 
 const call = async ({ auth, llm }: GenerationDeps, request: GenerationRequest, plan: Plan) => {
-  const record = (model: string, tokens: number, cost: number) =>
-    auth.recordGenerationRun({ requestId: request.id, model, promptTemplateVersion: plan.templateVersion, inputs: plan.inputs, tokens, cost });
+  const record = (model: string, usage: { inputTokens: number; outputTokens: number }, cost: number) =>
+    auth.recordGenerationRun({ requestId: request.id, model, promptTemplateVersion: plan.templateVersion, inputs: plan.inputs, tokens: usage.inputTokens + usage.outputTokens, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, cost });
   try {
     const result = await llm.generate({ system: plan.system, prompt: plan.prompt, output: plan.output });
-    const tokens = result.usage.inputTokens + result.usage.outputTokens;
-    return { ok: true as const, run: await record(result.model, tokens, result.costUsd), output: result.output };
+    return { ok: true as const, run: await record(result.model, result.usage, result.costUsd), output: result.output };
   } catch (error) {
     if (!(error instanceof LlmError)) throw error;
-    await record(error.model, error.usage.inputTokens + error.usage.outputTokens, error.costUsd);
+    await record(error.model, error.usage, error.costUsd);
     return { ok: false as const, error };
   }
 };

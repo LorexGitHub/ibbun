@@ -108,8 +108,12 @@ export const GenerationRunInput = z.strictObject({
   promptTemplateVersion: text(200),
   inputs: z.array(json).max(1000),
   tokens: count,
+  inputTokens: count.optional(),
+  outputTokens: count.optional(),
   cost: z.number().finite().min(0),
 });
+
+export const GenerationRunsSince = z.tuple([text(100), z.date().refine((d) => !Number.isNaN(d.getTime()), "must be a valid time")]);
 
 const optionalRef = Uuid.nullable().optional();
 export const QueueFilter = z.strictObject({ reason: z.enum(QUEUE_REASONS).optional(), importRunId: Uuid.optional(), generationRunId: Uuid.optional() });
