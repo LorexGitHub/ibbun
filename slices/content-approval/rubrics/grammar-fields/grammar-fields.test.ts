@@ -128,6 +128,33 @@ describe("reviewing Grammar Point fields", () => {
     expect(generated).toEqual([{ requestId: w.request.id, feedback: "matcher-rule: The rule does not match the example 「食べてしまった。」." }]);
   });
 
+  it("rejects a rule that misses a proposed link's Sentence when the point has no Examples yet", async () => {
+    const w = await world({ matcherRule: { pattern: [{ lemma: "行く" }] } });
+    w.graph.example.length = 0;
+    const { llm, generated } = await review(w);
+    expect(llm.calls()).toHaveLength(0);
+    expect(itemRow(w).approval).toBe("rejected");
+    expect(generated).toEqual([{ requestId: w.request.id, feedback: "matcher-rule: The rule does not match the example 「食べてしまった。」." }]);
+  });
+
+  const withUnlinkedExample = async (approval: "approved" | "rejected") => {
+    const w = await world();
+    const sentence = randomUUID();
+    const { provenanceId } = w.graph.sentence[0]!;
+    w.graph.sentence.push({ id: sentence, text: "行った。", translationEn: null, unlevelledWordCount: 0, approval: "approved", retired: false, provenanceId, tokens: [token("行っ", "行く", 0), token("た", "た", 2)] });
+    w.graph.example.push({ id: randomUUID(), sentenceId: sentence, studyItemId: w.item, spanStart: 0, spanEnd: 2, targetSenseId: null, hint: null, comprehensionQuestion: null, approval, retired: false, provenanceId });
+    await review(w);
+    return itemRow(w).approval;
+  };
+
+  it("tests the rule against a live Example's Sentence even when no link proposes it", async () => {
+    expect(await withUnlinkedExample("approved")).toBe("rejected");
+  });
+
+  it("does not test the rule against a rejected Example's Sentence", async () => {
+    expect(await withUnlinkedExample("rejected")).toBe("approved");
+  });
+
   it("rejects a point with a required field missing", async () => {
     const w = await world({ meaning: "", matcherRule: null });
     const { llm, generated } = await review(w);

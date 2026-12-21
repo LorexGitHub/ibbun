@@ -184,3 +184,6 @@ export const SearchOptions = z.strictObject({ limit: z.number().int().min(1).max
 export const SearchQuery = text(200);
 export const IdList = z.array(Uuid).max(200_000);
 export const Changed = z.strictObject({ studyItemIds: z.array(Uuid).max(MAX_ROWS).optional(), sentenceIds: z.array(Uuid).max(MAX_ROWS).optional() });
+
+export const columnsSchema = (name: string) =>
+  z.array(z.enum(Object.keys(shape(name)) as [string, ...string[]])).min(1).max(Object.keys(shape(name)).length);

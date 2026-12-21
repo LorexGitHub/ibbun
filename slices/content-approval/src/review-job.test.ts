@@ -273,8 +273,8 @@ describe("content.review", () => {
   });
 
   it("fails a Japanese Explanation that uses Latin letters or its headword, and approves a clean one", async () => {
-    const bad = await world({ kind: "japanese_explanation", explanation: "水 is water" });
-    const clean = await world({ kind: "japanese_explanation", explanation: "のむことができる、いろのないもの。" });
+    const bad = await world({ kind: "explanation", explanation: "水 is water" });
+    const clean = await world({ kind: "explanation", explanation: "のむことができる、いろのないもの。" });
     const badRun = await run(bad, explanationVerdicts);
     expect(badRun.llm.calls()).toHaveLength(0);
     expect(bad.graph.japaneseExplanation[0]!.approval).toBe("rejected");
@@ -307,15 +307,15 @@ describe("content.review", () => {
   });
 
   it("holds a Grammar Point explanation to the Grammar Point's own title and forms", async () => {
-    const w = await world({ item: "grammar", kind: "japanese_explanation", explanation: "〜を飲むは、のむことです。" });
+    const w = await world({ item: "grammar", kind: "explanation", explanation: "〜を飲むは、のむことです。" });
     const { llm } = await run(w, explanationVerdicts);
     expect(llm.calls()).toHaveLength(0);
     expect((await w.a.decisions(w.graph.japaneseExplanation[0]!.id))[0]!.reason).toContain("headword");
   });
 
   it("allows a Kanji in an explanation when it is jōyō, and fails one that is neither levelled nor jōyō", async () => {
-    const joyo = await world({ kind: "japanese_explanation", explanation: "いろのないもの。色はない。", kanji: { literal: "色", grade: 2 } });
-    const unknown = await world({ kind: "japanese_explanation", explanation: "いろのないもの。色はない。", kanji: { literal: "色", grade: null } });
+    const joyo = await world({ kind: "explanation", explanation: "いろのないもの。色はない。", kanji: { literal: "色", grade: 2 } });
+    const unknown = await world({ kind: "explanation", explanation: "いろのないもの。色はない。", kanji: { literal: "色", grade: null } });
     await run(joyo, explanationVerdicts);
     await run(unknown, explanationVerdicts);
     expect(joyo.graph.japaneseExplanation[0]!.approval).toBe("approved");
@@ -389,13 +389,13 @@ describe("content.review", () => {
     [9, "rejected"],
     [null, "rejected"],
   ])("treats a Kanji of KANJIDIC2 grade %s as jōyō only for grades 1 to 8 (%s)", async (grade, expected) => {
-    const w = await world({ kind: "japanese_explanation", explanation: "いろの色。", kanji: { literal: "色", grade } });
+    const w = await world({ kind: "explanation", explanation: "いろの色。", kanji: { literal: "色", grade } });
     await run(w, explanationVerdicts);
     expect(w.graph.japaneseExplanation[0]!.approval).toBe(expected);
   });
 
   it("tells the reviewer when the explained item is Unlevelled", async () => {
-    const w = await world({ kind: "japanese_explanation", explanation: "のむことができる、いろのないもの。" });
+    const w = await world({ kind: "explanation", explanation: "のむことができる、いろのないもの。" });
     w.graph.levelCandidate = w.graph.levelCandidate.filter((c) => c.studyItemId !== w.targetId);
     const { llm } = await run(w, explanationVerdicts);
     expect(llm.calls()[0]!.prompt).toContain("JLPT Level of the target: Unlevelled");
@@ -403,7 +403,7 @@ describe("content.review", () => {
   });
 
   it("shows the reviewer the ja Wiktionary entry for the target as reference, and nothing else", async () => {
-    const w = await world({ kind: "japanese_explanation", explanation: "のむことができる、いろのないもの。" });
+    const w = await world({ kind: "explanation", explanation: "のむことができる、いろのないもの。" });
     const sense = w.graph.japaneseExplanation[0]!.wordSenseId;
     const importRunId = randomUUID();
     const wikt = randomUUID();
@@ -420,19 +420,19 @@ describe("content.review", () => {
   });
 
   it("tells the reviewer there is no reference when Wiktionary has none", async () => {
-    const w = await world({ kind: "japanese_explanation", explanation: "のむことができる、いろのないもの。" });
+    const w = await world({ kind: "explanation", explanation: "のむことができる、いろのないもの。" });
     const { llm } = await run(w, explanationVerdicts);
     expect(llm.calls()[0]!.prompt).toContain("ja Wiktionary reference for the same target:\nnone");
   });
 
   it("cannot check an explanation whose Word sense or Grammar Point is gone, or that explains nothing", async () => {
-    const noSense = await world({ kind: "japanese_explanation", explanation: "x" });
+    const noSense = await world({ kind: "explanation", explanation: "x" });
     noSense.graph.wordSense.length = 0;
     await expect(run(noSense)).rejects.toThrow(/no Word sense/);
-    const noPoint = await world({ kind: "japanese_explanation", explanation: "x", item: "grammar" });
+    const noPoint = await world({ kind: "explanation", explanation: "x", item: "grammar" });
     noPoint.graph.grammarPoint.length = 0;
     await expect(run(noPoint)).rejects.toThrow(/no Grammar Point/);
-    const nothing = await world({ kind: "japanese_explanation", explanation: "x" });
+    const nothing = await world({ kind: "explanation", explanation: "x" });
     nothing.graph.japaneseExplanation[0]!.wordSenseId = null;
     await expect(run(nothing)).rejects.toThrow(/explains nothing/);
   });

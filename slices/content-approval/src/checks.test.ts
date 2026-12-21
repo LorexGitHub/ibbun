@@ -30,4 +30,14 @@ describe("linking tokens to Words", () => {
     const checked = await checkedSentence(w.a, sentence, [token("かう", 0), token("ぬえ", 2), token("ぽ", 4)]);
     expect(checked.tokens.map((t) => t.word)).toEqual([{ id: easiest, level: "N5" }, { id: lone, level: null }, null]);
   });
+
+  it("ignores a draft or retired spelling", async () => {
+    const w = world();
+    w.word("かう", "N5");
+    w.word("ぬえ", "N5");
+    for (const form of w.graph.wordForm) Object.assign(form, form.text === "かう" ? { approval: "draft" } : { retired: true });
+    const sentence = { id: randomUUID(), text: "かうぬえ", translationEn: null, tokens: [], unlevelledWordCount: 0, ...life };
+    const checked = await checkedSentence(w.a, sentence, [token("かう", 0), token("ぬえ", 2)]);
+    expect(checked.tokens.map((t) => t.word)).toEqual([null, null]);
+  });
 });

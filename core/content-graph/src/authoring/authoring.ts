@@ -41,6 +41,7 @@ const LIVE: GenerationStatus[] = ["open", "in review"];
 
 export type Authoring = {
   rows<N extends TableName>(name: N, where?: Where<N>): Promise<Row<N>[]>;
+  pick<N extends TableName, K extends keyof Row<N>>(name: N, columns: K[], where?: Where<N>): Promise<Pick<Row<N>, K>[]>;
   insert<N extends TableName>(name: N, rows: Row<N>[]): Promise<void>;
   update<N extends TableName>(name: N, where: Where<N>, patch: Partial<Row<N>>): Promise<void>;
 
@@ -217,6 +218,10 @@ export const authoring = (s: Store, clock: Clock = systemClock): Authoring => {
 
   return {
     rows: async (name, filter = {}) => s.rows(table(name) as typeof name, where(name, filter)),
+    pick: async (name, columns, filter = {}) => {
+      input.parseInput(input.columnsSchema(table(name)), columns, `${name} columns`);
+      return s.pick(name, columns, where(name, filter));
+    },
     insert: async (name, rows) => {
       table(name);
       input.parseInput(z.array(input.rowSchema(name)).max(input.MAX_ROWS), rows, `${name} rows`);
