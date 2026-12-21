@@ -106,7 +106,8 @@ const contract = (make: () => Promise<Harness>) => {
     it("picks only the named columns of matching rows", async () => {
       const { a, sentence } = await given();
       const [row] = await a.rows("sentence", { id: sentence });
-      expect(await a.pick("sentence", ["id", "text"], { id: sentence })).toEqual([{ id: sentence, text: row!.text }]);    });
+      expect(await a.pick("sentence", ["id", "text"], { id: sentence })).toEqual([{ id: sentence, text: row!.text }]);
+      await expect(a.pick("sentence", [], { id: sentence })).rejects.toThrow();    });
 
     it("inserts new records", async () => {
       const { a, sentence } = await given();
