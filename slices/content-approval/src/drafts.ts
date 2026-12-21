@@ -27,7 +27,7 @@ export type Draft = ExampleDraft | ExplanationDraft | GrammarFieldsDraft | Batch
 export const RUBRIC_KIND: Record<string, Draft["kind"] | undefined> = {
   examples: "example",
   answer_data: "example",
-  japanese_explanation: "japanese-explanation",
+  explanation: "japanese-explanation",
   "grammar-fields": "grammar-fields",
   "batch-text": "batch-text",
   "practice-text": "practice-text",
@@ -36,7 +36,7 @@ export const RUBRIC_KIND: Record<string, Draft["kind"] | undefined> = {
 const rec = (table: RecordTable, id: string): Rec => ({ table, id });
 
 const provenanceOfRun = async (a: Authoring, runId: string): Promise<string[]> =>
-  (await a.rows("provenance"))
+  (await a.pick("provenance", ["id", "source"]))
     .filter((p) => p.source.kind === "generated" && p.source.generationRunId === runId)
     .map((p) => p.id);
 

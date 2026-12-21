@@ -27,7 +27,7 @@ export const readingDisagreement = (sentence: CheckedSentence, generatorReading:
 };
 
 const linkedLevels = (sentence: CheckedSentence): Level[] => [
-  ...sentence.tokens.flatMap((token) => (token.word ? [token.word.level] : [])),
+  ...sentence.tokens.flatMap((token) => (token.word && isContent(token) ? [token.word.level] : [])),
   ...sentence.grammar.map((point) => point.level),
 ];
 
@@ -44,7 +44,7 @@ export const checkLevel = (sentences: readonly CheckedSentence[], cap: JlptLevel
 };
 
 export const checkUnlevelled = (sentence: CheckedSentence, cap: JlptLevel): Failure[] => {
-  const ids = new Set(sentence.tokens.flatMap((token) => (token.word && token.word.level === null ? [token.word.id] : [])));
+  const ids = new Set(sentence.tokens.flatMap((token) => (token.word && isContent(token) && token.word.level === null ? [token.word.id] : [])));
   const allowed = cap === "N1" ? 1 : 0;
   return ids.size > allowed
     ? [fail("unlevelled", `${ids.size} Word(s) have no JLPT level; at most ${allowed} allowed. Use words from the JLPT lists.`)]

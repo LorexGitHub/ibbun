@@ -45,10 +45,11 @@ const missingFields = (point: Row<"grammarPoint">): Failure[] =>
     [point.matcherRule == null, "There is no Matcher Rule."],
   ].flatMap(([missing, message]) => (missing ? [{ check: "required-field", message: message as string }] : []));
 
-export const checkGrammarFields = async (a: Authoring, { point }: GrammarFieldsDraft): Promise<GrammarFieldsCheck> => {
+export const checkGrammarFields = async (a: Authoring, { point, links }: GrammarFieldsDraft): Promise<GrammarFieldsCheck> => {
   const examples = (await a.rows("example", { studyItemId: point.studyItemId, retired: false })).filter((e) => e.approval !== "rejected");
   const sentences = (await Promise.all(examples.map((e) => a.rows("sentence", { id: e.sentenceId })))).flat();
-  const own = sentences.filter((s) => s.tokens.length);
+  const byId = new Map([...sentences, ...links.map((l) => l.sentence)].map((s) => [s.id, s]));
+  const own = [...byId.values()].filter((s) => s.tokens.length);
   const failures = [...missingFields(point), ...(point.matcherRule == null ? [] : checkMatcherRule(point.matcherRule as MatcherRule, own))];
   const candidates = (await a.rows("levelCandidate", { studyItemId: point.studyItemId, retired: false })).filter((c) => c.approval !== "rejected");
   return { failures, level: currentLevel(candidates.map((c) => ({ ...c, approval: "approved" as const }))) };

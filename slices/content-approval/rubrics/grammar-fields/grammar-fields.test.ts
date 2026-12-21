@@ -128,6 +128,15 @@ describe("reviewing Grammar Point fields", () => {
     expect(generated).toEqual([{ requestId: w.request.id, feedback: "matcher-rule: The rule does not match the example 「食べてしまった。」." }]);
   });
 
+  it("rejects a rule that misses a proposed link's Sentence when the point has no Examples yet", async () => {
+    const w = await world({ matcherRule: { pattern: [{ lemma: "行く" }] } });
+    w.graph.example.length = 0;
+    const { llm, generated } = await review(w);
+    expect(llm.calls()).toHaveLength(0);
+    expect(itemRow(w).approval).toBe("rejected");
+    expect(generated).toEqual([{ requestId: w.request.id, feedback: "matcher-rule: The rule does not match the example 「食べてしまった。」." }]);
+  });
+
   it("rejects a point with a required field missing", async () => {
     const w = await world({ meaning: "", matcherRule: null });
     const { llm, generated } = await review(w);

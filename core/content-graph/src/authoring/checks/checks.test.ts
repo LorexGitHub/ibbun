@@ -171,6 +171,15 @@ describe("Sentence checks 1–8 for an Example", () => {
     expect(checks(checkExampleSentence(draft(sentence(toks)), n1, [], config))).toEqual(["unlevelled"]);
   });
 
+  it("3–4: ignores the JMdict level of particles and auxiliaries, which Grammar Points level instead", () => {
+    const toks = cat();
+    toks[1]!.word = { id: "w-wa", level: "N1" };
+    toks[3]!.word = { id: "w-ga", level: "N3" };
+    toks[5]!.word = { id: "w-desu", level: null };
+    expect(checkExampleSentence(draft(sentence(toks)), nekoTarget, [], config).failures).toEqual([]);
+    expect(computedLevel([sentence(toks)])).toBe("N5");
+  });
+
   it("5: the target must appear exactly once at the claimed span", () => {
     const twice = cat();
     twice[0]!.word = { id: "w-neko", level: "N5" };

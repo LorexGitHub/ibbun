@@ -103,7 +103,7 @@ export const checkExample = async (a: Authoring, nlp: Nlp, config: ApprovalConfi
   const checked = await checkedSentence(a, sentence, tokens);
   const own = await levelOf(a, example.studyItemId);
   const level = own === null ? "N1" : own;
-  const existing = (await a.rows("sentence")).filter((s) => visible(s) && s.id !== sentence.id).map((s) => s.text);
+  const existing = (await a.pick("sentence", ["id", "text"], { approval: "approved", retired: false })).filter((s) => s.id !== sentence.id).map((s) => s.text);
   const { failures } = checkExampleSentence({ sentence: checked, generatorReading: "" }, await targetOf(a, draft, level), existing, config);
   const disagreement = spanReading(draft, checked);
   return { failures, readingDisagreements: disagreement ? [disagreement] : [], tokens, level };

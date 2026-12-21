@@ -9,6 +9,7 @@ export type Where<N extends TableName> = Partial<Row<N>>;
 
 export type Store = {
   rows<N extends TableName>(name: N, where?: Where<N>): Promise<Row<N>[]>;
+  pick<N extends TableName, K extends keyof Row<N>>(name: N, columns: K[], where?: Where<N>): Promise<Pick<Row<N>, K>[]>;
   insert<N extends TableName>(name: N, rows: Row<N>[]): Promise<void>;
   update<N extends TableName>(name: N, where: Where<N>, patch: Partial<Row<N>>): Promise<void>;
   claim<N extends TableName>(name: N, where: Where<N>, patch: Partial<Row<N>>): Promise<boolean>;
@@ -23,6 +24,8 @@ const matches = (row: object, where: object) =>
 export const memoryStore = (graph: Graph): Store => {
   const store: Store = {
     rows: async (name, where = {}) => graph[name].filter((row) => matches(row, where)).map((row) => structuredClone(row)) as never,
+    pick: async (name, columns, where = {}) =>
+      graph[name].filter((row) => matches(row, where)).map((row) => structuredClone(Object.fromEntries(columns.map((c) => [c, (row as Record<PropertyKey, unknown>)[c]])))) as never,
     insert: async (name, rows) => {
       (graph[name] as object[]).push(...structuredClone(rows));
     },
@@ -65,6 +68,11 @@ const table = (name: TableName) => tables[name] as PgTable;
 
 export const postgresStore = (db: DbOrTx): Store => ({
   rows: async (name, where = {}) => (await db.select().from(table(name)).where(condition(name, where))) as never,
+  pick: async (name, columns, where = {}) => {
+    const all = tables[name] as unknown as Record<PropertyKey, PgColumn>;
+    const selected = Object.fromEntries(columns.map((c) => [c, all[c]!]));
+    return (await db.select(selected as Record<string, PgColumn>).from(table(name)).where(condition(name, where))) as never;
+  },
   insert: async (name, rows) => {
     if (rows.length) await db.insert(table(name)).values(rows as never);
   },
