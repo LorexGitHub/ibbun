@@ -165,7 +165,7 @@ One refresh of one dataset from one upstream version, with a report of everythin
 _Avoid_: Sync, import job, update
 
 **Suspended**:
-A Grammar Point without an approved Example or without an approved Japanese Explanation, so it can't be reviewed or met in Learn until both are approved.
+A Grammar Point without an approved Example, so it can't be reviewed or met in Learn until one is approved.
 _Avoid_: Paused, disabled, hidden
 
 ### Learning

@@ -25,7 +25,7 @@ A Grammar Point counts as introduced once it has passed Learn, been made Known b
 
 ### Grammar Points that never block
 
-- **Suspended** Grammar Points (no approved Example or no approved Japanese Explanation) and **Retired** ones are skipped. A Suspended point that later becomes studyable is offered next, because it sits earlier in the order.
+- **Suspended** Grammar Points (no approved Example) and **Retired** ones are skipped. A Suspended point that later becomes studyable is offered next, because it sits earlier in the order.
 - A Grammar Point whose JLPT Level changes moves to its new level. If it was already introduced, nothing happens.
 
 ## Order within a level

@@ -53,9 +53,9 @@ There are no prerequisite or ordering links.
 
 An **Example** is its own record: a Sentence, the Grammar Point it reviews, and the target span, which is blanked. It has its own approval state. Answer data (Accepted Answers, Alternates, Known Wrong Answers and a hint) hangs off the Example. See [review-answer-model.md](review-answer-model.md). Most Sentences that use a pattern are *not* Examples of it.
 
-An Example can only be approved if its Sentence has an English translation **and** its Grammar Point has a Japanese Explanation. This is needed because a Learner may turn off either one ([review-answer-model.md](review-answer-model.md#approval-rule)).
+An Example can only be approved if its Sentence has an English translation. A Japanese Explanation is optional ([review-answer-model.md](review-answer-model.md#approval-rule)).
 
-A Grammar Point without an approved Example or without an approved Japanese Explanation can't be reviewed. It is **Suspended**: not due and not offered in Learn until both are approved ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)).
+A Grammar Point without an approved Example can't be reviewed. It is **Suspended**: not due and not offered in Learn until one is approved ([ADR 0028](adr/0028-hanabira-is-published-from-a-reviewed-list.md)).
 
 ## JLPT Level
 

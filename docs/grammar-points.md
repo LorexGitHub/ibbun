@@ -30,7 +30,7 @@ Only N5–N1 Grammar Points are seeded. ibbun is built for JLPT learners. Unleve
 | Formation | yes | Structured slots (V-て + しまう), not free text. Matcher Rules are written against it |
 | Register | yes | `casual`, `neutral`, `polite` or `formal` |
 | English meaning | yes | Short, like a Word sense gloss |
-| Japanese Explanation | no, but needed to study it | Generated after the point is approved; until it is approved the point is Suspended through Content Approval ([content-approval.md](content-approval.md)) |
+| Japanese Explanation | no | Generated after the point is approved ([content-approval.md](content-approval.md)). A point without one is studied from its English meaning and notes |
 | JLPT Level assignment | yes | See below |
 | Matcher Rule | no; if present it must pass | See below |
 | Notes | no | English usage notes. hanabira's long explanation starts here |
@@ -38,7 +38,7 @@ Only N5–N1 Grammar Points are seeded. ibbun is built for JLPT learners. Unleve
 
 There are no lesson, order or prerequisite fields. Order belongs to the Learning Path.
 
-Approved Examples are not required to approve a Grammar Point. Until one Example and its Japanese Explanation are approved, the point is Suspended.
+Approved Examples are not required to approve a Grammar Point. Until one Example is approved, the point is Suspended.
 
 Content is made studyable one level at a time, N5 first: every stage runs for a level before the next level starts ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)).
 
@@ -65,7 +65,7 @@ Three sources, all arriving `draft`:
 2. **Matcher Rules** run over every Sentence and propose links. A reviewer agent confirms or rejects each one. A matcher can't tell meanings apart (ように "so that" vs "like"), so it only proposes.
 3. **Generation** tops up any Grammar Point with fewer approved Examples than the target, after the matcher has run.
 
-Once a point is approved, its approved hanabira demonstrates-link Sentences are turned into Examples first; generation only tops up the rest.
+The import publishes the hanabira Sentences in the reviewed list (`slices/import/sources/grammar-seed/hanabira-review.json`) as approved Examples, approves their points and Retires repeats ([ADR 0028](adr/0028-hanabira-is-published-from-a-reviewed-list.md)). Generation only tops up the rest.
 
 ### Example target
 

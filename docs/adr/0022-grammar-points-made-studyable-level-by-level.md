@@ -1,6 +1,6 @@
 # ADR 0022: Grammar Points are made studyable level by level, from hanabira's own Sentences
 
-- Status: Accepted
+- Status: Accepted; the studyable rule and how hanabira's Sentences become Examples are superseded by [ADR 0028](0028-hanabira-is-published-from-a-reviewed-list.md)
 - Date: 2026-11-30
 - Decided in: [How Grammar Point content gets from draft to studyable](https://github.com/LorexGitHub/ibbun/issues/333), on [Map: grammar points and whole texts, N5–N1](https://github.com/LorexGitHub/ibbun/issues/319)
 

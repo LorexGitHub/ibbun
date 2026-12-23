@@ -7,8 +7,7 @@ const live = { retired: false } as const;
 
 const studyable = async (auth: Authoring, id: string, approval: string) =>
   approval === "approved" &&
-  (await auth.rows("example", { studyItemId: id, approval: "approved", ...live })).length > 0 &&
-  (await auth.rows("japaneseExplanation", { grammarPointId: id, approval: "approved", ...live })).length > 0;
+  (await auth.rows("example", { studyItemId: id, approval: "approved", ...live })).length > 0;
 
 export const nextLevel = async (auth: Authoring): Promise<JlptLevel | null> => {
   const unfinished = new Set<JlptLevel>();

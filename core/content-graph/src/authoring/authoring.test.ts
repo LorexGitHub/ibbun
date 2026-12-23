@@ -274,30 +274,22 @@ const contract = (make: () => Promise<Harness>) => {
       expect(await a.checkSuspension(item)).toBe(false);
     });
 
-    it("keeps a Grammar Point Suspended until it has an approved Example and an approved Japanese Explanation", async () => {
-      const { a, item, explanations } = await givenPoint({ examples: ["approved"], explanations: ["draft"] });
+    it("lifts the suspension with an approved Example alone, whatever its Japanese Explanation", async () => {
+      const { a, item, examples } = await givenPoint({ examples: ["draft"], explanations: ["rejected"] });
       expect(await a.isSuspended(item)).toBe(true);
-      await a.decide({ recordTable: "japaneseExplanation", recordId: explanations[0]!, outcome: "approved", decider: reviewer });
+      await a.decide({ recordTable: "example", recordId: examples[0]!, outcome: "approved", decider: reviewer });
       expect(await a.isSuspended(item)).toBe(false);
+      expect(await a.checkSuspension(item)).toBe(false);
+      expect((await a.queue({ reason: "suspended" })).filter((e) => e.recordId === item)).toEqual([]);
       const noExample = await givenPoint({ explanations: ["approved"] });
       expect(await a.isSuspended(noExample.item)).toBe(true);
     });
 
-    it("queues a Grammar Point missing only its Japanese Explanation as suspended, without asking for Examples", async () => {
-      const { a, item } = await givenPoint({ examples: ["approved"] });
-      expect(await a.checkSuspension(item)).toBe(true);
-      expect((await a.queue({ reason: "suspended" })).filter((e) => e.recordId === item)).toHaveLength(1);
-      expect(await a.rows("generationRequest", { targetId: item })).toEqual([]);
-    });
-
-    it("suspends a Grammar Point whose only approved Japanese Explanation is retired or rejected", async () => {
-      for (const outcome of ["retired", "rejected"] as const) {
-        const { a, item, explanations } = await givenPoint({ examples: ["approved"], explanations: ["approved"] });
-        expect(await a.isSuspended(item)).toBe(false);
-        await a.decide({ recordTable: "japaneseExplanation", recordId: explanations[0]!, outcome, decider: supervisor });
-        expect(await a.isSuspended(item)).toBe(true);
-        expect((await a.queue({ reason: "suspended" })).filter((e) => e.recordId === item)).toHaveLength(1);
-      }
+    it("does not suspend a Grammar Point that loses its Japanese Explanation", async () => {
+      const { a, item, explanations } = await givenPoint({ examples: ["approved"], explanations: ["approved"] });
+      await a.decide({ recordTable: "japaneseExplanation", recordId: explanations[0]!, outcome: "retired", decider: supervisor });
+      expect(await a.isSuspended(item)).toBe(false);
+      expect((await a.queue({ reason: "suspended" })).filter((e) => e.recordId === item)).toEqual([]);
     });
 
     it("asks for no top-up when a Japanese Explanation is approved, even while the point still lacks an Example", async () => {

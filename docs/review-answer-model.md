@@ -6,7 +6,7 @@ Decided in [#18](https://github.com/LorexGitHub/ibbun/issues/18). Terms follow [
 
 Every Review shows one Example, and each Review rotates to a different approved Example of the same Grammar Point. The Example's target is the span that shows the Grammar Point, blanked, and the Learner types the missing Japanese.
 
-A Grammar Point without an approved Example or an approved Japanese Explanation is Suspended ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)).
+A Grammar Point without an approved Example is Suspended ([ADR 0028](adr/0028-hanabira-is-published-from-a-reviewed-list.md)).
 
 ## Answer data
 
@@ -22,12 +22,12 @@ Answer data hangs off the Example.
 ### Where it comes from
 
 - **Accepted answers are derived** from the target span: its surface form, plus its kana reading from the Sentence's Sudachi tokens. The reading is stored when the Example is written, so grading never calls NLP. When the Sentence text changes and the span moves ([import-pipeline.md](import-pipeline.md)), the derived answers are rebuilt with it.
-- Alternates, known wrong answers and the hint are **generated** with the Example and go through Content Approval (#16). Examples built from Tatoeba Sentences get them generated too.
+- Alternates, known wrong answers and the hint are **generated** with the Example and go through Content Approval (#16). Examples built from Tatoeba Sentences get them generated too. hanabira's Examples are published with the point's meaning as the hint and no alternates or known wrong answers ([ADR 0028](adr/0028-hanabira-is-published-from-a-reviewed-list.md)).
 - Accepted answers added after a Learner's flag (see [Flags](#my-answer-was-right-flags)) are authored overrides, so a refresh keeps them.
 
 ### Approval rule
 
-A Learner may turn off either the English translation or the Japanese Explanation, but not both (see [Toggles](#toggles)). An Example is approved only if the text left on can never be missing: it needs the Sentence's English translation **and** its Grammar Point's Japanese Explanation.
+A Learner may turn off either the English translation or the Japanese Explanation, but not both (see [Toggles](#toggles)). The text left on can never be missing. An Example is approved only if its Sentence has an English translation, and the translation is shown when the Grammar Point has no Japanese Explanation, whatever the toggle says.
 
 ## Input
 

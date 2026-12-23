@@ -109,12 +109,12 @@ const useAnswering = (prompt: ReviewPrompt, preferences: Preferences, submit: Su
 
 const Helps = (props: { prompt: ReviewPrompt; preferences: Preferences; busy: boolean; open: (hint: Hint) => void; reveal: () => void }) => {
   const { prompt, preferences, busy, open, reveal } = props;
-  const shown = shownByDefault(preferences.explanations);
+  const shown = shownByDefault(preferences.explanations, prompt.japaneseExplanation);
   return (
     <div className="review-more">
       {prompt.hint && <Button onClick={() => open("hint")}>Hint</Button>}
       {!shown.translation && <Button onClick={() => open("translation")}>Translation</Button>}
-      {!shown.explanation && <Button onClick={() => open("explanation")}>Explanation</Button>}
+      {prompt.japaneseExplanation && !shown.explanation && <Button onClick={() => open("explanation")}>Explanation</Button>}
       <Button variant="loud" disabled={busy} onClick={reveal}>
         Show answer
       </Button>
@@ -139,7 +139,7 @@ type ReviewCardProps = { prompt: ReviewPrompt; preferences: Preferences; submit:
 export const ReviewCard = ({ prompt, preferences, submit, count, title, flag = flagAnswer, onDone }: ReviewCardProps) => {
   const a = useAnswering(prompt, preferences, submit, useSwell());
   const form = useId();
-  const shown = shownByDefault(preferences.explanations);
+  const shown = shownByDefault(preferences.explanations, prompt.japaneseExplanation);
   const explained = shown.explanation || a.opened.includes("explanation");
   const result = a.result;
   const left = count.left(result);

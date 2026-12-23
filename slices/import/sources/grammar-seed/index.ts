@@ -4,6 +4,7 @@ import { ContentGenerate } from "@ibbun/content-graph/jobs";
 import { defineJob, handler, type JobHandler, type Jobs } from "@ibbun/jobs";
 import type { Nlp } from "@ibbun/nlp";
 import { downloadGrammarSources, type GrammarSources } from "./download.ts";
+import { publishHanabira } from "./publish.ts";
 import { seedGrammar, type SeedExample, type SeedPoint } from "./seed.ts";
 import { mapLimited } from "../tatoeba/tokens.ts";
 import { withOffsets } from "./tokens.ts";
@@ -49,4 +50,9 @@ export const runGrammarSeed = async (deps: GrammarSeedDeps): Promise<boolean> =>
   return true;
 };
 
-export const grammarSeedJob = (deps: () => GrammarSeedDeps): JobHandler => handler(GrammarSeed, async () => void (await runGrammarSeed(deps())));
+export const grammarSeedJob = (deps: () => GrammarSeedDeps): JobHandler =>
+  handler(GrammarSeed, async () => {
+    const connected = deps();
+    await runGrammarSeed(connected);
+    await publishHanabira(connected);
+  });

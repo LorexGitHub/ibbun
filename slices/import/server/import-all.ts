@@ -3,6 +3,7 @@ import type { Levels } from "@ibbun/content-graph/levels";
 import { rebuildDerivedLinks } from "../sources/derived-links/index.ts";
 import { applyEditorialLevels } from "../sources/editorial-levels/index.ts";
 import { runGrammarSeed, type GrammarSeedDeps } from "../sources/grammar-seed/index.ts";
+import { publishHanabira } from "../sources/grammar-seed/publish.ts";
 import { runMatchers, type MatcherRunsDeps } from "../sources/matcher-runs/index.ts";
 import type { Refresh } from "./jobs.ts";
 import { runImport, type ImportDeps } from "./run.ts";
@@ -28,6 +29,8 @@ export const importEverything = async ({ imports, refreshes, grammarSeed, matche
     for (const reason of report.tripped) say(`${source.dataset}: held by the circuit breaker, ${reason}`);
   }
   say(`grammar seed: ${(await runGrammarSeed(grammarSeed)) ? "seeded" : "already seeded"}`);
+  const published = await publishHanabira(grammarSeed);
+  say(`hanabira review: ${published.examples} Examples published on ${published.points} Grammar Points, ${published.retired} repeats retired`);
   const links = await rebuildDerivedLinks(imports);
   say(`derived links: ${links.added} added, ${links.removed} removed`);
   const editorial = await applyEditorialLevels(imports.authoring);

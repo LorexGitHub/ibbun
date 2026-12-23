@@ -114,17 +114,13 @@ export const rules = (s: Store, clock: Clock, tag: Partial<NewQueueEntry> = {}) 
 
   const hasExample = async (studyItemId: string) => (await s.rows("example", { studyItemId, approval: "approved", retired: false })).length > 0;
 
-  const lacksExplanation = async (studyItemId: string) =>
-    !(await s.rows("japaneseExplanation", { grammarPointId: studyItemId, approval: "approved", retired: false })).length;
-
-  const isSuspended = async (studyItemId: string) => !(await hasExample(studyItemId)) || (await lacksExplanation(studyItemId));
+  const isSuspended = async (studyItemId: string) => !(await hasExample(studyItemId));
 
   const checkSuspension = async (studyItemId: string) => {
-    const example = await hasExample(studyItemId);
-    if (example && !(await lacksExplanation(studyItemId))) return false;
+    if (await hasExample(studyItemId)) return false;
     const queued = await s.rows("queueEntry", { reason: "suspended", recordId: studyItemId, resolved: false });
     if (!queued.length) await enqueue({ reason: "suspended", recordId: studyItemId });
-    if (!example) await requestGeneration({ targetId: studyItemId, kind: "examples", reason: "suspended" });
+    await requestGeneration({ targetId: studyItemId, kind: "examples", reason: "suspended" });
     return true;
   };
 
@@ -137,12 +133,6 @@ const afterExampleDecision = async (tx: Store, clock: Clock, exampleId: string, 
   const r = rules(tx, clock);
   if (outcome === "retired") await r.requestGeneration({ targetId: example.studyItemId, kind: "examples", reason: "example retired" });
   await r.checkSuspension(example.studyItemId);
-};
-
-const afterExplanationDecision = async (tx: Store, clock: Clock, explanationId: string, outcome: DecisionOutcome) => {
-  const [explanation] = await tx.rows("japaneseExplanation", { id: explanationId });
-  if (!explanation?.grammarPointId || outcome === "approved") return;
-  await rules(tx, clock).checkSuspension(explanation.grammarPointId);
 };
 
 const decide = async (tx: Store, clock: Clock, { verdicts = [], reason = null, ...decision }: Decision): Promise<ApprovalDecision> => {
@@ -161,7 +151,6 @@ const decide = async (tx: Store, clock: Clock, { verdicts = [], reason = null, .
   if (Object.keys(patch).length) await tx.update(decision.recordTable, { id: decision.recordId } as never, patch as never);
   if (decision.outcome === "escalated") await rules(tx, clock).enqueue({ reason: "escalated", recordId: decision.recordId });
   if (decision.recordTable === "example") await afterExampleDecision(tx, clock, decision.recordId, decision.outcome);
-  if (decision.recordTable === "japaneseExplanation") await afterExplanationDecision(tx, clock, decision.recordId, decision.outcome);
   return row;
 };
 
