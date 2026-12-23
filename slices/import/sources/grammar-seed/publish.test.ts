@@ -88,6 +88,12 @@ describe("publishHanabira", () => {
     expect(w.item("N5:1").retired).toBe(true);
   });
 
+  it("retires a repeat when the kept point has a single Example", async () => {
+    const w = await world();
+    await w.supervise("sentence", w.sentenceOf(RIVER).sentence.id, "rejected");
+    expect(await w.publish()).toEqual({ points: 1, examples: 1, retired: 1 });
+  });
+
   it("overrides the reviewer agent but never the supervisor", async () => {
     const w = await world();
     const reviewer = { kind: "reviewer", model: "m", rubricVersion: "1" } as const;

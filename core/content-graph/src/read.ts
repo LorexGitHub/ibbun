@@ -162,11 +162,8 @@ const current = <T extends object>(ctx: Ctx, row: T, recordId: string): T => ({ 
 
 const levelOf = (ctx: Ctx, id: string): JlptLevel | null => currentLevel(where(ctx, ctx.graph.levelCandidate, "studyItemId", id));
 
-const explanationRow = (ctx: Ctx, matches: (e: Row<"japaneseExplanation">) => boolean) =>
-  ctx.graph.japaneseExplanation.filter((e) => visible(e) && matches(e)).sort(byId).at(-1);
-
-const explanation = (ctx: Ctx, matches: (e: Row<"japaneseExplanation">) => boolean) => {
-  const newest = explanationRow(ctx, matches);
+const explanation = (ctx: Ctx, grammarPointId: string) => {
+  const newest = ctx.graph.japaneseExplanation.filter((e) => visible(e) && e.grammarPointId === grammarPointId).sort(byId).at(-1);
   return newest ? current(ctx, newest, newest.id).text : null;
 };
 
@@ -193,7 +190,7 @@ const grammarPointOf = (ctx: Ctx, id: StudyItemId): GrammarPoint | null => {
   const row = ctx.graph.grammarPoint.find((g) => g.studyItemId === id);
   if (!row) return null;
   const { studyItemId: _, matcherRule: __, ...fields } = current(ctx, row, id);
-  return { type: "grammar_point", id, level: levelOf(ctx, id), ...fields, japaneseExplanation: explanation(ctx, (e) => e.grammarPointId === id) };
+  return { type: "grammar_point", id, level: levelOf(ctx, id), ...fields, japaneseExplanation: explanation(ctx, id) };
 };
 
 const itemOf = (ctx: Ctx, id: string): StudyItem | null => (ctx.items.has(id) ? grammarPointOf(ctx, id as StudyItemId) : null);
