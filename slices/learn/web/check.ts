@@ -25,8 +25,8 @@ export const notAnswers = (facets: PromptFacet[], inputs: Record<string, string>
     return note === undefined ? [] : [{ facet: facet.facet, input, note }];
   });
 
-export const shownByDefault = (explanations: "english" | "japanese" | "both") => ({
-  translation: explanations !== "japanese",
+export const shownByDefault = (explanations: "english" | "japanese" | "both", japaneseExplanation: string | null) => ({
+  translation: explanations !== "japanese" || !japaneseExplanation,
   explanation: explanations !== "english",
 });
 

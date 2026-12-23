@@ -102,7 +102,7 @@ Derived links (Sudachi-derived Sentence uses Word, superseded by) are a cache of
 
 ## Suspended Grammar Points
 
-When a refresh leaves a Grammar Point with no Approved Example, it is **Suspended**: not due and not offered in Learn. A generation request for new Examples is queued automatically, and the point comes back as soon as one is approved and it has an approved Japanese Explanation ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)).
+When a refresh leaves a Grammar Point with no Approved Example, it is **Suspended**: not due and not offered in Learn. A generation request for new Examples is queued automatically, and the point comes back as soon as one is approved ([ADR 0028](adr/0028-hanabira-is-published-from-a-reviewed-list.md)).
 
 ## The queue
 

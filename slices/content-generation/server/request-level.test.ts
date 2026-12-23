@@ -253,19 +253,14 @@ describe("nextLevel", () => {
     expect(await nextLevel(t.auth)).toBe("N4");
   });
 
-  it("does not count a point as studyable with only an approved Example or only an approved Explanation", async () => {
+  it("counts a point as studyable with an approved Example alone, never with only an Explanation", async () => {
     const t = setup();
     const onlyExample = t.addGrammar("N4", "approved");
     const onlyExplanation = t.addGrammar("N3", "approved");
     t.addExample(onlyExample, "draft");
     t.addExplanation(onlyExplanation, "draft");
     t.addExample(t.grammarId, "draft");
-    t.addExplanation(t.grammarId, "draft");
     for (const row of [...t.graph.example, ...t.graph.japaneseExplanation]) row.approval = "approved";
-
-    expect(await nextLevel(t.auth)).toBe("N4");
-    t.addExplanation(onlyExample, "draft");
-    t.graph.japaneseExplanation.at(-1)!.approval = "approved";
     expect(await nextLevel(t.auth)).toBe("N3");
   });
 

@@ -232,11 +232,25 @@ describe("a cloze Review", () => {
   });
 });
 
+describe("a Grammar Point with no Japanese Explanation", () => {
+  it("shows the translation although only the Japanese Explanation is on, and offers no Explanation", () => {
+    mount({ ...cloze, japaneseExplanation: null }, prefs({ explanations: "japanese" }));
+    expect(screen.getByText("I drink water.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Translation" })).toBeNull();
+  });
+
+  it("offers no Explanation before the answer", () => {
+    mount({ ...cloze, japaneseExplanation: null });
+    expect(screen.queryByRole("button", { name: "Explanation" })).toBeNull();
+  });
+});
+
 describe("check helpers", () => {
   it("maps the explanation toggle to what the prompt shows", () => {
-    expect(shownByDefault("english")).toEqual({ translation: true, explanation: false });
-    expect(shownByDefault("japanese")).toEqual({ translation: false, explanation: true });
-    expect(shownByDefault("both")).toEqual({ translation: true, explanation: true });
+    expect(shownByDefault("english", "説明")).toEqual({ translation: true, explanation: false });
+    expect(shownByDefault("japanese", "説明")).toEqual({ translation: false, explanation: true });
+    expect(shownByDefault("japanese", null)).toEqual({ translation: true, explanation: true });
+    expect(shownByDefault("both", "説明")).toEqual({ translation: true, explanation: true });
   });
 
   it("explains leftover Latin letters differently when conversion is on", () => {

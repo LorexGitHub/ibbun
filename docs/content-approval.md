@@ -27,8 +27,8 @@ Every Generation Request gets **3 attempts** (config). Each failed check or revi
 
 | Kind | Target | Needed by |
 |---|---|---|
-| Example | a Grammar Point | Suspended Grammar Points and top-ups to 5 ([grammar-points.md](grammar-points.md)). The point's own approved hanabira Sentences become Examples first; new Sentences are generated only to reach the target ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)) |
-| Answer data | an Example: alternates, known wrong answers, hint | every Example, Tatoeba and hanabira ones included ([#18](https://github.com/LorexGitHub/ibbun/issues/18)) |
+| Example | a Grammar Point | Suspended Grammar Points and top-ups to 5 ([grammar-points.md](grammar-points.md)). Reviewed hanabira Sentences are published by the import, without this queue ([ADR 0028](adr/0028-hanabira-is-published-from-a-reviewed-list.md)); new Sentences are generated only to reach the target |
+| Answer data | an Example: alternates, known wrong answers, hint | generated and Tatoeba Examples; optional on hanabira ones ([#18](https://github.com/LorexGitHub/ibbun/issues/18)) |
 | Japanese Explanation | a Grammar Point | every Grammar Point (#24) |
 | Grammar Point fields and Matcher Rule | a Grammar Point | missing or rejected fields after the seed ([grammar-points.md](grammar-points.md)) |
 | Proposal | hanabira↔Tanos merges | the Grammar Point seed |
@@ -123,11 +123,11 @@ These reasons are operational and always go straight to the supervisor: `breaker
 
 - An **Example and its answer data** are generated (or, for a Tatoeba Example, completed) and reviewed as one unit, approved or rejected together. A later Learner flag that is accepted adds one accepted answer through its own Approval Decision.
 - A **Reading Passage and all its Sentences** are reviewed and approved atomically. A Batch Text is reviewed but not approved ([batch-text.md](batch-text.md#generation-and-confidence)).
-- A **Grammar Point's fields, Matcher Rule and proposed links** are reviewed and approved or rejected together. The reviewer judges the point at its draft level, so an approval also approves the point's draft Level Candidates. A rejection leaves them draft, so the redrafted point keeps its level ([jlpt-levels.md](jlpt-levels.md#level-candidates)). Approving the point doesn't wait for its Examples or its Japanese Explanation: each is approved on its own, and the point stays Suspended until both are.
+- A **Grammar Point's fields, Matcher Rule and proposed links** are reviewed and approved or rejected together. The reviewer judges the point at its draft level, so an approval also approves the point's draft Level Candidates. A rejection leaves them draft, so the redrafted point keeps its level ([jlpt-levels.md](jlpt-levels.md#level-candidates)). Approving the point doesn't wait for its Examples or its Japanese Explanation: each is approved on its own, and the point stays Suspended until one Example is.
 
 ## Grammar Points, level by level
 
-Grammar Point content is made studyable one JLPT Level at a time, N5 first, on the local providers of [ADR 0016](adr/0016-local-llm-providers-for-content-generation.md) ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)). Each level runs every stage before the next level starts:
+Grammar Point content is made studyable one JLPT Level at a time, N5 first, on the local providers of [ADR 0016](adr/0016-local-llm-providers-for-content-generation.md) ([ADR 0022](adr/0022-grammar-points-made-studyable-level-by-level.md)). This is for the points the import could not publish from hanabira's reviewed Sentences, and for the optional Japanese Explanations ([ADR 0028](adr/0028-hanabira-is-published-from-a-reviewed-list.md)). Each level runs every stage before the next level starts:
 
 1. **Merges.** Grammar-fields generation doesn't start on a Tanos point until its merge proposal is decided. An approved merge keeps the hanabira point, adds the Tanos level to it as a List Level Candidate, records the Tanos list in its Provenance and Retires the Tanos point. A Tanos point with no hanabira match stays its own Grammar Point.
 2. **Grammar fields** and the Matcher Rule.

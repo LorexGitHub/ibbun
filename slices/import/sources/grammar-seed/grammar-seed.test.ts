@@ -210,25 +210,21 @@ describe("runGrammarSeed", () => {
 });
 
 describe("downloadGrammarSources", () => {
+  const COMMIT = "1462bb37f0eb229fea58a18eb4855428bdbffa25";
   const level = (n: string) => JSON.stringify([entry(`点${n}`)]);
   const answer = (url: string): Response => {
-    if (url.includes("api.github.com")) return Response.json({ sha: "deadbeef" });
-    if (url.startsWith("https://raw.githubusercontent.com/tristcoil/hanabira.org-japanese-content/deadbeef/grammar_json/")) return new Response(level(url.match(/_(N\d)_/)![1]!));
+    if (url.startsWith(`https://raw.githubusercontent.com/tristcoil/hanabira.org-japanese-content/${COMMIT}/grammar_json/`)) return new Response(level(url.match(/_(N\d)_/)![1]!));
     if (url.startsWith("https://web.archive.org/web/2020id_/http://www.tanos.co.uk/jlpt/jlpt")) return new Response(`<a href="/x?grammarid=${url.match(/jlpt(\d)/)![1]}">語</a>`);
     return new Response("nope", { status: 404 });
   };
 
-  it("reads the five hanabira level files at the latest commit and the five Tanos level pages", async () => {
+  it("reads the five hanabira level files at the reviewed commit and the five Tanos level pages", async () => {
     const urls: string[] = [];
     const got = await downloadGrammarSources(async (input) => (urls.push(String(input)), answer(String(input))));
-    expect(got.hanabiraCommit).toBe("deadbeef");
+    expect(got.hanabiraCommit).toBe(COMMIT);
     expect(got.hanabira.map((p) => [p.level, p.title])).toEqual([["N5", "点N5"], ["N4", "点N4"], ["N3", "点N3"], ["N2", "点N2"], ["N1", "点N1"]]);
     expect(got.tanos.map((e) => [e.level, e.key])).toEqual([["N5", "5"], ["N4", "4"], ["N3", "3"], ["N2", "2"], ["N1", "1"]]);
     expect(urls.some((u) => u.includes("usage"))).toBe(false);
-  });
-
-  it("fails when the commit lookup has no sha", async () => {
-    await expect(downloadGrammarSources(async () => Response.json({}))).rejects.toThrow(/sha/);
   });
 
   it("asks again when the Wayback Machine drops a request or answers 503", async () => {
@@ -242,25 +238,26 @@ describe("downloadGrammarSources", () => {
       return answer(url);
     });
     expect(got.tanos.map((e) => e.key)).toEqual(["5", "4", "3", "2", "1"]);
-    expect([...asked.values()].sort()).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3]);
+    expect([...asked.values()].sort()).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 2, 3]);
   });
 
   it("gives up after the third try, with the last failure", async () => {
     let tries = 0;
-    await expect(downloadGrammarSources(async () => (tries++, Promise.reject(new TypeError("fetch failed"))))).rejects.toThrow("fetch failed");
+    const broken = (failure: () => Promise<Response>) => async (input: Parameters<typeof fetch>[0]) => (String(input).includes("_N5_") ? (tries++, failure()) : answer(String(input)));
+    await expect(downloadGrammarSources(broken(async () => Promise.reject(new TypeError("fetch failed"))))).rejects.toThrow("fetch failed");
     expect(tries).toBe(3);
     tries = 0;
-    await expect(downloadGrammarSources(async () => (tries++, new Response("busy", { status: 503 })))).rejects.toThrow("503");
+    await expect(downloadGrammarSources(broken(async () => new Response("busy", { status: 503 })))).rejects.toThrow("503");
     expect(tries).toBe(3);
   });
 
   it("does not ask again for a page that is not there", async () => {
     let tries = 0;
-    await expect(downloadGrammarSources(async () => (tries++, new Response("", { status: 404 })))).rejects.toThrow("404");
+    await expect(downloadGrammarSources(async (input) => (String(input).includes("_N5_") ? (tries++, new Response("", { status: 404 })) : answer(String(input))))).rejects.toThrow("404");
     expect(tries).toBe(1);
   });
 
   it("fails when a page is missing", async () => {
-    await expect(downloadGrammarSources(async (input) => (String(input).includes("api.github") ? Response.json({ sha: "x" }) : new Response("", { status: 404 })))).rejects.toThrow("404");
+    await expect(downloadGrammarSources(async (input) => (String(input).includes("jlpt1") ? new Response("", { status: 404 }) : answer(String(input))))).rejects.toThrow("404");
   });
 });

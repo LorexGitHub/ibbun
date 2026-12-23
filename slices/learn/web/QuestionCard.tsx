@@ -104,7 +104,7 @@ const useQuestion = (prompt: QuizPrompt, preferences: Preferences, onDone: (give
 export const QuestionCard = (props: { prompt: QuizPrompt; preferences: Preferences; water: Water; head: ReactNode; onDone: (given: Given[], timeToAnswerMs: number) => void }) => {
   const { prompt, preferences, water, head, onDone } = props;
   const q = useQuestion(prompt, preferences, onDone);
-  const shown = shownByDefault(preferences.explanations);
+  const shown = shownByDefault(preferences.explanations, prompt.japaneseExplanation);
   return (
     <Screen
       water={water}

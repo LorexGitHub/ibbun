@@ -1,0 +1,187 @@
+import { randomUUID } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import type { RecordTable } from "@ibbun/content-graph/authoring";
+import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
+import { publishHanabira } from "./publish.ts";
+import { hanabiraReview, parseReview } from "./review.ts";
+import { seedGrammar, type SeedPoint } from "./seed.ts";
+
+const SUSHI = "寿司が一番好きです。";
+const RIVER = "川が一番長いです。";
+const UNREAD = "山が一番高いです。";
+
+const review = parseReview([
+  { key: "N5:0", examples: { "寿司が【一番】好きです。": "いちばん", "川が【一番】長いです。": "いちばん" } },
+  { key: "N5:1", sameAs: "N5:0" },
+  { key: "N1:9", examples: { "ない【文】。": "ぶん" } },
+  { key: "N1:8", sameAs: "N5:0" },
+]);
+
+const point = (key: string, texts: string[]): SeedPoint => ({
+  key,
+  level: "N5",
+  title: key,
+  meaning: "the most",
+  notes: "A long note.",
+  formation: [],
+  examples: texts.map((text) => ({ text, translationEn: "x", tokens: [] })),
+});
+
+const world = async () => {
+  const graph = emptyGraph();
+  const authoring = createFakeAuthoring(graph);
+  const points = [point("N5:0", [SUSHI, RIVER, UNREAD]), point("N5:1", [SUSHI]), point("N5:2", [SUSHI])];
+  await seedGrammar(authoring, { hanabira: { version: "c", points }, tanos: { version: "2020", points: [] } });
+  const idOf = (key: string) => graph.sourceKey.find((k) => k.upstreamKey === key)!.recordId;
+  const sentenceOf = (text: string, key = "N5:0") => {
+    const link = graph.sentenceDemonstratesGrammar.find((l) => l.grammarPointId === idOf(key) && graph.sentence.some((s) => s.id === l.sentenceId && s.text === text))!;
+    return { link, sentence: graph.sentence.find((s) => s.id === link.sentenceId)! };
+  };
+  const supervise = (recordTable: RecordTable, recordId: string, outcome: "approved" | "rejected") => authoring.decide({ recordTable, recordId, outcome, decider: { kind: "supervisor" } });
+  const item = (key: string) => graph.studyItem.find((i) => i.id === idOf(key))!;
+  return { graph, authoring, idOf, item, sentenceOf, supervise, publish: () => publishHanabira({ authoring, transact: (work) => work(authoring) }, review) };
+};
+
+describe("publishHanabira", () => {
+  it("publishes a reviewed sentence as an Example with one accepted answer, credited to hanabira", async () => {
+    const w = await world();
+    expect(await w.publish()).toEqual({ points: 1, examples: 2, retired: 1 });
+    const { sentence, link } = w.sentenceOf(SUSHI);
+    const example = w.graph.example.find((e) => e.sentenceId === sentence.id)!;
+    expect(example).toMatchObject({ studyItemId: w.idOf("N5:0"), spanStart: 3, spanEnd: 5, hint: "the most", comprehensionQuestion: null, targetSenseId: null, approval: "approved", provenanceId: sentence.provenanceId });
+    expect(w.graph.exampleAnswer.filter((a) => a.exampleId === example.id)).toMatchObject([{ kind: "accepted", written: "一番", reading: "いちばん", message: null, approval: "approved" }]);
+    expect(sentence.approval).toBe("approved");
+    expect(link).toMatchObject({ spanStart: 3, spanEnd: 5, approval: "approved" });
+  });
+
+  it("approves the Grammar Point and its list level, so it can be studied", async () => {
+    const w = await world();
+    await w.publish();
+    expect(w.item("N5:0").approval).toBe("approved");
+    expect(w.graph.levelCandidate.find((c) => c.studyItemId === w.idOf("N5:0"))?.approval).toBe("approved");
+    expect(await w.authoring.isSuspended(w.idOf("N5:0"))).toBe(false);
+  });
+
+  it("records each approval as derived from the review", async () => {
+    const w = await world();
+    await w.publish();
+    expect(w.graph.approvalDecision.length).toBeGreaterThan(0);
+    expect(w.graph.approvalDecision.every((d) => d.decider.kind === "derived" && d.decider.process === "hanabira-review")).toBe(true);
+  });
+
+  it("leaves a sentence nobody reviewed, and a point the review does not name, as drafts", async () => {
+    const w = await world();
+    await w.publish();
+    const { sentence, link } = w.sentenceOf(UNREAD);
+    expect([sentence.approval, link.approval]).toEqual(["draft", "draft"]);
+    expect(w.graph.example.some((e) => e.sentenceId === sentence.id)).toBe(false);
+    expect(w.item("N5:2")).toMatchObject({ approval: "draft", retired: false });
+  });
+
+  it("retires a repeat once the point it repeats has an Example, and not before", async () => {
+    const w = await world();
+    await w.supervise("studyItem", w.idOf("N5:0"), "rejected");
+    expect(await w.publish()).toEqual({ points: 0, examples: 0, retired: 0 });
+    expect(w.item("N5:1").retired).toBe(false);
+    await w.supervise("studyItem", w.idOf("N5:0"), "approved");
+    expect(await w.publish()).toEqual({ points: 1, examples: 2, retired: 1 });
+    expect(w.item("N5:1").retired).toBe(true);
+  });
+
+  it("retires a repeat when the kept point has a single Example", async () => {
+    const w = await world();
+    await w.supervise("sentence", w.sentenceOf(RIVER).sentence.id, "rejected");
+    expect(await w.publish()).toEqual({ points: 1, examples: 1, retired: 1 });
+  });
+
+  it("overrides the reviewer agent but never the supervisor", async () => {
+    const w = await world();
+    const reviewer = { kind: "reviewer", model: "m", rubricVersion: "1" } as const;
+    await w.authoring.decide({ recordTable: "sentenceDemonstratesGrammar", recordId: w.sentenceOf(SUSHI).link.id, outcome: "rejected", decider: reviewer });
+    await w.supervise("sentence", w.sentenceOf(RIVER).sentence.id, "rejected");
+    await w.supervise("studyItem", w.idOf("N5:1"), "approved");
+    expect(await w.publish()).toEqual({ points: 1, examples: 1, retired: 0 });
+    expect(w.sentenceOf(SUSHI).link.approval).toBe("approved");
+    expect(w.sentenceOf(RIVER).sentence.approval).toBe("rejected");
+    expect(w.item("N5:1")).toMatchObject({ approval: "approved", retired: false });
+  });
+
+  it("keeps a link the supervisor rejected", async () => {
+    const w = await world();
+    await w.supervise("sentenceDemonstratesGrammar", w.sentenceOf(SUSHI).link.id, "rejected");
+    expect((await w.publish()).examples).toBe(1);
+    expect(w.sentenceOf(SUSHI).link).toMatchObject({ approval: "rejected", spanStart: 0 });
+  });
+
+  it("changes nothing the second time, even after an Example it published was retired", async () => {
+    const w = await world();
+    await w.publish();
+    await w.authoring.decide({ recordTable: "example", recordId: w.graph.example[0]!.id, outcome: "retired", decider: { kind: "supervisor" } });
+    const before = structuredClone(w.graph);
+    expect(await w.publish()).toEqual({ points: 0, examples: 0, retired: 0 });
+    expect(w.graph).toEqual(before);
+  });
+
+  it("adds no new decision on a point that was approved already", async () => {
+    const w = await world();
+    await w.supervise("studyItem", w.idOf("N5:0"), "approved");
+    await w.publish();
+    expect(await w.authoring.decisions(w.idOf("N5:0"))).toHaveLength(1);
+  });
+
+  it("closes the suspended entries of points that now have an Example, and only those", async () => {
+    const w = await world();
+    await w.authoring.checkSuspension(w.idOf("N5:0"));
+    await w.authoring.checkSuspension(w.idOf("N5:2"));
+    await w.authoring.enqueue({ reason: "suspended" });
+    await w.publish();
+    expect((await w.authoring.queue({ reason: "suspended" })).map((e) => e.recordId).sort()).toEqual([null, w.idOf("N5:2")].sort());
+  });
+
+  it("publishes hanabira's own sentence, not a generated one with the same text", async () => {
+    const w = await world();
+    const { sentence, link } = w.sentenceOf(SUSHI);
+    const [id, provenanceId] = [randomUUID(), randomUUID()];
+    w.graph.sentence.unshift({ ...sentence, id, provenanceId });
+    w.graph.sentenceDemonstratesGrammar.unshift({ ...link, id: randomUUID(), sentenceId: id, provenanceId });
+    expect((await w.publish()).examples).toBe(2);
+    expect(w.graph.example.some((e) => e.sentenceId === id)).toBe(false);
+  });
+
+  it("skips a point that was retired", async () => {
+    const w = await world();
+    w.item("N5:0").retired = true;
+    expect(await w.publish()).toEqual({ points: 0, examples: 0, retired: 0 });
+  });
+});
+
+describe("parseReview", () => {
+  it.each([
+    ["a key that is not a hanabira key", [{ key: "N6:1", sameAs: "N5:0" }]],
+    ["a key that is there twice", [{ key: "N5:1", sameAs: "N5:0" }, { key: "N5:1", sameAs: "N5:2" }]],
+    ["a sentence with no blank", [{ key: "N5:1", examples: { "寿司。": "すし" } }]],
+    ["a sentence with two blanks", [{ key: "N5:1", examples: { "【寿司】が【好き】。": "すし" } }]],
+    ["a reading with Kanji", [{ key: "N5:1", examples: { "【寿司】。": "寿司" } }]],
+    ["an unknown field", [{ key: "N5:1", sameAs: "N5:0", note: randomUUID() }]],
+  ])("refuses %s", (_, value) => {
+    expect(() => parseReview(value)).toThrow("the hanabira review");
+  });
+});
+
+describe("the committed hanabira review", () => {
+  const { examples, repeats } = hanabiraReview();
+
+  it("covers every JLPT level", () => {
+    const levels = [...examples.keys()].map((key) => key.slice(0, 2));
+    expect([...new Set(levels)].sort()).toEqual(["N1", "N2", "N3", "N4", "N5"]);
+  });
+
+  it("points each repeat at a point with Examples", () => {
+    expect([...repeats].filter(([, kept]) => !examples.get(kept)?.size)).toEqual([]);
+  });
+
+  it("gives a kana-only blank its own kana as the reading", () => {
+    const blanks = [...examples.values()].flatMap((texts) => [...texts.values()]);
+    expect(blanks.filter((b) => /^[ぁ-ゖー]+$/u.test(b.blank) && b.blank !== b.reading)).toEqual([]);
+  });
+});

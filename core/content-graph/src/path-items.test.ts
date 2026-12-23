@@ -54,7 +54,7 @@ const pathFixture = () => {
   const expected: PathItem[] = [
     { id: te, type: "grammar_point", level: "N5", suspended: false, demonstrates: [masu] },
     { id: masu, type: "grammar_point", level: "N5", suspended: true, demonstrates: [] },
-    { id: unexplained, type: "grammar_point", level: "N5", suspended: true, demonstrates: [] },
+    { id: unexplained, type: "grammar_point", level: "N5", suspended: false, demonstrates: [] },
   ] as PathItem[];
   return { graph, expected };
 };

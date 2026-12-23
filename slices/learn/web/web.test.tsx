@@ -594,9 +594,10 @@ describe("the quiz", () => {
 
 describe("check helpers", () => {
   it("maps the explanation toggle to what the question shows", () => {
-    expect(shownByDefault("english")).toEqual({ translation: true, explanation: false });
-    expect(shownByDefault("japanese")).toEqual({ translation: false, explanation: true });
-    expect(shownByDefault("both")).toEqual({ translation: true, explanation: true });
+    expect(shownByDefault("english", "説明")).toEqual({ translation: true, explanation: false });
+    expect(shownByDefault("japanese", "説明")).toEqual({ translation: false, explanation: true });
+    expect(shownByDefault("japanese", null)).toEqual({ translation: true, explanation: true });
+    expect(shownByDefault("both", "説明")).toEqual({ translation: true, explanation: true });
   });
 
   it("explains leftover Latin letters differently when conversion is on", () => {

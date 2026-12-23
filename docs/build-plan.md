@@ -22,7 +22,7 @@ This plan cuts the rebuild into issues that AI-agent engineers can each pick up 
 | **M2: real content** | Every importer and seed, `content-approval`, `content-generation` with the kinds real content needs to be approvable (Examples, answer data, Japanese Explanations, Grammar Point fields, proposals) |
 | **M3: everything else** | Batch Texts, listening, Practice Texts, Wrap-Up and Ghosts, Learn now, flags, `cram`, `placement`, `credits` |
 
-M2 includes Japanese Explanations, Grammar Point fields and proposals because an Example can't be approved without a Japanese Explanation ([review-answer-model.md](review-answer-model.md#approval-rule)), and the Grammar Point and Wiktionary seeds can't run without proposals.
+M2 includes Japanese Explanations, Grammar Point fields and proposals because they are part of a Grammar Point's page, and the Grammar Point and Wiktionary seeds can't run without proposals.
 
 ## Labels and blocking
 

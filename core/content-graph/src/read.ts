@@ -286,7 +286,7 @@ const pathItemOf = (ctx: Ctx, row: Row<"studyItem">): PathItem => ({
   id: row.id as StudyItemId,
   type: row.type,
   level: levelOf(ctx, row.id),
-  suspended: exampleSentences(ctx, row.id).size === 0 || !explanationRow(ctx, (e) => e.grammarPointId === row.id),
+  suspended: exampleSentences(ctx, row.id).size === 0,
   demonstrates: distinct(demonstratedBy(ctx, row.id)),
 });
 
