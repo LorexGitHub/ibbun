@@ -98,7 +98,39 @@ describe("a Review answered by tapping", () => {
   });
 });
 
+describe("what the screen leaves out", () => {
+  const empty = (selector: string) => [...document.querySelectorAll(selector)].filter((e) => e.textContent === "");
+
+  it("has no empty strip under the Sentence when nothing is shown there", async () => {
+    start([{ ...prompt("a"), translationEn: null }]);
+    await card("より");
+    expect(document.querySelector(".reading-en")).toBeNull();
+  });
+
+  it("has no empty line in the result when the grade carries no message", async () => {
+    start([prompt("a")]);
+    await take("より");
+    await status();
+    expect(empty("[role=status] p")).toEqual([]);
+  });
+});
+
 describe("cards face down", () => {
+  it("put the field right under the Sentence until the answer is graded, and never on a tapped Review", async () => {
+    const typing = () => document.querySelector(".mat-screen")!.hasAttribute("data-typing");
+    start([prompt("a", "type"), prompt("b")]);
+    const field = await screen.findByLabelText("Answer");
+    expect(typing()).toBe(true);
+    expect(field.getAttribute("spellcheck")).toBe("false");
+    fireEvent.change(field, { target: { value: "より" } });
+    await press("Check");
+    await status();
+    expect(typing()).toBe(false);
+    await press("Next");
+    await card("より");
+    expect(typing()).toBe(false);
+  });
+
   it("are the only way for a Young or Mature Grammar Point, with the card raised after the answer", async () => {
     start([prompt("a", "type")]);
     const field = await screen.findByLabelText("Answer");
