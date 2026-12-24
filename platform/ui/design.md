@@ -24,7 +24,7 @@ The locked system. Every screen shares it; change it on purpose. The reasoning i
 The pieces for the screens that move first ([ADR 0029](../../docs/adr/0029-karuta-visual-design.md)). A screen opts in by standing inside `.karuta`, which sets its own daylight and lamplight colours, whatever look the Learner picked, and gives every `--color-*` token a karuta value.
 
 - `ReadingCard` holds a Sentence, upright, with `Gap` where the answer goes and `Filled` once it is there. `translation` is printed under it.
-- `GrabCard` prints a Grammar Point's pattern (`patternOf` drops the waves and an English note) in one to three columns. The type sizes itself to the card, for the longest pattern in the data.
+- `GrabCard` prints a Grammar Point's pattern in one to three columns. The pattern comes from the server (`patternOf` in `@ibbun/content-graph/pattern`), never the title, which can hold English. The type sizes itself to the card, for the longest pattern in the data.
 - `Mat` lays out up to eight cards as buttons. A `null` keeps the place of a taken card. `raised` lifts one, `faceDown` turns the rest over and takes them out of the page for a screen reader. Without `onTake` nothing can be taken. The cards are tilted, dealt, turned and swept away with CSS 3D transforms on the buttons themselves; `--mat-tilt` sets the angle. Give a card a new `id` to deal it, and drop an `id` to sweep it away.
 - `MatScreen` places heading, Sentence, mat, actions and what waits next, phone first. `typing` moves the actions right under the Sentence.
 - `Rail` is the navigation: a rail on the left, a bar at the bottom on an upright phone. Leave it out during a session.

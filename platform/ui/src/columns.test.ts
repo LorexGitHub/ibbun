@@ -1,19 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columnsOf, patternOf } from "./pattern.ts";
-
-describe("patternOf", () => {
-  it.each([
-    ["〜てしまう", "てしまう"],
-    ["～より", "より"],
-    ["〜に (destination)", "に"],
-    ["〜で（場所）", "で"],
-    ["いちばん～", "いちばん"],
-    ["〜ば 〜ほど", "ば〜ほど"],
-    ["ながら", "ながら"],
-  ])("prints %s on a card as %s", (title, pattern) => expect(patternOf(title)).toBe(pattern));
-
-  it("keeps a title that is nothing but marks, so no card is blank", () => expect(patternOf("〜")).toBe("〜"));
-});
+import { columnsOf } from "./columns.ts";
 
 describe("columnsOf", () => {
   it.each([

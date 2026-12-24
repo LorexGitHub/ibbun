@@ -1,9 +1,3 @@
-export const patternOf = (title: string): string =>
-  title
-    .replace(/[(（].*[)）]/u, "")
-    .replace(/\s/gu, "")
-    .replace(/^[〜～]|[〜～]$/gu, "") || title;
-
 const heightFor = (length: number): number => {
   if (length <= 5) return length;
   return Math.max(4, Math.ceil(length / (length <= 10 ? 2 : 3)));

@@ -15,6 +15,8 @@ const prompt = (exampleId: string, target = "水"): ReviewPrompt => ({
   studyItemId: ID,
   exampleId,
   sentence: { before: "", target, after: `。${exampleId}` },
+  answer: "type",
+  cards: [{ studyItemId: ID, pattern: "を", meaning: "marks the object" }],
   translationEn: null,
   japaneseExplanation: null,
   hint: null,

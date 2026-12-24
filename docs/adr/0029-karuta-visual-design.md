@@ -42,9 +42,11 @@ These are names for how things look. The domain terms in [CONTEXT.md](../../CONT
 
 **Which cards lie on the mat.** A card that also fits the Sentence would mark a right answer as a miss, so:
 
-- The server picks up to eight cards. It never picks one that `grade()` accepts for the Example, apart from the target.
-- A card that matches an Alternate may lie there. Taking it shows the nudge and is not graded, as when it is typed.
-- The other cards come from Grammar Points the Learner has met, preferring ones that attach to a different form than the target.
+- The server picks up to eight cards: the target, and others from its JLPT Level, those the Learner has met first.
+- `grade()` can't pick them. Stored answers are whole phrases (上手に), so it would let the card に lie beside them. A card stays off the mat when its pattern occurs in the target, an accepted answer or an Alternate, when it contains the target's pattern, when the graph links the two, or when their English meanings share a word that says something. This leaves off some fair cards, and that is fine: each of the 2,503 approved Examples on 2026-12-24 still had at least 80 to choose from.
+- So a tap is always graded. The Alternate's nudge is only for typing.
+- The mat depends on the Example and the day, so loading a session again does not lay other cards.
+- A card prints the Grammar Point's pattern without the English and the marks in its title (`patternOf` in `core/content-graph`): `Verb て いる ところ` prints ているところ.
 - Stored answers don't list every fit, so **My answer was right** stays on tapped misses and feeds the same queue.
 
 **Look.** Tatami, paper, green card edges, lacquer green for navigation and actions, and vermilion for the one primary action. Shippori Mincho B1 for Sentences and headings, Klee One for grab cards, Zen Kaku Gothic New for the interface. Tide's five looks and its sea go. There is one look, with a light and a dark version: daylight and lamplight.

@@ -1,8 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { GrabCard } from "./karuta.tsx";
-import { patternOf } from "./pattern.ts";
 
-export type MatCard = { id: string; title: string };
+export type MatCard = { id: string; pattern: string };
 type Cards = readonly (MatCard | null)[];
 type Swept = { card: MatCard; place: number };
 
@@ -41,8 +40,8 @@ const Place = ({ card, place, onTake, raised, faceDown }: { card: MatCard | null
   if (!card) return <span className="grab-empty" aria-hidden style={at(place)} />;
   if (faceDown && !raised) return <span className="grab-back" aria-hidden style={at(place)} />;
   return (
-    <button type="button" className="grab" aria-label={patternOf(card.title)} disabled={!onTake} data-raised={raised || undefined} style={at(place)} onClick={() => onTake?.(card.id)}>
-      <GrabCard title={card.title} />
+    <button type="button" className="grab" aria-label={card.pattern} disabled={!onTake} data-raised={raised || undefined} style={at(place)} onClick={() => onTake?.(card.id)}>
+      <GrabCard pattern={card.pattern} />
     </button>
   );
 };
@@ -58,7 +57,7 @@ export const Mat = ({ cards, onTake, raised, faceDown = false }: MatProps) => {
         ))}
         {swept.map((gone) => (
           <span key={`swept ${gone.card.id}`} className="grab-swept" aria-hidden style={at(gone.place)} onAnimationEnd={() => clear(gone)}>
-            <GrabCard title={gone.card.title} />
+            <GrabCard pattern={gone.card.pattern} />
           </span>
         ))}
       </div>

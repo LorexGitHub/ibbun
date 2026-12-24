@@ -16,6 +16,9 @@ export type FacetResult = z.infer<typeof FacetResult>;
 
 export const ManualSource = z.enum(["placement", "learn-skip", "learn-now"]);
 
+export const AnsweredBy = z.enum(["tap", "type"]);
+export type AnsweredBy = z.infer<typeof AnsweredBy>;
+
 const MAX_TIME_TO_ANSWER_MS = 86_400_000;
 
 export const ReviewDetail = z.strictObject({
@@ -25,6 +28,7 @@ export const ReviewDetail = z.strictObject({
   hintsOpened: z.array(nonBlank(100)).optional(),
   revealed: z.boolean().optional(),
   timeToAnswerMs: z.number().int().nonnegative().max(MAX_TIME_TO_ANSWER_MS).optional(),
+  answeredBy: AnsweredBy.optional(),
   source: ManualSource.optional(),
 });
 export type ReviewDetail = z.infer<typeof ReviewDetail>;

@@ -12,6 +12,5 @@ export { LevelFilter, levelIn, levelQuery, useLevelFilter } from "./level-filter
 export { applyTheme, MODES, PALETTES, parseTheme, revealTheme, setTheme, ThemePicker, useSystemModeSync, useTheme, type PaletteKey, type Theme, type ThemeMode } from "./theme.tsx";
 export { Filled, Gap, GrabCard, Rail, ReadingCard, type RailPlace } from "./karuta.tsx";
 export { Mat, MatScreen, type MatCard } from "./mat.tsx";
-export { patternOf } from "./pattern.ts";
 export { Loading, State } from "./state.tsx";
 export { Button, buttonClass, Card, Pill, pillClass, Sheet, type ButtonLook, type ButtonVariant, type Fill, type Tear } from "./paper.tsx";

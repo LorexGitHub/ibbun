@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
-import { columnsOf, patternOf } from "./pattern.ts";
+import { columnsOf } from "./columns.ts";
 
-export const GrabCard = ({ title }: { title: string }) => {
-  const columns = columnsOf(patternOf(title));
+export const GrabCard = ({ pattern }: { pattern: string }) => {
+  const columns = columnsOf(pattern);
   return (
     <span className="grab-card" lang="ja" style={{ "--columns": columns.length, "--rows": columns[0]!.length } as CSSProperties}>
       {columns.map((column, i) => (

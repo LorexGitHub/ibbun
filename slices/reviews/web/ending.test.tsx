@@ -57,6 +57,8 @@ describe("the end of the reviews screen", () => {
     studyItemId,
     exampleId,
     sentence: { before: "", target: "水", after: "。" },
+    answer: "type",
+    cards: [{ studyItemId: studyItemId, pattern: "を", meaning: "marks the object" }],
     translationEn: null,
     japaneseExplanation: null,
     hint: null,
