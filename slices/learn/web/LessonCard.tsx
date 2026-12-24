@@ -44,7 +44,7 @@ const Front = ({ pattern, onTurn }: { pattern: string; onTurn: () => void }) => 
 const Sentences = ({ examples, turned }: { examples: Lesson["examples"]; turned: boolean }) => (
   <div className="lesson-sentences">
     {examples.map(({ before, target, after, translationEn }) => (
-      <ReadingCard key={before + target + after} translation={turned && translationEn && <p lang="en">{translationEn}</p>}>
+      <ReadingCard key={`${before}${target}${after}`} translation={turned && translationEn && <p lang="en">{translationEn}</p>}>
         {before}
         <Filled>{target}</Filled>
         {after}
@@ -74,7 +74,7 @@ export const LessonCard = ({ lesson, last, count, onNext, onKnown }: Props) => {
         </div>
       }
     >
-      <section className="lesson" data-turned={turned || undefined}>
+      <section className="lesson" data-turned={turned}>
         <div className="lesson-ask">
           {count}
           <p>{askOf(lesson.examples.length, turned)}</p>

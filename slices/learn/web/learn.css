@@ -30,10 +30,10 @@
 .lesson-back dt { font-size: 14px; }
 .lesson-back dd { margin: 0; overflow-wrap: anywhere; }
 .lesson-explanation { font-family: var(--font-jp); line-height: 1.7; }
-.lesson[data-turned] { grid-template-rows: auto; }
-.lesson[data-turned] .reading-card { height: auto; }
-.lesson[data-turned] .reading-ja { flex: none; height: clamp(270px, 40dvh, 340px); }
-.lesson[data-turned] .reading-en { max-height: none; padding: 8px; font-size: 14px; }
+.lesson[data-turned="true"] { grid-template-rows: auto; }
+.lesson[data-turned="true"] .reading-card { height: auto; }
+.lesson[data-turned="true"] .reading-ja { flex: none; height: clamp(270px, 40dvh, 340px); }
+.lesson[data-turned="true"] .reading-en { max-height: none; padding: 8px; font-size: 14px; }
 
 .quiz-panel { display: grid; gap: 8px; }
 .quiz-panel p { margin: 0; }
@@ -70,10 +70,10 @@
 }
 @media (max-height: 500px) {
   .lesson { grid-template-columns: 26vw minmax(0, 1fr); gap: 6px 14px; }
-  .lesson[data-turned] { grid-template-columns: 40vw minmax(0, 1fr); }
+  .lesson[data-turned="true"] { grid-template-columns: 40vw minmax(0, 1fr); }
   .lesson-ask { font-size: 14px; }
   .lesson-sentences .reading-ja { font-size: 19px; }
-  .lesson[data-turned] .reading-ja { height: 220px; }
+  .lesson[data-turned="true"] .reading-ja { height: 220px; }
   .writing { padding: 8px; }
   .quiz-panel { gap: 4px; }
   .quiz-panel:has(> .quiz-verdict) { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }

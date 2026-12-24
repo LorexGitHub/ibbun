@@ -231,6 +231,7 @@ describe("the Learn screen", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
     const cards = within(screen.getByRole("list", { name: "Next up" })).getAllByRole("listitem");
     expect(cards.map((c) => c.textContent)).toEqual(["がいる", "を"]);
+    expect(cards.every((c) => c.querySelector("small") === null)).toBe(true);
     expect(screen.queryByText("there is (a living thing)")).toBeNull();
     expect(screen.queryByText(/today|budget/i)).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("2 new cards");
@@ -318,6 +319,8 @@ describe("the grammar lesson", () => {
     ];
     await open(apiOf({ batch: vi.fn(async () => batchOf([{ lesson: lessonOf(gaIru, "がいる", { examples }), prompt: gaIru }])) }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("1 new card");
+    expect(screen.getByText(/Read their sentences first/)).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Next up" })).getAllByRole("listitem")).toHaveLength(1);
     press("Start");
     expect(screen.getByText("Read the 2 sentences. What does the card do?")).toBeTruthy();
     press("Turn it over");
@@ -650,6 +653,31 @@ describe("the quiz", () => {
     bothLessons();
     expect(screen.getByText("生き物がそこにいる。").tagName).toBe("P");
     expect(screen.queryByText("There is a cat.")).toBeNull();
+    press("がいる");
+    expect(screen.getByText("There is a cat.")).toBeTruthy();
+  });
+
+  it("shows the translation before the answer when the Learner reads English, and no empty line without one", async () => {
+    await toQuiz();
+    expect(screen.getByRole("article").textContent).toBe("ねこいる。There is a cat.");
+    cleanup();
+    const bare = { ...gaItem, prompt: { ...gaIru, translationEn: null } };
+    await open(apiOf({ batch: vi.fn(async () => batchOf([bare])) }));
+    press("Start");
+    press("Turn it over");
+    press("Start quiz");
+    expect(screen.getByRole("article").children).toHaveLength(1);
+  });
+
+  it("moves the field up under the Sentence only while there is something to type, and leaves spelling alone", async () => {
+    await toQuiz();
+    const typing = () => document.querySelector<HTMLElement>(".mat-screen")!.dataset.typing;
+    expect(typing()).toBeUndefined();
+    press("Cards down");
+    expect(typing()).toBe("true");
+    expect(screen.getByLabelText("Answer").getAttribute("spellcheck")).toBe("false");
+    answerGa();
+    expect(typing()).toBeUndefined();
   });
 
   it("shows a failure to record the quiz", async () => {
@@ -951,11 +979,12 @@ describe("showcase mode", () => {
   const tally = { learned: 1, items: [] };
   it("says Batch Texts are off on the wrap-up", () => {
     vi.stubEnv("VITE_SHOWCASE", "1");
-    render(<TallyScreen tally={tally} onMore={null} />);
+    render(<TallyScreen tally={tally} />);
     expect(screen.getByRole("status").textContent).toContain("in this showcase");
   });
   it("says nothing by default", () => {
-    render(<TallyScreen tally={tally} onMore={null} />);
+    render(<TallyScreen tally={tally} />);
     expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByText("They come back in Reviews, each in a sentence.")).toBeTruthy();
   });
 });

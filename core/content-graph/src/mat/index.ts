@@ -14,7 +14,7 @@ const COMMON_WORDS = new Set(
   "the that this these for and not but one with from after such used use when something someone doing done action actions verb noun adjective sentence phrase express expresses expressing expressed indicate indicates indicating emphasizes means meaning idea".split(" "),
 );
 
-const wordsOf = (meaning: string) => (meaning.toLowerCase().match(/[a-z]{3,}/gu) ?? []).filter((word) => !COMMON_WORDS.has(word));
+const wordsOf = (meaning: string) => [...meaning.toLowerCase().matchAll(/[a-z]{3,}/gu)].map(([word]) => word).filter((word) => !COMMON_WORDS.has(word));
 
 const occursIn = (pattern: string, text: string): boolean => {
   let from = 0;
@@ -65,9 +65,9 @@ export const askedOf = ({ page, example }: Asking): Asked => ({
 
 const EASIEST: JlptLevel = "N5";
 
-const levelOf = ({ page }: Asking): JlptLevel => page.item.level ?? EASIEST;
+const levelOf = ({ page }: Asking): JlptLevel => (page.item.level === null ? EASIEST : page.item.level);
 
-const cardOfSummary = ({ id, label, meaning }: StudyItemSummary) => cardOf({ id, title: label, meaning: meaning ?? "" });
+const cardOfSummary = ({ id, label, meaning }: StudyItemSummary) => cardOf({ id, title: label, meaning: meaning === null ? "" : meaning });
 
 export const createDealer = (graph: Pick<ContentGraph, "levelList">) => async (asking: Asking[], met: ReadonlySet<StudyItemId>, day: string): Promise<GrabCard[][]> => {
   const levels = [...new Set(asking.map(levelOf))];

@@ -56,14 +56,14 @@ const NothingToTeach = () => (
   </TableScreen>
 );
 
-const storyFor = ({ learned, items }: Tally, enqueued: boolean): Face[] | null => (learned > 0 && enqueued ? items : null);
+const storyFor = ({ learned, items }: Tally, enqueued: boolean | undefined): Face[] | null => (learned > 0 && enqueued ? items : null);
 
 export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: LearnApi; nowId?: string | null }) => {
   const [now, setNow] = useState(nowId);
   const [loaded, setLoaded] = useState<{ state: State; batch: Batch } | null>(null);
   const [ended, setEnded] = useState<{ tally: Tally; story: Face[] | null } | null>(null);
   const [started, setStarted] = useState(false);
-  const [enqueued, setEnqueued] = useState(false);
+  const [enqueued, setEnqueued] = useState<boolean>();
   const [failed, setFailed] = useState<string | null>(null);
   const level = useLevelFilter();
   const load = useCallback(

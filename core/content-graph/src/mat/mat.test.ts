@@ -27,6 +27,8 @@ describe("dealt", () => {
     expect(patterns(deal({}, others, [], "a"))).not.toEqual(patterns(deal({}, others, [], "b")));
   });
 
+  it("keeps to the order it has always dealt for a seed", () => expect(patterns(deal({}, others, [], "a"))).toEqual([..."きよしくすけかせ"].map((kana) => (kana === "よ" ? "より" : `${kana}${kana}`))));
+
   it("moves the target around, so its place gives nothing away", () => {
     const places = new Set(Array.from({ length: 40 }, (_, i) => patterns(deal({}, others, [], `seed ${i}`)).indexOf("より")));
     expect(places.size).toBeGreaterThan(5);
@@ -56,6 +58,7 @@ describe("dealt", () => {
 
   it.each<[string, Partial<Asked>, GrabCard]>([
     ["has its parts in the answer in another order", { answers: ["ほど行けば"], target: card("につれて") }, card("ば〜ほど")],
+    ["is only half in the answer", { answers: ["たりする"], target: card("につれて") }, card("たり〜たりする")],
     ["shares only words every meaning has", { target: card("まで", "Expresses the end, used with a noun") }, card("ながら", "Expresses an action used with a verb")],
   ])("lays a card that %s", (_, over, other) => expect(patterns(deal(over, [other]))).toContain(other.pattern));
 
