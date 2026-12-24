@@ -20,7 +20,8 @@ export const useLookup = (open: Open | null, passageId: TextView["passageId"], o
     if (!open) return;
     let live = true;
     const targetId = targetOf(open);
-    const asked = seen.current.get(targetId) ?? onLookup({ kind: open.kind, targetId, passageId });
+    const before = seen.current.get(targetId);
+    const asked = before === undefined ? onLookup({ kind: open.kind, targetId, passageId }) : before;
     seen.current.set(targetId, asked);
     asked.then(
       (lookup) => live && setFound({ open, looked: { state: "ready", lookup } }),

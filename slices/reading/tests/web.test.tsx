@@ -185,6 +185,12 @@ describe("a Grammar Point in the text", () => {
     expect(card()!.querySelectorAll("p[lang=ja]")).toHaveLength(0);
   });
 
+  it("shows the formation when there is only one", async () => {
+    read({ onLookup: vi.fn().mockResolvedValue({ ...grammarLookup(), formation: ["noun + を + verb"] }) });
+    fireEvent.click(batchHit());
+    expect((await screen.findByText("noun + を + verb")).lang).toBe("ja");
+  });
+
   it("opens on Enter and on Space, and on no other key", () => {
     read();
     for (const key of ["Enter", " "]) {
@@ -225,6 +231,18 @@ describe("closing a card", () => {
     expect(left).toHaveBeenCalledTimes(1);
     window.removeEventListener("keydown", left);
   });
+
+  it("stops listening for Escape exactly as it began", () => {
+    const [add, remove] = [vi.spyOn(window, "addEventListener"), vi.spyOn(window, "removeEventListener")];
+    const keys = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.filter(([type]) => type === "keydown");
+    read();
+    fireEvent.click(batchHit());
+    expect(keys(add)).toEqual([["keydown", expect.any(Function), true]]);
+    press("Close");
+    expect(keys(remove)).toEqual(keys(add));
+    add.mockRestore();
+    remove.mockRestore();
+  });
 });
 
 describe("Words", () => {
@@ -239,6 +257,7 @@ describe("Words", () => {
     fireEvent.click(inText("見る"));
     expect(await within(card("Word")!).findByText("to eat; to devour")).toBeTruthy();
     expect(card("Word")!.querySelector(".reader-word")!.textContent).toBe("食べるたべるN5to eat; to devour");
+    expect(within(card("Word")!).getByText("たべる").lang).toBe("ja");
     expect(onLookup).toHaveBeenCalledWith({ kind: "word", targetId: OTHER, passageId: PASSAGE });
     expect([...sheet().querySelectorAll('[aria-expanded="true"]')].map((el) => el.textContent)).toEqual(["見る"]);
   });
