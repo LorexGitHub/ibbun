@@ -1,0 +1,38 @@
+/* PROTOTYPE, throwaway. The gallery is a plain grey wall so the 25 pictures carry the colour. */
+:root{color-scheme:light;--wall:#dfe1dd;--ink:#1b1d1c;--soft:#555a56;--bar:#0b0b0b;
+--mincho:"Shippori Mincho B1","Yu Mincho",serif;--brush:"Yuji Syuku","Yu Mincho",serif;--boku:"Yuji Boku","Yu Mincho",serif;--gothic:"Zen Kaku Gothic New","Yu Gothic",sans-serif;--showa:"Dela Gothic One","Yu Gothic",sans-serif;--dot:"DotGothic16",monospace;--klee:"Klee One","Yu Mincho",serif;--reggae:"Reggae One","Yu Gothic",sans-serif;--antique:"Zen Antique","Yu Mincho",serif;
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--wall);color:var(--ink);font:500 16px/1.5 var(--gothic)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #2f7bff;outline-offset:3px}
+h1,h2,h3,p,ul,ol,dl{margin:0;padding:0}ul,ol{list-style:none}
+[hidden]{display:none!important}
+#gallery{max-width:1500px;margin:0 auto;padding:36px clamp(16px,3vw,44px) 90px}
+.g-head{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between;margin-bottom:28px}
+.g-head h1{font:800 clamp(30px,4vw,52px)/1.1 var(--mincho);margin-bottom:8px}
+.g-head p{max-width:60ch;color:var(--soft)}
+.g-tools{display:flex;gap:8px;flex-wrap:wrap}
+.g-tools button{border:1px solid var(--ink);padding:7px 14px;font-weight:700}
+.g-tools button[aria-pressed=true]{background:var(--ink);color:#fff}
+.g-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:30px 22px}
+.g-card a{display:block;color:inherit;text-decoration:none}
+.g-card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#c6cac5}
+.g-card a:hover img{outline:3px solid var(--ink)}
+.g-card h2{font:700 18px/1.3 var(--gothic);margin-top:10px;display:flex;gap:9px;align-items:baseline}
+.g-card h2 b{font-variant-numeric:tabular-nums}.g-card h2 span{font-family:var(--mincho);font-weight:500}
+.g-card h2 i{margin-left:auto;font-style:normal;font-size:13px;color:var(--soft)}
+.g-card p{color:var(--soft);font-size:15px;margin-top:3px}
+.g-card button{margin-top:6px;font-weight:700;font-size:14px;padding:4px 0}
+#stage{position:fixed;inset:0 0 52px 0;overflow:hidden;container-type:size}
+#stage>.idea{position:absolute;inset:0;overflow:hidden}
+#stage canvas.gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bar{position:fixed;inset:auto 0 0 0;height:52px;background:var(--bar);color:#fff;display:flex;align-items:center;gap:6px;padding:0 10px;font:700 14px/1 var(--gothic);white-space:nowrap}
+#bar button{height:40px;min-width:40px;padding:0 10px}#bar button:hover{background:#2b2b2b}
+#bar .b-name{min-width:210px;text-align:center}#bar .b-name span{font-family:var(--mincho);font-weight:500;margin-left:8px;opacity:.8}
+#bar .b-map{flex:1;overflow:hidden;text-overflow:ellipsis;font-weight:500;opacity:.75;padding-left:10px;line-height:1.5}
+#bar label{display:flex;gap:9px;align-items:center;font-variant-numeric:tabular-nums}
+#bar input{width:150px;accent-color:#fff}
+@media(max-width:900px){#bar .b-map{display:none}#bar .b-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:560px){#bar .b-name span,#bar .b-lab{display:none}#bar input{width:64px}#bar{gap:0;padding:0 4px;font-size:13px}#bar button{padding:0 6px;min-width:34px}}

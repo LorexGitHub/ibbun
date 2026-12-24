@@ -8,6 +8,7 @@ import { levelHref } from "./doors.ts";
 import { waterFor } from "./gauge.ts";
 import { levelNote, pathRows } from "./path.ts";
 import { comesDueIn, nextSteps } from "./steps.ts";
+import { TodayPrototype } from "./prototype/TodayPrototype.tsx";
 import "./today.css";
 
 const greeting = (hour: number) => (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
@@ -140,5 +141,6 @@ export const TodayWidget = () => {
   }, []);
   if (load.state === "loading") return <Loading status>Loading your day…</Loading>;
   if (load.state === "failed") return <p role="alert">{load.loggedOut ? "Log in to see your day." : "Your day didn't load. Try again in a moment."}</p>;
+  if (import.meta.env?.DEV) return <TodayPrototype today={load.today} />;
   return <TodayHero today={load.today} hour={new Date().getHours()} />;
 };

@@ -8,6 +8,9 @@
   },
   "scripts": {
     "gen": "node scripts/gen-slice-index.mjs",
+    "prototype:today": "pnpm gen && node slices/dashboard/web/prototype/run.mjs",
+    "prototype:ideas": "node slices/dashboard/web/prototype/ideas-serve.mjs",
+    "prototype:karuta": "node slices/dashboard/web/prototype/ideas-serve.mjs karuta 5291",
     "dev": "pnpm gen && pnpm -r --parallel --filter \"./apps/*\" dev",
     "db:migrate": "pnpm --filter @ibbun/db migrate",
     "content:import": "node --env-file-if-exists=.env slices/import/server/import-cli.ts",
