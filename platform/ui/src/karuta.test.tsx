@@ -6,14 +6,14 @@ import { Filled, Gap, GrabCard, Mat, MatScreen, Rail, ReadingCard } from "./inde
 afterEach(cleanup);
 
 const cards = [
-  { id: "made", title: "〜まで" },
+  { id: "made", pattern: "まで" },
   null,
-  { id: "yori", title: "〜より" },
+  { id: "yori", pattern: "より" },
 ];
 
 describe("GrabCard", () => {
   it("prints the pattern alone, one element per column, with what its type size needs", () => {
-    const { container } = render(<GrabCard title="〜てもいいですか" />);
+    const { container } = render(<GrabCard pattern="てもいいですか" />);
     const card = container.querySelector<HTMLElement>(".grab-card")!;
     expect(card.lang).toBe("ja");
     expect([...card.children].map((c) => c.textContent)).toEqual(["てもいい", "ですか"]);
@@ -89,12 +89,12 @@ describe("Mat", () => {
 
 describe("Mat in motion", () => {
   const swept = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>(".grab-swept")].map((c) => [c.textContent, c.style.gridArea]);
-  const five = ["made", "yori", "tai", "node", "shika"].map((id) => ({ id, title: id }));
+  const five = ["made", "yori", "tai", "node", "shika"].map((id) => ({ id, pattern: id }));
 
   it("sweeps a taken card off its own place while the next one is dealt there", () => {
     const { container, rerender } = render(<Mat cards={five} onTake={() => {}} />);
     expect(swept(container)).toEqual([]);
-    rerender(<Mat cards={[...five.slice(0, 4), { id: "hoshii", title: "ほしい" }]} onTake={() => {}} />);
+    rerender(<Mat cards={[...five.slice(0, 4), { id: "hoshii", pattern: "ほしい" }]} onTake={() => {}} />);
     expect(swept(container)).toEqual([["shika", "2 / 1"]]);
     expect(container.querySelector(".grab-swept")!.getAttribute("aria-hidden")).toBe("true");
     expect(screen.getByRole("button", { name: "ほしい" }).style.gridArea).toBe("2 / 1");

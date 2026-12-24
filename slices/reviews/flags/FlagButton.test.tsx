@@ -14,6 +14,8 @@ const prompt: ReviewPrompt = {
   studyItemId: GRAMMAR_POINT,
   exampleId: "ex-1",
   sentence: { before: "私は", target: "水", after: "を飲む。" },
+  answer: "type",
+  cards: [{ studyItemId: GRAMMAR_POINT, pattern: "を", meaning: "marks the object" }],
   translationEn: null,
   japaneseExplanation: null,
   hint: null,

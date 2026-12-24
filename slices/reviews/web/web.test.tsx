@@ -24,6 +24,8 @@ const cloze: ReviewPrompt = {
   studyItemId: parsed(StudyItemId, "00000000-0000-4000-8000-000000000001"),
   exampleId: "ex-1",
   sentence: { before: "私は", target: "水", after: "を飲む。" },
+  answer: "type",
+  cards: [{ studyItemId: parsed(StudyItemId, "00000000-0000-4000-8000-000000000001"), pattern: "を", meaning: "marks the object" }],
   translationEn: "I drink water.",
   japaneseExplanation: "のむことができる、色のないもの。",
   hint: "a liquid",

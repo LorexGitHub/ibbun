@@ -28,6 +28,12 @@ export type Hint = z.infer<typeof Hint>;
 
 const Text = z.string().max(10_000);
 
+export const AnswerMode = z.enum(["tap", "type"]);
+export type AnswerMode = z.infer<typeof AnswerMode>;
+
+export const GrabCard = z.strictObject({ studyItemId: StudyItemId, pattern: z.string().min(1).max(200), meaning: Text });
+export type GrabCard = z.infer<typeof GrabCard>;
+
 export const ReviewPrompt = z.strictObject({
   studyItemId: StudyItemId,
   exampleId: ExampleId,
@@ -36,6 +42,8 @@ export const ReviewPrompt = z.strictObject({
   japaneseExplanation: Text.nullable(),
   hint: Text.nullable(),
   facets: z.array(z.strictObject({ facet: Facet, answerData: AnswerData })).min(1).max(1),
+  answer: AnswerMode,
+  cards: z.array(GrabCard).min(1).max(8),
 });
 export type ReviewPrompt = z.infer<typeof ReviewPrompt>;
 
@@ -67,10 +75,12 @@ export const SubmitRequest = z
     facets: z.array(FacetInput).min(1).max(1),
     hintsOpened: z.array(Hint).max(Hint.options.length),
     revealed: z.boolean(),
+    taken: StudyItemId.optional(),
     timeToAnswerMs: z.number().int().nonnegative().max(MAX_ANSWER_MS).optional(),
   })
   .refine((r) => new Set(r.hintsOpened).size === r.hintsOpened.length, { message: "hintsOpened lists each hint once", path: ["hintsOpened"] })
-  .refine((r) => r.revealed || r.facets.every((f) => f.input.trim() !== ""), { message: "type an answer or reveal it", path: ["facets"] });
+  .refine((r) => r.revealed || r.taken !== undefined || r.facets.every((f) => f.input.trim() !== ""), { message: "take a card, type an answer or reveal it", path: ["facets"] })
+  .refine((r) => r.taken === undefined || (!r.revealed && r.facets.every((f) => f.input === "")), { message: "a taken card is the whole answer", path: ["taken"] });
 export type SubmitRequest = z.input<typeof SubmitRequest>;
 export type Submission = z.output<typeof SubmitRequest>;
 

@@ -231,6 +231,102 @@ describe("the reviews API", () => {
     });
   });
 
+  describe("the mat", () => {
+    const grammar = () => grammarOf(t.fixture.ids);
+    const at = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
+    const review = (passed: boolean, daysAgo: number) => t.progress.record({ learnerId: t.learner, studyItemId: grammar(), kind: "srs", passed, at: at(daysAgo) });
+    const asked = async () => (await t.due()).reviews[0]!;
+    const taking = (prompt: ReviewPrompt, taken: StudyItemId, override: Partial<SubmitRequest> = {}) =>
+      submit(prompt, { facets: [{ facet: "cloze", input: "", attempts: [] }], taken, ...override });
+    const other = (prompt: ReviewPrompt) => prompt.cards.find((c) => c.studyItemId !== prompt.studyItemId)!;
+
+    it("lays the asked Grammar Point's card among others of its level", async () => {
+      await t.learn(grammar());
+      const { cards, studyItemId } = await asked();
+      expect(cards.length).toBeGreaterThan(1);
+      expect(cards.filter((c) => c.studyItemId === studyItemId)).toHaveLength(1);
+      const all: string[] = Object.values(t.fixture.ids.grammar);
+      for (const card of cards) expect(all).toContain(card.studyItemId);
+    });
+
+    it("lays the same mat when the session is loaded again", async () => {
+      await t.learn(grammar());
+      expect((await asked()).cards).toEqual((await asked()).cards);
+    });
+
+    it("falls back to N5 cards for a Grammar Point with no level", async () => {
+      await t.learn(grammar());
+      t.fixture.graph.levelCandidate = t.fixture.graph.levelCandidate.filter((l) => l.studyItemId !== grammar());
+      expect((await asked()).cards.length).toBeGreaterThan(1);
+    });
+
+    it("is answered by tapping while Learning or Relearning, and by typing once Young", async () => {
+      await t.learn(grammar());
+      expect((await asked()).answer).toBe("tap");
+      await review(true, 4.5);
+      await t.progress.record({ learnerId: t.learner, studyItemId: grammar(), kind: "srs", passed: true, at: at(4) });
+      const young = await t.progress.item(t.learner, grammar());
+      expect(young.mastery).toBe("young");
+      const again = parsed(DueResponse, await (await t.get(`/wrap-up/${grammar()}`)).json()).reviews[0]!;
+      expect(again.answer).toBe("type");
+      await review(false, 1);
+      expect((await t.progress.item(t.learner, grammar())).mastery).toBe("relearning");
+      expect((await asked()).answer).toBe("tap");
+    });
+
+    it("passes the right card and records it as tapped", async () => {
+      await t.learn(grammar());
+      const prompt = await asked();
+      const response = await t.post("/answer", taking(prompt, prompt.studyItemId));
+      expect(parsed(SubmitResponse, await response.json())).toEqual({ passed: true, facets: [{ facet: "cloze", outcome: "pass" }] });
+      const { pattern } = prompt.cards.find((c) => c.studyItemId === prompt.studyItemId)!;
+      expect((await t.progress.log(t.learner, grammar())).at(-1)).toMatchObject({ passed: true, answeredBy: "tap", facets: [{ rawInput: pattern, normalisedInput: pattern, outcome: "pass" }] });
+    });
+
+    it("fails another card and records which one was taken", async () => {
+      await t.learn(grammar());
+      const prompt = await asked();
+      const response = await t.post("/answer", taking(prompt, other(prompt).studyItemId));
+      expect(await response.json()).toMatchObject({ passed: false, facets: [{ outcome: "fail" }] });
+      expect((await t.progress.log(t.learner, grammar())).at(-1)).toMatchObject({ passed: false, answeredBy: "tap", facets: [{ rawInput: other(prompt).pattern }] });
+    });
+
+    it("records a typed answer as typed, and a revealed one as neither", async () => {
+      await t.learn(grammar());
+      const prompt = await asked();
+      await t.post("/answer", submit(prompt, { kind: "wrap-up" }));
+      expect((await t.progress.log(t.learner, grammar())).at(-1)!.answeredBy).toBe("type");
+      await t.post("/answer", submit(prompt, { kind: "wrap-up", revealed: true }));
+      expect((await t.progress.log(t.learner, grammar())).at(-1)!.answeredBy).toBeUndefined();
+    });
+
+    it("refuses a tap for a scheduled Review of a Young Grammar Point, and stores nothing", async () => {
+      await t.progress.record({ learnerId: t.learner, studyItemId: grammar(), kind: "learn", passed: true, at: at(60) });
+      await review(true, 59);
+      const prompt = await asked();
+      expect(prompt.answer).toBe("type");
+      expect((await t.post("/answer", taking(prompt, prompt.studyItemId))).status).toBe(422);
+      expect(await t.progress.log(t.learner, grammar())).toHaveLength(2);
+    });
+
+    it("refuses a card that is not a Grammar Point", async () => {
+      await t.learn(grammar());
+      const prompt = await asked();
+      for (const id of ["00000000-0000-4000-8000-000000000000" as StudyItemId, t.fixture.ids.words["水"]!]) {
+        expect((await t.post("/answer", taking(prompt, id))).status).toBe(404);
+      }
+      expect(await t.progress.log(t.learner, grammar())).toHaveLength(1);
+    });
+
+    it("refuses a taken card that comes with a typed input or a reveal", async () => {
+      await t.learn(grammar());
+      const prompt = await asked();
+      expect((await t.post("/answer", { ...submit(prompt), taken: prompt.studyItemId })).status).toBe(400);
+      expect((await t.post("/answer", taking(prompt, prompt.studyItemId, { revealed: true }))).status).toBe(400);
+      expect((await t.post("/answer", { ...taking(prompt, prompt.studyItemId), taken: "nope" })).status).toBe(400);
+    });
+  });
+
   describe("Wrap-Up", () => {
     const grammar = () => grammarOf(t.fixture.ids);
     const wrapUp = async (asked: string[]) => {

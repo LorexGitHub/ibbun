@@ -1,5 +1,6 @@
 import { grade, normalise } from "@ibbun/content-graph/grade";
-import type { Facet, ReviewPrompt, Submission, SubmitResponse } from "../contract.ts";
+import type { StudyItemId } from "@ibbun/shared";
+import type { AnswerMode, Facet, GrabCard, ReviewPrompt, Submission, SubmitResponse } from "../contract.ts";
 
 type FacetData = ReviewPrompt["facets"][number];
 type Given = { facet: Facet; input: string; attempts: string[] };
@@ -33,7 +34,18 @@ export const regrade = (expected: FacetData[], given: Given[], revealed: boolean
   }));
 };
 
+export const gradeTaken = (expected: FacetData[], taken: GrabCard, target: StudyItemId): FacetOutcome[] =>
+  expected.map(({ facet }) => ({
+    facet,
+    rawInput: taken.pattern,
+    normalisedInput: normalise(taken.pattern),
+    outcome: taken.studyItemId === target ? "pass" : "fail",
+  }));
+
+const answeredBy = ({ revealed, taken }: Submission): { answeredBy?: AnswerMode } => (revealed ? {} : { answeredBy: taken ? "tap" : "type" });
+
 export const detailOf = (request: Submission) => ({
+  ...answeredBy(request),
   attempts: request.facets.flatMap((f) => f.attempts.map((input) => ({ facet: f.facet, input }))),
   hintsOpened: request.hintsOpened,
   revealed: request.revealed,

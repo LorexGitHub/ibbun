@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./grade": "./src/grade/index.ts",
+    "./pattern": "./src/pattern/index.ts",
     "./authoring": "./src/authoring/index.ts",
     "./queue-reasons": "./src/authoring/queue-reasons.ts",
     "./flags": "./src/flags/index.ts",
