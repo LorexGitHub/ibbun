@@ -19,15 +19,20 @@ export const State = z.strictObject({
 });
 export type State = z.infer<typeof State>;
 
+export const LESSON_EXAMPLES = 3;
+
+const Sentence = z.strictObject({ before: z.string(), target: z.string(), after: z.string() });
+
 export const Lesson = z.strictObject({
   studyItemId: StudyItemId,
   title: z.string(),
+  pattern: z.string().min(1),
   meaning: z.string(),
   formation: z.array(z.string()),
   casualForms: z.array(z.string()),
   notes: z.string().nullable(),
   japaneseExplanation: z.string().nullable(),
-  example: z.strictObject({ japanese: z.string(), translationEn: z.string().nullable() }),
+  examples: z.array(Sentence.extend({ translationEn: z.string().nullable() })).min(1).max(LESSON_EXAMPLES),
 });
 export type Lesson = z.infer<typeof Lesson>;
 
@@ -49,13 +54,17 @@ export const AnswerData = z.strictObject({
 });
 export type AnswerData = z.infer<typeof AnswerData>;
 
+export const GrabCard = z.strictObject({ studyItemId: StudyItemId, pattern: z.string().min(1), meaning: z.string() });
+export type GrabCard = z.infer<typeof GrabCard>;
+
 export const QuizPrompt = z.strictObject({
   studyItemId: StudyItemId,
   exampleId: z.string(),
-  sentence: z.strictObject({ before: z.string(), target: z.string(), after: z.string() }),
+  sentence: Sentence,
   translationEn: z.string().nullable(),
   japaneseExplanation: z.string().nullable(),
   facets: z.array(z.strictObject({ facet: Facet, answerData: AnswerData })).min(1),
+  cards: z.array(GrabCard).min(1).max(8),
 });
 export type QuizPrompt = z.infer<typeof QuizPrompt>;
 
@@ -69,12 +78,15 @@ export const Batch = z.strictObject({
 export type Batch = z.infer<typeof Batch>;
 export type BatchItem = Batch["items"][number];
 
-export const QuizAnswer = z.strictObject({
-  studyItemId: StudyItemId,
-  exampleId: z.string().min(1).max(100),
-  facets: z.array(z.strictObject({ facet: Facet, input: z.string().min(1).max(500), attempts: z.array(z.string().max(500)).max(100) })).min(1).max(5),
-  timeToAnswerMs: z.number().int().nonnegative().max(86_400_000).optional(),
-});
+export const QuizAnswer = z
+  .strictObject({
+    studyItemId: StudyItemId,
+    exampleId: z.string().min(1).max(100),
+    facets: z.array(z.strictObject({ facet: Facet, input: z.string().max(500), attempts: z.array(z.string().max(500)).max(100) })).min(1).max(5),
+    taken: StudyItemId.optional(),
+    timeToAnswerMs: z.number().int().nonnegative().max(86_400_000).optional(),
+  })
+  .refine((a) => a.facets.every((f) => (f.input === "") === (a.taken !== undefined)), { message: "take a card or type an answer, not both", path: ["facets"] });
 export type QuizAnswer = z.infer<typeof QuizAnswer>;
 
 export const CompleteRequest = z.strictObject({ answers: z.array(QuizAnswer).min(1).max(BATCH_MAX), now: z.boolean().optional() });
@@ -106,7 +118,8 @@ export const TextView = z.strictObject({ title: z.string(), sentences: z.array(S
 export type TextView = z.infer<typeof TextView>;
 
 export const BatchTextStatus = z.discriminatedUnion("status", [
-  z.strictObject({ status: z.literal("preparing") }),
+  z.strictObject({ status: z.literal("writing") }),
+  z.strictObject({ status: z.literal("checking") }),
   z.strictObject({ status: z.literal("ready"), textId: z.uuid(), text: TextView }),
 ]);
 export type BatchTextStatus = z.infer<typeof BatchTextStatus>;

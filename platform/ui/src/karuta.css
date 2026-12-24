@@ -73,7 +73,7 @@
 @keyframes karuta-turn { from { transform: translateZ(60px) rotateY(88deg); } }
 @keyframes karuta-sweep { 25% { transform: translate3d(4cqw, -3cqh, 70px) rotateZ(-8deg); opacity: 1; } to { transform: translate3d(85cqw, -40cqh, 130px) rotateY(150deg) rotateZ(-60deg); opacity: 0; } }
 
-.mat-screen { display: grid; grid-template: auto minmax(178px, 36dvh) minmax(0, 1fr) auto auto / minmax(0, 1fr); --panel-room: 106px; position: relative; isolation: isolate; height: 100%; overflow: hidden; background: repeating-linear-gradient(0deg, var(--karuta-straw) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, var(--karuta-straw) 0 1px, transparent 1px 17px), var(--karuta-mat); }
+.mat-screen { display: grid; grid-template: auto minmax(178px, 36dvh) minmax(0, 1fr) auto auto / minmax(0, 1fr); --panel-room: 106px; position: relative; isolation: isolate; height: 100%; overflow: clip; background: repeating-linear-gradient(0deg, var(--karuta-straw) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, var(--karuta-straw) 0 1px, transparent 1px 17px), var(--karuta-mat); }
 .mat-screen::before { content: ""; position: absolute; z-index: -1; inset: -10% 20% -10% -5%; background: repeating-linear-gradient(90deg, transparent 0 14px, var(--karuta-light) 14px 104px); -webkit-mask: repeating-linear-gradient(0deg, transparent 0 14px, var(--karuta-lacquer) 14px 132px); mask: repeating-linear-gradient(0deg, transparent 0 14px, var(--karuta-lacquer) 14px 132px); transform: skewX(-20deg); filter: blur(7px); opacity: 0.5; }
 .mat-screen[data-typing] { grid-template-rows: auto minmax(178px, 36dvh) auto minmax(0, 1fr) auto; }
 .mat-heading { min-height: 48px; padding: env(safe-area-inset-top) 14px 0; }
@@ -149,3 +149,14 @@
   .mat-cards > :is(.grab, .grab-back) { animation: none; }
   .mat-cards > .grab-swept { visibility: hidden; animation-duration: 1ms; }
 }
+
+.mat-screen.table-screen { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); padding: 0; }
+.table-body { display: grid; align-content: start; min-height: 0; margin-top: calc(48px + env(safe-area-inset-top)); overflow: hidden auto; padding: 4px 14px 14px; }
+.table-screen > .mat-panel { grid-area: auto; align-self: stretch; min-height: 0; max-height: 50dvh; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
+.karuta-main:has(.table-screen) > .karuta-bar { width: auto; right: 14px; }
+@media (min-width: 861px) and (min-height: 501px) {
+  .table-body { margin-top: 76px; padding: 12px 34px 24px; }
+  .karuta-main:has(.table-screen) > .karuta-bar { right: 34px; }
+  .table-screen > .mat-panel { padding: 14px 34px; }
+}
+@media (max-height: 500px) { .table-body { margin-top: 52px; } }

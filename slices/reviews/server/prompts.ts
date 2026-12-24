@@ -1,23 +1,17 @@
-import type { ContentGraph, Example, StudyItemSummary } from "@ibbun/content-graph";
+import type { ContentGraph, Example } from "@ibbun/content-graph";
+import { cardOf, createDealer } from "@ibbun/content-graph/mat";
 import type { Learners } from "@ibbun/learner";
 import type { Mastery, Progress } from "@ibbun/progress";
-import type { JlptLevel, StudyItemId, LearnerId } from "@ibbun/shared";
+import type { StudyItemId, LearnerId } from "@ibbun/shared";
 import type { AnswerMode, DueResponse } from "../contract.ts";
-import { dealt } from "./mat.ts";
-import { askedOf, cardOf, isReviewable, promptOf, type Asking } from "./prompt.ts";
+import { isReviewable, promptOf, type Asking } from "./prompt.ts";
 
 type Deps = { graph: ContentGraph; learners: Learners; progress: Progress; now: () => Date };
 
 export const answerModeOf = (mastery: Mastery): AnswerMode => (mastery === "young" || mastery === "mature" ? "type" : "tap");
 
-const EASIEST: JlptLevel = "N5";
-
-const levelOf = ({ page }: Asking): JlptLevel => page.item.level ?? EASIEST;
-
-const cardOfSummary = ({ id, label, meaning }: StudyItemSummary) => cardOf({ id, title: label, meaning: meaning ?? "" });
-
 export const createPrompts = ({ graph, learners, progress, now }: Deps) => {
-  const cardsAt = async (level: JlptLevel) => [level, (await graph.levelList(level, "grammar_point")).map(cardOfSummary)] as const;
+  const deal = createDealer(graph);
 
   const locate = async (id: StudyItemId, choose: (examples: Example[]) => Example | undefined): Promise<Asking | null> => {
     const page = await graph.studyItem(id);
@@ -28,20 +22,10 @@ export const createPrompts = ({ graph, learners, progress, now }: Deps) => {
 
   const ask = async (learnerId: LearnerId, found: (Asking | null)[]): Promise<DueResponse> => {
     const asking = found.filter((a) => a !== null);
-    const [{ convertRomaji, explanations }, items, byLevel] = await Promise.all([
-      learners.preferences(learnerId),
-      progress.items(learnerId),
-      Promise.all([...new Set(asking.map(levelOf))].map(cardsAt)),
-    ]);
+    const [{ convertRomaji, explanations }, items] = await Promise.all([learners.preferences(learnerId), progress.items(learnerId)]);
     const mastery = new Map(items.map((item) => [item.studyItemId, item.mastery]));
-    const cards = new Map(byLevel);
-    const today = now().toISOString().slice(0, 10);
-    const reviews = asking.map((a) =>
-      promptOf(a, {
-        answer: answerModeOf(mastery.get(a.page.item.id) ?? "new"),
-        cards: dealt(askedOf(a), cards.get(levelOf(a)) ?? [], new Set(mastery.keys()), `${a.example.id} ${today}`),
-      }),
-    );
+    const mats = await deal(asking, new Set(mastery.keys()), now().toISOString().slice(0, 10));
+    const reviews = asking.map((a, i) => promptOf(a, { answer: answerModeOf(mastery.get(a.page.item.id) ?? "new"), cards: mats[i]! }));
     return { preferences: { convertRomaji, explanations }, reviews };
   };
 

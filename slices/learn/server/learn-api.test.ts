@@ -122,8 +122,8 @@ describe("the learn API", () => {
       expect(items.length).toBeGreaterThan(0);
       for (const { lesson, prompt } of items) {
         expect(grammar.has(lesson.studyItemId)).toBe(true);
-        expect(Object.keys(lesson).sort()).toEqual(["casualForms", "example", "formation", "japaneseExplanation", "meaning", "notes", "studyItemId", "title"]);
-        expect(lesson.example.japanese).toBe(prompt.sentence.before + prompt.sentence.target + prompt.sentence.after);
+        expect(Object.keys(lesson).sort()).toEqual(["casualForms", "examples", "formation", "japaneseExplanation", "meaning", "notes", "pattern", "studyItemId", "title"]);
+        expect(lesson.examples[0]).toEqual({ ...prompt.sentence, translationEn: prompt.translationEn });
         expect(prompt.japaneseExplanation).toBe(lesson.japaneseExplanation);
       }
     });
@@ -183,6 +183,25 @@ describe("the learn API", () => {
       });
       expect(review!.facets[0]).toMatchObject({ outcome: "pass", rawInput: answerFor(prompts[0]!.facets[0]!) });
       expect(review!.facets[0]!.matchedAnswerId).toBeDefined();
+    });
+
+    it("takes a card as the answer, and records what was taken and that it was tapped", async () => {
+      const [prompt, typed] = await quiz();
+      const tapped = { studyItemId: prompt!.studyItemId, exampleId: prompt!.exampleId, taken: prompt!.studyItemId, facets: [{ facet: "cloze", input: "", attempts: ["ながら"] }] };
+      expect(await (await t.send("POST", "/complete", { answers: [tapped, correct(typed!)] })).json()).toEqual({ recorded: 2 });
+      const [review] = await t.progress.log(t.learner, prompt!.studyItemId);
+      const { pattern } = prompt!.cards.find((c) => c.studyItemId === prompt!.studyItemId)!;
+      expect(review).toMatchObject({ kind: "learn", passed: true, answeredBy: "tap", attempts: [{ facet: "cloze", input: "ながら" }] });
+      expect(review!.facets).toEqual([{ facet: "cloze", outcome: "pass", rawInput: pattern, normalisedInput: pattern }]);
+      expect((await t.progress.log(t.learner, typed!.studyItemId))[0]).toMatchObject({ answeredBy: "type" });
+    });
+
+    it("refuses the wrong card and records nothing", async () => {
+      const [prompt] = await quiz();
+      const other = prompt!.cards.find((c) => c.studyItemId !== prompt!.studyItemId)!;
+      const answer = { studyItemId: prompt!.studyItemId, exampleId: prompt!.exampleId, taken: other.studyItemId, facets: [{ facet: "cloze", input: "", attempts: [] }] };
+      expect((await t.send("POST", "/complete", { answers: [answer] })).status).toBe(422);
+      expect(await t.progress.log(t.learner)).toEqual([]);
     });
 
     it("puts the items into Reviews: introduced, learning and due later", async () => {
@@ -366,13 +385,13 @@ describe("the Batch Text hand-off", () => {
   });
 
   describe("waiting for the text", () => {
-    it("says the text is still being prepared until generation wrote it", async () => {
-      expect(await t.status([TABERU])).toEqual({ status: "preparing" });
+    it("says the text is being written until generation wrote it", async () => {
+      expect(await t.status([TABERU])).toEqual({ status: "writing" });
     });
 
-    it("says so while the passage is not approved", async () => {
+    it("says it is being checked while the passage is not approved", async () => {
       await t.record([TABERU], ID(999));
-      expect(await t.status([TABERU])).toEqual({ status: "preparing" });
+      expect(await t.status([TABERU])).toEqual({ status: "checking" });
     });
 
     it("returns the approved text, batch Words and earlier Words highlighted differently", async () => {
@@ -536,6 +555,11 @@ describe("input at the boundary", () => {
         expect((await complete((a) => ({ ...a, facets: [{ facet: "cloze", input: "x" }] }))).status).toBe(400);
         expect((await complete((a) => ({ ...a, facets: [{ facet: "cloze", input: "", attempts: [] }] }))).status).toBe(400);
         expect((await complete((a) => ({ ...a, facets: [{ facet: "cloze", input: "x".repeat(501), attempts: [] }] }))).status).toBe(400);
+      });
+
+      it("rejects a taken card that comes with typed input, or that is not a Study Item id", async () => {
+        expect((await complete((a) => ({ ...a, taken: a.studyItemId }))).status).toBe(400);
+        expect((await complete((a) => ({ ...a, taken: "nope", facets: [{ facet: "cloze", input: "", attempts: [] }] }))).status).toBe(400);
       });
 
       it("rejects too many tries, a negative time and more answers than a batch", async () => {

@@ -29,3 +29,6 @@ export const regrade = (expected: FacetData[], given: Given[]): FacetOutcome[] |
     ...(result.matchedAnswerId && { matchedAnswerId: result.matchedAnswerId }),
   }));
 };
+
+export const takenOutcomes = (expected: FacetData[], pattern: string): FacetOutcome[] =>
+  expected.map(({ facet }) => ({ facet, rawInput: pattern, normalisedInput: normalise(pattern), outcome: "pass" }));

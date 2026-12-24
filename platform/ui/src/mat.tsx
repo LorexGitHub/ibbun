@@ -65,6 +65,13 @@ export const Mat = ({ cards, onTake, raised, faceDown = false }: MatProps) => {
   );
 };
 
+export const TableScreen = ({ panel, children }: { panel?: ReactNode; children: ReactNode }) => (
+  <div className="mat-screen table-screen">
+    <div className="table-body">{children}</div>
+    {panel && <div className="mat-panel">{panel}</div>}
+  </div>
+);
+
 type MatScreenProps = {
   heading?: ReactNode;
   sentence: ReactNode;

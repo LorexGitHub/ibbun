@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Filled, Gap, GrabCard, Mat, MatScreen, Rail, ReadingCard } from "./index.ts";
+import { Filled, Gap, GrabCard, Mat, MatScreen, Rail, ReadingCard, TableScreen } from "./index.ts";
 
 afterEach(cleanup);
 
@@ -174,5 +174,15 @@ describe("Rail", () => {
     expect(within(nav).getByRole("link", { name: "Learn" }).textContent).toBe("習うLearn");
     expect(within(nav).getByRole("link", { name: "Cards" }).textContent).toBe("札箱Cards");
     expect(within(nav).getByText("今日").lang).toBe("ja");
+  });
+});
+
+describe("TableScreen", () => {
+  it("sets a panel under what is on the table, and none when there is nothing to press", () => {
+    const { container, rerender } = render(<TableScreen panel={<button>Next</button>}>A lesson</TableScreen>);
+    expect(container.querySelector(".table-body")!.textContent).toBe("A lesson");
+    expect(screen.getByRole("button", { name: "Next" }).closest(".mat-panel")).toBeTruthy();
+    rerender(<TableScreen>A lesson</TableScreen>);
+    expect(container.querySelector(".mat-panel")).toBeNull();
   });
 });

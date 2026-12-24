@@ -90,8 +90,10 @@ test.describe("a visitor", () => {
     await page.keyboard.press("Escape");
 
     await goTo("Learn");
-    await expect(page.getByRole("main")).toContainText("〜");
-    await page.getByRole("link", { name: "ibbun", exact: true }).click();
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await page.getByRole("button", { name: "Turn it over" }).click();
+    await expect(page.getByRole("button", { name: "Mark as Known" })).toBeVisible();
+    await page.getByRole("link", { name: "Done for now" }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(notice).toBeVisible();
 

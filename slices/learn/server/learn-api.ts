@@ -48,9 +48,9 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
   };
 
   const batchOf = async (learnerId: LearnerId, ids: StudyItemId[]): Promise<Batch> => {
-    const { convertRomaji, explanations } = await learners.preferences(learnerId);
-    const taught = await Promise.all(ids.map((id) => teacher.teach(id)));
-    return { preferences: { convertRomaji, explanations }, items: taught.flatMap((t) => (t ? [t] : [])) };
+    const [{ convertRomaji, explanations }, met] = await Promise.all([learners.preferences(learnerId), progress.items(learnerId)]);
+    const items = await teacher.teach(ids, new Set(met.map((item) => item.studyItemId)), now().toISOString().slice(0, 10));
+    return { preferences: { convertRomaji, explanations }, items };
   };
 
   const textOf = async (learnerId: LearnerId, ids: readonly string[]) =>
@@ -98,8 +98,9 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
       const query = parseQuery(c, BatchTextQuery);
       if ("reject" in query) return query.reject;
       const text = await textOf(learnerId, query.data.ids);
-      const passage = text && (await contentGraph.readingPassage(text.passageId));
-      if (!text || !passage) return c.json<BatchTextStatus>({ status: "preparing" });
+      if (!text) return c.json<BatchTextStatus>({ status: "writing" });
+      const passage = await contentGraph.readingPassage(text.passageId);
+      if (!passage) return c.json<BatchTextStatus>({ status: "checking" });
       const [{ furigana }, items] = await Promise.all([learners.preferences(learnerId), progress.items(learnerId)]);
       const byId = new Map(items.map((p) => [p.studyItemId, p.mastery]));
       const reader = { furigana, mastery: (id: StudyItemId) => byId.get(id) ?? "new", batch: new Set(text.studyItemIds) };
