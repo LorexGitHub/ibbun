@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
-import { Loading, State, useLevelFilter } from "@ibbun/ui";
+import { Loading, State, TableScreen, useLevelFilter } from "@ibbun/ui";
 import type { EpisodeLists, MarkRequest, TextView } from "../contract.ts";
 import { loadBatchText, loadEpisodes, loadPassage, lookUp, markRead, saveMark } from "./api.ts";
 import { EpisodeList } from "./EpisodeList.tsx";
-import { TextReader, type Finish } from "./TextReader.tsx";
+import type { Finish } from "./Ending.tsx";
+import { TextReader } from "./TextReader.tsx";
 
 type Loaded<T> = { state: "loading" } | { state: "failed"; retry: () => void } | { state: "ready"; value: T };
 
@@ -28,13 +29,17 @@ export const useLoaded = <T,>(load: () => Promise<T>, key: string): Loaded<T> =>
 
 export const Shown = <T,>({ loaded, inline = false, children }: { loaded: Loaded<T>; inline?: boolean; children: (value: T) => React.ReactNode }) => {
   if (loaded.state === "ready") return <>{children(loaded.value)}</>;
-  if (loaded.state === "loading") return <Loading status />;
-  return <State mark="読" heading={inline ? 3 : 2} inline={inline} title="This did not load" fact="Check your connection, then try again." onRetry={loaded.retry} />;
+  const note = loaded.state === "loading" ? (
+    <Loading status />
+  ) : (
+    <State mark="読" heading={inline ? 3 : 2} inline={inline} title="This did not load" fact="Check your connection, then try again." onRetry={loaded.retry} />
+  );
+  return inline ? note : <TableScreen>{note}</TableScreen>;
 };
 
 export const EpisodesScreen = () => {
   const level = useLevelFilter();
-  return <Shown<EpisodeLists> loaded={useLoaded(() => loadEpisodes(level), `episodes:${level}`)}>{(lists) => <EpisodeList lists={lists} />}</Shown>;
+  return <Shown<EpisodeLists> loaded={useLoaded(() => loadEpisodes(level), `episodes:${level}`)}>{(lists) => <EpisodeList lists={lists} counted={level === undefined} />}</Shown>;
 };
 
 export const TextShown = ({ loaded, finish, onMark = null }: { loaded: Loaded<TextView>; finish: Finish; onMark?: ((mark: MarkRequest) => Promise<void>) | null }) => (

@@ -6,6 +6,7 @@ import type { ClearedLevels, ComprehensionMarks, Lookups, Progress, Texts } from
 import { JlptLevel, type LearnerId, type StudyItemId } from "@ibbun/shared";
 import { z } from "zod";
 import { LookupRequest, MarkRequest, type EpisodeLists, type GrammarLookup, type LookupView, type ReadResult, type TextView, type WordLookup } from "../contract.ts";
+import { facesOf, pointsIn } from "./cards.ts";
 import { episodeLists, readyTexts } from "./episodes.ts";
 import { holdLearnerId, type ReadingEnv } from "./learner-guard.ts";
 import { IdParams, NoParams, NoQuery, readBody, readInput, reject } from "./input.ts";
@@ -53,7 +54,10 @@ const readerFor = async ({ contentGraph, learners }: Reads, learnerId: LearnerId
   const { furigana } = await learners.preferences(learnerId);
   const wordIds = [...new Set(passage.sentences.flatMap((s) => s.words.map((w) => w.wordId)))];
   const levels = new Map(await Promise.all(wordIds.map(async (id) => [id, (await contentGraph.word(id))?.level ?? null] as const)));
-  return { furigana, textLevel, wordLevel: (id) => levels.get(id) ?? null, batch: new Set(batch) };
+  const learned = new Set(batch);
+  const points = pointsIn(passage);
+  const cards = await facesOf(contentGraph, [...points.filter((id) => learned.has(id)), ...points.filter((id) => !learned.has(id))]);
+  return { furigana, textLevel, wordLevel: (id) => levels.get(id) ?? null, batch: learned, cards };
 };
 
 const lookupOf = async ({ contentGraph, progress }: Reads, learnerId: LearnerId, { kind, targetId }: Pick<LookupRequest, "kind" | "targetId">): Promise<LookupView | null> => {
@@ -84,7 +88,7 @@ export const createReadingApi = (deps: ReadingDeps) => {
       const learnerId = c.get("learnerId");
       const { level } = input.data.query;
       const [mine, unread] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId)]);
-      const body: EpisodeLists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), passageOf);
+      const body: EpisodeLists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), passageOf, (ids) => facesOf(contentGraph, ids));
       return c.json(body);
     })
 

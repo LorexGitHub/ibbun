@@ -178,6 +178,20 @@ describe("reading API", () => {
       expect(body.levels).toEqual([]);
     });
 
+    it("leads with the oldest Unread text's first Sentence and the cards of its own batch it uses", async () => {
+      expect((await (await t.get("/episodes")).json()).lead).toBeNull();
+      await t.batchText(2, "N5", PASSAGE, "2026-02-03T10:00:00Z");
+      await t.batchText(1, "N4", PASSAGE, "2026-02-01T10:00:00Z");
+      const { lead } = await (await t.get("/episodes")).json();
+      expect(lead).toEqual({ opening: "パンを食べる。", cards: [{ id: BATCH_POINT, pattern: "を食べる" }] });
+    });
+
+    it("leads with nothing once every text is read", async () => {
+      const text = await t.batchText(1, "N5", PASSAGE);
+      await t.texts.markRead(t.learner.id, text.id, new Date());
+      expect((await (await t.get("/episodes")).json()).lead).toBeNull();
+    });
+
     it("moves a text that was read to its level's earlier episodes, easiest level first and episodes in order", async () => {
       const second = await t.batchText(2, "N5", PASSAGE);
       const first = await t.batchText(1, "N5", PASSAGE);
@@ -200,7 +214,7 @@ describe("reading API", () => {
       const body = async (level: string) => (await t.get(`/episodes?level=${level}`)).json();
       expect(await body("N4")).toMatchObject({ unread: [], levels: [{ level: "N4" }] });
       expect((await body("N5")).unread).toHaveLength(1);
-      expect(await body("N1")).toEqual({ unread: [], levels: [] });
+      expect(await body("N1")).toEqual({ lead: null, unread: [], levels: [] });
     });
 
     it.each(["N9", "n5", "", " N5", "N5 "])("answers 400 for the level %j instead of listing every level", async (level) => {
@@ -218,7 +232,7 @@ describe("reading API", () => {
 
     it("leaves out a Batch Text whose passage is not approved yet", async () => {
       await t.batchText(1, "N5", DRAFT_PASSAGE);
-      expect(await (await t.get("/episodes")).json()).toEqual({ unread: [], levels: [] });
+      expect(await (await t.get("/episodes")).json()).toEqual({ lead: null, unread: [], levels: [] });
     });
 
     it("shows a Learner only their own Batch Texts", async () => {
@@ -258,6 +272,18 @@ describe("reading API", () => {
         ["見る", null],
         ["。", null],
       ]);
+    });
+
+    it("lists the cards in it once each, this batch's first, printed as grab cards", async () => {
+      const graph = buildGraph();
+      graph.sentenceDemonstratesGrammar.push(
+        { id: ID(44), sentenceId: ID(3), grammarPointId: BATCH_POINT, spanStart: 2, spanEnd: 4, ...life },
+        { id: ID(45), sentenceId: ID(2), grammarPointId: EARLIER_POINT, spanStart: 0, spanEnd: 1, ...life },
+      );
+      const other = await setup(graph);
+      const text = await other.batchText(1, "N5", PASSAGE);
+      const view = await (await other.get(`/batch-texts/${text.id}`)).json();
+      expect(view.cards).toEqual([{ id: BATCH_POINT, pattern: "を食べる" }, { id: EARLIER_POINT, pattern: "を" }]);
     });
 
     it("carries its Confidence, or none for a text approved before ADR 0026", async () => {

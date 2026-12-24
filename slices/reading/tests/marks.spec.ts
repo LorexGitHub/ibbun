@@ -14,6 +14,7 @@ const view = (confidence: "high" | "medium" | "low" | null) => ({
   passageId: PASSAGE,
   title: "朝ごはん",
   episode: { level: "N5", number: 1 },
+  cards: [{ id: POINT, pattern: "を食べる" }],
   credits: [],
   sentences: [
     {
@@ -71,9 +72,8 @@ for (const [confidence, label] of CONFIDENCES) {
   test(`a ${confidence} Confidence text carries the mark ${label}`, async ({ page }) => {
     await serve(page, confidence);
     await page.goto(`/reading/texts/${TEXT}`);
-    const mark = page.getByRole("img", { name: label });
+    const mark = page.locator("[data-confidence]");
     await expect(mark).toHaveAttribute("data-confidence", confidence);
-    await mark.focus();
     await expect(mark.getByText(label)).toBeVisible();
   });
 }
@@ -88,20 +88,20 @@ test("a text with no Confidence shows no mark", async ({ page }) => {
 test("a Learner saves a ✓ and a ✗ on two occurrences of a Grammar Point", async ({ page }) => {
   const marks = await serve(page, "high");
   await page.goto(`/reading/texts/${TEXT}`);
-  const hits = page.locator("button.grammar-batch");
+  const hits = page.locator('[data-grammar="batch"]');
   await expect(hits).toHaveCount(2);
+  const card = page.getByRole("region", { name: "Grammar Point" });
 
-  await hits.nth(0).focus();
-  const popover = page.getByRole("dialog", { name: "Grammar Point" });
-  await expect(popover.getByText("〜を食べる")).toBeVisible();
-  await popover.getByRole("button", { name: "Understood", exact: true }).click();
+  await hits.nth(0).click();
+  await expect(card.getByText("eating something")).toBeVisible();
+  await card.getByRole("button", { name: "Understood", exact: true }).click();
   await expect(hits.nth(0)).toHaveAttribute("data-mark", "understood");
-
   await page.keyboard.press("Escape");
-  await expect(popover).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(TEXT));
 
-  await hits.nth(1).focus();
-  await page.getByRole("dialog", { name: "Grammar Point" }).getByRole("button", { name: "Not understood", exact: true }).click();
+  await hits.nth(1).click();
+  await card.getByRole("button", { name: "Not understood", exact: true }).click();
   await expect(hits.nth(1)).toHaveAttribute("data-mark", "not_understood");
   await expect(hits.nth(0)).toHaveAttribute("data-mark", "understood");
   expect(marks).toEqual([
@@ -110,18 +110,18 @@ test("a Learner saves a ✓ and a ✗ on two occurrences of a Grammar Point", as
   ]);
 });
 
-test("a Word with kanji shows its reading and meaning on hover and on focus, and closes on Escape", async ({ page }) => {
+test("a Word opens with the keyboard, and Escape closes it before it leaves the text", async ({ page }) => {
   await serve(page, "high");
   await page.goto(`/reading/texts/${TEXT}`);
   const word = page.getByRole("button", { name: /水/ });
-  await word.hover();
-  const tip = page.getByRole("tooltip", { name: "Word" });
-  await expect(tip).toContainText("みず");
-  await expect(tip).toContainText("water");
-  await page.mouse.move(0, 0);
-  await expect(tip).toHaveCount(0);
   await word.focus();
-  await expect(tip).toContainText("water");
+  await page.keyboard.press("Enter");
+  const card = page.getByRole("region", { name: "Word", exact: true });
+  await expect(card).toContainText("みず");
+  await expect(card).toContainText("water");
   await page.keyboard.press("Escape");
-  await expect(tip).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  await expect(word).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(new RegExp(TEXT));
 });

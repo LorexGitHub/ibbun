@@ -1,6 +1,7 @@
 import type { CurrentLearner } from "@ibbun/learner/client";
 import type { NavEntry, Place } from "@ibbun/slice";
 import { inDockOrder } from "@ibbun/ui";
+import { matchPath } from "react-router";
 
 export type Who = { state: "loading" } | { state: "out" } | { state: "in"; learner: CurrentLearner };
 
@@ -44,7 +45,12 @@ export const groups = (nav: NavEntry[]) =>
 
 const under = (path: string, pathname: string) => pathname === path || pathname.startsWith(`${path}/`);
 
-export const sessionAt = (nav: NavEntry[], pathname: string): NavEntry | undefined => nav.find((n) => n.session && under(n.path, pathname));
+export const entryAt = (nav: NavEntry[], pathname: string): NavEntry | undefined => nav.find((n) => under(n.path, pathname));
+
+const inSession = ({ path, session }: NavEntry, pathname: string) =>
+  Array.isArray(session) ? session.some((screen) => matchPath(screen, pathname)) : session === true && under(path, pathname);
+
+export const sessionAt = (nav: NavEntry[], pathname: string): NavEntry | undefined => nav.find((n) => inSession(n, pathname));
 
 const slug = (level: Level) => level.name.toLowerCase();
 

@@ -1,7 +1,7 @@
 import type { ReadingPassage, Token } from "@ibbun/content-graph";
 import { showsFurigana, type FuriganaSetting } from "@ibbun/content-graph/levels";
 import type { JlptLevel, StudyItemId } from "@ibbun/shared";
-import type { ConfidenceLevel, GrammarMark, MarkRequest, Run, SentenceView, TextView } from "../contract.ts";
+import type { CardFace, ConfidenceLevel, GrammarMark, MarkRequest, Run, SentenceView, TextView } from "../contract.ts";
 
 const HAS_KANJI = /[㐀-鿿々]/u;
 
@@ -12,6 +12,7 @@ export type Reader = {
   textLevel: JlptLevel | null;
   wordLevel: (wordId: StudyItemId) => JlptLevel | null;
   batch: ReadonlySet<StudyItemId>;
+  cards: CardFace[];
 };
 
 type Sentence = ReadingPassage["sentences"][number];
@@ -73,6 +74,7 @@ export const textView = (passage: ReadingPassage, reader: Reader, episode: TextV
     passageId: passage.id,
     title: passage.title,
     episode,
+    cards: reader.cards,
     sentences: passage.sentences.map((s) => sentenceView(reader, occurrences, s)),
     credits: creditsOf(passage),
   };
