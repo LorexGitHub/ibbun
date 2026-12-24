@@ -1,8 +1,9 @@
 import type { Progress } from "@ibbun/progress";
 import type { LearnerId } from "@ibbun/shared";
 import type { QuizAnswer } from "../contract.ts";
+import { patternOf } from "@ibbun/content-graph/pattern";
 import { facetsOf } from "./prompt.ts";
-import { coversFacets, regrade, type FacetOutcome } from "./regrade.ts";
+import { coversFacets, regrade, takenOutcomes, type FacetOutcome } from "./regrade.ts";
 import type { Teacher } from "./teach.ts";
 
 export type Graded = { answer: QuizAnswer; results: FacetOutcome[] };
@@ -15,7 +16,9 @@ const gradeOne = async (locate: Teacher["locate"], answer: QuizAnswer): Promise<
   if (!found) return refuse(404, "no such quiz question");
   const expected = facetsOf(found.page, found.example);
   if (!coversFacets(expected, answer.facets)) return refuse(422, "answer every facet of the question");
-  const results = regrade(expected, answer.facets);
+  const { id, title } = found.page.item;
+  if (answer.taken !== undefined && answer.taken !== id) return refuse(422, "the quiz is not fully correct yet");
+  const results = answer.taken ? takenOutcomes(expected, patternOf(title)) : regrade(expected, answer.facets);
   if (!results?.every((r) => r.outcome === "pass")) return refuse(422, "the quiz is not fully correct yet");
   return { graded: { answer, results } };
 };
@@ -42,6 +45,7 @@ export const recordQuiz = async (progress: Progress, learnerId: LearnerId, grade
       facets: results,
       attempts: answer.facets.flatMap((f) => f.attempts.map((input) => ({ facet: f.facet, input }))),
       timeToAnswerMs: answer.timeToAnswerMs,
+      answeredBy: answer.taken ? "tap" : "type",
       source: learnNow ? "learn-now" : undefined,
     });
   }

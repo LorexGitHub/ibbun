@@ -5,7 +5,7 @@ import { parsed } from "../server/parsed.ts";
 test("the learn screen shows where it draws from and the next Study Items, or says nothing is left", async ({ page }) => {
   await page.goto("/learn");
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { name: "Learn" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: /new cards?/ })).toBeVisible();
   await expect(main.getByRole("radio", { name: "N5" })).toBeChecked();
   await expect(main.getByRole("checkbox")).toHaveCount(0);
   await expect(main.getByText(/today|tomorrow/i)).toHaveCount(0);
@@ -17,7 +17,7 @@ test("the learn screen shows where it draws from and the next Study Items, or sa
     await expect(main.getByRole("list", { name: "Next up" }).getByRole("listitem").first()).toBeVisible();
     await start.click();
     await expect(page.getByText(/^1 \/ \d+$/)).toBeVisible();
-    await main.getByRole("button", { name: "Not yet" }).click();
+    await main.getByRole("button", { name: "Turn it over" }).click();
     await expect(main.getByRole("button", { name: "Mark as Known" })).toBeVisible();
   }
 });

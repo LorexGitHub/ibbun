@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StudyItemId } from "@ibbun/shared";
-import type { GrabCard } from "../contract.ts";
-import { dealt, MAT_SIZE, type Asked } from "./mat.ts";
+import { createFakeContentGraph, n5Fixture } from "../testing.ts";
+import { askedOf, createDealer, dealt, MAT_SIZE, type Asked, type Asking, type GrabCard } from "./index.ts";
 
 const card = (pattern: string, meaning = pattern): GrabCard => ({ studyItemId: `id-${pattern}` as StudyItemId, pattern, meaning });
 const asked = (over: Partial<Asked> = {}): Asked => ({ target: card("より", "more than"), answers: ["より"], linked: [], ...over });
@@ -63,4 +63,63 @@ describe("dealt", () => {
     const twin = { ...card("ところ"), studyItemId: "id-other" as StudyItemId };
     expect(patterns(deal({}, [card("ところ"), twin])).filter((p) => p === "ところ")).toHaveLength(1);
   });
+});
+
+describe("askedOf", () => {
+  it("reads the target, every way to write the answer and the linked points off the page", () => {
+    const asking = {
+      page: { item: { id: "id-g", title: "〜より (than)", meaning: "more than" }, links: [{ grammarPoint: { id: "id-hodo" } }] },
+      example: {
+        sentence: { text: "犬より猫" },
+        target: { start: 1, end: 3 },
+        accepted: [{ written: "より", reading: null }, { written: "寄り", reading: "よりも" }],
+        alternates: [{ written: "と比べて" }],
+      },
+    } as unknown as Asking;
+    expect(askedOf(asking)).toEqual({
+      target: { studyItemId: "id-g", pattern: "より", meaning: "more than" },
+      answers: ["より", "より", "寄り", "よりも", "と比べて"],
+      linked: ["id-hodo"],
+    });
+  });
+});
+
+describe("createDealer", () => {
+  const setup = async () => {
+    const graph = createFakeContentGraph(n5Fixture().graph);
+    const points = await graph.levelList("N5", "grammar_point");
+    const pages = (await Promise.all(points.map((p) => graph.studyItem(p.id)))).filter((page) => page !== null && page.examples.length > 0);
+    return { graph, asking: pages.map((page) => ({ page: page!, example: page!.examples[0]! })) };
+  };
+
+  it("deals each question its own mat from the points of its level", async () => {
+    const { graph, asking } = await setup();
+    const mats = await createDealer(graph)(asking.slice(0, 2), new Set(), "2026-12-24");
+    expect(mats).toHaveLength(2);
+    mats.forEach((mat, i) => expect(mat.map((c) => c.studyItemId)).toContain(asking[i]!.page.item.id));
+    expect(mats[0]!.length).toBeGreaterThan(1);
+  });
+
+  it("deals the same mat all day and another the next", async () => {
+    const { graph, asking } = await setup();
+    const deal = (day: string) => createDealer(graph)(asking, new Set(), day);
+    expect(await deal("2026-12-24")).toEqual(await deal("2026-12-24"));
+    expect(await deal("2026-12-24")).not.toEqual(await deal("2026-12-25"));
+  });
+
+  it("deals a point without a level among the easiest", async () => {
+    const { graph, asking } = await setup();
+    const [first] = asking;
+    const unlevelled = { ...first!, page: { ...first!.page, item: { ...first!.page.item, level: null } } };
+    expect(await createDealer(graph)([unlevelled], new Set(), "d")).toEqual(await createDealer(graph)([first!], new Set(), "d"));
+  });
+
+  it("prints a point's pattern, and no meaning when it has none", async () => {
+    const { asking } = await setup();
+    const levelList = async () => [{ id: "id-zu" as StudyItemId, type: "grammar_point" as const, level: "N5" as const, label: "〜ずじまい", meaning: null }];
+    const [mat] = await createDealer({ levelList } as unknown as Parameters<typeof createDealer>[0])(asking.slice(0, 1), new Set(), "d");
+    expect(mat).toContainEqual({ studyItemId: "id-zu", pattern: "ずじまい", meaning: "" });
+  });
+
+  it("asks for nothing when there is nothing to deal", async () => expect(await createDealer((await setup()).graph)([], new Set(), "d")).toEqual([]));
 });

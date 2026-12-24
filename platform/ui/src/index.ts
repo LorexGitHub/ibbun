@@ -12,6 +12,6 @@ export { TrialContext, useTrial, type Trial } from "./trial.ts";
 export { LevelFilter, levelIn, levelQuery, useLevelFilter } from "./level-filter.tsx";
 export { applyTheme, MODES, PALETTES, parseTheme, revealTheme, setTheme, ThemePicker, useSystemModeSync, useTheme, type PaletteKey, type Theme, type ThemeMode } from "./theme.tsx";
 export { Filled, Gap, GrabCard, Rail, ReadingCard, type RailPlace } from "./karuta.tsx";
-export { Mat, MatScreen, type MatCard } from "./mat.tsx";
+export { Mat, MatScreen, TableScreen, type MatCard } from "./mat.tsx";
 export { Loading, State } from "./state.tsx";
 export { Button, buttonClass, Card, Pill, pillClass, Sheet, type ButtonLook, type ButtonVariant, type Fill, type Tear } from "./paper.tsx";

@@ -1,8 +1,12 @@
-import { GAP_MARK } from "@ibbun/content-graph/pattern";
-import type { StudyItemId } from "@ibbun/shared";
-import type { GrabCard } from "../contract.ts";
+import type { JlptLevel, StudyItemId } from "@ibbun/shared";
+import { GAP_MARK, patternOf } from "../pattern/index.ts";
+import type { ContentGraph, Example, GrammarPoint, StudyItemPage, StudyItemSummary } from "../read.ts";
 
 export const MAT_SIZE = 8;
+
+export type GrabCard = { studyItemId: StudyItemId; pattern: string; meaning: string };
+
+export type Asking = { page: StudyItemPage; example: Example };
 
 export type Asked = { target: GrabCard; answers: string[]; linked: StudyItemId[] };
 
@@ -45,4 +49,28 @@ export const dealt = (asked: Asked, others: GrabCard[], met: ReadonlySet<StudyIt
   const fair = shuffled(others.filter((card) => card.studyItemId !== asked.target.studyItemId && !fits(card)), seed);
   const metFirst = onePerPattern([...fair.filter((c) => met.has(c.studyItemId)), ...fair.filter((c) => !met.has(c.studyItemId))]);
   return shuffled([asked.target, ...metFirst.slice(0, MAT_SIZE - 1)], `${seed} places`);
+};
+
+export const cardOf = ({ id, title, meaning }: Pick<GrammarPoint, "id" | "title" | "meaning">): GrabCard => ({ studyItemId: id, pattern: patternOf(title), meaning });
+
+export const askedOf = ({ page, example }: Asking): Asked => ({
+  target: cardOf(page.item),
+  answers: [
+    example.sentence.text.slice(example.target.start, example.target.end),
+    ...example.accepted.flatMap((a) => (a.reading ? [a.written, a.reading] : [a.written])),
+    ...example.alternates.map((a) => a.written),
+  ],
+  linked: page.links.map((link) => link.grammarPoint.id),
+});
+
+const EASIEST: JlptLevel = "N5";
+
+const levelOf = ({ page }: Asking): JlptLevel => page.item.level ?? EASIEST;
+
+const cardOfSummary = ({ id, label, meaning }: StudyItemSummary) => cardOf({ id, title: label, meaning: meaning ?? "" });
+
+export const createDealer = (graph: Pick<ContentGraph, "levelList">) => async (asking: Asking[], met: ReadonlySet<StudyItemId>, day: string): Promise<GrabCard[][]> => {
+  const levels = [...new Set(asking.map(levelOf))];
+  const cards = new Map(await Promise.all(levels.map(async (level) => [level, (await graph.levelList(level, "grammar_point")).map(cardOfSummary)] as const)));
+  return asking.map((a) => dealt(askedOf(a), cards.get(levelOf(a))!, met, `${a.example.id} ${day}`));
 };

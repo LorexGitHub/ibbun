@@ -15,15 +15,14 @@ const japanese = (example: Example): AnswerData => ({
 
 export const facetsOf = (_page: TaughtPage, example: Example): FacetData[] => [{ facet: "cloze", answerData: japanese(example) }];
 
-export const promptOf = (page: TaughtPage, example: Example): QuizPrompt => {
-  const { text } = example.sentence;
-  const { start, end } = example.target;
-  return {
-    studyItemId: page.item.id,
-    exampleId: example.id,
-    sentence: { before: text.slice(0, start), target: text.slice(start, end), after: text.slice(end) },
-    translationEn: example.sentence.translationEn,
-    japaneseExplanation: page.item.japaneseExplanation,
-    facets: facetsOf(page, example),
-  };
-};
+export const sentenceOf = ({ sentence: { text }, target: { start, end } }: Example) => ({ before: text.slice(0, start), target: text.slice(start, end), after: text.slice(end) });
+
+export const promptOf = (page: TaughtPage, example: Example, cards: QuizPrompt["cards"]): QuizPrompt => ({
+  studyItemId: page.item.id,
+  exampleId: example.id,
+  sentence: sentenceOf(example),
+  translationEn: example.sentence.translationEn,
+  japaneseExplanation: page.item.japaneseExplanation,
+  facets: facetsOf(page, example),
+  cards,
+});

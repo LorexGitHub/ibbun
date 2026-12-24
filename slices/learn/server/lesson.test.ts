@@ -3,7 +3,9 @@ import type { Example } from "@ibbun/content-graph";
 import { lessonOf } from "./lesson.ts";
 import type { TaughtPage } from "./prompt.ts";
 
-const example = { sentence: { text: "ねこがいる。", translationEn: "There is a cat." } } as Example;
+const exampleOf = (before: string, translationEn: string | null = null) =>
+  ({ sentence: { text: `${before}がいる。`, translationEn }, target: { start: before.length, end: before.length + 3 } }) as Example;
+const example = exampleOf("ねこ", "There is a cat.");
 
 const point = (over: object = {}) =>
   ({
@@ -29,21 +31,27 @@ const point = (over: object = {}) =>
   }) as unknown as TaughtPage;
 
 describe("a lesson", () => {
-  it("teaches a Grammar Point's meaning, formation, casual forms and one Example", () => {
-    expect(lessonOf(point(), example)).toEqual({
+  it("teaches a Grammar Point's pattern, meaning, formation, casual forms and Example", () => {
+    expect(lessonOf(point(), [example])).toEqual({
       studyItemId: "g",
       title: "〜がいる",
+      pattern: "がいる",
       meaning: "there is",
       formation: ["N + がいる", "N + が + いる"],
       casualForms: ["がいる", "がいるよ"],
       notes: null,
       japaneseExplanation: "生き物がそこにいる。",
-      example: { japanese: "ねこがいる。", translationEn: "There is a cat." },
+      examples: [{ before: "ねこ", target: "がいる", after: "。", translationEn: "There is a cat." }],
     });
   });
 
+  it("shows the first three of many Examples", () => {
+    const many = ["ねこ", "いぬ", "とり", "うし"].map((animal) => exampleOf(animal));
+    expect(lessonOf(point(), many).examples.map((e) => e.before)).toEqual(["ねこ", "いぬ", "とり"]);
+  });
+
   it("has no casual form when the Grammar Point has only polite ones, and carries its notes", () => {
-    const lesson = lessonOf(point({ forms: [{ text: "ます", register: "polite" }], notes: "for living things" }), example);
+    const lesson = lessonOf(point({ forms: [{ text: "ます", register: "polite" }], notes: "for living things" }), [example]);
     expect(lesson.casualForms).toEqual([]);
     expect(lesson.notes).toBe("for living things");
   });

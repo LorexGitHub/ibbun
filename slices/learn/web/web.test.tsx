@@ -1,30 +1,25 @@
 // why: @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Screen } from "@ibbun/ui";
 import { StudyItemId } from "@ibbun/shared";
 import type { Batch, QuizAnswer, QuizPrompt, State, TextView } from "../contract.ts";
 import { parsed } from "../server/parsed.ts";
 import { learnApi, type LearnApi } from "./learn-client.ts";
 import { notAnswers, shownByDefault, SWITCH_TO_JAPANESE } from "./check.ts";
-import { batchWater, faceOf, glyphSize, HIGH_WATER, isOver, metShare, tallyOf } from "./batch-view.ts";
+import { faceOf, isOver, tallyOf } from "./batch-view.ts";
 import { LearnScreen } from "./LearnScreen.tsx";
 import { TallyScreen } from "./TallyScreen.tsx";
 import { ReadingStep } from "./ReadingStep.tsx";
-import { answered, isFinished, startQuiz, type Given } from "./queue.ts";
-
-vi.mock("@ibbun/ui", async (original) => {
-  const ui = await original<typeof import("@ibbun/ui")>();
-  return { ...ui, Screen: vi.fn(ui.Screen) };
-});
-
-const water = () => vi.mocked(Screen).mock.lastCall![0].water;
+import { answered, isFinished, startQuiz, type Given, type Reply } from "./queue.ts";
 
 afterEach(cleanup);
 
 const answer = (id: string, written: string, extra: object = {}) => ({ id, written, reading: null, message: null, ...extra });
 const idOf = (n: number) => parsed(StudyItemId, `00000000-0000-4000-8000-00000000000${n}`);
 const TEXT_ID = "00000000-0000-4000-8000-0000000000f1";
+
+const card = (n: number, pattern: string, meaning = "") => ({ studyItemId: idOf(n), pattern, meaning });
+const cards = [card(5, "たい", "want to"), card(1, "がいる", "there is (a living thing)"), card(2, "を", "marks the object")];
 
 const gaIru: QuizPrompt = {
   studyItemId: idOf(1),
@@ -43,6 +38,7 @@ const gaIru: QuizPrompt = {
       },
     },
   ],
+  cards,
 };
 
 const woNomu: QuizPrompt = {
@@ -54,15 +50,16 @@ const woNomu: QuizPrompt = {
   facets: [{ facet: "cloze", answerData: { facet: "japanese", accepted: [answer("a2", "を")], alternates: [], knownWrong: [] } }],
 };
 
-const lessonOf = (prompt: QuizPrompt, title: string, extra: object = {}) => ({
+const lessonOf = (prompt: QuizPrompt, pattern: string, extra: object = {}) => ({
   studyItemId: prompt.studyItemId,
-  title,
+  title: `〜${pattern}`,
+  pattern,
   meaning: "there is (a living thing)",
   formation: ["N + がいる"],
   casualForms: [],
   notes: null,
   japaneseExplanation: null,
-  example: { japanese: prompt.sentence.before + prompt.sentence.target + prompt.sentence.after, translationEn: prompt.translationEn },
+  examples: [{ ...prompt.sentence, translationEn: prompt.translationEn }],
   ...extra,
 });
 
@@ -74,12 +71,12 @@ const batchOf = (items: Batch["items"], over: Partial<Batch> = {}): Batch => ({
 
 const state = (over: Partial<State> = {}): State => ({ activeLevels: ["N5"], batchSize: 5, ...over });
 
-const gaItem = { lesson: lessonOf(gaIru, "〜がいる", { casualForms: ["がいる"], notes: "for living things", japaneseExplanation: "生き物がいる。" }), prompt: gaIru };
-const woItem = { lesson: lessonOf(woNomu, "〜を", { meaning: "marks the object", formation: ["N + を + V"] }), prompt: woNomu };
+const gaItem = { lesson: lessonOf(gaIru, "がいる", { casualForms: ["がいるよ"], notes: "for living things", japaneseExplanation: "生き物がいる。" }), prompt: gaIru };
+const woItem = { lesson: lessonOf(woNomu, "を", { meaning: "marks the object", formation: ["N + を + V"] }), prompt: woNomu };
 const twoItems = batchOf([gaItem, woItem]);
 const niItem = (() => {
   const prompt: QuizPrompt = { ...woNomu, studyItemId: idOf(4), exampleId: "ex-4" };
-  return { lesson: lessonOf(prompt, "〜に"), prompt };
+  return { lesson: lessonOf(prompt, "に"), prompt };
 })();
 
 const story: TextView = {
@@ -105,7 +102,7 @@ const apiOf = (over: Partial<LearnApi> = {}): LearnApi => ({
   skip: vi.fn(async () => undefined),
   complete: vi.fn(async (request) => request.answers.length),
   startText: vi.fn(async () => false),
-  text: vi.fn(async () => ({ status: "preparing" as const })),
+  text: vi.fn(async () => ({ status: "writing" as const })),
   markRead: vi.fn(async () => undefined),
   lookUp: vi.fn(async () => ({ label: "水", reading: "みず", meanings: ["water"] })),
   ...over,
@@ -118,7 +115,7 @@ const type = (label: string, value: string) => fireEvent.change(screen.getByLabe
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const open = async (api = apiOf()) => {
   render(<LearnScreen api={api} />);
-  await screen.findByRole("heading", { name: "Learn" });
+  await screen.findByRole("heading", { name: /new card/ });
   return api;
 };
 const checked = (name: string) => (screen.getByRole("radio", { name }) as HTMLInputElement).checked;
@@ -147,58 +144,63 @@ const lessons = async () => {
   await screen.findByText("1 / 2");
 };
 const bothLessons = () => {
-  press("Not yet");
+  press("Turn it over");
   press("Next");
-  press("Not yet");
+  press("Turn it over");
   press("Start quiz");
 };
+const take = (pattern: string) => {
+  press(pattern);
+  const verdict = screen.getByRole("status").textContent;
+  press("Next");
+  return verdict;
+};
 const passQuiz = async () => {
-  type("Answer", "が");
-  press("Check");
-  await screen.findByText("Correct");
-  press("Next");
-  type("Answer", "を");
-  press("Check");
-  await screen.findByText("Correct");
-  press("Next");
+  expect(take("がいる")).toContain("Correct");
+  expect(take("を")).toContain("Correct");
 };
 const learned = (n: number) => screen.findByRole("heading", { name: `${n} learned` });
 
 describe("the quiz queue", () => {
   const given = (passed: boolean, input = "x"): Given[] => [{ facet: "cloze", input, passed, attempts: [] }];
+  const reply = (passed: boolean, input = "x", over: Partial<Reply> = {}): Reply => ({ given: given(passed, input), timeToAnswerMs: 5, ...over });
 
   it("keeps a correct answer and finishes when nothing is left", () => {
-    const quiz = answered(startQuiz([gaIru]), given(true, "が"), 1200);
+    const quiz = answered(startQuiz([gaIru]), reply(true, "が", { timeToAnswerMs: 1200 }));
     expect(isFinished(quiz)).toBe(true);
     expect(quiz.answers).toEqual([{ studyItemId: gaIru.studyItemId, exampleId: "ex-1", facets: [{ facet: "cloze", input: "が", attempts: [] }], timeToAnswerMs: 1200 }]);
   });
 
   it("sends a miss to the back and keeps the wrong tries for the final answer", () => {
-    let quiz = answered(startQuiz([gaIru, woNomu]), given(false, "ちがう"), 5);
+    let quiz = answered(startQuiz([gaIru, woNomu]), reply(false, "ちがう"));
     expect(quiz.queue.map((p) => p.exampleId)).toEqual(["ex-2", "ex-1"]);
     expect(quiz.answers).toEqual([]);
-    quiz = answered(quiz, given(true, "を"), 5);
-    quiz = answered(quiz, [{ facet: "cloze", input: "が", passed: true, attempts: ["がー"] }], 7);
+    quiz = answered(quiz, reply(true, "を"));
+    quiz = answered(quiz, { given: [{ facet: "cloze", input: "が", passed: true, attempts: ["がー"] }], timeToAnswerMs: 7 });
     expect(isFinished(quiz)).toBe(true);
     expect(quiz.answers[1]!.facets).toEqual([{ facet: "cloze", input: "が", attempts: ["ちがう", "がー"] }]);
   });
 
+  it("keeps the card that was taken as the answer", () => {
+    expect(answered(startQuiz([gaIru]), reply(true, "", { taken: idOf(1) })).answers[0]).toMatchObject({ taken: idOf(1), facets: [{ input: "" }] });
+  });
+
   it("counts every answer it takes, right or missed", () => {
     expect(startQuiz([gaIru]).asked).toBe(0);
-    let quiz = answered(startQuiz([gaIru]), given(false), 5);
-    quiz = answered(quiz, given(true), 5);
+    let quiz = answered(startQuiz([gaIru]), reply(false));
+    quiz = answered(quiz, reply(true));
     expect(quiz.asked).toBe(2);
   });
 
   it("ignores an answer when no question is left", () => {
     const quiz = startQuiz([]);
-    expect(answered(quiz, [], 1)).toBe(quiz);
+    expect(answered(quiz, reply(true))).toBe(quiz);
   });
 });
 
 describe("a batch as the screens show it", () => {
-  it("shows a Grammar Point by its title, nothing that gives it away", () => {
-    expect(faceOf(gaItem)).toEqual({ id: idOf(1), title: "〜がいる" });
+  it("shows a Grammar Point by its pattern, nothing that gives it away", () => {
+    expect(faceOf(gaItem)).toEqual({ id: idOf(1), pattern: "がいる" });
   });
 
   it("is over when no lesson is left and nothing waits for the quiz", () => {
@@ -213,8 +215,8 @@ describe("a batch as the screens show it", () => {
     expect(tallyOf([gaItem, woItem], [idOf(2)], 1)).toEqual({
       learned: 1,
       items: [
-        { id: idOf(1), title: "〜がいる", known: false },
-        { id: idOf(2), title: "〜を", known: true },
+        { id: idOf(1), pattern: "がいる", known: false },
+        { id: idOf(2), pattern: "を", known: true },
       ],
     });
   });
@@ -228,9 +230,10 @@ describe("the Learn screen", () => {
     expect(screen.getByRole("radio", { name: "Unlevelled" })).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
     const cards = within(screen.getByRole("list", { name: "Next up" })).getAllByRole("listitem");
-    expect(cards.map((c) => c.textContent)).toEqual(["〜がいる", "〜を"]);
+    expect(cards.map((c) => c.textContent)).toEqual(["がいる", "を"]);
     expect(screen.queryByText("there is (a living thing)")).toBeNull();
     expect(screen.queryByText(/today|budget/i)).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("2 new cards");
   });
 
   it("draws from N5 when the Learner has no active level saved", async () => {
@@ -251,7 +254,8 @@ describe("the Learn screen", () => {
 
   it("says nothing new is left for an empty batch, without sending the Learner away", async () => {
     await open(apiOf({ batch: vi.fn(async () => batchOf([])) }));
-    expect(screen.getByText("Nothing new is left at this level. Choose another level above, or keep what you learned fresh.")).toBeTruthy();
+    expect(screen.getByText("Nothing new is left at this level. Choose another level, or keep what you learned fresh.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("No new cards here");
     expect(screen.getByRole("link", { name: "Start Reviews" }).getAttribute("href")).toBe("/reviews");
     expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
     expect(screen.queryByRole("list", { name: "Next up" })).toBeNull();
@@ -276,32 +280,57 @@ describe("the Learn screen", () => {
 });
 
 describe("the grammar lesson", () => {
-  it("shows the Grammar Point alone, then its formation, casual form, notes and Example in place", async () => {
+  it("shows the card with its Sentence first, and what it means only once it is turned", async () => {
     await open();
     await lessons();
-    expect(screen.getByRole("heading", { name: "〜がいる" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "がいる" })).toBeTruthy();
+    expect(screen.getByRole("article").textContent).toBe("ねこがいる。");
+    expect(screen.getByRole("article").querySelector("strong")!.textContent).toBe("が");
+    expect(screen.getByText("Read the sentence. What does the card do?")).toBeTruthy();
     expect(screen.queryByText("there is (a living thing)")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
-    press("I know this");
-    expect(screen.getByRole("heading", { name: "〜がいる" })).toBeTruthy();
+    expect(screen.queryByText("There is a cat.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mark as Known" })).toBeNull();
+    press("Turn it over");
+    expect(screen.getByRole("heading", { name: "がいる" })).toBeTruthy();
+    expect(screen.getByText("Read it again with the meaning in mind.")).toBeTruthy();
     expect(screen.getByText("there is (a living thing)")).toBeTruthy();
-    const details = Object.fromEntries([...document.querySelectorAll(".lesson-details > div")].map((d) => [d.querySelector("dt")!.textContent, d.querySelector("dd")!.textContent]));
-    expect(details).toEqual({ Formation: "N + がいる", "Casual form": "がいる", Notes: "for living things" });
-    expect(screen.getByText("生き物がいる。").className).toBe("jp lesson-explanation");
-    expect(screen.getByText("ねこがいる。")).toBeTruthy();
-    expect(screen.getByText("There is a cat.").tagName).toBe("P");
+    expect(screen.getAllByRole("term").map((t) => [t.textContent, t.nextElementSibling!.textContent])).toEqual([["Formation", "N + がいる"], ["Casual form", "がいるよ"], ["Notes", "for living things"]]);
+    expect(screen.getByText("生き物がいる。").lang).toBe("ja");
+    expect(screen.getByText("There is a cat.").closest("article")).toBe(screen.getByRole("article"));
     expect(screen.getByRole("button", { name: "Mark as Known" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Not yet" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Turn it over" })).toBeNull();
     press("Next");
     expect(screen.getByText("2 / 2")).toBeTruthy();
+    expect(screen.queryByText("marks the object")).toBeNull();
+  });
+
+  it("turns when the card itself is tapped", async () => {
+    await open();
+    await lessons();
+    press("がいる");
+    expect(screen.getByText("there is (a living thing)")).toBeTruthy();
+  });
+
+  it("shows every Example it was given, each with its own translation or none", async () => {
+    const examples = [
+      { before: "ねこ", target: "が", after: "いる。", translationEn: "There is a cat." },
+      { before: "いぬ", target: "が", after: "いる。", translationEn: null },
+    ];
+    await open(apiOf({ batch: vi.fn(async () => batchOf([{ lesson: lessonOf(gaIru, "がいる", { examples }), prompt: gaIru }])) }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("1 new card");
+    press("Start");
+    expect(screen.getByText("Read the 2 sentences. What does the card do?")).toBeTruthy();
+    press("Turn it over");
+    expect(screen.getAllByRole("article").map((a) => a.textContent)).toEqual(["ねこがいる。There is a cat.", "いぬがいる。"]);
+    expect(screen.getByText("Read them again with the meaning in mind.")).toBeTruthy();
   });
 
   it("leaves out the casual form and notes a Grammar Point does not have", async () => {
     await open();
     await lessons();
-    press("Not yet");
+    press("Turn it over");
     press("Next");
-    press("Not yet");
+    press("Turn it over");
     expect(screen.getByText("Formation")).toBeTruthy();
     expect(screen.queryByText("Casual form")).toBeNull();
     expect(screen.queryByText("Notes")).toBeNull();
@@ -313,11 +342,11 @@ describe("the grammar lesson", () => {
     press("Start");
     expect(await screen.findByText("1 / 3")).toBeTruthy();
     expect(screen.queryByText(/Lesson/)).toBeNull();
-    press("I know this");
+    press("Turn it over");
     press("Mark as Known");
     await waitFor(() => expect(api.skip).toHaveBeenCalledWith(gaIru.studyItemId, false));
     expect(await screen.findByText("2 / 3")).toBeTruthy();
-    press("Not yet");
+    press("Turn it over");
     press("Next");
     expect(screen.getByText("3 / 3")).toBeTruthy();
   });
@@ -325,34 +354,36 @@ describe("the grammar lesson", () => {
   it("leaves an item marked as Known out of the quiz", async () => {
     await open();
     await lessons();
-    press("I know this");
+    press("Turn it over");
     press("Mark as Known");
     await screen.findByText("2 / 2");
-    press("Not yet");
+    press("Turn it over");
     press("Start quiz");
-    expect(screen.getByText("1 left")).toBeTruthy();
+    expect(screen.getByText("1 / 1")).toBeTruthy();
+    expect(screen.getByRole("article").textContent).toContain("水");
   });
 
   it("ends on the Tally when every item was marked as Known, with no text to read", async () => {
     const api = await open(withText({ batch: vi.fn(async () => batchOf([gaItem])) }));
     press("Start");
     await act(async () => undefined);
-    press("Not yet");
+    press("Turn it over");
     press("Mark as Known");
     await waitFor(() => expect(api.skip).toHaveBeenCalledOnce());
     await learned(0);
-    expect(within(screen.getByRole("list", { name: "This batch" })).getByRole("listitem").textContent).toBe("〜がいるKnown");
-    expect(screen.queryByRole("heading", { name: "Reading" })).toBeNull();
+    expect(within(screen.getByRole("list", { name: "This batch" })).getByRole("listitem").textContent).toBe("がいるKnown");
+    expect(screen.queryByRole("heading", { name: "Your story is being written" })).toBeNull();
+    expect(screen.getByText("You marked every card as Known.")).toBeTruthy();
     expect(api.complete).not.toHaveBeenCalled();
   });
 
   it("ends on the Tally when every item of a longer batch was marked as Known", async () => {
     const api = await open(apiOf());
     await lessons();
-    press("Not yet");
+    press("Turn it over");
     press("Mark as Known");
     await screen.findByText("2 / 2");
-    press("Not yet");
+    press("Turn it over");
     press("Mark as Known");
     await learned(0);
     expect(api.skip).toHaveBeenCalledTimes(2);
@@ -360,11 +391,11 @@ describe("the grammar lesson", () => {
   });
 
   it("leaves out the formation a Grammar Point does not have", async () => {
-    const bare = { lesson: lessonOf(gaIru, "〜がいる", { formation: [] }), prompt: gaIru };
+    const bare = { lesson: lessonOf(gaIru, "がいる", { formation: [] }), prompt: gaIru };
     await open(apiOf({ batch: vi.fn(async () => batchOf([bare])) }));
     press("Start");
     await screen.findByText("1 / 1");
-    press("Not yet");
+    press("Turn it over");
     expect(screen.getByText("there is (a living thing)")).toBeTruthy();
     expect(screen.queryByText("Formation")).toBeNull();
   });
@@ -372,7 +403,7 @@ describe("the grammar lesson", () => {
   it("shows a failure to mark an item as Known", async () => {
     await open(apiOf({ skip: vi.fn(async () => Promise.reject(new Error("try again"))) }));
     await lessons();
-    press("Not yet");
+    press("Turn it over");
     press("Mark as Known");
     expect((await screen.findByRole("alert")).textContent).toBe("try again");
     expect(screen.getByText("1 / 2")).toBeTruthy();
@@ -392,8 +423,8 @@ describe("the Tally", () => {
   it("shows the count, the batch with a mark per item, and the way home", async () => {
     await toTally();
     const rows = within(screen.getByRole("list", { name: "This batch" })).getAllByRole("listitem");
-    expect(rows.map((r) => r.textContent)).toEqual(["〜がいるLearned", "〜をLearned"]);
-    expect(screen.getByRole("link", { name: "Done for now" }).getAttribute("href")).toBe("/");
+    expect(rows.map((r) => r.textContent)).toEqual(["がいるLearned", "をLearned"]);
+    expect(screen.getByRole("link", { name: "Back to Today" }).getAttribute("href")).toBe("/");
     expect(screen.queryByRole("button", { name: "Read the story" })).toBeNull();
   });
 
@@ -437,7 +468,7 @@ describe("Learn now", () => {
     await screen.findByText("1 / 2");
     expect(api.now).toHaveBeenCalledWith(idOf(2));
     expect(screen.queryByRole("radio", { name: "N5" })).toBeNull();
-    press("I know this");
+    press("Turn it over");
     press("Mark as Known");
     await waitFor(() => expect(api.skip).toHaveBeenCalledWith(gaIru.studyItemId, true));
   });
@@ -486,59 +517,101 @@ describe("the quiz", () => {
     bothLessons();
     return api;
   };
+  const toTyping = async (api = apiOf()) => {
+    await toQuiz(api);
+    press("Cards down");
+    return api;
+  };
   const answerGa = (value = "が") => {
     type("Answer", value);
     press("Check");
   };
+  const answersOf = (api: LearnApi): QuizAnswer[] => vi.mocked(api.complete).mock.calls[0]![0].answers;
 
-  it("asks a miss again until it is right, then records the quiz with the tries", async () => {
+  it("asks a miss again until the right card is taken, then records the quiz with the cards that were tried", async () => {
     const api = await toQuiz();
-    answerGa("ちがう");
-    expect((await screen.findByRole("status")).textContent).toContain("Not quite");
-    expect(screen.getByRole("status").textContent).toContain("が");
-    press("Next");
-    type("Answer", "を");
-    press("Check");
-    await screen.findByText("Correct");
-    press("Next");
-    expect(screen.getByText("1 left")).toBeTruthy();
-    answerGa();
-    await screen.findByText("Correct");
-    press("Next");
+    const verdict = take("たい");
+    expect(verdict).toBe("Not quite. You will be asked again.たい want toがいる there is (a living thing)");
+    expect(screen.getByText("1 / 2")).toBeTruthy();
+    expect(take("を")).toBe("Correctを marks the object");
+    expect(screen.getByText("2 / 2")).toBeTruthy();
+    take("がいる");
     await waitFor(() => expect(api.complete).toHaveBeenCalledOnce());
-    const { answers } = vi.mocked(api.complete).mock.calls[0]![0] as { answers: QuizAnswer[] };
-    expect(answers.map((a) => a.exampleId)).toEqual(["ex-2", "ex-1"]);
-    expect(answers[1]).toMatchObject({ studyItemId: gaIru.studyItemId, facets: [{ facet: "cloze", input: "が", attempts: ["ちがう"] }] });
+    const answers = answersOf(api);
+    expect(answers.map((a) => [a.exampleId, a.taken])).toEqual([["ex-2", idOf(2)], ["ex-1", idOf(1)]]);
+    expect(answers[1]!.facets).toEqual([{ facet: "cloze", input: "", attempts: ["たい"] }]);
     expect(answers[1]!.timeToAnswerMs).toBeGreaterThanOrEqual(0);
     expect(answers[1]!.timeToAnswerMs).toBeLessThan(60_000);
     expect(await learned(2)).toBeTruthy();
   });
 
-  it("names the one answer field, and marks a checked answer right or missed", async () => {
+  it("leaves a gap until a card is taken, then shows the Sentence with its verdict and translation", async () => {
     await toQuiz();
-    expect([...document.querySelectorAll(".field > .caps")].map((label) => label.textContent)).toEqual(["Answer"]);
-    answerGa("ちがう");
-    const status = await screen.findByRole("status");
-    expect([...status.querySelectorAll(".answer")].map((line) => line.className)).toEqual(["answer answer--miss"]);
-    expect(status.querySelector(".answer")!.textContent).toContain("wrong. It is が");
-    expect(status.querySelector('p[lang="en"]')!.textContent).toBe("There is a cat.");
-    expect(status.querySelector('p[lang="ja"]')!.textContent).toBe("生き物がそこにいる。");
+    const sentence = () => screen.getByRole("article");
+    expect(within(sentence()).getByRole("img", { name: "blank" })).toBeTruthy();
+    expect(sentence().querySelector("strong")).toBeNull();
+    press("たい");
+    expect(within(sentence()).queryByRole("img")).toBeNull();
+    expect(sentence().querySelector("strong")!.dataset.verdict).toBe("miss");
+    expect(within(sentence()).getByText("There is a cat.").lang).toBe("en");
+    expect(screen.queryByText("生き物がそこにいる。")).toBeNull();
   });
 
-  it("blanks the particle of the sentence until it is checked", async () => {
-    const { container } = render(<LearnScreen api={apiOf()} />);
-    await screen.findByRole("heading", { name: "Learn" });
-    await lessons();
-    bothLessons();
-    const sentence = () => container.querySelector(".sentence")!;
-    expect(sentence().querySelector('[aria-label="blank"]')).toBeTruthy();
-    expect(sentence().querySelector("strong")).toBeNull();
+  it("sweeps the right card off the mat, and raises it where it lies after a miss", async () => {
+    await toQuiz();
+    press("たい");
+    expect(screen.getByRole("button", { name: "がいる" }).dataset.raised).toBe("true");
+    press("Next");
+    press("を");
+    expect(screen.queryByRole("button", { name: "を" })).toBeNull();
+    expect(screen.getByRole("article").querySelector("strong")!.dataset.verdict).toBe("right");
+  });
+
+  it("takes one card only: the others can't be tapped after an answer", async () => {
+    await toQuiz();
+    press("たい");
+    const mat = screen.getByRole("group", { name: "Cards on the mat" });
+    expect(within(mat).getAllByRole<HTMLButtonElement>("button").every((b) => b.disabled)).toBe(true);
+    expect(screen.queryByRole("button", { name: "Cards down" })).toBeNull();
+  });
+
+  it("turns the cards down to type instead, for every question until they are turned up", async () => {
+    const api = await toTyping();
+    expect(screen.queryByRole("button", { name: "がいる" })).toBeNull();
+    expect(screen.getByText("Type what fits the gap.")).toBeTruthy();
     answerGa();
-    expect(sentence().querySelector("strong")!.textContent).toBe("が");
+    expect(screen.getByRole("status").textContent).toBe("Correctがいる there is (a living thing)");
+    press("Next");
+    expect(screen.getByLabelText("Answer")).toBeTruthy();
+    press("Cards up");
+    expect(screen.queryByLabelText("Answer")).toBeNull();
+    expect(screen.getByText("Take the card that fits the gap.")).toBeTruthy();
+    take("を");
+    await waitFor(() => expect(api.complete).toHaveBeenCalledOnce());
+    expect(answersOf(api).map((a) => [a.taken, a.facets[0]!.input])).toEqual([[undefined, "が"], [idOf(2), ""]]);
+  });
+
+  it("shows the accepted answer after a typed miss", async () => {
+    await toTyping();
+    answerGa("ちがう");
+    expect(screen.getByRole("status").textContent).toBe("Not quite. You will be asked again.The answer is ががいる there is (a living thing)");
+  });
+
+  it("explains a known wrong answer", async () => {
+    const [facet] = gaIru.facets;
+    const knownWrong = [answer("w", "を", { message: "いる takes が" })];
+    const prompt = { ...gaIru, facets: [{ ...facet!, answerData: { ...facet!.answerData, knownWrong } }] };
+    await open(apiOf({ batch: vi.fn(async () => batchOf([{ ...gaItem, prompt }])) }));
+    press("Start");
+    press("Turn it over");
+    press("Start quiz");
+    press("Cards down");
+    answerGa("を");
+    expect(screen.getByRole("status").textContent).toContain("いる takes が The answer is が");
   });
 
   it("does not grade a try that is not an answer or matches an alternate, and keeps it as an attempt", async () => {
-    const api = await toQuiz();
+    const api = await toTyping();
     press("Check");
     expect((await screen.findByRole("alert")).textContent).toBe("type an answer first");
     answerGa("がー");
@@ -546,19 +619,16 @@ describe("the quiz", () => {
     expect(screen.queryByRole("status")).toBeNull();
     expect((screen.getByLabelText("Answer") as HTMLInputElement).value).toBe("");
     answerGa();
-    await screen.findByText("Correct");
     press("Next");
     type("Answer", "を");
     press("Check");
-    await screen.findByText("Correct");
     press("Next");
     await waitFor(() => expect(api.complete).toHaveBeenCalledOnce());
-    const { answers } = vi.mocked(api.complete).mock.calls[0]![0] as { answers: QuizAnswer[] };
-    expect(answers[0]!.facets[0]!.attempts).toEqual(["", "がー"]);
+    expect(answersOf(api)[0]!.facets[0]!.attempts).toEqual(["", "がー"]);
   });
 
   it("converts romaji as it is typed, and refuses it when conversion is off", async () => {
-    await toQuiz();
+    await toTyping();
     type("Answer", "ga");
     expect((screen.getByLabelText("Answer") as HTMLInputElement).value).toBe("が");
     cleanup();
@@ -566,6 +636,7 @@ describe("the quiz", () => {
     await open(apiOf({ batch: vi.fn(async () => off) }));
     await lessons();
     bothLessons();
+    press("Cards down");
     type("Answer", "ga");
     expect((screen.getByLabelText("Answer") as HTMLInputElement).value).toBe("ga");
     press("Check");
@@ -583,11 +654,7 @@ describe("the quiz", () => {
 
   it("shows a failure to record the quiz", async () => {
     await toQuiz(apiOf({ complete: vi.fn(async () => Promise.reject(new Error("the quiz is not fully correct yet"))) }));
-    answerGa();
-    press("Next");
-    type("Answer", "を");
-    press("Check");
-    press("Next");
+    await passQuiz();
     expect((await screen.findByRole("alert")).textContent).toBe("the quiz is not fully correct yet");
   });
 });
@@ -681,7 +748,7 @@ describe("the Batch Text after the quiz", () => {
     press("Done");
     await learned(2);
     expect(api.markRead).toHaveBeenCalledWith(TEXT_ID);
-    expect(screen.queryByRole("heading", { name: "Reading" })).toBeNull();
+    expect(screen.queryByText("朝ごはん")).toBeNull();
   });
 
   it("leaves the text Unread when it is skipped, and still goes to the Tally", async () => {
@@ -704,12 +771,10 @@ describe("the Batch Text after the quiz", () => {
   it("opens after a batch of one", async () => {
     await open(withText({ batch: vi.fn(async () => batchOf([gaItem])), complete: vi.fn(async () => 1) }));
     press("Start");
-    press("Not yet");
+    await screen.findByText("1 / 1");
+    press("Turn it over");
     press("Start quiz");
-    type("Answer", "が");
-    press("Check");
-    await screen.findByText("Correct");
-    press("Next");
+    take("がいる");
     expect(await screen.findByText("朝ごはん")).toBeTruthy();
   });
 
@@ -727,11 +792,13 @@ describe("the Batch Text after the quiz", () => {
   });
 });
 
+const story1 = [{ id: idOf(1), pattern: "がいる" }];
+
 describe("the reading screen", () => {
   const ready = () => withText();
 
   it("styles batch Words and earlier Words differently and hides the translation until tapped", async () => {
-    render(<ReadingStep api={ready()} ids={[idOf(1)]} onDone={() => undefined} />);
+    render(<ReadingStep api={ready()} cards={story1} onDone={() => undefined} />);
     const batch = await screen.findByRole("button", { name: /水/ });
     expect(batch.getAttribute("data-highlight")).toBe("batch");
     expect(screen.getByRole("button", { name: /茶/ }).getAttribute("data-highlight")).toBe("earlier");
@@ -742,33 +809,40 @@ describe("the reading screen", () => {
 
   it("looks a Word up when tapped", async () => {
     const api = ready();
-    render(<ReadingStep api={api} ids={[idOf(1)]} onDone={() => undefined} />);
+    render(<ReadingStep api={api} cards={story1} onDone={() => undefined} />);
     fireEvent.click(await screen.findByRole("button", { name: /水/ }));
     expect((await screen.findByRole("status", { name: "Lookup" })).textContent).toContain("water");
     expect(api.lookUp).toHaveBeenCalledWith(idOf(1));
   });
 
-  it("keeps asking until the text is approved", async () => {
-    const text = vi.fn<LearnApi["text"]>().mockResolvedValueOnce({ status: "preparing" }).mockResolvedValue({ status: "ready", textId: TEXT_ID, text: story });
-    render(<ReadingStep api={apiOf({ text })} ids={[idOf(1)]} onDone={() => undefined} pollMs={1} />);
-    expect(screen.getByText("Preparing your story…")).toBeTruthy();
-    expect(screen.queryByText(/still being prepared/)).toBeNull();
+  it("shows the job's real step on the mat until the text is ready", async () => {
+    const text = vi.fn<LearnApi["text"]>().mockResolvedValueOnce({ status: "writing" }).mockResolvedValueOnce({ status: "checking" }).mockResolvedValue({ status: "ready", textId: TEXT_ID, text: story });
+    render(<ReadingStep api={apiOf({ text })} cards={story1} onDone={() => undefined} pollMs={30} />);
+    const step = () => screen.getAllByRole("listitem").find((li) => li.getAttribute("aria-current") === "step")!.textContent;
+    expect(step()).toBe("Writing it with your new cards");
+    expect(within(screen.getByRole("group", { name: "Cards on the mat" })).getByRole<HTMLButtonElement>("button", { name: "がいる" }).disabled).toBe(true);
+    await waitFor(() => expect(step()).toBe("Checking it"));
     await screen.findByText("朝ごはん");
-    expect(text).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText("Preparing your story…")).toBeNull();
-    expect(screen.queryByText(/still being prepared/)).toBeNull();
+    expect(text).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole("heading", { name: "Your story is being written" })).toBeNull();
   });
 
-  it("says a late text waits on Today and in Reading, and skipping it marks nothing read", async () => {
+  it("lays eight cards of a bigger batch, as many as the mat holds", () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: `${i}`, pattern: `${i}` }));
+    render(<ReadingStep api={apiOf()} cards={many} onDone={() => undefined} />);
+    expect(within(screen.getByRole("group", { name: "Cards on the mat" })).getAllByRole("button")).toHaveLength(8);
+  });
+
+  it("says a late text waits on Today and in Reading, and going on marks nothing read", async () => {
     const api = apiOf();
     const onDone = vi.fn();
-    render(<ReadingStep api={api} ids={[idOf(1)]} onDone={onDone} waitMs={5} pollMs={1} />);
-    expect(screen.queryByText(/still being prepared/)).toBeNull();
-    expect((await screen.findByText(/still being prepared/)).textContent).toContain("Today");
-    expect(screen.queryByText("Preparing your story…")).toBeNull();
+    render(<ReadingStep api={api} cards={story1} onDone={onDone} waitMs={5} pollMs={1} />);
+    expect(screen.queryByText(/longer than usual/)).toBeNull();
+    expect((await screen.findByText(/longer than usual/)).textContent).toContain("Today");
+    expect(screen.queryByRole("listitem")).toBeNull();
     expect(screen.getByRole("link", { name: "Reading" }).getAttribute("href")).toBe("/reading");
     expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
-    press("Skip reading");
+    press("Go on");
     expect(onDone).toHaveBeenCalledOnce();
     expect(api.markRead).not.toHaveBeenCalled();
   });
@@ -776,8 +850,8 @@ describe("the reading screen", () => {
   it("gives up the moment the wait is over, not a moment after", async () => {
     const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
     try {
-      render(<ReadingStep api={apiOf()} ids={[idOf(1)]} onDone={() => undefined} waitMs={0} pollMs={1} />);
-      await screen.findByText(/still being prepared/);
+      render(<ReadingStep api={apiOf()} cards={story1} onDone={() => undefined} waitMs={0} pollMs={1} />);
+      await screen.findByText(/longer than usual/);
     } finally {
       now.mockRestore();
     }
@@ -785,14 +859,13 @@ describe("the reading screen", () => {
 
   it("says the text is late when asking for it fails", async () => {
     const text = vi.fn<LearnApi["text"]>().mockRejectedValue(new Error("offline"));
-    render(<ReadingStep api={apiOf({ text })} ids={[idOf(1)]} onDone={() => undefined} />);
-    await screen.findByText(/still being prepared/);
-    expect(screen.queryByText("Preparing your story…")).toBeNull();
+    render(<ReadingStep api={apiOf({ text })} cards={story1} onDone={() => undefined} />);
+    await screen.findByText(/longer than usual/);
   });
 
   it("stops asking once the Learner has left the screen", async () => {
-    const text = vi.fn<LearnApi["text"]>().mockResolvedValue({ status: "preparing" });
-    const { unmount } = render(<ReadingStep api={apiOf({ text })} ids={[idOf(1)]} onDone={() => undefined} pollMs={1} />);
+    const text = vi.fn<LearnApi["text"]>().mockResolvedValue({ status: "writing" });
+    const { unmount } = render(<ReadingStep api={apiOf({ text })} cards={story1} onDone={() => undefined} pollMs={1} />);
     await waitFor(() => expect(text.mock.calls.length).toBeGreaterThan(1));
     unmount();
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -802,26 +875,25 @@ describe("the reading screen", () => {
   });
 
   it("sets a Word's reading over it, and nothing over a Word that has none", async () => {
-    render(<ReadingStep api={ready()} ids={[idOf(1)]} onDone={() => undefined} />);
+    render(<ReadingStep api={ready()} cards={story1} onDone={() => undefined} />);
     expect((await screen.findByRole("button", { name: /水/ })).querySelector("rt")?.textContent).toBe("みず");
     expect(screen.getByRole("button", { name: /茶/ }).querySelector("rt")).toBeNull();
   });
 
   it("leaves a Word that is in no batch plain", async () => {
     const plain: TextView = { ...story, sentences: [{ ...story.sentences[0]!, runs: [{ text: "水", reading: null, wordId: idOf(1), highlight: null }] }] };
-    render(<ReadingStep api={withText({ text: vi.fn(async () => ({ status: "ready" as const, textId: TEXT_ID, text: plain })) })} ids={[idOf(1)]} onDone={() => undefined} />);
+    render(<ReadingStep api={withText({ text: vi.fn(async () => ({ status: "ready" as const, textId: TEXT_ID, text: plain })) })} cards={story1} onDone={() => undefined} />);
     const word = await screen.findByRole("button", { name: /水/ });
     expect(word.getAttribute("data-highlight")).toBe("none");
-    expect(word.getAttribute("style")).toBeNull();
   });
 
   it("shows a looked-up Word's reading beside it, and no gap when it has none", async () => {
-    render(<ReadingStep api={ready()} ids={[idOf(1)]} onDone={() => undefined} />);
+    render(<ReadingStep api={ready()} cards={story1} onDone={() => undefined} />);
     fireEvent.click(await screen.findByRole("button", { name: /水/ }));
     expect((await screen.findByRole("status", { name: "Lookup" })).querySelector("span")?.textContent).toBe(" みず");
     cleanup();
     const bare = withText({ lookUp: vi.fn(async () => ({ label: "水", reading: null, meanings: ["water"] })) });
-    render(<ReadingStep api={bare} ids={[idOf(1)]} onDone={() => undefined} />);
+    render(<ReadingStep api={bare} cards={story1} onDone={() => undefined} />);
     fireEvent.click(await screen.findByRole("button", { name: /水/ }));
     expect((await screen.findByRole("status", { name: "Lookup" })).querySelector("span")).toBeNull();
   });
@@ -831,60 +903,46 @@ describe("Learn by keyboard", () => {
   const key = (k: string, on: Element = document.body) => fireEvent.keyDown(on, { key: k });
   const markOn = (name: string) => screen.getByRole("button", { name }).querySelector("kbd")?.textContent;
 
-  it("starts on Enter, answers a card with 1 or 2, and moves on with Enter", async () => {
+  it("goes from the start to the quiz on Enter alone", async () => {
     await open();
     expect(markOn("Start")).toBe("↵");
     key("Enter");
     await screen.findByText("1 / 2");
-    expect([markOn("Not yet"), markOn("I know this")]).toEqual(["1", "2"]);
-
-    key("1");
-    expect(screen.getByRole("button", { name: "Mark as Known" })).toBeTruthy();
+    expect(markOn("Turn it over")).toBe("↵");
+    key("Enter");
     expect(markOn("Next")).toBe("↵");
     expect(markOn("Mark as Known")).toBeUndefined();
     key("Enter");
     expect(screen.getByText("2 / 2")).toBeTruthy();
-
-    key("2");
-    expect(screen.getByRole("button", { name: "Mark as Known" })).toBeTruthy();
+    key("Enter");
     key("Enter");
     expect(screen.getByRole("heading", { name: "Quiz" })).toBeTruthy();
+    press("がいる");
+    expect(markOn("Next")).toBe("↵");
+    key("Enter");
+    expect(screen.getByText("2 / 2")).toBeTruthy();
   });
 
-  it("puts the cursor in the field of each question, checks on Enter and moves on with Enter", async () => {
+  it("puts the cursor in the field of each typed question, checks on Enter and moves on with Enter", async () => {
     const api = await open();
     await lessons();
     bothLessons();
-
-    const field = screen.getByLabelText("Answer");
-    expect(document.activeElement).toBe(field);
-    expect(markOn("Check")).toBe("↵");
-    type("Answer", "が");
-    key("Enter", field);
-    await screen.findByText("Correct");
-    expect(markOn("Next")).toBe("↵");
-    key("Enter");
-
-    expect(document.activeElement).toBe(screen.getByLabelText("Answer"));
-    type("Answer", "を");
-    key("Enter", screen.getByLabelText("Answer"));
-    await screen.findByText("Correct");
-    key("Enter");
+    press("Cards down");
+    for (const value of ["が", "を"]) {
+      const field = screen.getByLabelText("Answer");
+      expect(document.activeElement).toBe(field);
+      expect(markOn("Check")).toBe("↵");
+      type("Answer", value);
+      expect(key("1", field)).toBe(true);
+      key("Enter", field);
+      expect(screen.getByRole("status").textContent).toContain("Correct");
+      key("Enter");
+    }
     await waitFor(() => expect(api.complete).toHaveBeenCalledOnce());
-
     await learned(2);
     await waitFor(() => expect((screen.getByRole("button", { name: "Keep going" }) as HTMLButtonElement).disabled).toBe(false));
-    expect(markOn("Keep going")).toBe("↵");
     key("Enter");
     expect(await screen.findByText("1 / 2")).toBeTruthy();
-  });
-
-  it("types a digit into the answer instead of taking it as a key", async () => {
-    await open();
-    await lessons();
-    bothLessons();
-    expect(key("1", screen.getByLabelText("Answer"))).toBe(true);
-    expect(screen.getByRole("heading", { name: "Quiz" })).toBeTruthy();
   });
 });
 
@@ -899,57 +957,5 @@ describe("showcase mode", () => {
   it("says nothing by default", () => {
     render(<TallyScreen tally={tally} onMore={null} />);
     expect(screen.queryByRole("status")).toBeNull();
-  });
-});
-
-describe("Learn in Tide", () => {
-  it("gives a long pattern the smaller floating glyph and a short one the large", () => {
-    expect(glyphSize("〜てしまう")).toBe("small");
-    expect(glyphSize("〜がいる")).toBe("small");
-    expect(glyphSize("〜を")).toBe("large");
-    expect(glyphSize("が")).toBe("large");
-    expect(glyphSize("から")).toBe("large");
-  });
-
-  it("waits at low tide on the start page, while loading and when Learn fails", async () => {
-    await open(apiOf({ batch: vi.fn(async () => batchOf([gaItem])) }));
-    expect(water()).toEqual(batchWater(0));
-    expect(screen.queryByText(/Nothing new is left/)).toBeNull();
-    cleanup();
-    render(<LearnScreen api={apiOf({ state: vi.fn(async (): Promise<never> => Promise.reject(new Error("no session"))) })} />);
-    await screen.findByRole("alert");
-    expect(water()).toEqual(batchWater(0));
-  });
-
-  it("raises the sea one notch per lesson and holds high tide after the last", () => {
-    expect(metShare(0, 5)).toBe(0);
-    expect(metShare(2, 5)).toBeCloseTo(0.4);
-    expect(metShare(5, 5)).toBe(1);
-    expect(metShare(9, 5)).toBe(1);
-    expect(metShare(0, 0)).toBe(0);
-    expect(batchWater(0.4)).toEqual({ low: 0.34, high: 0.62, at: 0.4 });
-    expect(HIGH_WATER).toEqual({ low: 0.34, high: 0.62, at: 1 });
-  });
-
-  it("floats the pattern on the surface as the lesson's heading, large for a short one and small for a long one", async () => {
-    await open();
-    await lessons();
-    const glyph = screen.getByRole("heading", { name: "〜がいる" });
-    expect(glyph.className).toContain("learn-glyph--small");
-    expect(glyph.closest(".tide-surface")).not.toBeNull();
-    press("Not yet");
-    press("Next");
-    expect(screen.getByRole("heading", { name: "〜を" }).className).toContain("learn-glyph--large");
-  });
-
-  it("keeps the same actions under water for the quiz and the hand-off to the text", async () => {
-    await open(withText());
-    await lessons();
-    bothLessons();
-    expect(screen.getByLabelText("Answer").closest(".tide-sky")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Check" }).closest(".tide-seabed")).not.toBeNull();
-    await passQuiz();
-    await screen.findByRole("heading", { name: "Reading" });
-    expect(screen.getByRole("button", { name: "Skip reading" }).closest(".tide-seabed")).not.toBeNull();
   });
 });
