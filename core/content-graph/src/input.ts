@@ -130,7 +130,7 @@ export const GenerationStatusInput = z.enum(["in review", "done"]);
 export const DerivedLinkIds = z.array(Uuid).min(1).max(MAX_ROWS).refine((ids) => new Set(ids).size === ids.length, "must not repeat an id");
 
 const MatcherToken = z
-  .strictObject({ lemma: text(200).optional(), partOfSpeech: z.array(text(100)).min(1).max(8).optional(), conjugationForm: text(100).optional() })
+  .strictObject({ lemma: text(200).optional(), endsWith: text(100).optional(), partOfSpeech: z.array(text(100)).min(1).max(8).optional(), conjugationForm: text(100).optional() })
   .refine((t) => Object.keys(t).length > 0, "must constrain something");
 const MatcherGap = z.strictObject({ gap: z.number().int().min(1).max(20) });
 export const MatcherRule = z.strictObject({ pattern: z.tuple([MatcherToken], z.union([MatcherToken, MatcherGap])).refine((p) => p.length <= 50, "too long") });

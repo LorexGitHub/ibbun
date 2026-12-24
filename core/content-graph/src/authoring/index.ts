@@ -10,4 +10,5 @@ export * from "./snapshot/types.ts";
 
 export const createAuthoring = (db: DbOrTx, clock?: Clock): Authoring => authoring(postgresStore(db), clock);
 export * from "./checks/index.ts";
+export { MatcherRule as matcherRuleSchema } from "../input.ts";
 export * from "../fixture/index.ts";

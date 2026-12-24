@@ -101,6 +101,15 @@ describe("the Batch Text rubric", () => {
 });
 
 describe("a Batch Text that fails the checks", () => {
+  it("reports a batch Grammar Point that has no Matcher Rule", async () => {
+    const w = await world();
+    w.graph.grammarPoint[0]!.matcherRule = null;
+    const { llm, generated } = await review(w);
+    expect(llm.calls()).toHaveLength(0);
+    expect(generated).toEqual([{ requestId: w.request.id, feedback: "batch-item: The batch grammar point 〜を飲む has no Matcher Rule, so its use cannot be checked." }]);
+    expect(state(w).passage).toBe("draft");
+  });
+
   it("goes back to the writer with the failures as feedback, without asking the reviewer", async () => {
     const w = await world({ length: { min: 50, max: 100 } });
     const { llm, generated } = await review(w);

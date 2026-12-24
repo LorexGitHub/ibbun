@@ -1,6 +1,6 @@
 import type { Token } from "../../schema.ts";
 
-export type MatcherToken = { lemma?: string; partOfSpeech?: string[]; conjugationForm?: string };
+export type MatcherToken = { lemma?: string; endsWith?: string; partOfSpeech?: string[]; conjugationForm?: string };
 
 export type MatcherGap = { gap: number };
 
@@ -10,6 +10,7 @@ export type Span = { start: number; end: number };
 
 const tokenMatches = (step: MatcherToken, token: Token): boolean =>
   (step.lemma === undefined || step.lemma === token.lemma) &&
+  (step.endsWith === undefined || token.surface.endsWith(step.endsWith) || token.lemma.endsWith(step.endsWith)) &&
   (step.conjugationForm === undefined || step.conjugationForm === token.conjugationForm) &&
   step.partOfSpeech?.every((part, i) => token.partOfSpeech[i] === part) !== false;
 
