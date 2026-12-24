@@ -50,7 +50,14 @@ const contract = (make: () => Promise<Harness>) => {
 
   const apply = <D extends Dataset>(dataset: D, records: Records[D][], options: SnapshotOptions = LOOSE) =>
     h.a.applySnapshot(dataset, { upstreamVersion: String(++version), checksum: "c" }, records, options);
+  it("keeps the whitespace tokens Sudachi answers for a space inside a Sentence", async () => {
+    const space = { surface: "　", reading: "キゴウ", lemma: "　", partOfSpeech: ["空白"], conjugationForm: null, start: 2, end: 3 };
+    await apply("tatoeba", [{ ...sentence("1", "はい　。"), tokens: [space] }]);
+    expect((await h.a.rows("sentence")).map((row) => row.tokens)).toEqual([[space]]);
+  });
+
   it.each([
+    ["a token with an empty surface", () => apply("tatoeba", [{ ...sentence("1", "はい"), tokens: [{ surface: "", reading: "ハイ", lemma: "はい", partOfSpeech: ["感動詞"], conjugationForm: null, start: 0, end: 0 }] }])],
     ["a record with an unknown key", () => apply("yomitan", [{ key: "1", level: "N5", extra: 1 } as never])],
     ["a record with a level outside N5 to N1", () => apply("yomitan", [{ key: "1", level: "N9" } as never])],
     ["a blank record key", () => apply("tanos", [{ key: " ", level: "N5" }])],
