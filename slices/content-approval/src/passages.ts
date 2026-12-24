@@ -54,6 +54,12 @@ const itemOf = async (a: Authoring, id: string): Promise<TextItem | undefined> =
 export const textItems = async (a: Authoring, ids: readonly string[]): Promise<TextItem[]> =>
   (await Promise.all(ids.map((id) => itemOf(a, id)))).filter((item): item is TextItem => item !== undefined);
 
+export const unruledPoints = async (a: Authoring, ids: readonly string[]): Promise<{ id: string; title: string }[]> =>
+  (await Promise.all(ids.map((studyItemId) => a.rows("grammarPoint", { studyItemId }))))
+    .flat()
+    .filter((point) => !point.matcherRule)
+    .map((point) => ({ id: point.studyItemId, title: point.title }));
+
 export const itemLabel = (item: TextItem): string => `Grammar Point ${item.title || item.id}`;
 
 export const TextPlan = z.strictObject({

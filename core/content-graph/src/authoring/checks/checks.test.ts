@@ -109,6 +109,13 @@ describe("matchRule", () => {
     expect(matchRule({ pattern: [{ partOfSpeech: ["動詞", "一般"] }] }, tokens(["い", "いる", "動詞,非自立可能"]))).toEqual([]);
   });
 
+  it("matches a step on the end of a token's surface or lemma", () => {
+    const rule: MatcherRule = { pattern: [{ endsWith: "びる" }] };
+    expect(matchRule(rule, tokens(["古び", "古びる", "動詞"]))).toEqual([{ start: 0, end: 2 }]);
+    expect(matchRule({ pattern: [{ endsWith: "まみれ" }] }, tokens(["泥まみれ", "泥塗れ", "名詞"]))).toEqual([{ start: 0, end: 4 }]);
+    expect(matchRule(rule, tokens(["びるだ", "びるだ", "名詞"]))).toEqual([]);
+  });
+
   it("returns every match and stops at the end of the tokens", () => {
     const rule: MatcherRule = { pattern: [{ lemma: "は" }, { gap: 2 }, { lemma: "が" }] };
     const toks = tokens(["は", "は", "助詞"], ["が", "が", "助詞"], ["は", "は", "助詞"]);

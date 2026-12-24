@@ -7,5 +7,8 @@ import type { BatchTextDraft } from "./draft.ts";
 export const checkBatchText = async (a: Authoring, nlp: Nlp, progress: Progress, draft: BatchTextDraft): Promise<Failure[]> => {
   const sentences = await tokenise(a, nlp, draft.lines);
   const known = new Set<string>(await progress.known(draft.learnerId));
-  return checkText({ sentences, level: draft.level, batch: draft.batch, earlier: draft.earlier, known, length: draft.length, blindSpots: BLIND_SPOTS });
+  const unchecked = draft.unruled
+    .filter((point) => !known.has(point.id))
+    .map((point) => ({ check: "batch-item", message: `The batch grammar point ${point.title || point.id} has no Matcher Rule, so its use cannot be checked.` }));
+  return [...unchecked, ...checkText({ sentences, level: draft.level, batch: draft.batch, earlier: draft.earlier, known, length: draft.length, blindSpots: BLIND_SPOTS })];
 };

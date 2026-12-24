@@ -45,6 +45,13 @@ const run = () => runMatchers({ authoring, jobs });
 const links = () => authoring.rows("sentenceDemonstratesGrammar");
 
 describe("runMatchers", () => {
+  it("proposes more links than one insert may hold", async () => {
+    w.point();
+    for (let i = 0; i < 101; i++) w.sentence(Array.from({ length: 100 }, () => "食べる"));
+    expect((await run()).proposed).toBe(10_100);
+    expect(await links()).toHaveLength(10_100);
+  });
+
   it("proposes a draft demonstrates link, with a derived Provenance, for each place an approved rule matches an approved Sentence", async () => {
     const point = w.point();
     const hit = w.sentence(["私", "は", "食べる"]);

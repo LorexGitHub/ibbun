@@ -10,6 +10,8 @@ export type MatcherRunsReport = { proposed: number; requested: number };
 
 export const EXAMPLES_PER_GRAMMAR_POINT = 5;
 
+const LINKS_PER_INSERT = 5000;
+
 const PROCESS = { name: "matcher-run", version: "1" } as const;
 
 export const MatcherRuns = defineJob("import.matcher-runs", z.strictObject({}));
@@ -33,8 +35,9 @@ const proposeLinks = async (authoring: Authoring): Promise<number> => {
         .map(({ start, end }) => ({ id: randomUUID(), sentenceId: s.id, grammarPointId, spanStart: start, spanEnd: end, approval: "draft" as const, retired: false, provenanceId })),
     ),
   );
-  if (drafts.length) await authoring.insert("sentenceDemonstratesGrammar", drafts);
-  return drafts.length;
+  const proposed = drafts.length;
+  while (drafts.length) await authoring.insert("sentenceDemonstratesGrammar", drafts.splice(0, LINKS_PER_INSERT));
+  return proposed;
 };
 
 const requestTopUps = async ({ authoring, jobs }: MatcherRunsDeps): Promise<number> => {

@@ -30,7 +30,8 @@ export const importEverything = async ({ imports, refreshes, grammarSeed, matche
   }
   say(`grammar seed: ${(await runGrammarSeed(grammarSeed)) ? "seeded" : "already seeded"}`);
   const published = await publishHanabira(grammarSeed);
-  say(`hanabira review: ${published.examples} Examples published on ${published.points} Grammar Points, ${published.retired} repeats retired`);
+  say(`hanabira review: ${published.examples} Examples published on ${published.points} Grammar Points, ${published.retired} repeats retired, ${published.rules} Matcher Rules set`);
+  if (published.unmatched.length) say(`hanabira review: Matcher Rules that miss their Sentences: ${published.unmatched.join(", ")}`);
   const links = await rebuildDerivedLinks(imports);
   say(`derived links: ${links.added} added, ${links.removed} removed`);
   const editorial = await applyEditorialLevels(imports.authoring);

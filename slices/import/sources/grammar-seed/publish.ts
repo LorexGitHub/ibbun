@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { Authoring, RecordTable } from "@ibbun/content-graph/authoring";
+import type { Authoring, MatcherRule, RecordTable } from "@ibbun/content-graph/authoring";
 import { hanabiraReview, type Review, type ReviewedExample } from "./review.ts";
+import { hanabiraRules, type Rules } from "./rules.ts";
 
 export type PublishDeps = { authoring: Authoring; transact: <T>(work: (authoring: Authoring) => Promise<T>) => Promise<T> };
-export type Published = { points: number; examples: number; retired: number };
+export type Published = { points: number; examples: number; retired: number; rules: number; unmatched: string[] };
 
 const decider = { kind: "derived", process: "hanabira-review", version: "1" } as const;
 
@@ -70,13 +71,31 @@ const retireRepeat = async (auth: Authoring, id: string, keptId: string): Promis
   return true;
 };
 
+const setRule = async (auth: Authoring, id: string, rule: MatcherRule): Promise<"set" | "unmatched" | "skipped"> => {
+  const [item] = await auth.rows("studyItem", { id, approval: "approved", retired: false });
+  const [point] = item ? await auth.rows("grammarPoint", { studyItemId: id }) : [];
+  if (!point || point.matcherRule) return "skipped";
+  if ((await auth.checkMatcherRule(id, rule)).length) return "unmatched";
+  await auth.update("grammarPoint", { studyItemId: id }, { matcherRule: rule });
+  return "set";
+};
+
+const setRules = async (transact: PublishDeps["transact"], ids: Map<string, string>, rules: Rules, published: Published) => {
+  for (const [key, rule] of rules) {
+    const id = ids.get(key);
+    const outcome = id ? await transact((auth) => setRule(auth, id, rule)) : "skipped";
+    if (outcome === "set") published.rules++;
+    if (outcome === "unmatched") published.unmatched.push(key);
+  }
+};
+
 const closeSuspensions = async (auth: Authoring) => {
   for (const { id, recordId } of await auth.queue({ reason: "suspended" })) if (recordId && (await hasExample(auth, recordId))) await auth.resolve(id);
 };
 
-export const publishHanabira = async ({ authoring, transact }: PublishDeps, review: Review = hanabiraReview()): Promise<Published> => {
+export const publishHanabira = async ({ authoring, transact }: PublishDeps, review: Review = hanabiraReview(), rules: Rules = hanabiraRules()): Promise<Published> => {
   const ids = new Map((await authoring.rows("sourceKey", { dataset: "hanabira" })).map((k) => [k.upstreamKey, k.recordId]));
-  const published: Published = { points: 0, examples: 0, retired: 0 };
+  const published: Published = { points: 0, examples: 0, retired: 0, rules: 0, unmatched: [] };
   for (const [key, examples] of review.examples) {
     const id = ids.get(key);
     const added = id ? await transact((auth) => publishPoint(auth, id, examples)) : 0;
@@ -87,6 +106,7 @@ export const publishHanabira = async ({ authoring, transact }: PublishDeps, revi
     const [id, kept] = [ids.get(key), ids.get(sameAs)];
     if (id && kept && (await transact((auth) => retireRepeat(auth, id, kept)))) published.retired++;
   }
+  await setRules(transact, ids, rules, published);
   await closeSuspensions(authoring);
   return published;
 };
