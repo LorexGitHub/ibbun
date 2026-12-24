@@ -5,7 +5,7 @@ import { parseStrict } from "../../../parse.ts";
 import { buildFixPrompt, buildPrompt } from "./build.ts";
 import { MISTAKE_RULES } from "./mistakes.ts";
 import { pickGenre, pickSetting, SETTING_MEMORY } from "./pick.ts";
-import { PointPool, PointPools, POINTS, pointsFor, type Point } from "./points.ts";
+import { PointPool, PointPools, POINTS, type Point } from "./points.ts";
 import { seededRng } from "./rng.ts";
 import { GENRES, SETTINGS, type Setting } from "./scenes.ts";
 
@@ -13,6 +13,8 @@ const id = (n: number) => parseStrict(StudyItemId, `00000058-0000-7000-8000-${St
 const learner = (n: number) => parseStrict(LearnerId, `00000099-0000-7000-8000-${String(n).padStart(12, "0")}`, "id");
 const needing = (n: number, ...situationTags: Point["situationTags"]) => ({ id: id(n), situationTags });
 const setting = (name: string, ...tags: Setting["tags"]): Setting => ({ id: name, description: name, tags });
+
+const shipped: Point[] = Object.values(POINTS).map((pool, i) => ({ id: id(i), ...pool }));
 
 describe("Grammar Point pools", () => {
   it("cover every studyable N5 and N4 Grammar Point of the fixture", () => {
@@ -33,11 +35,12 @@ describe("Grammar Point pools", () => {
     const entry = Object.values(POINTS)[0]!;
     expect(PointPool.safeParse({ ...entry, extra: 1 }).success).toBe(false);
     expect(PointPool.safeParse({ ...entry, form: "  " }).success).toBe(false);
-    expect(PointPools.safeParse({ "not-an-id": entry }).success).toBe(false);
   });
 
-  it("are refused by pointsFor when a Grammar Point has no entry", () => {
-    expect(() => pointsFor([id(1)])).toThrow(/no prompt pool/);
+  it("are keyed by a Grammar Point id or by the source key it was imported under", () => {
+    const entry = Object.values(POINTS)[0]!;
+    for (const key of [id(1), "hanabira:N5:0", "hanabira:N1:244", "tanos:123"]) expect(PointPools.safeParse({ [key]: entry }).success, key).toBe(true);
+    for (const key of ["not-an-id", "N5:0", "hanabira:N6:0", "hanabira:N5:", "hanabira:N5:0 ", "xhanabira:N5:0", "tanos:N5:0", "jmdict:123"]) expect(PointPools.safeParse({ [key]: entry }).success, key).toBe(false);
   });
 });
 
@@ -86,7 +89,7 @@ describe("pickSetting", () => {
   });
 
   it("has a shipped Setting for every Grammar Point, and for every batch of 5", () => {
-    const points = pointsFor(Object.keys(POINTS).map((key) => parseStrict(StudyItemId, key, "id")));
+    const points = shipped;
     for (let start = 0; start + 5 <= points.length; start++) {
       expect(pickSetting(points.slice(start, start + 5), seededRng("a")).uncovered).toEqual([]);
     }
@@ -113,7 +116,7 @@ describe("pickGenre", () => {
 });
 
 describe("buildPrompt", () => {
-  const points = pointsFor(Object.keys(POINTS).slice(0, 4).map((key) => parseStrict(StudyItemId, key, "id")));
+  const points = shipped.slice(0, 4);
   const input = (seed: string) => ({
     points,
     earlier: ["〜か (question marker)"],
