@@ -80,6 +80,15 @@ const setRule = async (auth: Authoring, id: string, rule: MatcherRule): Promise<
   return "set";
 };
 
+const setRules = async (transact: PublishDeps["transact"], ids: Map<string, string>, rules: Rules, published: Published) => {
+  for (const [key, rule] of rules) {
+    const id = ids.get(key);
+    const outcome = id ? await transact((auth) => setRule(auth, id, rule)) : "skipped";
+    if (outcome === "set") published.rules++;
+    if (outcome === "unmatched") published.unmatched.push(key);
+  }
+};
+
 const closeSuspensions = async (auth: Authoring) => {
   for (const { id, recordId } of await auth.queue({ reason: "suspended" })) if (recordId && (await hasExample(auth, recordId))) await auth.resolve(id);
 };
@@ -97,12 +106,7 @@ export const publishHanabira = async ({ authoring, transact }: PublishDeps, revi
     const [id, kept] = [ids.get(key), ids.get(sameAs)];
     if (id && kept && (await transact((auth) => retireRepeat(auth, id, kept)))) published.retired++;
   }
-  for (const [key, rule] of rules) {
-    const id = ids.get(key);
-    const outcome = id ? await transact((auth) => setRule(auth, id, rule)) : "skipped";
-    if (outcome === "set") published.rules++;
-    if (outcome === "unmatched") published.unmatched.push(key);
-  }
+  await setRules(transact, ids, rules, published);
   await closeSuspensions(authoring);
   return published;
 };
