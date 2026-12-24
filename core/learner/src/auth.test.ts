@@ -587,6 +587,15 @@ describe("preferences over the client", () => {
       expect(await b.client.preferences()).toMatchObject({ data: { batchSize: 5 } });
     });
 
+    it("refuses with 400 under a server that replaces the global Response, as the Node API server does", async () => {
+      const b = await verifiedLearner(world());
+      const native = Response;
+      vi.stubGlobal("Response", class extends native {});
+      expect(Response.json({}) instanceof Response).toBe(false);
+      expect((await put(b, { headers: json, body: '{"batchTextEvery":4}' })).status).toBe(400);
+      expect((await put(b, { headers: json, body: '{"batchTextEvery":5}' })).status).toBe(200);
+    });
+
     it.each([["application/json; charset=utf-8"], [" Application/JSON "]])("accepts the content type %j", async (type) => {
       const b = await verifiedLearner(world());
       expect((await put(b, { headers: { "content-type": type }, body: JSON.stringify({ batchSize: 8 }) })).status).toBe(200);

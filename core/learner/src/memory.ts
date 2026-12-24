@@ -15,7 +15,7 @@ export const createMemoryAuth = async (memory: Memory): Promise<MemoryAuth> => {
 
   const change = async (request: Request): Promise<Response> => {
     const read = await readPreferencesChange(request);
-    return read instanceof Response ? read : Response.json(await learners.changePreferences(id, read.change));
+    return "refusal" in read ? read.refusal : Response.json(await learners.changePreferences(id, read.change));
   };
 
   const answers: Record<string, (request: Request) => Promise<Response>> = {

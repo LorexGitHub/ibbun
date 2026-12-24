@@ -5,6 +5,7 @@ import { collectMigrations, createDb, migrate } from "@ibbun/db";
 import { startTestPostgres } from "@ibbun/db/testing";
 import { LearnerId } from "@ibbun/shared";
 import { createLearners } from "./learners.ts";
+import { parseOrThrow } from "./parse.ts";
 
 it("gives a Learner who saved preferences before batchTextEvery a Batch Text every 3 batches, and refuses other values", async () => {
   const pg = await startTestPostgres();
@@ -15,7 +16,7 @@ it("gives a Learner who saved preferences before batchTextEvery a Batch Text eve
     expect(batchTextEvery).toBeGreaterThan(0);
     await migrate(db.$client, all.slice(0, batchTextEvery));
     const added = await db.execute(sql`INSERT INTO learner.learners (email) VALUES ('early@x.test') RETURNING id`);
-    const id = LearnerId.parse(added.rows[0]?.id);
+    const id = parseOrThrow(LearnerId, added.rows[0]?.id);
     await db.execute(sql`INSERT INTO learner.preferences (learner_id, furigana, convert_romaji, explanations, batch_size) VALUES (${id}, 'off', false, 'both', 8)`);
 
     await migrate(db.$client, all);
