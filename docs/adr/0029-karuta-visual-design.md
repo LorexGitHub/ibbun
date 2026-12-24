@@ -55,6 +55,17 @@ These are names for how things look. The domain terms in [CONTEXT.md](../../CONT
 - three.js loads only on screens with a mat, after the first paint, and draws only while something moves.
 - Under reduced motion, cards appear in place.
 
+**Phones come first.** Each screen is designed at phone size, then given more room. The first prototype did it the other way round, and with a phone browser's own bars showing, the mat shrank to an 83px strip.
+
+- **Upright phone:** the Sentence on top, the mat in the middle, actions in a panel at the bottom under the thumb. The panel swaps its content after an answer; it never pushes the mat off the screen.
+- **Typing:** the answer field moves up, right under the Sentence, so the keyboard covers only the face-down cards.
+- **During a session** (Reviews, Learn's quiz, a text being written or read) the bottom bar goes, and a way out sits at the top.
+- **Sideways phone:** mat on the left, Sentence on the right.
+- **Short phones** drop the Unread text and next batch from the mat. Their counts on the bottom bar stay.
+- Everything tapped is at least 44px in both directions, cards on the mat included. Words and grammar inside a text are the exception. Fields use 16px type or larger, so iOS does not zoom.
+- Layouts respect safe areas and use the visible height, not the full screen height. Nothing depends on hover or on number keys.
+- Every screen is checked at 360x560, 390x664, 430x800, 780x340 and 768x1024 in the browser tests: no sideways scroll, no cut Sentence, the main action on screen. The mat is also tried on a real iPhone and a mid-range Android before Reviews ship.
+
 **Navigation.** Today, Learn, Read and Cards, each with its count: a rail on the left, a bar at the bottom on phones. Placement and Cram are reached from Cards, and Settings from the account menu. Every entry has an English name.
 
 **Attribution** is unchanged: the EDRDG acknowledgement with its Credits link is on every Learner screen, phones included.
