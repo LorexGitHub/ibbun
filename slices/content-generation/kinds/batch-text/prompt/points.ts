@@ -14,7 +14,9 @@ export const PointPool = z.strictObject({
 });
 export type PointPool = z.infer<typeof PointPool>;
 
-export const PointPools = z.record(StudyItemId, PointPool);
+// why: an import gives each Grammar Point a random id, so only its source key is the same in every database
+const SourceKey = z.string().regex(/^(hanabira:N[1-5]:\d{1,3}|tanos:\d{1,6})$/);
+export const PointPools = z.record(z.union([StudyItemId, SourceKey]), PointPool);
 export type PointPools = z.infer<typeof PointPools>;
 
 export type Point = PointPool & { id: StudyItemId };
@@ -84,9 +86,5 @@ const RAW: unknown = {
 
 export const POINTS: PointPools = parseStrict(PointPools, RAW, "grammar point pools");
 
-export const pointsFor = (ids: readonly StudyItemId[], pools: PointPools = POINTS): Point[] =>
-  ids.map((id) => {
-    const pool = pools[id];
-    if (!pool) throw new Error(`no prompt pool for Grammar Point ${id}`);
-    return { id, ...pool };
-  });
+export const poolFor = (keys: readonly string[], pools: PointPools = POINTS): PointPool | undefined =>
+  Object.entries(pools).find(([key]) => keys.includes(key))?.[1];

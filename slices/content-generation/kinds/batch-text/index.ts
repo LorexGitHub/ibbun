@@ -5,21 +5,13 @@ import { levelProgress, earlierItems, levelsByItem } from "../passage/earlier.ts
 import { factsOf, subjects, writePassageDraft } from "../passage/draft.ts";
 import { idsOf, lengthRange, savePlan } from "../passage/plan.ts";
 import { earlierItemCount, targetLength } from "../passage/plan-numbers.ts";
-import { InvalidReason } from "../passage/reason.ts";
 import { contextOf, reasonOf, type BatchContext } from "./context.ts";
 import { draftOf } from "./draft.ts";
-import { BatchTextOutput, buildFixPrompt, buildPrompt, pickGenre, pickSetting, pointsFor, seededRng, type BuiltPrompt, type Genre, type PromptInput } from "./prompt/index.ts";
+import { pointsOf } from "./points-of.ts";
+import { BatchTextOutput, buildFixPrompt, buildPrompt, pickGenre, pickSetting, seededRng, type BuiltPrompt, type Genre, type PromptInput } from "./prompt/index.ts";
 import { sentencesOf } from "./sentences.ts";
 
 export const TEMPLATE_VERSION = "batch-text/1";
-
-const points = (ids: BatchContext["itemIds"]) => {
-  try {
-    return pointsFor(ids);
-  } catch (error) {
-    throw new InvalidReason(error instanceof Error ? error.message : String(error));
-  }
-};
 
 type Recorded = { texts: Texts; now: () => Date; request: GenerationRequest; context: BatchContext; episode: number; genre: Genre };
 
@@ -61,7 +53,7 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
   const others = past.filter((t) => t.passageId !== request.targetId);
   const length = targetLength(context.level, levelProgress(met, levels, context.level));
   const earlier = await subjects(auth, earlierItems(met, levels, context.level, context.itemIds, earlierItemCount(length)));
-  const pool = points(context.itemIds);
+  const pool = await pointsOf(auth, context.itemIds);
   const rng = seededRng(request.targetId);
   const genre = pickGenre(context.learnerId, others.length);
   const fixed = source === "review" && feedback && draft ? { fixed: true as const } : {};
