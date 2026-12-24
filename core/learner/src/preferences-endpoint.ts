@@ -8,10 +8,10 @@ export const MAX_BODY_BYTES = 1024;
 
 const reply = (status: number, message: string) => Response.json({ message }, { status });
 
-const readChange = async (request: Request): Promise<{ change: PreferencesChange } | Response> => {
+export const readPreferencesChange = async (request: Request): Promise<{ change: PreferencesChange } | Response> => {
   if (!/^\s*application\/json\s*(;|$)/i.test(String(request.headers.get("content-type")))) return reply(415, "send application/json");
   const text = await request.text();
-  if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) return reply(413, "body too large");
+  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return reply(413, "body too large");
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -34,7 +34,7 @@ export const handlePreferences = async (
   if (!session.success) return reply(401, "log in first");
   const { learnerId } = session.data;
   if (reading) return Response.json(await learners.preferences(learnerId));
-  const read = await readChange(request);
+  const read = await readPreferencesChange(request);
   if (read instanceof Response) return read;
   return Response.json(await learners.changePreferences(learnerId, read.change));
 };

@@ -1,5 +1,5 @@
 import type { NavEntry } from "@ibbun/slice";
-import { buttonClass, KeyMark, Layout, LevelFilter, onGoTo, SessionCountSlot, useKey, useLevelFilter, useSystemModeSync } from "@ibbun/ui";
+import { buttonClass, KeyMark, Layout, LevelFilter, onGoTo, SessionCountSlot, TrialContext, useKey, useLevelFilter, useSystemModeSync } from "@ibbun/ui";
 import { MotionConfig } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
@@ -12,6 +12,8 @@ import { Welcome } from "./Home.tsx";
 import { LevelLinks } from "./LevelLinks.tsx";
 import { dockEntries, sessionAt, takesLevel, visibleTo, welcomeEntries, type Who } from "./places.ts";
 import type { Shell } from "./slices.ts";
+import { TrialNotice } from "./trial/TrialNotice.tsx";
+import { useTrialShell, type TrialPort } from "./trial/use-trial-shell.ts";
 import { WakingDatabase } from "./WakingDatabase.tsx";
 import { client, useWho } from "./who.ts";
 
@@ -79,9 +81,17 @@ const Screens = ({ shell, who, session, showcase }: { shell: Shell; who: Who; se
   );
 };
 
-export const App = ({ shell, initialWho, showcase = false }: { shell: Shell; initialWho?: Who; showcase?: boolean }) => {
+const NO_TRIAL: TrialPort = {
+  open: async () => {
+    throw new Error("This page has no trial.");
+  },
+  leave: () => {},
+};
+
+export const App = ({ shell, initialWho, showcase = false, trial: port = NO_TRIAL }: { shell: Shell; initialWho?: Who; showcase?: boolean; trial?: TrialPort }) => {
   const { pathname, key } = useLocation();
   const navigate = useNavigate();
+  const { trial, visit } = useTrialShell(port);
   const [fetched, setWho] = useWho(key);
   const who = initialWho ?? fetched;
   const nav = visibleTo(shell.nav, who);
@@ -93,6 +103,7 @@ export const App = ({ shell, initialWho, showcase = false }: { shell: Shell; ini
   useSystemModeSync();
 
   const signOut = async () => {
+    if (trial.active) return port.leave("/");
     const result = await client.signOut();
     if (!result.ok) return void toast.error("You're still logged in.", { description: result.message });
     setWho({ state: "out" });
@@ -114,12 +125,14 @@ export const App = ({ shell, initialWho, showcase = false }: { shell: Shell; ini
   );
 
   return (
-    <MotionConfig reducedMotion="user">
-      <Layout nav={(sessionName || levels) && <>{sessionName}{levels}</>} aside={aside} dock={dock}>
-        <Screens shell={shell} who={who} session={session} showcase={showcase} />
-      </Layout>
-      <CommandMenu open={menuOpen} onOpenChange={setMenuOpen} nav={nav} who={who} onSignOut={signOut} />
-      <Toaster position="top-center" />
-    </MotionConfig>
+    <TrialContext.Provider value={trial}>
+      <MotionConfig reducedMotion="user">
+        <Layout notice={trial.active && <TrialNotice />} nav={(sessionName || levels) && <>{sessionName}{levels}</>} aside={aside} dock={dock}>
+          <Screens key={visit} shell={shell} who={who} session={session} showcase={showcase} />
+        </Layout>
+        <CommandMenu open={menuOpen} onOpenChange={setMenuOpen} nav={nav} who={who} onSignOut={signOut} />
+        <Toaster position="top-center" />
+      </MotionConfig>
+    </TrialContext.Provider>
   );
 };

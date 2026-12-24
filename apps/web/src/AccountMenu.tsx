@@ -1,5 +1,5 @@
 import type { NavEntry } from "@ibbun/slice";
-import { buttonClass } from "@ibbun/ui";
+import { buttonClass, useTrial } from "@ibbun/ui";
 import { Link, useNavigate } from "react-router";
 import {
   DropdownMenu,
@@ -31,6 +31,7 @@ const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }
 };
 
 export const AccountMenu = ({ who, nav, onSignOut }: { who: Who; nav: NavEntry[]; onSignOut: () => void }) => {
+  const { active: trying } = useTrial();
   if (who.state === "loading") return <span className="who" aria-hidden />;
   if (who.state === "out")
     return (
@@ -38,19 +39,19 @@ export const AccountMenu = ({ who, nav, onSignOut }: { who: Who; nav: NavEntry[]
         Log in
       </Link>
     );
-  const { email } = who.learner;
+  const name = trying ? "Trying ibbun" : who.learner.email;
   return (
     <DropdownMenu modal={false}>
-      <DropdownMenuTrigger className="who" aria-label={`Account: ${email}`}>
-        {email.charAt(0).toUpperCase()}
+      <DropdownMenuTrigger className="who" aria-label={`Account: ${name}`}>
+        {name.charAt(0).toUpperCase()}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={10} className="menu zoom-in-100 zoom-out-100 w-64">
-        <DropdownMenuLabel className="menu-email">{email}</DropdownMenuLabel>
+        <DropdownMenuLabel className="menu-email">{name}</DropdownMenuLabel>
         <Entries entries={entriesAt(nav, "account")} />
         <Entries heading="Supervisor" entries={entriesAt(nav, "supervisor")} />
         <DropdownMenuSeparator />
         <DropdownMenuItem className="menu-item" onSelect={onSignOut}>
-          Log out
+          {trying ? "End trial" : "Log out"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -4,6 +4,7 @@ import { buttonClass } from "@ibbun/ui";
 import { isShowcase } from "@ibbun/shared";
 import { useClient } from "./client.ts";
 import { Field, Form, Notice, Screen, Split, useOutcome } from "./form.tsx";
+import { TryWholeApp } from "./try.tsx";
 
 // @ts-ignore The root typecheck has no Vite types.
 const showcase = () => isShowcase(import.meta.env.VITE_SHOWCASE);
@@ -69,7 +70,7 @@ export const SignUp = () => {
       <p>
         Already have an account? <Link to="/login">Log in</Link>
       </p>
-      <Link to="/try">Try one Review first</Link>
+      {!showcase() && <TryWholeApp />}
     </Split>
   );
 };

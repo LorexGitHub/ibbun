@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/learner-client.ts",
+    "./memory": "./src/memory.ts",
     "./testing": "./src/testing.ts"
   },
   "scripts": {

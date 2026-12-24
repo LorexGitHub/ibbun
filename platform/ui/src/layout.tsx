@@ -3,10 +3,11 @@ import { Footer } from "./attribution.tsx";
 import { Mark } from "./mark.tsx";
 import { Sea, TideProvider } from "./tide.tsx";
 
-export const Layout = ({ nav, aside, dock, children }: { nav?: ReactNode; aside?: ReactNode; dock?: ReactNode; children: ReactNode }) => (
+export const Layout = ({ notice, nav, aside, dock, children }: { notice?: ReactNode; nav?: ReactNode; aside?: ReactNode; dock?: ReactNode; children: ReactNode }) => (
   <TideProvider>
     <Sea />
     <div className="app">
+      {notice}
       <header className="wrap app-nav" data-tide="sky">
         <a className="brand" href="/" aria-label="ibbun">
           <Mark />

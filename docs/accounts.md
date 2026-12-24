@@ -27,6 +27,8 @@ When `SIGNUP_OPEN` (config, default `true`) is `false`, sign-up is refused. Exis
 
 When `SHOWCASE=1` ([ADR 0017](adr/0017-showcase-stage-on-aws.md)), sign-up by email is off: Sign up and Log in keep their forms, locked and marked "Unavailable in the showcase", under a small "Try Showcase" button, which (`POST /api/auth/sign-in/anonymous`) creates a guest Learner with no email address and signs it in, with no mail sent. Each guest login first deletes guests older than 24 hours, so the stage needs no Scheduler. Guest login is limited to 10 per hour per IP, and `SIGNUP_OPEN=false` turns it off too. A purged guest's Reviews stay, because the Review log is append-only; nothing reads them.
 
+**Without an account**, "Try the whole app" on the sign-up screen starts a trial after a confirmation. The whole Learner app then runs inside the page: nothing reaches the API or the database, so there is no guest account to create, limit or clean up. Closing or reloading the page ends the trial, and signing up starts fresh. The showcase does not offer it, because a guest login already gives the whole app there. How it works is in [architecture.md](architecture.md#trial-without-an-account).
+
 ## Security standards
 
 The rules follow OWASP (Password Storage and Authentication Cheat Sheets) and NIST SP 800-63B.

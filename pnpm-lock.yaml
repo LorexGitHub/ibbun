@@ -257,6 +257,9 @@ importers:
       '@ibbun/ui':
         specifier: workspace:*
         version: link:../../platform/ui
+      '@noble/hashes':
+        specifier: ^2.4.0
+        version: 2.4.0
       '@number-flow/react':
         specifier: ^0.6.2
         version: 0.6.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -269,6 +272,9 @@ importers:
       cn:
         specifier: ^0.5.2
         version: 0.5.2
+      hono:
+        specifier: ^4.9.0
+        version: 4.13.16
       lucide-react:
         specifier: ^1.70.0
         version: 1.70.0(@types/react@19.3.0)(react@19.3.1)
@@ -592,6 +598,9 @@ importers:
       '@ibbun/jobs':
         specifier: workspace:*
         version: link:../jobs
+      '@ibbun/shared':
+        specifier: workspace:*
+        version: link:../shared
       react:
         specifier: ^19
         version: 19.3.1
@@ -899,6 +908,9 @@ importers:
       '@ibbun/db':
         specifier: workspace:*
         version: link:../../platform/db
+      '@ibbun/shared':
+        specifier: workspace:*
+        version: link:../../platform/shared
       '@ibbun/slice':
         specifier: workspace:*
         version: link:../../platform/slice

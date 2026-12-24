@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { STILL, useWater } from "@ibbun/ui";
+import { STILL, TrialContext, useWater } from "@ibbun/ui";
 import type { ActiveSession, LearnerClient, Preferences, Result } from "@ibbun/learner/client";
 import { ClientContext, LevelsContext, type LevelsClient } from "../web/client.ts";
 import { routes, widgets } from "../web/index.ts";
@@ -158,12 +158,12 @@ describe("guest login", () => {
 });
 
 describe("the split", () => {
-  it("sets the line upright in Japanese beside the sign-up form, with Log in and one Review to try under it", () => {
+  it("sets the line upright in Japanese beside the sign-up form, with Log in and the trial under it", () => {
     open("/signup");
     expect(screen.getByText("一文ずつ。").getAttribute("lang")).toBe("ja");
     expect(screen.getByRole("heading", { level: 1, name: "Sign up" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
-    expect(screen.getByRole("link", { name: "Try one Review first" }).getAttribute("href")).toBe("/try");
+    expect(screen.getByRole("button", { name: "Try the whole app" })).toBeTruthy();
   });
 
   it("is the same for log in", () => {
@@ -186,25 +186,71 @@ describe("the split", () => {
   });
 });
 
-describe("one Review to try", () => {
-  it("asks one question and marks a right answer, then leads back to sign-up", () => {
-    open("/try");
-    expect(screen.getByText("水＿飲みます。").getAttribute("lang")).toBe("ja");
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByRole("link", { name: /Sign up/ })).toBeNull();
-    type("Which particle fills the gap?", " を ");
-    press("Check");
-    expect(screen.getByRole("status").textContent).toContain("Correct. 〜を marks what the verb acts on.");
-    expect(screen.getByRole("link", { name: "Sign up to keep going" }).getAttribute("href")).toBe("/signup");
-    expect(screen.queryByRole("button", { name: "Check" })).toBeNull();
+describe("the trial of the whole app", () => {
+  const openTrial = (start: () => Promise<void>, path = "/signup", active = false) =>
+    render(
+      <TrialContext.Provider value={{ active, start }}>
+        <ClientContext.Provider value={fakeClient()}>
+          <LevelsContext.Provider value={fakeLevels()}>
+            <MemoryRouter initialEntries={[path]}>
+              <Routes>{routes.map((r) => <Route key={r.path} path={r.path} element={<r.component />} />)}</Routes>
+            </MemoryRouter>
+          </LevelsContext.Provider>
+        </ClientContext.Provider>
+      </TrialContext.Provider>,
+    );
+
+  it("says first that nothing is saved, and starts only once that is confirmed", async () => {
+    let begun = () => {};
+    const start = vi.fn(() => new Promise<void>((done) => (begun = done)));
+    openTrial(start);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    press("Try the whole app");
+    expect(screen.getByRole("dialog", { name: "Try without an account?" }).textContent).toContain(
+      "You're trying ibbun without an account. Nothing you do is saved: when you close or reload the page, your progress is gone. Sign up any time to keep it.",
+    );
+    expect(start).not.toHaveBeenCalled();
+    press("Try without saving");
+    expect(start).toHaveBeenCalledOnce();
+    const enter = screen.getByRole("button", { name: "Try without saving" }) as HTMLButtonElement;
+    expect(enter.disabled).toBe(true);
+    begun();
+    await waitFor(() => expect(enter.disabled).toBe(false));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("shows the answer after a wrong one and still leads back", () => {
-    open("/try");
-    type("Which particle fills the gap?", "が");
-    press("Check");
-    expect(screen.getByRole("status").textContent).toContain("Not quite. 〜を marks what the verb acts on.");
-    expect(screen.getByRole("link", { name: "Sign up to keep going" }).getAttribute("href")).toBe("/signup");
+  it("goes back to sign-up on Cancel without starting", () => {
+    const start = vi.fn(async () => {});
+    openTrial(start);
+    press("Try the whole app");
+    press("Cancel");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(start).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { level: 1, name: "Sign up" })).toBeTruthy();
+  });
+
+  it("says so when it cannot start, and clears that on the next try", async () => {
+    const start = vi.fn(async () => {}).mockRejectedValueOnce(new Error("offline"));
+    openTrial(start);
+    press("Try the whole app");
+    press("Try without saving");
+    expect((await screen.findByRole("alert")).textContent).toBe("The trial could not start. Check your connection and try again.");
+    press("Try without saving");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("is not offered in showcase mode, which has its own guest login", () => {
+    vi.stubEnv("VITE_SHOWCASE", "1");
+    openTrial(async () => {});
+    expect(screen.queryByRole("button", { name: "Try the whole app" })).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
+  it("shows settings without the account and its devices, which a trial does not have", async () => {
+    openTrial(async () => {}, "/settings", true);
+    expect(await screen.findByRole("region", { name: "Study" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Account" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Devices" })).toBeNull();
   });
 });
 
@@ -504,7 +550,7 @@ describe("Active Levels", () => {
 });
 
 describe("the sea", () => {
-  it.each(["/settings", "/signup", "/login", "/try", "/forgot-password", "/reset-password?token=t"])("holds still water on %s", async (path) => {
+  it.each(["/settings", "/signup", "/login", "/forgot-password", "/reset-password?token=t"])("holds still water on %s", async (path) => {
     vi.mocked(useWater).mockClear();
     open(path);
     await waitFor(() => expect(vi.mocked(useWater).mock.calls.length).toBeGreaterThan(0));

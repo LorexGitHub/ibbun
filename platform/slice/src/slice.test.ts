@@ -1,5 +1,6 @@
+import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
-import { checkSlices, defineSlice, loadServerParts, parseWebPart, type ServerContext, type Slice } from "./slice.ts";
+import { checkSlices, defineSlice, loadServerParts, loadTrialParts, parseWebPart, type ServerContext, type Slice, type TrialContext } from "./slice.ts";
 
 const ctx = {} as ServerContext;
 const nav = { label: "Learn", path: "/learn", place: "study", blurb: "Study a lesson." } as const;
@@ -100,5 +101,29 @@ describe("web parts", () => {
     ["too many routes", { routes: Array.from({ length: 101 }, () => ({ path: "/x", component })) }],
   ])("rejects %s", (_, part) => {
     expect(() => parseWebPart(slice, part)).toThrow(/slice "learn" web part/);
+  });
+});
+
+describe("trial parts", () => {
+  const trialCtx = {} as TrialContext;
+
+  it("loads them with the trial's context and leaves out slices without one", async () => {
+    const api = new Hono();
+    const seen: TrialContext[] = [];
+    const slice: Slice = { name: "a", trial: async (ctx) => (seen.push(ctx), { api }) };
+    expect(await loadTrialParts([slice, { name: "b" }], trialCtx)).toEqual([{ slice, part: { api } }]);
+    expect(seen).toEqual([trialCtx]);
+  });
+
+  it.each([
+    ["no api", {}],
+    ["an api that is not a Hono app", { api: {} }],
+    ["an unknown key", { api: new Hono(), jobs: [] }],
+  ])("rejects a trial part with %s", async (_, part) => {
+    await expect(loadTrialParts([{ name: "a", trial: async () => part as never }], trialCtx)).rejects.toThrow(/slice "a" trial part/);
+  });
+
+  it("rejects a trial that is not a function", () => {
+    expect(() => defineSlice({ name: "a", trial: "nope" } as unknown as Slice)).toThrow(/must be a function/);
   });
 });

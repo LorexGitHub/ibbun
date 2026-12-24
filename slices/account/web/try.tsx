@@ -1,35 +1,39 @@
-import { useState } from "react";
-import { Link } from "react-router";
-import { buttonClass } from "@ibbun/ui";
-import { Field, Form, Split } from "./form.tsx";
-import { passes, SAMPLE } from "./sample.ts";
+import { useRef, useState } from "react";
+import { Button, useTrial } from "@ibbun/ui";
 
-export const TryReview = () => {
-  const [answer, setAnswer] = useState("");
-  const [passed, setPassed] = useState<boolean | null>(null);
-  const { sentence, prompt, point, explanation } = SAMPLE;
+const FAILED = "The trial could not start. Check your connection and try again.";
+
+export const TryWholeApp = () => {
+  const { start } = useTrial();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const enter = async () => {
+    setBusy(true);
+    setFailed(false);
+    await start().catch(() => setFailed(true));
+    setBusy(false);
+  };
   return (
-    <Split title="Try one Review">
-      <p className="try-sentence" lang="ja">
-        {sentence}
-      </p>
-      {passed === null ? (
-        <Form submit="Check" onSubmit={async () => setPassed(passes(SAMPLE, answer))}>
-          <Field label={prompt} autoComplete="off" required value={answer} onChange={(e) => setAnswer(e.target.value)} />
-        </Form>
-      ) : (
-        <>
-          <p role="status" className="notice">
-            {passed ? "Correct." : "Not quite."} {point} {explanation}
+    <>
+      <Button onClick={() => dialog.current?.showModal()}>Try the whole app</Button>
+      <dialog ref={dialog} className="try-dialog" aria-labelledby="try-title">
+        <h2 id="try-title">Try without an account?</h2>
+        <p>
+          You're trying ibbun without an account. Nothing you do is saved: when you close or reload the page, your progress is gone. Sign up any time to keep it.
+        </p>
+        {failed && (
+          <p role="alert" className="notice notice--error">
+            {FAILED}
           </p>
-          <p>A Review like this comes back just before you would forget the Grammar Point. Sign up and the next one is waiting.</p>
-          <div className="account-links">
-            <Link className={buttonClass({ variant: "primary" })} to="/signup">
-              Sign up to keep going
-            </Link>
-          </div>
-        </>
-      )}
-    </Split>
+        )}
+        <div className="account-links">
+          <Button variant="primary" disabled={busy} onClick={() => void enter()}>
+            Try without saving
+          </Button>
+          <Button onClick={() => dialog.current?.close()}>Cancel</Button>
+        </div>
+      </dialog>
+    </>
   );
 };

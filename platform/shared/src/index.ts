@@ -3,3 +3,4 @@ export { JlptLevel, JLPT_LEVELS, LevelBucket, UNLEVELLED, compareLevels } from "
 export { Timestamp } from "./timestamp.ts";
 export { isShowcase, SHOWCASE_NO_TEXTS, SHOWCASE_OFF_SLICES } from "./showcase.ts";
 export { ErrorBody, errorBody, parseStrictQuery, type StrictQueryResult } from "./http.ts";
+export { createMemory, type Memory } from "./memory.ts";
