@@ -19,6 +19,7 @@ const NavEntrySchema = z.strictObject({
   rank: z.number().int().min(-1000).max(1000).optional(),
   glyph: text(4).optional(),
   session: z.boolean().optional(),
+  look: z.literal("karuta").optional(),
 });
 export type NavEntry = z.infer<typeof NavEntrySchema>;
 

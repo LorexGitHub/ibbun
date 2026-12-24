@@ -36,7 +36,7 @@ These are names for how things look. The domain terms in [CONTEXT.md](../../CONT
 | Reviews of a Learning or Relearning Grammar Point | Tap |
 | Reviews of a Young or Mature Grammar Point | Cards face down, type |
 
-- A Learner can turn the cards face down at any time and type everything. They can't turn them up for a Young or Mature point.
+- A Learner can turn the cards face down at any time and type everything. The choice lasts for the session. They can't turn them up for a Young or Mature point.
 - Wrap-Up and Ghosts follow the Mastery the point had when the session began.
 - The Review log records whether an answer was tapped or typed, as an additive field in the Review's detail. The scheduler treats both as a pass or fail (ADR 0001). With the field in the log, the rule can be judged on real data and changed by replaying it.
 
@@ -60,18 +60,19 @@ These are names for how things look. The domain terms in [CONTEXT.md](../../CONT
 
 **Phones come first.** Each screen is designed at phone size, then given more room. The first prototype did it the other way round, and with a phone browser's own bars showing, the mat shrank to an 83px strip.
 
-- **Upright phone:** the Sentence on top, the mat in the middle, actions in a panel at the bottom under the thumb. The panel swaps its content after an answer; it never pushes the mat off the screen.
+- **Upright phone:** the Sentence on top, the mat in the middle, actions in a panel at the bottom under the thumb. The panel swaps its content after an answer. The mat keeps its size, and a taller result slides over its lower part.
 - **Typing:** the answer field moves up, right under the Sentence, so the keyboard covers only the face-down cards.
 - **During a session** (Reviews, Learn's quiz, a text being written or read) the bottom bar goes, and a way out sits at the top.
 - **Sideways phone:** mat on the left, Sentence on the right.
+- **Long Sentences** are set smaller until they fit, never below 15px. The longest approved Example on 2026-12-24 has 45 characters.
 - **Short phones** drop the Unread text and next batch from the mat. Their counts on the bottom bar stay.
 - Everything tapped is at least 44px in both directions, cards on the mat included. Words and grammar inside a text are the exception. Fields use 16px type or larger, so iOS does not zoom.
 - Layouts respect safe areas and use the visible height, not the full screen height. Nothing depends on hover or on number keys.
-- Every screen is checked at 360x560, 390x664, 430x800, 780x340 and 768x1024 in the browser tests: no sideways scroll, no cut Sentence, the main action on screen. The mat is also tried on a real iPhone and a mid-range Android before Reviews ship.
+- Every screen is checked at 360x560, 390x664, 430x800, 780x340 and 768x1024 in the browser tests: no sideways scroll, no cut Sentence, the main action on screen. The mat is also tried on a real iPhone and a mid-range Android before Reviews are deployed to Learners. Merging does not deploy.
 
 **Navigation.** Today, Learn, Read and Cards, each with its count: a rail on the left, a bar at the bottom on phones. Placement and Cram are reached from Cards, and Settings from the account menu. Every entry has an English name.
 
-**Attribution** is unchanged: the EDRDG acknowledgement with its Credits link is on every Learner screen, phones included.
+**Attribution** is unchanged: the EDRDG acknowledgement with its Credits link is on every Learner screen, phones included. On a phone it is directly below the table, one scroll away, because it would take the mat's room.
 
 ## Alternatives considered
 
@@ -89,9 +90,10 @@ Build order, one pull request each:
 1. `platform/ui`: tokens, fonts, reading card, grab card, the mat, and the rail. It sits beside Tide, and a screen opts in.
 2. `reviews`: the server's choice of cards, tapping, typing face down, and the tapped-or-typed field.
 3. Today: `reviews` registers its mat as a `home` widget, and `dashboard` keeps the Unread text and the next batch. Neither imports the other ([architecture.md](../architecture.md#dependency-rules)).
-4. `learn`, then `reading`, then `browse`.
-5. `cram`, `placement`, `account` and `credits`. They have not been prototyped.
-6. Remove Tide and rewrite `platform/ui/design.md`. Until then that file describes the screens not yet moved.
+4. **Another sentence** on an answered Review. It needs an endpoint for a Grammar Point's other approved Examples, so it comes after the Reviews screen.
+5. `learn`, then `reading`, then `browse`.
+6. `cram`, `placement`, `account` and `credits`. They have not been prototyped.
+7. Remove Tide and rewrite `platform/ui/design.md`. Until then that file describes the screens not yet moved.
 
 - Both designs are live while this is built, so moving between an old and a new screen will look uneven.
 - A Learner's saved look is dropped. Light, dark or match my device is kept.

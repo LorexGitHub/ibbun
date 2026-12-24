@@ -1,7 +1,7 @@
 export { Attribution, Footer, type Credit } from "./attribution.tsx";
 export { Furigana, Input, KanaInput, type FuriganaSegment, type Ime } from "./japanese.tsx";
 export { KeyMark, keyRuns, useKey, type Press } from "./keys.tsx";
-export { Layout } from "./layout.tsx";
+export { KarutaLayout, Layout } from "./layout.tsx";
 export { Mark } from "./mark.tsx";
 export { DOCK, inDockOrder, levelOf, STILL, type Water } from "./sea.ts";
 export { Screen, useSwell, useWater } from "./tide.tsx";

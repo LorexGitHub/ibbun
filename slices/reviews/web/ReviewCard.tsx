@@ -1,195 +1,159 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Button, Card, Input, KanaInput, Pill, Screen, useSwell } from "@ibbun/ui";
-import type { DueResponse, Facet, Hint, ReviewPrompt, SubmitRequest, SubmitResponse } from "../contract.ts";
+import type { FormEvent, ReactNode } from "react";
+import { Button, Filled, Gap, Input, KanaInput, Mat, MatScreen, ReadingCard } from "@ibbun/ui";
+import type { StudyItemId } from "@ibbun/shared";
+import type { Facet, GrabCard, ReviewPrompt, SubmitResponse } from "../contract.ts";
 import { FlagButton, flagAnswer, flaggableFacet, type Flag } from "../flags/FlagButton.tsx";
-import { notAnswers, shownByDefault, typedFor, type PromptFacet } from "./check.ts";
+import { useAnswering, type Answered, type Answering, type Preferences, type Submit } from "./answering.ts";
+import { shownByDefault, typedFor, type PromptFacet } from "./check.ts";
+import { useFaceDown } from "./face-down.tsx";
 
-export type Submit = (request: Omit<SubmitRequest, "kind">) => Promise<SubmitResponse>;
-type Preferences = DueResponse["preferences"];
-type Notes = Partial<Record<Facet, string>>;
+export type { Submit } from "./answering.ts";
 
 const LABEL: Record<Facet, string> = { cloze: "Answer" };
 
-const Sentence = ({ prompt, result }: { prompt: ReviewPrompt; result: SubmitResponse | null }) => {
+type Line = { text: string; lang: "en" | "ja" };
+
+const linesOf = (prompt: ReviewPrompt, a: Answering, preferences: Preferences): Line[] => {
+  const shown = shownByDefault(preferences.explanations, prompt.japaneseExplanation);
+  const lines: [string | null, Line["lang"], boolean][] = [
+    [prompt.translationEn, "en", shown.translation || a.answered !== null || a.opened.includes("translation")],
+    [prompt.japaneseExplanation, "ja", shown.explanation || a.opened.includes("explanation")],
+    [prompt.hint, "en", a.opened.includes("hint")],
+  ];
+  return lines.flatMap(([text, lang, show]) => (show && text ? [{ text, lang }] : []));
+};
+
+const Asked = ({ prompt, a, preferences }: { prompt: ReviewPrompt; a: Answering; preferences: Preferences }) => {
   const { before, target, after } = prompt.sentence;
+  const lines = linesOf(prompt, a, preferences);
   return (
-    <p className="jp sentence" lang="ja">
+    <ReadingCard translation={lines.length > 0 && lines.map(({ text, lang }) => <p key={text} lang={lang}>{text}</p>)}>
       {before}
-      {result ? <strong className={result.passed ? "answer answer--right" : "answer answer--miss"}>{target}</strong> : <span aria-label="blank">＿＿＿</span>}
+      {a.answered ? <Filled verdict={a.answered.response.passed ? "right" : "miss"}>{target}</Filled> : <Gap />}
       {after}
-    </p>
+    </ReadingCard>
   );
 };
 
-const Line = ({ text, show, lang }: { text: string | null; show: boolean; lang: "en" | "ja" }) =>
-  show && text ? (
-    <p lang={lang} className={lang === "ja" ? "jp" : undefined}>
-      {text}
-    </p>
-  ) : null;
-
-const FacetInput = (props: { facet: PromptFacet; value: string; convertRomaji: boolean; disabled: boolean; autoFocus: boolean; onChange: (value: string) => void }) => {
-  const { facet, value, convertRomaji, disabled, autoFocus, onChange } = props;
-  const common = { "aria-label": LABEL[facet.facet], value, disabled, autoFocus, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
-  return convertRomaji ? <KanaInput ime="hiragana" {...common} /> : <Input {...common} lang="ja" />;
+const FacetInput = (props: { facet: PromptFacet; value: string; convertRomaji: boolean; disabled: boolean; onChange: (value: string) => void }) => {
+  const { facet, value, convertRomaji, disabled, onChange } = props;
+  const common = { "aria-label": LABEL[facet.facet], value, disabled, autoFocus: true, autoCapitalize: "off", spellCheck: false, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
+  return convertRomaji ? <KanaInput ime="hiragana" {...common} /> : <Input {...common} lang="ja" autoComplete="off" />;
 };
 
-const FacetField = (props: { facet: PromptFacet; value: string; note?: string; convertRomaji: boolean; disabled: boolean; autoFocus: boolean; onChange: (value: string) => void }) => {
-  const { note, ...input } = props;
-  return (
-    <div>
-      <FacetInput {...input} />
-      {note && <p role="alert">{note}</p>}
-    </div>
-  );
-};
-
-const Info = ({ result }: { result: SubmitResponse }) => (
-  <div role="status">
-    <p>
-      <Pill ink={result.passed}>{result.passed ? "Correct" : "Not quite"}</Pill>
-    </p>
-    {result.facets.map((f) => (
-      <p key={f.facet}>
-        {LABEL[f.facet]}: {f.outcome === "pass" ? "correct" : "wrong"}
-        {f.message ? ` — ${f.message}` : ""}
-      </p>
-    ))}
-  </div>
-);
-
-const triedOf = (attempts: Partial<Record<Facet, string[]>>, facet: Facet): string[] => {
-  const { [facet]: tried = [] } = attempts;
-  return tried;
-};
-
-const useAnswering = (prompt: ReviewPrompt, preferences: Preferences, submit: Submit, swell: () => void) => {
-  const started = useRef(Date.now());
-  const attempts = useRef<Partial<Record<Facet, string[]>>>({});
-  const [inputs, setInputs] = useState<Record<string, string>>({});
-  const [notes, setNotes] = useState<Notes>({});
-  const [opened, setOpened] = useState<Hint[]>([]);
-  const [answered, setAnswered] = useState<{ response: SubmitResponse; revealed: boolean } | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const send = async (reveal: boolean) => {
-    setBusy(true);
-    const facets = prompt.facets.map((f) => ({ facet: f.facet, input: typedFor(inputs, f.facet), attempts: triedOf(attempts.current, f.facet) }));
-    const response = await submit({ studyItemId: prompt.studyItemId, exampleId: prompt.exampleId, facets, hintsOpened: opened, revealed: reveal, timeToAnswerMs: Date.now() - started.current });
-    if (response.passed) swell();
-    setAnswered({ response, revealed: reveal });
-  };
-
-  const refuse = (refused: ReturnType<typeof notAnswers>) => {
-    setNotes(Object.fromEntries(refused.map((r) => [r.facet, r.note])));
-    for (const r of refused) if (r.input.trim() !== "") attempts.current[r.facet] = [...triedOf(attempts.current, r.facet), r.input];
-    setInputs((now) => ({ ...now, ...Object.fromEntries(refused.map((r) => [r.facet, ""])) }));
-  };
-
+const Typed = ({ prompt, a, convertRomaji }: { prompt: ReviewPrompt; a: Answering; convertRomaji: boolean }) => {
   const check = (event: FormEvent) => {
     event.preventDefault();
-    const refused = notAnswers(prompt.facets, inputs, preferences.convertRomaji);
-    if (refused.length === 0) void send(false);
-    else refuse(refused);
+    a.check();
   };
-
-  return {
-    inputs,
-    notes,
-    opened,
-    result: answered === null ? null : answered.response,
-    revealed: answered !== null && answered.revealed,
-    busy,
-    check,
-    reveal: () => void send(true),
-    type: (facet: Facet, value: string) => setInputs((now) => ({ ...now, [facet]: value })),
-    open: (hint: Hint) => setOpened((now) => (now.includes(hint) ? now : [...now, hint])),
-  };
+  return (
+    <form className="review-typed" onSubmit={check}>
+      {prompt.facets.map((facet) => (
+        <FacetInput key={facet.facet} facet={facet} value={typedFor(a.inputs, facet.facet)} convertRomaji={convertRomaji} disabled={a.answered !== null} onChange={(value) => a.type(facet.facet, value)} />
+      ))}
+      {!a.answered && (
+        <Button variant="primary" type="submit" hotkey="Enter" disabled={a.busy}>
+          Check
+        </Button>
+      )}
+      {Object.entries(a.notes).map(([facet, note]) => !a.answered && <p key={facet} role="alert">{note}</p>)}
+    </form>
+  );
 };
 
-const Helps = (props: { prompt: ReviewPrompt; preferences: Preferences; busy: boolean; open: (hint: Hint) => void; reveal: () => void }) => {
-  const { prompt, preferences, busy, open, reveal } = props;
+const Turn = ({ prompt }: { prompt: ReviewPrompt }) => {
+  const { down, turn } = useFaceDown();
+  return prompt.answer === "tap" && <Button onClick={turn}>{down ? "Turn cards up" : "Turn cards down"}</Button>;
+};
+
+const Helps = ({ prompt, preferences, a }: { prompt: ReviewPrompt; preferences: Preferences; a: Answering }) => {
   const shown = shownByDefault(preferences.explanations, prompt.japaneseExplanation);
+  const offers: [string, "hint" | "translation" | "explanation", boolean][] = [
+    ["Hint", "hint", prompt.hint !== null],
+    ["Translation", "translation", prompt.translationEn !== null && !shown.translation],
+    ["Explanation", "explanation", prompt.japaneseExplanation !== null && !shown.explanation],
+  ];
   return (
     <div className="review-more">
-      {prompt.hint && <Button onClick={() => open("hint")}>Hint</Button>}
-      {!shown.translation && <Button onClick={() => open("translation")}>Translation</Button>}
-      {prompt.japaneseExplanation && !shown.explanation && <Button onClick={() => open("explanation")}>Explanation</Button>}
-      <Button variant="loud" disabled={busy} onClick={reveal}>
+      {offers.map(([label, hint, offered]) => offered && !a.opened.includes(hint) && <Button key={hint} onClick={() => a.open(hint)}>{label}</Button>)}
+      <Turn prompt={prompt} />
+      <Button disabled={a.busy} onClick={a.reveal}>
         Show answer
       </Button>
     </div>
   );
 };
 
-const AfterHelps = ({ prompt, result, revealed, flag, onExplain }: { prompt: ReviewPrompt; result: SubmitResponse; revealed: boolean; flag: Flag; onExplain?: () => void }) => {
-  const flagged = flaggableFacet(result, revealed);
+const Meaning = ({ card }: { card: GrabCard }) => (
+  <p>
+    <b lang="ja">{card.pattern}</b> {card.meaning}
+  </p>
+);
+
+const cardIn = (prompt: ReviewPrompt, id: StudyItemId | undefined) => prompt.cards.find((c) => c.studyItemId === id);
+
+const Verdict = ({ prompt, answered: { response, taken } }: { prompt: ReviewPrompt; answered: Answered }) => {
+  const target = cardIn(prompt, prompt.studyItemId);
+  const wrong = response.passed ? undefined : cardIn(prompt, taken);
   return (
-    <div className="review-more">
-      {prompt.japaneseExplanation && onExplain && <Button onClick={onExplain}>Explanation</Button>}
-      {flagged && <FlagButton request={{ studyItemId: prompt.studyItemId, exampleId: prompt.exampleId, facet: flagged }} flag={flag} />}
+    <div role="status" className="review-verdict">
+      <strong>{response.passed ? "Correct" : "Not quite"}</strong>
+      {response.facets.map((f) => f.message && <p key={f.facet}>{f.message}</p>)}
+      {wrong && <Meaning card={wrong} />}
+      {target && <Meaning card={target} />}
     </div>
   );
 };
 
-export type Count = { of: number; left: (result: SubmitResponse | null) => number };
-
-type ReviewCardProps = { prompt: ReviewPrompt; preferences: Preferences; submit: Submit; count: Count; title?: ReactNode; flag?: Flag; onDone: (result: SubmitResponse) => void };
-
-export const ReviewCard = ({ prompt, preferences, submit, count, title, flag = flagAnswer, onDone }: ReviewCardProps) => {
-  const a = useAnswering(prompt, preferences, submit, useSwell());
-  const form = useId();
-  const shown = shownByDefault(preferences.explanations, prompt.japaneseExplanation);
-  const explained = shown.explanation || a.opened.includes("explanation");
-  const result = a.result;
-  const left = count.left(result);
+const After = (props: { prompt: ReviewPrompt; preferences: Preferences; a: Answering; answered: Answered; flag: Flag; onDone: () => void }) => {
+  const { prompt, preferences, a, answered, flag, onDone } = props;
+  const flagged = flaggableFacet(answered.response, answered.revealed);
+  const explained = shownByDefault(preferences.explanations, prompt.japaneseExplanation).explanation || a.opened.includes("explanation");
   return (
-    <Screen
-      water={{ low: 0.36, high: 0.56, at: left / count.of }}
-      surface={<span className="review-left">{left}</span>}
-      sky={
-        <>
-          {title}
-          <Card className="review-card">
-            <form id={form} onSubmit={a.check}>
-              <Sentence prompt={prompt} result={result} />
-              <Line text={prompt.translationEn} show={shown.translation || a.opened.includes("translation") || result !== null} lang="en" />
-              <Line text={prompt.japaneseExplanation} show={explained} lang="ja" />
-              <Line text={prompt.hint} show={a.opened.includes("hint")} lang="en" />
-              {prompt.facets.map((facet, i) => (
-                <FacetField
-                  key={facet.facet}
-                  autoFocus={i === 0}
-                  facet={facet}
-                  value={typedFor(a.inputs, facet.facet)}
-                  note={a.notes[facet.facet]}
-                  convertRomaji={preferences.convertRomaji}
-                  disabled={result !== null}
-                  onChange={(value) => a.type(facet.facet, value)}
-                />
-              ))}
-            </form>
-            {result && <Info result={result} />}
-          </Card>
-        </>
-      }
-      seabed={
-        result ? (
-          <Button variant="primary" hotkey="Enter" onClick={() => onDone(result)}>
-            Next
-          </Button>
-        ) : (
-          <Button variant="primary" type="submit" form={form} hotkey="Enter" disabled={a.busy}>
-            Check
-          </Button>
-        )
-      }
-      secondary={
-        result ? (
-          <AfterHelps prompt={prompt} result={result} revealed={a.revealed} flag={flag} onExplain={explained ? undefined : () => a.open("explanation")} />
-        ) : (
-          <Helps prompt={prompt} preferences={preferences} busy={a.busy} open={a.open} reveal={a.reveal} />
-        )
+    <>
+      <Verdict prompt={prompt} answered={answered} />
+      <div className="review-after">
+        <div className="review-more">
+          {prompt.japaneseExplanation && !explained && <Button onClick={() => a.open("explanation")}>Explanation</Button>}
+          {flagged && <FlagButton request={{ studyItemId: prompt.studyItemId, exampleId: prompt.exampleId, facet: flagged }} flag={flag} />}
+        </div>
+        <Button variant="primary" hotkey="Enter" onClick={onDone}>
+          Next
+        </Button>
+      </div>
+    </>
+  );
+};
+
+const cardsOf = (prompt: ReviewPrompt, answered: Answered | null) => {
+  const swept = answered?.response.passed ? answered.taken : undefined;
+  return prompt.cards.map(({ studyItemId, pattern }) => (studyItemId === swept ? null : { id: studyItemId, pattern }));
+};
+
+type ReviewCardProps = { prompt: ReviewPrompt; preferences: Preferences; submit: Submit; title?: ReactNode; flag?: Flag; onDone: (result: SubmitResponse) => void };
+
+export const ReviewCard = ({ prompt, preferences, submit, title, flag = flagAnswer, onDone }: ReviewCardProps) => {
+  const a = useAnswering(prompt, preferences, submit);
+  const { down } = useFaceDown();
+  const typing = prompt.answer === "type" || down;
+  const { answered } = a;
+  const taking = typing || answered ? undefined : (id: string) => a.take(prompt.cards.find((c) => c.studyItemId === id)!.studyItemId);
+  return (
+    <MatScreen
+      typing={typing && !answered}
+      heading={title}
+      sentence={<Asked prompt={prompt} a={a} preferences={preferences} />}
+      mat={<Mat cards={cardsOf(prompt, answered)} onTake={taking} raised={answered ? prompt.studyItemId : undefined} faceDown={typing} />}
+      panel={
+        <div className="review-panel">
+          {typing && <Typed prompt={prompt} a={a} convertRomaji={preferences.convertRomaji} />}
+          {a.failed && <p role="alert">{a.failed}</p>}
+          {answered ? (
+            <After prompt={prompt} preferences={preferences} a={a} answered={answered} flag={flag} onDone={() => onDone(answered.response)} />
+          ) : (
+            <Helps prompt={prompt} preferences={preferences} a={a} />
+          )}
+        </div>
       }
     />
   );

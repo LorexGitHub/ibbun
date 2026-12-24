@@ -130,6 +130,19 @@ describe("web shell", () => {
     expect(html).not.toContain('<nav aria-label="Main"');
   });
 
+  it("frames a karuta session without the sea, keeping the way out, the count and the EDRDG footer", async () => {
+    const session: Slice = { name: "drill", nav: { label: "Drill", path: "/drill", place: "study", blurb: "Drill.", glyph: "練", session: true, look: "karuta" } };
+    const shell = await buildShell(discoverSlices({ ...modules, drill: { default: session } }));
+    const html = renderToString(
+      <StaticRouter location="/drill">
+        <App shell={shell} initialWho={{ state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } }} />
+      </StaticRouter>,
+    );
+    expect(html).toContain('class="karuta"');
+    expect(html).not.toContain("tide");
+    for (const part of ["Done for now", 'id="session-count"', "Electronic Dictionary Research and Development Group", 'href="/credits"']) expect(html).toContain(part);
+  });
+
   it("frames every screen with the EDRDG footer", async () => {
     const shell = await buildShell(discoverSlices(modules));
     const html = renderToString(

@@ -38,7 +38,7 @@ const answerWith = async (text: string) => {
 const next = async () => fireEvent.click(await screen.findByRole("button", { name: "Next" }));
 
 describe("the Wrap-Up queue", () => {
-  const miss = (asked: string[]): Miss => ({ studyItemId: ID, asked });
+  const miss = (asked: string[]): Miss => ({ studyItemId: ID, asked, answer: "tap" });
 
   it("drops a Study Item answered right", () => {
     expect(afterAnswer([miss(["a"]), miss(["z"])], "b", true)).toEqual([miss(["z"])]);
