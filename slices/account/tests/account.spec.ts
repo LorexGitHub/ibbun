@@ -35,17 +35,59 @@ test.describe("a visitor", () => {
     await expect(page).not.toHaveURL(/\/login/);
   });
 
-  test("meets the sign-up split first, tries one Review and is led back to the form", async ({ page }) => {
+  test("meets the sign-up split first and can turn the trial down", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("一文ずつ。")).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
-    await page.getByRole("link", { name: "Try one Review first" }).click();
-    await page.getByLabel("Which particle fills the gap?").fill("を");
-    await page.getByRole("button", { name: "Check" }).click();
-    await expect(page.getByRole("status")).toContainText("Correct. 〜を marks what the verb acts on.");
-    await page.getByRole("link", { name: "Sign up to keep going" }).click();
-    await expect(page).toHaveURL(/\/signup$/);
-    await expect(page.getByRole("link", { name: "Log in" }).last()).toBeVisible();
+    await page.getByRole("button", { name: "Try the whole app" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Nothing you do is saved");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.getByRole("complementary", { name: "Trial" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
+  });
+
+  test("tries the whole app without one call to the server, and loses it on reload", async ({ page }) => {
+    await page.goto("/signup");
+    await page.getByRole("button", { name: "Try the whole app" }).click();
+    await page.waitForLoadState("networkidle");
+    const calls: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/api/")) calls.push(`${request.method()} ${request.url()}`);
+    });
+    await page.getByRole("button", { name: "Try without saving" }).click();
+    const notice = page.getByRole("complementary", { name: "Trial" });
+    await expect(notice).toContainText("Nothing is saved");
+
+    const goTo = async (door: string) => {
+      await page.keyboard.press("Control+k");
+      await page.getByRole("option", { name: door }).first().click();
+      await expect(notice).toBeVisible();
+    };
+
+    await goTo("Placement");
+    await expect(page.getByText("〜です").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await goTo("Learn");
+    await expect(page.getByRole("main")).toContainText("〜");
+    await page.getByRole("link", { name: "ibbun", exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(notice).toBeVisible();
+
+    for (const [door, path] of [["Library", "/browse"], ["Reading", "/reading"], ["Cram", "/cram"], ["Reviews", "/reviews"], ["Settings", "/settings"]] as const) {
+      if (await page.getByRole("link", { name: "Done for now" }).isVisible()) await page.getByRole("link", { name: "Done for now" }).click();
+      await goTo(door);
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+    }
+    await expect(page.getByRole("region", { name: "Account" })).toBeHidden();
+    await page.getByLabel("Turn romaji into kana as I type").click();
+    await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+    expect(calls).toEqual([]);
+
+    await page.reload();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(notice).toBeHidden();
   });
 
   test("gets the same login failure for an unknown address", async ({ page }) => {

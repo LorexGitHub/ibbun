@@ -4,7 +4,7 @@ import { noServerParts } from "./no-server-parts.ts";
 const resolveId = noServerParts.resolveId as (source: string, importer?: string) => string | null;
 const load = noServerParts.load as (id: string) => string | null;
 
-describe("the production build's view of a slice's server part", () => {
+describe("the web app's view of a slice's server part", () => {
   it("replaces a server part a slice's register.ts imports with an empty module", () => {
     const id = resolveId("./server/learn-server.ts", "/repo/slices/learn/register.ts");
     expect(id).toBeTruthy();
@@ -22,7 +22,7 @@ describe("the production build's view of a slice's server part", () => {
     expect(load("/repo/slices/learn/register.ts")).toBeNull();
   });
 
-  it("applies to builds only", () => {
-    expect(noServerParts.apply).toBe("build");
+  it("applies to the dev server as well as to builds, so dependency scanning never follows a server part", () => {
+    expect(noServerParts.apply).toBeUndefined();
   });
 });

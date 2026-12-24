@@ -7,6 +7,7 @@ export { DOCK, inDockOrder, levelOf, STILL, type Water } from "./sea.ts";
 export { Screen, useSwell, useWater } from "./tide.tsx";
 export { SessionCount, SessionCountSlot } from "./session.tsx";
 export { onGoTo, openGoTo } from "./go-to.ts";
+export { TrialContext, useTrial, type Trial } from "./trial.ts";
 export { LevelFilter, levelIn, levelQuery, useLevelFilter } from "./level-filter.tsx";
 export { applyTheme, MODES, PALETTES, parseTheme, revealTheme, setTheme, ThemePicker, useSystemModeSync, useTheme, type PaletteKey, type Theme, type ThemeMode } from "./theme.tsx";
 export { Loading, State } from "./state.tsx";

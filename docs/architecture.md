@@ -99,6 +99,15 @@ How slices interact:
 
 Each slice exports one `register` object from `register.ts`: its API routes, job handlers, web routes, widgets and nav entry. `apps/web` finds slices with a Vite glob import, and `apps/api` and `apps/worker` with a generated index. Adding a slice touches only the slice's own folder.
 
+### Trial without an account
+
+During a trial ([accounts.md](accounts.md)) the web app answers its own `/api/*` requests, so nothing is sent or saved. `apps/web/src/trial` replaces `fetch` with a gate in front of a server built in the page. That server mounts the optional `trial` part of each slice's `register` object: the slice's real API, over core's in-memory fakes instead of Postgres.
+
+- Each core module exports `./memory`, which gives its fakes from one shared `Memory`. Slices that ask for the same store get the same one, as they would with one database.
+- The content is `trialContent` in `core/content-graph/src/trial`: the N5 fixture and five ready-made texts, because a trial never calls an LLM.
+- A slice without a `trial` part answers 404 during a trial. A new Learner-facing slice with an API needs one.
+- Trial code loads only when a trial starts. It must run in a browser, so it can't import Node modules or a slice's `production.ts`.
+
 ## Changing the core
 
 - **Wave 0 builds the core first:** the four core modules with their tables, interfaces, fakes and contract tests, the platform packages, the app shells and `verify-ibbun`. Slices are built in parallel after that.

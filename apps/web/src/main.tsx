@@ -1,4 +1,4 @@
-import "./sign-bodies.ts";
+import { gate } from "./sign-bodies.ts";
 import "@ibbun/ui/styles.css";
 import "./index.css";
 import "./shell.css";
@@ -15,9 +15,14 @@ const modules = import.meta.glob<{ default: import("@ibbun/slice").Slice }>("../
 
 applyTheme();
 const showcase = parseShowcase(import.meta.env.VITE_SHOWCASE);
-const shell = await buildShell(discoverSlices(modules, showcase));
+const slices = discoverSlices(modules, showcase);
+const shell = await buildShell(slices);
+const trial = {
+  open: async () => gate.open(await (await import("./trial/server.ts")).createTrialServer(slices)),
+  leave: (path: string) => location.replace(path),
+};
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
-    <App shell={shell} showcase={showcase} />
+    <App shell={shell} showcase={showcase} trial={trial} />
   </BrowserRouter>,
 );

@@ -1,5 +1,5 @@
 import type { NavEntry } from "@ibbun/slice";
-import { buttonClass, KeyMark, Layout, LevelFilter, onGoTo, SessionCountSlot, useKey, useLevelFilter, useSystemModeSync } from "@ibbun/ui";
+import { buttonClass, KeyMark, Layout, LevelFilter, onGoTo, SessionCountSlot, TrialContext, useKey, useLevelFilter, useSystemModeSync } from "@ibbun/ui";
 import { MotionConfig } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
@@ -12,6 +12,8 @@ import { Welcome } from "./Home.tsx";
 import { LevelLinks } from "./LevelLinks.tsx";
 import { dockEntries, sessionAt, takesLevel, visibleTo, welcomeEntries, type Who } from "./places.ts";
 import type { Shell } from "./slices.ts";
+import { TrialNotice } from "./trial/TrialNotice.tsx";
+import { useTrialShell, type TrialPort } from "./trial/use-trial-shell.ts";
 import { WakingDatabase } from "./WakingDatabase.tsx";
 import { client, useWho } from "./who.ts";
 
@@ -66,7 +68,7 @@ const LogInFirst = () => {
   return <Navigate replace to={`/login?next=${encodeURIComponent(pathname + search)}`} />;
 };
 
-const Screens = ({ shell, who, session, showcase }: { shell: Shell; who: Who; session: NavEntry | undefined; showcase: boolean }) => {
+const Screens = ({ shell, who, session, showcase }: { shell: Shell; who: Who; session: NavEntry | undefined; showcase: boolean | undefined }) => {
   if (who.state === "loading" && showcase) return <WakingDatabase />;
   if (session && who.state === "out") return <LogInFirst />;
   return (
@@ -79,9 +81,21 @@ const Screens = ({ shell, who, session, showcase }: { shell: Shell; who: Who; se
   );
 };
 
-export const App = ({ shell, initialWho, showcase = false }: { shell: Shell; initialWho?: Who; showcase?: boolean }) => {
-  const { pathname, key } = useLocation();
+const useSignOut = (setWho: (who: Who) => void, endTrial: (() => void) | undefined) => {
   const navigate = useNavigate();
+  return async () => {
+    if (endTrial) return endTrial();
+    const result = await client.signOut();
+    if (!result.ok) return void toast.error("You're still logged in.", { description: result.message });
+    setWho({ state: "out" });
+    navigate("/");
+    toast("Logged out. See you next time.");
+  };
+};
+
+export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell; initialWho?: Who; showcase?: boolean; trial?: TrialPort }) => {
+  const { pathname, key } = useLocation();
+  const { trial, visit, end } = useTrialShell(port);
   const [fetched, setWho] = useWho(key);
   const who = initialWho ?? fetched;
   const nav = visibleTo(shell.nav, who);
@@ -92,13 +106,7 @@ export const App = ({ shell, initialWho, showcase = false }: { shell: Shell; ini
   useEffect(() => onGoTo(openMenu), [openMenu]);
   useSystemModeSync();
 
-  const signOut = async () => {
-    const result = await client.signOut();
-    if (!result.ok) return void toast.error("You're still logged in.", { description: result.message });
-    setWho({ state: "out" });
-    navigate("/");
-    toast("Logged out. See you next time.");
-  };
+  const signOut = useSignOut(setWho, end);
 
   const map = who.state === "in" && !session;
   const dock = map ? <AppDock entries={dockEntries(nav)} /> : undefined;
@@ -114,12 +122,14 @@ export const App = ({ shell, initialWho, showcase = false }: { shell: Shell; ini
   );
 
   return (
-    <MotionConfig reducedMotion="user">
-      <Layout nav={(sessionName || levels) && <>{sessionName}{levels}</>} aside={aside} dock={dock}>
-        <Screens shell={shell} who={who} session={session} showcase={showcase} />
-      </Layout>
-      <CommandMenu open={menuOpen} onOpenChange={setMenuOpen} nav={nav} who={who} onSignOut={signOut} />
-      <Toaster position="top-center" />
-    </MotionConfig>
+    <TrialContext.Provider value={trial}>
+      <MotionConfig reducedMotion="user">
+        <Layout notice={<TrialNotice />} nav={(sessionName || levels) && <>{sessionName}{levels}</>} aside={aside} dock={dock}>
+          <Screens key={visit} shell={shell} who={who} session={session} showcase={showcase} />
+        </Layout>
+        <CommandMenu open={menuOpen} onOpenChange={setMenuOpen} nav={nav} who={who} onSignOut={signOut} />
+        <Toaster position="top-center" />
+      </MotionConfig>
+    </TrialContext.Provider>
   );
 };

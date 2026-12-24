@@ -7,6 +7,7 @@
   "dependencies": {
     "@ibbun/content-graph": "workspace:*",
     "@ibbun/db": "workspace:*",
+    "@ibbun/shared": "workspace:*",
     "@ibbun/slice": "workspace:*",
     "@ibbun/ui": "workspace:*",
     "hono": "^4.9.0",

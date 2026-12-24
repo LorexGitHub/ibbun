@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { Button, STILL, ThemePicker, useWater } from "@ibbun/ui";
+import { Button, STILL, ThemePicker, useTrial, useWater } from "@ibbun/ui";
 import type { ActiveSession, CurrentLearner } from "@ibbun/learner/client";
 import { useClient } from "./client.ts";
 import { Field, Form, Notice, useOutcome } from "./form.tsx";
@@ -127,9 +127,28 @@ const DeleteAccount = () => {
   );
 };
 
+const Account = ({ email }: { email: string }) => (
+  <Column title="Account">
+    <div className="account-form">
+      <h3>Email</h3>
+      <p>
+        Signed in as <strong className="settings-email">{email}</strong>
+      </p>
+      <ChangeEmail />
+    </div>
+    <div className="account-form">
+      <h3>Password</h3>
+      <ChangePassword />
+    </div>
+    <LogOut />
+    <DeleteAccount />
+  </Column>
+);
+
 export const Settings = () => {
   useWater(STILL);
   const client = useClient();
+  const { active: trying } = useTrial();
   const navigate = useNavigate();
   const [learner, setLearner] = useState<CurrentLearner | null>(null);
   useEffect(() => {
@@ -150,22 +169,12 @@ export const Settings = () => {
           <h3>Reading and Learn</h3>
           <PreferencesSection />
         </Column>
-        <Column title="Account">
-          <div className="account-form">
-            <h3>Email</h3>
-            <p>
-              Signed in as <strong className="settings-email">{learner.email}</strong>
-            </p>
-            <ChangeEmail />
-          </div>
-          <div className="account-form">
-            <h3>Password</h3>
-            <ChangePassword />
-          </div>
-          <LogOut />
-          <DeleteAccount />
-        </Column>
-        <Devices />
+        {!trying && (
+          <>
+            <Account email={learner.email} />
+            <Devices />
+          </>
+        )}
       </div>
     </section>
   );

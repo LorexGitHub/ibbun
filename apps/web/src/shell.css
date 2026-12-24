@@ -84,3 +84,7 @@
 @media (max-width: 520px) {
   .dock-link { font-size: 17px; }
 }
+
+.trial-notice { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--space-md); padding-block: var(--space-sm); color: var(--color-ink); font-size: var(--text-sm); }
+.trial-notice p { margin: 0; }
+.trial-notice a { color: inherit; font-weight: 600; }

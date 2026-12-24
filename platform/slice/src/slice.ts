@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { SessionResolver } from "@ibbun/auth";
 import type { Db } from "@ibbun/db";
 import type { JobHandler } from "@ibbun/jobs";
+import type { Memory } from "@ibbun/shared";
 
 const PLACES = ["home", "study", "practice", "library", "account", "supervisor"] as const;
 export type Place = (typeof PLACES)[number];
@@ -41,8 +42,9 @@ const JobHandlerSchema = z.custom<JobHandler>(
 );
 
 // why: a slice hands over its whole server or web module, whose other exports are test hooks or screens, so unknown keys are allowed.
+const ApiSchema = z.custom<Hono>((v) => typeof v === "object" && v !== null && isFunction((v as { fetch: unknown }).fetch), "must be a Hono app");
 const ServerPartSchema = z.looseObject({
-  api: z.custom<Hono>((v) => typeof v === "object" && v !== null && isFunction((v as { fetch: unknown }).fetch), "must be a Hono app").optional(),
+  api: ApiSchema.optional(),
   jobs: z.array(JobHandlerSchema).max(100).optional(),
 });
 const WebPartSchema = z.looseObject({
@@ -51,6 +53,9 @@ const WebPartSchema = z.looseObject({
 });
 
 export type ServerContext = { db: Db; sessions: SessionResolver };
+const TrialPartSchema = z.strictObject({ api: ApiSchema });
+export type TrialContext = { memory: Memory; sessions: SessionResolver };
+export type TrialPart = z.infer<typeof TrialPartSchema>;
 export type ServerPart = z.infer<typeof ServerPartSchema>;
 export type WebPart = z.infer<typeof WebPartSchema>;
 
@@ -58,6 +63,7 @@ const SliceSchema = z.strictObject({
   name: z.string().min(1).max(64).regex(/^[a-z][a-z0-9-]*$/, "must be lower-case letters, digits and dashes"),
   nav: NavEntrySchema.optional(),
   server: z.custom<(ctx: ServerContext) => Promise<ServerPart>>(isFunction, "must be a function").optional(),
+  trial: z.custom<(ctx: TrialContext) => Promise<TrialPart>>(isFunction, "must be a function").optional(),
   web: z.custom<() => Promise<WebPart>>(isFunction, "must be a function").optional(),
 });
 export type Slice = z.infer<typeof SliceSchema>;
@@ -91,4 +97,11 @@ export const loadServerParts = async (
       const part = await slice.server?.(ctx);
       return { slice, part: part === undefined ? {} : parse(ServerPartSchema, part, `slice "${slice.name}" server part`) };
     }),
+  );
+
+export const loadTrialParts = async (slices: Slice[], ctx: TrialContext): Promise<{ slice: Slice; part: TrialPart }[]> =>
+  Promise.all(
+    slices.flatMap((slice) =>
+      slice.trial ? [slice.trial(ctx).then((part) => ({ slice, part: parse(TrialPartSchema, part, `slice "${slice.name}" trial part`) }))] : [],
+    ),
   );

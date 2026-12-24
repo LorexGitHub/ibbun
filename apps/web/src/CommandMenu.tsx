@@ -1,4 +1,5 @@
 import type { NavEntry } from "@ibbun/slice";
+import { useTrial } from "@ibbun/ui";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/vendor/ui/command";
@@ -76,6 +77,7 @@ export const CommandMenu = ({
   onSignOut: () => void;
 }) => {
   const navigate = useNavigate();
+  const exit = useTrial().active ? "End trial" : "Log out";
   const [level, setLevel] = useState<Level>();
   const change = (next: boolean) => {
     setLevel(undefined);
@@ -125,8 +127,8 @@ export const CommandMenu = ({
           ))}
           <CommandGroup heading="You">
             {who.state === "in" ? (
-              <CommandItem value="Log out" onSelect={run(onSignOut)}>
-                Log out
+              <CommandItem value={exit} onSelect={run(onSignOut)}>
+                {exit}
               </CommandItem>
             ) : (
               <>

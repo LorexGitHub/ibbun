@@ -17,7 +17,12 @@
 .account-line { white-space: nowrap; writing-mode: vertical-rl; font: 500 var(--text-display) var(--font-jp); letter-spacing: 0.12em; }
 .account-side { display: grid; align-content: center; gap: var(--space-lg); min-width: 0; padding: var(--space-2xl) var(--space-xl); }
 .account-side h1 { font-size: var(--text-section); }
-.try-sentence { margin: 0; font: 500 var(--text-section) var(--font-jp); }
+.account-side > .btn { justify-self: start; }
+.try-dialog { width: min(460px, calc(100% - 2 * var(--space-md))); margin: auto; padding: var(--space-xl); border: 0; border-radius: var(--radius-card); background: var(--color-card); color: var(--color-ink); box-shadow: var(--shadow-card), inset 0 0 0 1px var(--color-rule); }
+.try-dialog[open] { display: grid; gap: var(--space-lg); }
+.try-dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+.try-dialog h2 { font-size: var(--text-title); }
+.try-dialog p { margin: 0; }
 
 .settings { display: grid; gap: var(--space-xl); }
 .settings-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr); gap: var(--space-lg); align-items: start; }
