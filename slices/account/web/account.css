@@ -43,9 +43,14 @@
   .settings-grid { grid-template-columns: minmax(0, 1fr); }
   .settings-devices { position: static; }
   .account-split { grid-template-columns: minmax(0, 1fr); }
-  .account-panel { min-height: 0; grid-auto-flow: column; justify-content: center; align-items: center; padding: var(--space-lg); }
+  .account-panel { min-height: 0; justify-items: start; gap: var(--space-xs); padding: var(--space-md) var(--space-lg); }
   .account-line { writing-mode: horizontal-tb; font-size: var(--text-section); }
-  .account-side { padding: var(--space-xl) var(--space-lg); }
+  .account-side { gap: var(--space-md); padding: var(--space-lg); }
+}
+@media (min-width: 701px) and (max-height: 500px) {
+  .account-panel { min-height: 0; align-content: start; gap: var(--space-xs); padding: var(--space-md); }
+  .account-line { font-size: var(--text-title); }
+  .account-side { align-content: start; gap: var(--space-md); padding: var(--space-md) var(--space-lg); }
 }
 .try-showcase { display: grid; justify-items: start; gap: var(--space-sm); }
 .level-choices { display: flex; flex-wrap: wrap; gap: var(--space-md); }

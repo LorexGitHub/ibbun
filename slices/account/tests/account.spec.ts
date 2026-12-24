@@ -47,6 +47,26 @@ test.describe("a visitor", () => {
     await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
   });
 
+  for (const [width, height] of [[360, 560], [390, 664], [430, 800], [780, 340], [768, 1024]] as const) {
+    test(`reads the whole welcome at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await expect(page.getByText("一文ずつ。")).toBeVisible();
+      const cut = await page.evaluate(() => {
+        const panel = document.querySelector(".account-panel")!.getBoundingClientRect();
+        const outside = [...document.querySelectorAll(".account-panel p")].filter((line) => {
+          const { left, right, top, bottom } = line.getBoundingClientRect();
+          return left < panel.left || right > panel.right || top < panel.top || bottom > panel.bottom;
+        });
+        return outside.map((line) => line.textContent);
+      });
+      expect(cut).toEqual([]);
+      const field = (await page.getByLabel("Password").boundingBox())!;
+      expect(field.x).toBeGreaterThanOrEqual(0);
+      expect(field.x + field.width).toBeLessThanOrEqual(width);
+    });
+  }
+
   test("tries the whole app without one call to the server, and loses it on reload", async ({ page }) => {
     await page.goto("/signup");
     await page.getByRole("button", { name: "Try the whole app" }).click();
