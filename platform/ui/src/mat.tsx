@@ -1,33 +1,70 @@
-import type { ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { GrabCard } from "./karuta.tsx";
 import { patternOf } from "./pattern.ts";
 
 export type MatCard = { id: string; title: string };
+type Cards = readonly (MatCard | null)[];
+type Swept = { card: MatCard; place: number };
 
 type MatProps = {
-  cards: readonly (MatCard | null)[];
+  cards: Cards;
   onTake?: (id: string) => void;
   raised?: string;
   faceDown?: boolean;
 };
 
-const Place = ({ card, onTake, raised, faceDown }: { card: MatCard | null; onTake?: (id: string) => void; raised: boolean; faceDown: boolean }) => {
-  if (!card) return <span className="grab-empty" aria-hidden />;
-  if (faceDown && !raised) return <span className="grab-back" aria-hidden />;
+const COLUMNS = 4;
+
+const at = (place: number): CSSProperties => ({ gridArea: `${Math.floor(place / COLUMNS) + 1} / ${(place % COLUMNS) + 1}` });
+
+const takenFrom = (before: Cards, now: Cards): Swept[] =>
+  before.flatMap((card, place) => (card && !now.some((other) => other?.id === card.id) ? [{ card, place }] : []));
+
+const useSwept = (cards: Cards) => {
+  const [before, setBefore] = useState(cards);
+  const [swept, setSwept] = useState<Swept[]>([]);
+  if (before !== cards) {
+    setBefore(cards);
+    setSwept([...swept, ...takenFrom(before, cards)]);
+  }
+  return { swept, clear: (gone: Swept) => setSwept((all) => all.filter((one) => one !== gone)) };
+};
+
+const useEntrance = (faceDown: boolean) => {
+  const [first] = useState(faceDown);
+  const [turned, setTurned] = useState(false);
+  if (!turned && faceDown !== first) setTurned(true);
+  return turned ? "turn" : "deal";
+};
+
+const Place = ({ card, place, onTake, raised, faceDown }: { card: MatCard | null; place: number; onTake?: (id: string) => void; raised: boolean; faceDown: boolean }) => {
+  if (!card) return <span className="grab-empty" aria-hidden style={at(place)} />;
+  if (faceDown && !raised) return <span className="grab-back" aria-hidden style={at(place)} />;
   return (
-    <button type="button" className="grab" aria-label={patternOf(card.title)} disabled={!onTake} data-raised={raised || undefined} onClick={() => onTake?.(card.id)}>
+    <button type="button" className="grab" aria-label={patternOf(card.title)} disabled={!onTake} data-raised={raised || undefined} style={at(place)} onClick={() => onTake?.(card.id)}>
       <GrabCard title={card.title} />
     </button>
   );
 };
 
-export const Mat = ({ cards, onTake, raised, faceDown = false }: MatProps) => (
-  <div className="mat" role="group" aria-label="Cards on the mat">
-    {cards.map((card, i) => (
-      <Place key={i} card={card} onTake={onTake} raised={card?.id === raised} faceDown={faceDown} />
-    ))}
-  </div>
-);
+export const Mat = ({ cards, onTake, raised, faceDown = false }: MatProps) => {
+  const { swept, clear } = useSwept(cards);
+  const entrance = useEntrance(faceDown);
+  return (
+    <div className="mat">
+      <div className="mat-cards" role="group" aria-label="Cards on the mat" data-entrance={entrance}>
+        {cards.map((card, place) => (
+          <Place key={card ? `card ${card.id}` : `empty ${place}`} card={card} place={place} onTake={onTake} raised={card?.id === raised} faceDown={faceDown} />
+        ))}
+        {swept.map((gone) => (
+          <span key={`swept ${gone.card.id}`} className="grab-swept" aria-hidden style={at(gone.place)} onAnimationEnd={() => clear(gone)}>
+            <GrabCard title={gone.card.title} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 type MatScreenProps = {
   heading: ReactNode;

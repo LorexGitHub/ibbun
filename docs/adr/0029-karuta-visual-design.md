@@ -51,9 +51,10 @@ These are names for how things look. The domain terms in [CONTEXT.md](../../CONT
 
 **3D.** Only the mat is 3D. It is an enhancement:
 
-- The cards are real buttons in the page, so keyboard and screen reader never depend on the canvas. Without WebGL, or if it fails to load, the same buttons show as flat cards.
-- three.js loads only on screens with a mat, after the first paint, and draws only while something moves.
-- Under reduced motion, cards appear in place.
+- The cards are real buttons in the page, tilted, lifted, turned and swept away with CSS 3D transforms. There is no canvas and no 3D library, so there is nothing extra to download, the type stays sharp, and what is tapped is what is seen.
+- A browser without 3D transforms shows the same buttons flat. The taken card keeps its gold edge there, because the lift is lost.
+- The cards lie in the plane of their tray, so the tray must not take taps (`pointer-events: none`). Otherwise some taps land on the tray.
+- Under reduced motion, cards appear and go in place.
 
 **Phones come first.** Each screen is designed at phone size, then given more room. The first prototype did it the other way round, and with a phone browser's own bars showing, the mat shrank to an 83px strip.
 
@@ -75,6 +76,7 @@ These are names for how things look. The domain terms in [CONTEXT.md](../../CONT
 - **Tap everywhere.** The most like the game, but it would call points Mature that the Learner can only recognise.
 - **Type everywhere**, as now. The strictest, but the cards would be decoration.
 - **A stamp book with one 3D reward.** It was recommended for daily use. The owner chose karuta because the study happens on the home screen.
+- **three.js on a canvas.** The prototype used it and this ADR first chose it. The transforms give the approved look without the download, a second copy of every card to keep in step with the buttons, or a fallback for a missing WebGL. Cards cannot bend or collide, which karuta does not need.
 - **3D on every screen.** Slower, and a long text reads better on flat paper.
 - **Keep the five looks.** Five palettes over tatami and paper would undo the material the design rests on.
 
@@ -82,7 +84,7 @@ These are names for how things look. The domain terms in [CONTEXT.md](../../CONT
 
 Build order, one pull request each:
 
-1. `platform/ui`: tokens, fonts, reading card, grab card, the mat with its flat fallback, and the rail. It sits beside Tide, and a screen opts in.
+1. `platform/ui`: tokens, fonts, reading card, grab card, the mat, and the rail. It sits beside Tide, and a screen opts in.
 2. `reviews`: the server's choice of cards, tapping, typing face down, and the tapped-or-typed field.
 3. Today: `reviews` registers its mat as a `home` widget, and `dashboard` keeps the Unread text and the next batch. Neither imports the other ([architecture.md](../architecture.md#dependency-rules)).
 4. `learn`, then `reading`, then `browse`.
@@ -91,4 +93,5 @@ Build order, one pull request each:
 
 - Both designs are live while this is built, so moving between an old and a new screen will look uneven.
 - A Learner's saved look is dropped. Light, dark or match my device is kept.
-- Not verified yet: a real phone, 3D speed and battery use, a real Japanese IME, and the dark version, which has not been drawn.
+- The browser tests that come with Reviews tap every card at each size, because a missed tap on a tilted card does not show in a unit test.
+- Not verified yet: a real phone, the tilt in Safari (Playwright's WebKit on Windows has no 3D), 3D speed and battery use, and a real Japanese IME.
