@@ -26,6 +26,12 @@
 
 @media (max-width: 860px) and (min-height: 501px) {
   .review-after { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: normal; }
+  .review-more { gap: 0 10px; }
+  .review-more .btn { font-size: 15px; }
+}
+@media (max-width: 380px) {
+  .review-more { gap: 0 4px; }
+  .review-more .btn { font-size: 14px; }
 }
 @media (max-height: 500px) {
   .review-panel { gap: 4px; }

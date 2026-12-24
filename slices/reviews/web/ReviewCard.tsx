@@ -1,11 +1,12 @@
 import type { FormEvent, ReactNode } from "react";
-import { Button, Filled, Gap, Input, KanaInput, Mat, MatScreen, ReadingCard } from "@ibbun/ui";
+import { Button, Filled, Gap, Input, KanaInput, Mat, MatScreen, ReadingCard, useHome } from "@ibbun/ui";
 import type { StudyItemId } from "@ibbun/shared";
 import type { Facet, GrabCard, ReviewPrompt, SubmitResponse } from "../contract.ts";
 import { FlagButton, flagAnswer, flaggableFacet, type Flag } from "../flags/FlagButton.tsx";
 import { useAnswering, type Answered, type Answering, type Preferences, type Submit } from "./answering.ts";
 import { shownByDefault, typedFor, type PromptFacet } from "./check.ts";
 import { useFaceDown } from "./face-down.tsx";
+import { useBegin } from "./begin.ts";
 
 export type { Submit } from "./answering.ts";
 
@@ -37,7 +38,9 @@ const Asked = ({ prompt, a, preferences }: { prompt: ReviewPrompt; a: Answering;
 
 const FacetInput = (props: { facet: PromptFacet; value: string; convertRomaji: boolean; disabled: boolean; onChange: (value: string) => void }) => {
   const { facet, value, convertRomaji, disabled, onChange } = props;
-  const common = { "aria-label": LABEL[facet.facet], value, disabled, autoFocus: true, autoCapitalize: "off", spellCheck: false, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
+  const { resting } = useHome();
+  const begin = useBegin();
+  const common = { "aria-label": LABEL[facet.facet], value, disabled, autoFocus: !resting, onFocus: begin, autoCapitalize: "off", spellCheck: false, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
   return convertRomaji ? <KanaInput ime="hiragana" {...common} /> : <Input {...common} lang="ja" autoComplete="off" />;
 };
 
@@ -63,7 +66,12 @@ const Typed = ({ prompt, a, convertRomaji }: { prompt: ReviewPrompt; a: Answerin
 
 const Turn = ({ prompt }: { prompt: ReviewPrompt }) => {
   const { down, turn } = useFaceDown();
-  return prompt.answer === "tap" && <Button onClick={turn}>{down ? "Turn cards up" : "Turn cards down"}</Button>;
+  const begin = useBegin();
+  const turnAll = () => {
+    begin();
+    turn();
+  };
+  return prompt.answer === "tap" && <Button onClick={turnAll}>{down ? "Cards up" : "Cards down"}</Button>;
 };
 
 const Helps = ({ prompt, preferences, a }: { prompt: ReviewPrompt; preferences: Preferences; a: Answering }) => {
@@ -135,12 +143,14 @@ type ReviewCardProps = { prompt: ReviewPrompt; preferences: Preferences; submit:
 export const ReviewCard = ({ prompt, preferences, submit, title, flag = flagAnswer, onDone }: ReviewCardProps) => {
   const a = useAnswering(prompt, preferences, submit);
   const { down } = useFaceDown();
+  const { beside } = useHome();
   const typing = prompt.answer === "type" || down;
   const { answered } = a;
   const taking = typing || answered ? undefined : (id: string) => a.take(prompt.cards.find((c) => c.studyItemId === id)!.studyItemId);
   return (
     <MatScreen
       typing={typing && !answered}
+      beside={beside}
       heading={title}
       sentence={<Asked prompt={prompt} a={a} preferences={preferences} />}
       mat={<Mat cards={cardsOf(prompt, answered)} onTake={taking} raised={answered ? prompt.studyItemId : undefined} faceDown={typing} />}

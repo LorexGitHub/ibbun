@@ -16,6 +16,7 @@ export const UnreadText = z.strictObject({
   id: z.string().min(1).max(100),
   episode: z.number().int().positive().max(1_000_000),
   title: z.string().max(200),
+  opening: z.string().max(1000),
 });
 export type UnreadText = z.infer<typeof UnreadText>;
 

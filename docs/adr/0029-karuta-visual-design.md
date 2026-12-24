@@ -21,7 +21,7 @@ These are names for how things look. The domain terms in [CONTEXT.md](../../CONT
 
 **Screens.**
 
-- **Today** is the mat. The first due Review is on it, ready to answer. Under it are the next Unread text and the next Learn batch. Both step away once the Learner starts.
+- **Today** is the mat. The first due Review is on it, ready to answer. Under it are the next Unread text and the next Learn batch. Both step away once the Learner starts. The session then runs in place, on the same mat, and **Done for now** brings Today back. The streak is on the Learn slip. The way up through the JLPT Levels leaves Today and belongs in Cards; until that screen is built, the level pages are reached from "Where to?".
 - **Reviews** use the same mat. After an answer the full Sentence stays until **Next**, and **Another sentence** shows the Grammar Point's other approved Examples. That is reading, never a Review.
 - **Learn** shows the grab card with approved Examples first, without their translations. Turning the card shows the meaning, formation, Japanese Explanation and translations. A point with a single approved Example shows that one.
 - **Writing** shows the Batch Text's Grammar Points on the mat while it is generated. The states shown are the job's real states. If the text is late, the Learner is told and moves on, as today.
@@ -89,7 +89,7 @@ Build order, one pull request each:
 
 1. `platform/ui`: tokens, fonts, reading card, grab card, the mat, and the rail. It sits beside Tide, and a screen opts in.
 2. `reviews`: the server's choice of cards, tapping, typing face down, and the tapped-or-typed field.
-3. Today: `reviews` registers its mat as a `home` widget, and `dashboard` keeps the Unread text and the next batch. Neither imports the other ([architecture.md](../architecture.md#dependency-rules)).
+3. Today: `reviews` registers its mat as a `home` widget, and `dashboard` keeps the Unread text and the next batch as a `home-beside` widget. The app hands one to the other. Neither imports the other ([architecture.md](../architecture.md#dependency-rules)).
 4. **Another sentence** on an answered Review. It needs an endpoint for a Grammar Point's other approved Examples, so it comes after the Reviews screen.
 5. `learn`, then `reading`, then `browse`.
 6. `cram`, `placement`, `account` and `credits`. They have not been prototyped.

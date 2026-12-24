@@ -1,7 +1,7 @@
 import type { NavEntry } from "@ibbun/slice";
-import { buttonClass, KarutaLayout, KeyMark, Layout, LevelFilter, onGoTo, SessionCountSlot, TrialContext, useKey, useLevelFilter, useSystemModeSync } from "@ibbun/ui";
+import { buttonClass, HomeContext, KarutaLayout, KeyMark, Layout, LevelFilter, onGoTo, TrialContext, useKey, useLevelFilter, useSystemModeSync, type Waiting } from "@ibbun/ui";
 import { MotionConfig } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Toaster } from "@/vendor/ui/sonner";
@@ -10,8 +10,9 @@ import { AppDock } from "./AppDock.tsx";
 import { CommandMenu, CommandTrigger, useCommandKey } from "./CommandMenu.tsx";
 import { Welcome } from "./Home.tsx";
 import { LevelLinks } from "./LevelLinks.tsx";
-import { dockEntries, sessionAt, takesLevel, visibleTo, welcomeEntries, type Who } from "./places.ts";
+import { dockEntries, takesLevel, visibleTo, welcomeEntries, type Who } from "./places.ts";
 import type { Shell } from "./slices.ts";
+import { SessionName, TableRail, TableTitle, useTable } from "./table.tsx";
 import { TrialNotice } from "./trial/TrialNotice.tsx";
 import { useTrialShell, type TrialPort } from "./trial/use-trial-shell.ts";
 import { WakingDatabase } from "./WakingDatabase.tsx";
@@ -47,23 +48,25 @@ const DoneForNow = () => {
   );
 };
 
-const SessionName = ({ session }: { session: NavEntry }) => (
-  <span className="session-name">
-    <span className="jp" lang="ja" aria-hidden>
-      {session.glyph}
-    </span>
-    {session.label}
-    <SessionCountSlot />
-  </span>
-);
-
 const useLevels = (nav: NavEntry[], who: Who, pathname: string, map: boolean) => {
   const filtered = useLevelFilter() !== undefined && who.state === "in" && takesLevel(nav, pathname);
   if (filtered) return <LevelFilter />;
   return map ? <LevelLinks /> : undefined;
 };
 
-const frameOf = (session: NavEntry | undefined) => (session?.look === "karuta" ? KarutaLayout : Layout);
+type Standing = { nav: NavEntry[]; session: NavEntry | undefined; resting: boolean; counts: Waiting };
+
+const titleOf = ({ session, resting, counts }: Standing) => (resting ? <TableTitle count={counts["/"]} /> : session && <SessionName session={session} />);
+
+const dockOf = ({ nav, resting, counts }: Standing, map: boolean) =>
+  resting ? <TableRail nav={nav} counts={counts} /> : map && <AppDock entries={dockEntries(nav)} />;
+
+const Unpainted = ({ children }: { children: ReactNode }) => <main>{children}</main>;
+
+const frameOf = ({ session, resting }: Standing, unknown: boolean) => {
+  if (unknown) return Unpainted;
+  return resting || session?.look === "karuta" ? KarutaLayout : Layout;
+};
 
 const LogInFirst = () => {
   const { pathname, search } = useLocation();
@@ -71,6 +74,7 @@ const LogInFirst = () => {
 };
 
 const Screens = ({ shell, who, session, showcase }: { shell: Shell; who: Who; session: NavEntry | undefined; showcase: boolean | undefined }) => {
+  const { key } = useLocation();
   if (who.state === "loading" && showcase) return <WakingDatabase />;
   if (session && who.state === "out") return <LogInFirst />;
   return (
@@ -78,7 +82,8 @@ const Screens = ({ shell, who, session, showcase }: { shell: Shell; who: Who; se
       {shell.routes.map((r) => (
         <Route key={r.path} path={r.path} element={<r.component />} />
       ))}
-      <Route path="*" element={<Home shell={shell} who={who} />} />
+      <Route path="/" element={<Home key={key} shell={shell} who={who} />} />
+      <Route path="*" element={<Navigate replace to="/" />} />
     </Routes>
   );
 };
@@ -101,7 +106,8 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const [fetched, setWho] = useWho(key);
   const who = initialWho ?? fetched;
   const nav = visibleTo(shell.nav, who);
-  const session = sessionAt(nav, pathname);
+  const beside = useMemo(() => <Slot shell={shell} name="home-beside" />, [shell]);
+  const { session, resting, counts, home } = useTable({ nav, who, pathname, visit: key, beside });
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useCallback(() => setMenuOpen(true), []);
   useCommandKey(openMenu);
@@ -110,11 +116,11 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
 
   const signOut = useSignOut(setWho, end);
 
-  const map = who.state === "in" && !session;
-  const dock = map ? <AppDock entries={dockEntries(nav)} /> : undefined;
+  const map = who.state === "in" && !session && !resting;
+  const standing = { nav, session, resting, counts };
   const levels = useLevels(nav, who, pathname, map);
-  const Frame = frameOf(session);
-  const sessionName = session && <SessionName session={session} />;
+  const Frame = frameOf(standing, pathname === "/" && who.state === "loading" && !showcase);
+  const title = titleOf(standing);
   const aside = session ? (
     <DoneForNow />
   ) : (
@@ -127,8 +133,10 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   return (
     <TrialContext.Provider value={trial}>
       <MotionConfig reducedMotion="user">
-        <Frame notice={<TrialNotice />} nav={(sessionName || levels) && <>{sessionName}{levels}</>} aside={aside} dock={dock}>
-          <Screens key={visit} shell={shell} who={who} session={session} showcase={showcase} />
+        <Frame notice={<TrialNotice />} nav={(title || levels) && <>{title}{levels}</>} aside={aside} dock={dockOf(standing, map)}>
+          <HomeContext value={home}>
+            <Screens key={visit} shell={shell} who={who} session={session} showcase={showcase} />
+          </HomeContext>
         </Frame>
         <CommandMenu open={menuOpen} onOpenChange={setMenuOpen} nav={nav} who={who} onSignOut={signOut} />
         <Toaster position="top-center" />

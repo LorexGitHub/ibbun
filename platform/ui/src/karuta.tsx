@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ElementType, ReactNode } from "react";
 import { columnsOf } from "./columns.ts";
 import { useFit } from "./fit.ts";
 
@@ -35,14 +35,16 @@ export const ReadingCard = ({ translation, children }: { translation?: ReactNode
 
 export type RailPlace = { href: string; ja: string; name: string; count?: number; current?: boolean };
 
-export const Rail = ({ places }: { places: readonly RailPlace[] }) => (
+type RailLink = ElementType<ComponentProps<"a"> & { href: string }>;
+
+export const Rail = ({ places, link: To = "a" }: { places: readonly RailPlace[]; link?: RailLink }) => (
   <nav className="rail" aria-label="Main">
     {places.map(({ href, ja, name, count = 0, current }) => (
-      <a key={href} href={href} aria-label={count ? `${name}, ${count} waiting` : name} aria-current={current ? "page" : undefined}>
+      <To key={href} href={href} aria-label={count ? `${name}, ${count} waiting` : name} aria-current={current ? "page" : undefined}>
         <span lang="ja">{ja}</span>
         <small>{name}</small>
         {count > 0 && <b>{count}</b>}
-      </a>
+      </To>
     ))}
   </nav>
 );
