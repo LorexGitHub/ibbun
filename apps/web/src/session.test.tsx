@@ -21,6 +21,9 @@ afterEach(() => {
 const learner = { learnerId: "l", email: "learner@x.test", role: "learner" as const };
 const modules = import.meta.glob<{ default: Slice }>("../../../scripts/fixtures/root/slices/*/register.ts", { eager: true });
 
+const blank = (...paths: string[]) => async () => ({ routes: paths.map((path) => ({ path, component: () => null })) });
+const drill: Slice = { name: "drill", nav: { label: "Drill", path: "/drill", place: "study", blurb: "Drill.", glyph: "練", session: true }, web: blank("/drill", "/login") };
+
 const deferred = <T,>() => {
   let settle!: (value: T) => void;
   const promise = new Promise<T>((resolve) => (settle = resolve));
@@ -110,7 +113,7 @@ describe("logging in from the welcome on Home", () => {
       const navigate = useNavigate();
       return <button onClick={() => ((loggedIn = true), navigate("/"))}>Come in</button>;
     };
-    const Today = () => <p>Today</p>;
+    const Today = () => <p>what is due</p>;
     const door: Slice = {
       name: "door",
       web: async () => ({ widgets: [{ slot: "welcome", component: Door }, { slot: "home", component: Today }] }),
@@ -122,7 +125,7 @@ describe("logging in from the welcome on Home", () => {
       </MemoryRouter>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Come in" }));
-    expect(await screen.findByText("Today")).toBeTruthy();
+    expect(await screen.findByText("what is due")).toBeTruthy();
   });
 });
 
@@ -162,8 +165,7 @@ describe("logging out from the account menu", () => {
 });
 
 describe("a door opened for one level", () => {
-  const drill: Slice = { name: "drill", nav: { label: "Drill", path: "/drill", place: "study", blurb: "Drill.", glyph: "練", session: true } };
-  const book: Slice = { name: "book", nav: { label: "Book", path: "/book", place: "library", blurb: "Book." } };
+  const book: Slice = { name: "book", nav: { label: "Book", path: "/book", place: "library", blurb: "Book." }, web: blank("/book") };
   const who = { state: "in" as const, learner };
   const open = async (address: string, as: Parameters<typeof App>[0]["initialWho"] = who) => {
     history.replaceState(null, "", address);
@@ -207,7 +209,6 @@ describe("a door opened for one level", () => {
 });
 
 describe("Esc on a session screen", () => {
-  const drill: Slice = { name: "drill", nav: { label: "Drill", path: "/drill", place: "study", blurb: "Drill.", glyph: "練", session: true } };
   const Where = () => <output aria-label="where">{useLocation().pathname}</output>;
   const open = async (address: string) => {
     const shell = await buildShell(discoverSlices({ ...modules, drill: { default: drill } }));
@@ -237,7 +238,6 @@ describe("Esc on a session screen", () => {
 });
 
 describe("a visitor on a session screen", () => {
-  const drill: Slice = { name: "drill", nav: { label: "Drill", path: "/drill", place: "study", blurb: "Drill.", glyph: "練", session: true } };
   const Where = () => {
     const { pathname, search } = useLocation();
     return <output aria-label="where">{pathname + search}</output>;

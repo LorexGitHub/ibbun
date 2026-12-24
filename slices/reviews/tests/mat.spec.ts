@@ -25,7 +25,7 @@ const prompt = (n: number, answer: "tap" | "type") => ({
   facets: [{ facet: "cloze", answerData: { facet: "japanese", accepted: [{ id: "a", written: "より" }], alternates: [], knownWrong: [] } }],
 });
 
-const open = async (page: Page, answer: "tap" | "type", count = 1) => {
+const open = async (page: Page, answer: "tap" | "type", count = 1, path = "/reviews") => {
   const preferences = { convertRomaji: true, explanations: "english" };
   const taken: string[] = [];
   await page.route("**/api/reviews/due", (route) => route.fulfill({ json: { preferences, reviews: Array.from({ length: count }, (_, n) => prompt(n, answer)), nextDue: null } }));
@@ -37,8 +37,10 @@ const open = async (page: Page, answer: "tap" | "type", count = 1) => {
     const passed = request.taken === cards[TARGET]!.studyItemId || request.facets[0].input === "より";
     return route.fulfill({ json: { passed, facets: [{ facet: "cloze", outcome: passed ? "pass" : "fail" }] } });
   });
-  await page.goto("/reviews");
-  await expect(page.locator(".grab, .grab-back")).toHaveCount(cards.length);
+  const unread = { next: { id: "text", episode: 12, title: "雨の日の駅前と小さな喫茶店", opening: "雨が降りそうだったので、たろうは駅前の小さな喫茶店に入りました。" }, more: 2 };
+  await page.route("**/api/dashboard/today", (route) => route.fulfill({ json: { due: count, nextDue: null, unread, streakDays: 128, levels: [], batchSize: 10 } }));
+  await page.goto(path);
+  await expect(page.locator(".grab, .grab-back")).toHaveCount(count && cards.length);
   await page.waitForTimeout(700);
   return taken;
 };
@@ -58,8 +60,9 @@ const problems = (page: Page) =>
       const { top, bottom, left, right } = card.getBoundingClientRect();
       if (top < table.top - 12 || bottom > table.bottom + 12 || left < 0 || right > innerWidth) found.push(`a card leaves the mat: ${card.textContent}`);
     }
-    for (const target of document.querySelectorAll(".grab:enabled, .karuta-bar .btn, .mat-panel :is(.btn, .input, a)")) {
+    for (const target of document.querySelectorAll(".grab:enabled, .karuta-bar :is(.btn, .where-to, .who), .mat-panel :is(.btn, .input, a), .slip, .rail a")) {
       const { width, height } = target.getBoundingClientRect();
+      if (width === 0) continue;
       if (width < 44 || height < 44) found.push(`${target.textContent} is ${Math.round(width)}x${Math.round(height)}`);
     }
     return found;
@@ -84,6 +87,27 @@ for (const viewport of SIZES) {
       await page.getByRole("button", { name: "Check" }).click();
       await expect(page.getByRole("button", { name: "Next" })).toBeInViewport({ ratio: 1 });
       expect(await problems(page)).toEqual([]);
+    });
+
+    test("Today fits at rest, then becomes the session on the first card", async ({ page }) => {
+      await open(page, "type", 50, "/");
+      expect(await problems(page)).toEqual([]);
+      await open(page, "tap", 0, "/");
+      await expect(page.getByRole("navigation", { name: "Next up" }).getByRole("link", { name: /Learn 10 new/ })).toBeInViewport({ ratio: 1 });
+      const taken = await open(page, "tap", 50, "/");
+      await expect(page.getByRole("heading", { name: "50 cards to take" })).toBeVisible();
+      expect(await problems(page)).toEqual([]);
+      const rail = page.getByRole("navigation", { name: "Main" });
+      await expect(rail.getByRole("link", { name: "Read, 3 waiting" })).toBeInViewport({ ratio: 1 });
+      await page.getByRole("button", { name: PATTERNS[TARGET]!, exact: true }).click();
+      await expect(page.getByRole("button", { name: "Next" })).toBeInViewport({ ratio: 1 });
+      await expect(rail).toHaveCount(0);
+      await expect(page.getByText("1 / 50")).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(await problems(page)).toEqual([]);
+      expect(taken).toEqual([cards[TARGET]!.studyItemId]);
+      await page.getByRole("link", { name: "Done for now" }).click();
+      await expect(rail).toBeVisible();
     });
 
     test("every card can be tapped", async ({ page }) => {

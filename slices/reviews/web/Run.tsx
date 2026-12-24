@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { SessionCount } from "@ibbun/ui";
+import { SessionCount, useHome } from "@ibbun/ui";
 import type { DueResponse, ReviewPrompt, SubmitResponse } from "../contract.ts";
 import { ReviewCard, type Submit } from "./ReviewCard.tsx";
 
@@ -13,6 +13,7 @@ export const Run = (props: {
 }) => {
   const { prompts, preferences, submit, title, onResult, onFinish } = props;
   const [at, setAt] = useState(0);
+  const { resting } = useHome();
   const prompt = prompts[at];
   if (!prompt) return null;
   const done = (result: SubmitResponse) => {
@@ -22,7 +23,7 @@ export const Run = (props: {
   };
   return (
     <>
-      <SessionCount at={at + 1} of={prompts.length} />
+      {!resting && <SessionCount at={at + 1} of={prompts.length} />}
       <ReviewCard key={prompt.exampleId + at} prompt={prompt} preferences={preferences} submit={submit} title={title} onDone={done} />
     </>
   );

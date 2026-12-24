@@ -153,6 +153,11 @@ describe("MatScreen", () => {
 });
 
 describe("Rail", () => {
+  it("uses the app's own link when it is given one", () => {
+    render(<Rail places={[{ href: "/learn", ja: "習う", name: "Learn" }]} link={({ href, ...rest }) => <a href={`#${href}`} {...rest} />} />);
+    expect(screen.getByRole("link", { name: "Learn" }).getAttribute("href")).toBe("#/learn");
+  });
+
   it("links each place by its English name, marks the current one and says how many wait", () => {
     render(
       <Rail

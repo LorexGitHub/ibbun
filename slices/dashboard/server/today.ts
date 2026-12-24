@@ -36,7 +36,7 @@ const unreadSummary = async ({ texts, contentGraph, learnerId }: TodayDeps): Pro
   const [first, ...rest] = await texts.unreadBatchTexts(learnerId);
   if (!first) return { next: null, more: 0 };
   const passage = await contentGraph.readingPassage(first.passageId);
-  return { next: { id: first.id, episode: first.episode, title: passage?.title ?? "" }, more: rest.length };
+  return { next: { id: first.id, episode: first.episode, title: passage?.title ?? "", opening: passage?.sentences[0]?.text ?? "" }, more: rest.length };
 };
 
 export const buildToday = async (deps: TodayDeps): Promise<Today> => {

@@ -24,15 +24,18 @@
   --karuta-light: color-mix(in oklab, var(--karuta-mat), var(--karuta-card) 34%);
   --karuta-straw: color-mix(in oklab, var(--karuta-mat), var(--karuta-lacquer) 9%);
   --karuta-shadow: 0 6px 16px color-mix(in oklab, var(--karuta-lacquer), transparent 78%);
-  display: flex; flex-direction: row-reverse; height: 100dvh; overflow-y: auto; background: var(--color-paper); color: var(--color-ink); font: 500 var(--text-md) / 1.5 var(--font-body);
+  display: flex; flex-direction: row-reverse; height: 100dvh; overflow: hidden; background: var(--color-paper); color: var(--color-ink); font: 500 var(--text-md) / 1.5 var(--font-body);
 }
 .karuta > :not(.rail) { flex: 1; min-width: 0; min-height: 0; }
-.karuta-stage { display: flex; flex-direction: column; }
+.karuta-stage { display: flex; flex-direction: column; overflow: hidden auto; }
 .karuta-main { position: relative; flex: 1; min-height: 0; }
 .karuta-bar { position: absolute; z-index: 1; inset: 0 0 auto; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: env(safe-area-inset-top) 14px 0; }
 .karuta-bar .session-name { margin: 0; font-size: 19px; }
 .karuta-bar .session-name .jp { display: none; }
-.karuta-aside { margin-left: auto; }
+.karuta-bar .session-name b { font-size: 1.5em; line-height: 1; }
+.karuta-aside { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.karuta-aside > :is(.who, .where-to) { min-height: 44px; }
+.karuta-aside > .who { width: 44px; height: 44px; }
 .karuta-bar .btn { min-height: 44px; }
 .karuta .app-footer { background: var(--karuta-lacquer); color: var(--karuta-on-lacquer); opacity: 1; padding-inline: 20px; }
 .karuta .btn--primary { background: var(--color-accent); color: var(--color-accent-ink); font-weight: 700; border-radius: 0; }
@@ -95,10 +98,12 @@
 .rail a[aria-current]:focus-visible { outline: 2px solid var(--karuta-gold); }
 
 @media (max-width: 860px), (max-height: 500px) {
-  .karuta-main { flex: none; height: 100dvh; }
+  .karuta-main { flex: none; height: 100%; }
+  .karuta-aside .go-to-key { display: none; }
 }
 @media (max-width: 860px) and (min-height: 501px) {
   .karuta { flex-direction: column; }
+  .karuta:has(> .rail) .mat-screen:not([data-typing]) { --panel-room: 56px; }
   .rail { flex-direction: row; justify-content: space-evenly; gap: 4px; width: auto; height: calc(66px + env(safe-area-inset-bottom)); padding: 0 6px env(safe-area-inset-bottom); }
   .rail a { width: 76px; height: 50px; gap: 3px; }
   .rail [lang="ja"] { font-size: 18px; writing-mode: horizontal-tb; }
@@ -128,7 +133,7 @@
   .rail [lang="ja"] { font-size: 17px; }
   .rail b { top: -4px; right: -5px; }
   .mat-screen, .mat-screen[data-typing] { padding: 8px calc(10px + env(safe-area-inset-right)) 8px 14px; column-gap: 14px; grid-template-columns: minmax(0, 1fr) 42vw; }
-  .karuta-bar { inset: 6px auto auto 14px; width: calc(58vw - 38px); min-height: 44px; }
+  .karuta-bar { inset: 6px auto auto 14px; width: calc(100% - 42vw - 38px); min-height: 44px; }
   .karuta-bar .session-name { font-size: 18px; }
   .mat-heading { min-height: 44px; }
   .mat-heading:not(:empty) { padding: 42px 0 0; font-size: 12px; }

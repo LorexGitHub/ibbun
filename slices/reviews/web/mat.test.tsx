@@ -135,7 +135,7 @@ describe("cards face down", () => {
     start([prompt("a", "type")]);
     const field = await screen.findByLabelText("Answer");
     expect(laid()).toEqual([]);
-    expect(screen.queryByRole("button", { name: /Turn cards/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Cards/ })).toBeNull();
     fireEvent.change(field, { target: { value: "より" } });
     await press("Check");
     expect(await status()).toContain("Correct");
@@ -144,7 +144,7 @@ describe("cards face down", () => {
 
   it("can be chosen for any other, stay so for the next Review, and be turned up again", async () => {
     const submit = start([prompt("a"), prompt("b")]);
-    await press("Turn cards down");
+    await press("Cards down");
     expect(laid()).toEqual([]);
     fireEvent.change(await screen.findByLabelText("Answer"), { target: { value: "より" } });
     await press("Check");
@@ -153,7 +153,7 @@ describe("cards face down", () => {
     await press("Next");
     await screen.findByText("2 / 2");
     expect(screen.getByLabelText("Answer")).toBeTruthy();
-    await press("Turn cards up");
+    await press("Cards up");
     expect(laid()).toEqual(["まで", "より", "たい"]);
   });
 });

@@ -12,7 +12,7 @@ const words = Object.values(ids.words);
 const grammar = Object.values(ids.grammar);
 const fake = createFakeContentGraph(graph);
 const TITLES: Record<string, string> = { "00000000-0000-7000-8000-0000000000a1": "Morning tea", "00000000-0000-7000-8000-0000000000a2": "The station" };
-const contentGraph = { ...fake, readingPassage: async (id: string) => (TITLES[id] ? { title: TITLES[id] } : null) } as unknown as ContentGraph;
+const contentGraph = { ...fake, readingPassage: async (id: string) => (TITLES[id] ? { title: TITLES[id], sentences: [{ text: `${TITLES[id]}, first.` }, { text: "Second." }] } : null) } as unknown as ContentGraph;
 const me = parsedAs(LearnerId, "00000000-0000-7000-8000-0000000000aa");
 const NOW = new Date("2026-03-10T18:00:00Z");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000 - 9 * 3_600_000).toISOString();
@@ -81,7 +81,7 @@ describe("buildToday", () => {
     await batchText(2, "00000000-0000-7000-8000-0000000000a2");
     await batchText(3, "00000000-0000-7000-8000-0000000000a3");
     const t = await today();
-    expect(t.unread.next).toMatchObject({ episode: 1, title: "Morning tea" });
+    expect(t.unread.next).toMatchObject({ episode: 1, title: "Morning tea", opening: "Morning tea, first." });
     expect(t.unread.more).toBe(2);
     expect(t.due).toBe(0);
   });
@@ -89,7 +89,7 @@ describe("buildToday", () => {
   it("still offers an Unread Batch Text whose passage is not in the Library, without a title", async () => {
     const { batchText, today } = setup();
     await batchText(5, "00000000-0000-7000-8000-0000000000ff");
-    expect((await today()).unread.next).toMatchObject({ episode: 5, title: "" });
+    expect((await today()).unread.next).toMatchObject({ episode: 5, title: "", opening: "" });
   });
 
   it("stops listing a Batch Text once it is read", async () => {

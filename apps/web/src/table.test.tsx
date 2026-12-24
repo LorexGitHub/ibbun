@@ -1,0 +1,120 @@
+// why: @vitest-environment happy-dom renders React
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useHome } from "@ibbun/ui";
+import type { NavEntry } from "@ibbun/slice";
+import { MemoryRouter, useLocation } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "./App.tsx";
+import type { Who } from "./places.ts";
+import type { Shell } from "./slices.ts";
+
+const learner: Who = { state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } };
+
+beforeEach(() => vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const entry = (path: string, label: string, over: Partial<NavEntry> = {}): NavEntry => ({ path, label, place: "study", blurb: label, glyph: "字", ...over });
+
+const Game = () => {
+  const { begin, waiting, beside, resting } = useHome();
+  return (
+    <>
+      <p>{resting ? "at rest" : "playing"}</p>
+      <button onClick={() => waiting({ "/": 3 })}>three</button>
+      <button onClick={() => waiting({ "/": 1, "/reading": 2 })}>one</button>
+      <button onClick={() => begin("/reviews")}>take</button>
+      {beside}
+    </>
+  );
+};
+const Where = () => <p>at {useLocation().pathname}</p>;
+
+const shell: Shell = {
+  nav: [
+    entry("/", "Today", { place: "home" }),
+    entry("/reviews", "Reviews", { session: true, look: "karuta" }),
+    entry("/learn", "Learn", { session: true }),
+    entry("/reading", "Reading"),
+    entry("/browse", "Library", { place: "library" }),
+  ],
+  routes: [{ path: "/reading", component: Where }],
+  widgets: [
+    { slot: "home", component: Game },
+    { slot: "home-beside", component: () => <p>next up</p> },
+  ],
+};
+const open = (path = "/", who = learner, nav = shell.nav) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App shell={{ ...shell, nav }} initialWho={who} />
+    </MemoryRouter>,
+  );
+const press = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+const rail = () => screen.queryByRole("navigation", { name: "Main" });
+const title = () => screen.getByRole("heading", { level: 1 }).textContent;
+
+describe("Today as the karuta table", () => {
+  it("stands at rest in the karuta frame, with the four places and no sea", () => {
+    const { container } = open();
+    expect(screen.getByText("at rest")).toBeTruthy();
+    expect(screen.getByText("next up")).toBeTruthy();
+    expect(title()).toBe("Today");
+    expect(container.querySelector(".karuta")).toBeTruthy();
+    expect(container.querySelector(".tide-sea, .dock")).toBeNull();
+    const places = within(rail()!).getAllByRole("link").map((a) => [a.getAttribute("href"), a.getAttribute("aria-label"), a.getAttribute("aria-current")]);
+    expect(places).toEqual([["/", "Today", "page"], ["/learn", "Learn", null], ["/reading", "Read", null], ["/browse", "Cards", null]]);
+    expect(screen.getByRole("button", { name: "Account: l@x.test" })).toBeTruthy();
+  });
+
+  it("leaves a place out when no slice has it", () => {
+    open("/", learner, shell.nav.filter((n) => n.path !== "/reading"));
+    expect(within(rail()!).queryByRole("link", { name: "Read" })).toBeNull();
+  });
+
+  it("puts the counts a slice reports in the title and on the rail, and keeps the others", async () => {
+    open();
+    await press("three");
+    expect(title()).toBe("3 cards to take");
+    await press("one");
+    expect(title()).toBe("1 card to take");
+    expect(within(rail()!).getByRole("link", { name: "Read, 2 waiting" })).toBeTruthy();
+    expect(within(rail()!).getByRole("link", { name: "Today, 1 waiting" })).toBeTruthy();
+  });
+
+  it("becomes the session once it begins, and is at rest again after Done for now", async () => {
+    open();
+    await press("take");
+    expect(screen.getByText("playing")).toBeTruthy();
+    expect(screen.queryByText("next up")).toBeNull();
+    expect(rail()).toBeNull();
+    expect(screen.getByText("Reviews")).toBeTruthy();
+    await act(async () => void fireEvent.click(screen.getByRole("link", { name: /Done for now/ })));
+    expect(screen.getByText("at rest")).toBeTruthy();
+    expect(rail()).toBeTruthy();
+  });
+
+  it("goes to a place without loading the page again, where the old frame still stands", async () => {
+    const { container } = open();
+    await act(async () => void fireEvent.click(within(rail()!).getByRole("link", { name: "Read" })));
+    expect(screen.getByText("at /reading")).toBeTruthy();
+    expect(container.querySelector(".tide-sea")).toBeTruthy();
+    expect(container.querySelector(".karuta")).toBeNull();
+  });
+
+  it("sends an unknown address to Today", () => {
+    open("/nowhere");
+    expect(screen.getByText("at rest")).toBeTruthy();
+  });
+
+  it("paints no frame while it is not known who is there, and the old one for a visitor", () => {
+    const { container, unmount } = open("/", { state: "loading" });
+    expect(container.querySelector(".karuta, .tide-sea")).toBeNull();
+    unmount();
+    const visitor = open("/", { state: "out" }).container;
+    expect(visitor.querySelector(".tide-sea")).toBeTruthy();
+    expect(screen.queryByText("at rest")).toBeNull();
+  });
+});
