@@ -11,8 +11,8 @@ const { graph, ids } = n5Fixture();
 const words = Object.values(ids.words);
 const grammar = Object.values(ids.grammar);
 const fake = createFakeContentGraph(graph);
-const TITLES: Record<string, string> = { "00000000-0000-7000-8000-0000000000a1": "Morning tea", "00000000-0000-7000-8000-0000000000a2": "The station" };
-const contentGraph = { ...fake, readingPassage: async (id: string) => (TITLES[id] ? { title: TITLES[id], sentences: [{ text: `${TITLES[id]}, first.` }, { text: "Second." }] } : null) } as unknown as ContentGraph;
+const TITLES: Record<string, string> = { "00000000-0000-7000-8000-0000000000a1": "Morning tea", "00000000-0000-7000-8000-0000000000a2": "The station", "00000000-0000-7000-8000-0000000000a4": "Empty" };
+const contentGraph = { ...fake, readingPassage: async (id: string) => (TITLES[id] ? { title: TITLES[id], sentences: TITLES[id] === "Empty" ? [] : [{ text: `${TITLES[id]}, first.` }, { text: "Second." }] } : null) } as unknown as ContentGraph;
 const me = parsedAs(LearnerId, "00000000-0000-7000-8000-0000000000aa");
 const NOW = new Date("2026-03-10T18:00:00Z");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000 - 9 * 3_600_000).toISOString();
@@ -90,6 +90,12 @@ describe("buildToday", () => {
     const { batchText, today } = setup();
     await batchText(5, "00000000-0000-7000-8000-0000000000ff");
     expect((await today()).unread.next).toMatchObject({ episode: 5, title: "", opening: "" });
+  });
+
+  it("offers a text without Sentences by its title alone", async () => {
+    const { batchText, today } = setup();
+    await batchText(1, "00000000-0000-7000-8000-0000000000a4");
+    expect((await today()).unread.next).toMatchObject({ title: "Empty", opening: "" });
   });
 
   it("stops listing a Batch Text once it is read", async () => {

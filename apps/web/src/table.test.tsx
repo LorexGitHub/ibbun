@@ -3,13 +3,14 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { useHome } from "@ibbun/ui";
 import type { NavEntry } from "@ibbun/slice";
 import { MemoryRouter, useLocation } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App.tsx";
 import type { Who } from "./places.ts";
 import type { Shell } from "./slices.ts";
 
 const learner: Who = { state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } };
 
+beforeAll(() => void Reflect.deleteProperty(Element.prototype, "animate"));
 beforeEach(() => vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })));
 afterEach(() => {
   cleanup();
