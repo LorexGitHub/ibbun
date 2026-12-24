@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { columnsOf } from "./columns.ts";
+import { useFit } from "./fit.ts";
 
 export const GrabCard = ({ pattern }: { pattern: string }) => {
   const columns = columnsOf(pattern);
@@ -20,14 +21,17 @@ export const Filled = ({ verdict, children }: { verdict?: "right" | "miss"; chil
   </strong>
 );
 
-export const ReadingCard = ({ translation, children }: { translation?: string; children: ReactNode }) => (
-  <article className="reading-card">
-    <p className="reading-ja" lang="ja">
-      {children}
-    </p>
-    {translation && <p className="reading-en">{translation}</p>}
-  </article>
-);
+export const ReadingCard = ({ translation, children }: { translation?: ReactNode; children: ReactNode }) => {
+  const sentence = useFit<HTMLParagraphElement>();
+  return (
+    <article className="reading-card">
+      <p ref={sentence} className="reading-ja" lang="ja">
+        {children}
+      </p>
+      {translation && <div className="reading-en">{translation}</div>}
+    </article>
+  );
+};
 
 export type RailPlace = { href: string; ja: string; name: string; count?: number; current?: boolean };
 

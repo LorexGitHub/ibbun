@@ -3,6 +3,22 @@ import { Footer } from "./attribution.tsx";
 import { Mark } from "./mark.tsx";
 import { Sea, TideProvider } from "./tide.tsx";
 
+export const KarutaLayout = ({ notice, nav, aside, children }: { notice?: ReactNode; nav?: ReactNode; aside?: ReactNode; children: ReactNode }) => (
+  <div className="karuta">
+    <div className="karuta-stage">
+      {notice}
+      <main className="karuta-main">
+        <header className="karuta-bar">
+          {nav}
+          <div className="karuta-aside">{aside}</div>
+        </header>
+        {children}
+      </main>
+      <Footer />
+    </div>
+  </div>
+);
+
 export const Layout = ({ notice, nav, aside, dock, children }: { notice?: ReactNode; nav?: ReactNode; aside?: ReactNode; dock?: ReactNode; children: ReactNode }) => (
   <TideProvider>
     <Sea />

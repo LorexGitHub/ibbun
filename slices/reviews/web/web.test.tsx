@@ -8,10 +8,8 @@ import { loadDue, ReviewsScreen, submitAnswer } from "./ReviewsScreen.tsx";
 import { notAnswers, shownByDefault } from "./check.ts";
 import { parsed } from "../parse.ts";
 
-let band = false;
 beforeEach(() => {
-  band = false;
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: band && query.includes("max-height"), addEventListener: () => {}, removeEventListener: () => {} }));
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
 });
 afterEach(() => {
   cleanup();
@@ -45,12 +43,10 @@ const cloze: ReviewPrompt = {
 const PASS: SubmitResponse = { passed: true, facets: [{ facet: "cloze", outcome: "pass" }] };
 const prefs = (over: Partial<DueResponse["preferences"]> = {}): DueResponse["preferences"] => ({ convertRomaji: true, explanations: "english", ...over });
 
-const ONE = { of: 1, left: (result: SubmitResponse | null) => (result ? 0 : 1) };
-
 const mount = (prompt = cloze, preferences = prefs(), result: SubmitResponse = PASS) => {
   const submit = vi.fn(async (_: Omit<SubmitRequest, "kind">) => result);
   const onDone = vi.fn();
-  render(<ReviewCard prompt={prompt} preferences={preferences} submit={submit} count={ONE} onDone={onDone} />);
+  render(<ReviewCard prompt={prompt} preferences={preferences} submit={submit} onDone={onDone} />);
   return { submit, onDone };
 };
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -134,24 +130,24 @@ describe("a cloze Review", () => {
     mount();
     type("Answer", "みず");
     press("Check");
-    expect((await screen.findByRole("status")).textContent).toBe("CorrectAnswer: correct");
+    expect((await screen.findByRole("status")).textContent).toBe("Correctを marks the object");
     cleanup();
     mount(cloze, prefs(), { passed: false, facets: [{ facet: "cloze", outcome: "fail", message: "close, but no" }] });
     type("Answer", "みず");
     press("Check");
-    expect((await screen.findByRole("status")).textContent).toBe("Not quiteAnswer: wrong — close, but no");
+    expect((await screen.findByRole("status")).textContent).toBe("Not quiteclose, but noを marks the object");
   });
 
-  it("sets the Japanese lines in the Japanese face and the English lines plainly", () => {
+  it("marks the language of the lines under the Sentence", () => {
     mount(cloze, prefs({ explanations: "both" }));
-    expect(screen.getByText("I drink water.").getAttribute("class")).toBeNull();
-    expect(screen.getByText(/のむことができる/).className).toBe("jp");
+    expect(screen.getByText("I drink water.").lang).toBe("en");
+    expect(screen.getByText(/のむことができる/).lang).toBe("ja");
   });
 
   it("locks Check and Show answer while the answer is on its way", async () => {
     let release!: (result: SubmitResponse) => void;
     const submit = vi.fn(() => new Promise<SubmitResponse>((resolve) => (release = resolve)));
-    render(<ReviewCard prompt={cloze} preferences={prefs()} submit={submit} count={ONE} onDone={() => undefined} />);
+    render(<ReviewCard prompt={cloze} preferences={prefs()} submit={submit} onDone={() => undefined} />);
     expect((screen.getByRole("button", { name: "Check" }) as HTMLButtonElement).disabled).toBe(false);
     type("Answer", "みず");
     press("Check");
@@ -183,7 +179,7 @@ describe("a cloze Review", () => {
     await waitFor(() => expect(submit).toHaveBeenCalledOnce());
     expect(lastRequest(submit)).toMatchObject({ revealed: true });
     await screen.findByRole("status");
-    expect(screen.getByText("水").className).toBe("answer answer--miss");
+    expect(screen.getByText("水").getAttribute("data-verdict")).toBe("miss");
     expect(screen.getByRole("status").textContent).not.toContain("水");
   });
 
@@ -192,7 +188,7 @@ describe("a cloze Review", () => {
     type("Answer", "みず");
     press("Check");
     await screen.findByRole("status");
-    expect(screen.getByText("水").className).toBe("answer answer--right");
+    expect(screen.getByText("水").getAttribute("data-verdict")).toBe("right");
     expect(screen.queryByLabelText("blank")).toBeNull();
   });
 
@@ -345,6 +341,11 @@ describe("the reviews screen", () => {
     expect(await screen.findByText("2 / 2")).toBeTruthy();
   });
 
+  it("names the session with a heading even though the header shows its name", async () => {
+    render(<ReviewsScreen load={async () => due([cloze])} ghosts={async () => due([])} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Reviews" })).toBeTruthy();
+  });
+
   it("shows why it could not load", async () => {
     render(<ReviewsScreen load={async () => Promise.reject(new Error("log in first"))} />);
     expect((await screen.findByRole("alert")).textContent).toBe("log in first");
@@ -379,37 +380,3 @@ describe("Reviews by keyboard", () => {
   });
 });
 
-describe("a Review in Tide's zones", () => {
-  const sky = () => document.querySelector("[data-tide=sky]")!;
-  const seabed = () => document.querySelector("[data-tide=seabed]")!;
-  const button = (name: string) => screen.getByRole("button", { name });
-
-  it("asks in the sky and keeps Check and the other actions in the seabed", () => {
-    mount();
-    expect(sky().contains(screen.getByLabelText("blank"))).toBe(true);
-    expect(sky().contains(screen.getByLabelText("Answer"))).toBe(true);
-    for (const name of ["Check", "Hint", "Explanation", "Show answer"]) expect(seabed().contains(button(name))).toBe(true);
-  });
-
-  it("shows how it went in the sky and puts Next and the flag in the seabed once graded", async () => {
-    mount(cloze, prefs(), { passed: false, facets: [{ facet: "cloze", outcome: "fail" }] });
-    type("Answer", "ちがう");
-    press("Check");
-    const status = await screen.findByRole("status");
-    expect(sky().contains(status)).toBe(true);
-    expect(sky().contains(screen.getByText("水"))).toBe(true);
-    for (const name of ["Next", "Explanation", "My answer was right"]) expect(seabed().contains(button(name))).toBe(true);
-  });
-
-  it("in a short window keeps only Check in the band and moves the other actions into the sky", () => {
-    band = true;
-    mount();
-    expect(seabed().contains(button("Check"))).toBe(true);
-    for (const name of ["Hint", "Show answer"]) expect(sky().contains(button(name))).toBe(true);
-  });
-
-  it("names the session with a heading even though the header shows its name", async () => {
-    render(<ReviewsScreen load={async () => ({ preferences: prefs(), reviews: [cloze] })} ghosts={async () => ({ preferences: prefs(), reviews: [] })} />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Reviews" })).toBeTruthy();
-  });
-});

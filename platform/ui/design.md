@@ -28,7 +28,8 @@ The pieces for the screens that move first ([ADR 0029](../../docs/adr/0029-karut
 - `Mat` lays out up to eight cards as buttons. A `null` keeps the place of a taken card. `raised` lifts one, `faceDown` turns the rest over and takes them out of the page for a screen reader. Without `onTake` nothing can be taken. The cards are tilted, dealt, turned and swept away with CSS 3D transforms on the buttons themselves; `--mat-tilt` sets the angle. Give a card a new `id` to deal it, and drop an `id` to sweep it away.
 - `MatScreen` places heading, Sentence, mat, actions and what waits next, phone first. `typing` moves the actions right under the Sentence.
 - `Rail` is the navigation: a rail on the left, a bar at the bottom on an upright phone. Leave it out during a session.
-- The EDRDG footer is not part of these pieces yet. The first screen to move has to place it.
+- `KarutaLayout` is the frame: a bar at the top, the screen, and the EDRDG footer. On a phone the screen fills the visible height and the footer is directly below it, one scroll away. `apps/web` uses it for a session whose nav entry has `look: "karuta"`.
+- `useFit` makes type smaller, down to 15px, until it fits its box. `ReadingCard` uses it, so a long Sentence is never cut.
 
 ## Colour
 [`src/palettes.css`](src/palettes.css) sets five roles per look and mode on `<html data-palette data-mode>`:

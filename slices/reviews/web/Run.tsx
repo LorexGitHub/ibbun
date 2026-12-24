@@ -20,11 +20,10 @@ export const Run = (props: {
     if (at + 1 < prompts.length) setAt(at + 1);
     else onFinish();
   };
-  const count = { of: prompts.length, left: (result: SubmitResponse | null) => prompts.length - at - (result ? 1 : 0) };
   return (
     <>
       <SessionCount at={at + 1} of={prompts.length} />
-      <ReviewCard key={prompt.exampleId + at} prompt={prompt} preferences={preferences} submit={submit} count={count} title={title} onDone={done} />
+      <ReviewCard key={prompt.exampleId + at} prompt={prompt} preferences={preferences} submit={submit} title={title} onDone={done} />
     </>
   );
 };

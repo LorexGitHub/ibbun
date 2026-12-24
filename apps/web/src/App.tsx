@@ -1,5 +1,5 @@
 import type { NavEntry } from "@ibbun/slice";
-import { buttonClass, KeyMark, Layout, LevelFilter, onGoTo, SessionCountSlot, TrialContext, useKey, useLevelFilter, useSystemModeSync } from "@ibbun/ui";
+import { buttonClass, KarutaLayout, KeyMark, Layout, LevelFilter, onGoTo, SessionCountSlot, TrialContext, useKey, useLevelFilter, useSystemModeSync } from "@ibbun/ui";
 import { MotionConfig } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
@@ -63,6 +63,8 @@ const useLevels = (nav: NavEntry[], who: Who, pathname: string, map: boolean) =>
   return map ? <LevelLinks /> : undefined;
 };
 
+const frameOf = (session: NavEntry | undefined) => (session?.look === "karuta" ? KarutaLayout : Layout);
+
 const LogInFirst = () => {
   const { pathname, search } = useLocation();
   return <Navigate replace to={`/login?next=${encodeURIComponent(pathname + search)}`} />;
@@ -111,6 +113,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const map = who.state === "in" && !session;
   const dock = map ? <AppDock entries={dockEntries(nav)} /> : undefined;
   const levels = useLevels(nav, who, pathname, map);
+  const Frame = frameOf(session);
   const sessionName = session && <SessionName session={session} />;
   const aside = session ? (
     <DoneForNow />
@@ -124,9 +127,9 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   return (
     <TrialContext.Provider value={trial}>
       <MotionConfig reducedMotion="user">
-        <Layout notice={<TrialNotice />} nav={(sessionName || levels) && <>{sessionName}{levels}</>} aside={aside} dock={dock}>
+        <Frame notice={<TrialNotice />} nav={(sessionName || levels) && <>{sessionName}{levels}</>} aside={aside} dock={dock}>
           <Screens key={visit} shell={shell} who={who} session={session} showcase={showcase} />
-        </Layout>
+        </Frame>
         <CommandMenu open={menuOpen} onOpenChange={setMenuOpen} nav={nav} who={who} onSignOut={signOut} />
         <Toaster position="top-center" />
       </MotionConfig>
