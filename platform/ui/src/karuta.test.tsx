@@ -87,6 +87,45 @@ describe("Mat", () => {
   });
 });
 
+describe("Mat in motion", () => {
+  const swept = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>(".grab-swept")].map((c) => [c.textContent, c.style.gridArea]);
+  const five = ["made", "yori", "tai", "node", "shika"].map((id) => ({ id, title: id }));
+
+  it("sweeps a taken card off its own place while the next one is dealt there", () => {
+    const { container, rerender } = render(<Mat cards={five} onTake={() => {}} />);
+    expect(swept(container)).toEqual([]);
+    rerender(<Mat cards={[...five.slice(0, 4), { id: "hoshii", title: "ほしい" }]} onTake={() => {}} />);
+    expect(swept(container)).toEqual([["shika", "2 / 1"]]);
+    expect(container.querySelector(".grab-swept")!.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("button", { name: "ほしい" }).style.gridArea).toBe("2 / 1");
+  });
+
+  it("clears each swept card once it is gone, and only that one", () => {
+    const { container, rerender } = render(<Mat cards={five} />);
+    rerender(<Mat cards={[null, null, ...five.slice(2)]} />);
+    expect(swept(container)).toEqual([["made", "1 / 1"], ["yori", "1 / 2"]]);
+    fireEvent.animationEnd(container.querySelector(".grab-swept")!);
+    expect(swept(container)).toEqual([["yori", "1 / 2"]]);
+  });
+
+  it("sweeps nothing when the same cards are laid out again or change places", () => {
+    const { container, rerender } = render(<Mat cards={five} />);
+    rerender(<Mat cards={[...five]} />);
+    rerender(<Mat cards={[...five].reverse()} />);
+    expect(swept(container)).toEqual([]);
+  });
+
+  it("deals the cards at first and turns them once they have been turned over", () => {
+    const { rerender } = render(<Mat cards={five} />);
+    const mat = screen.getByRole("group");
+    expect(mat.getAttribute("data-entrance")).toBe("deal");
+    rerender(<Mat cards={five} faceDown />);
+    expect(mat.getAttribute("data-entrance")).toBe("turn");
+    rerender(<Mat cards={five} />);
+    expect(mat.getAttribute("data-entrance")).toBe("turn");
+  });
+});
+
 describe("MatScreen", () => {
   const parts = { heading: <h1>8 cards to take</h1>, sentence: <p>sentence</p>, mat: <p>mat</p>, panel: <p>panel</p> };
   const order = (container: HTMLElement) => [...container.querySelector(".mat-screen")!.children].map((c) => c.className);
