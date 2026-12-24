@@ -1,5 +1,5 @@
 // why: @vitest-environment happy-dom renders React
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { HomeContext } from "@ibbun/ui";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -53,7 +53,7 @@ describe("Reviews on Today", () => {
     const { begin, waiting } = today([prompt("a"), prompt("b")]);
     await screen.findByRole("button", { name: "より" });
     expect(screen.getByText("next up")).toBeTruthy();
-    expect(waiting).toHaveBeenCalledWith({ "/": 2 });
+    await waitFor(() => expect(waiting).toHaveBeenCalledWith({ "/": 2 }));
     expect(screen.queryByText("1 / 2")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Reviews" })).toBeNull();
     expect(begin).not.toHaveBeenCalled();
@@ -91,7 +91,7 @@ describe("Reviews on Today", () => {
     expect(screen.getByText("Learn a batch and its Reviews will come due here.")).toBeTruthy();
     expect(screen.getByText("next up")).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Where next" })).toBeNull();
-    expect(waiting).toHaveBeenCalledWith({ "/": 0 });
+    await waitFor(() => expect(waiting).toHaveBeenCalledWith({ "/": 0 }));
     expect(begin).not.toHaveBeenCalled();
   });
 
