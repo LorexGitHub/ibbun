@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 
 const KEY = "ibbun.reading";
 const SIDEWAYS = "sideways";
@@ -87,6 +87,23 @@ export const ReadingSheet = ({ label, upright, onEnd, children }: SheetProps) =>
     </div>
   );
 };
+
+type TextButtonProps = HTMLAttributes<HTMLSpanElement> & { onPress: () => void };
+
+export const TextButton = ({ onPress, ...rest }: TextButtonProps) => {
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    onPress();
+  };
+  return <span {...rest} role="button" tabIndex={0} onClick={onPress} onKeyDown={onKeyDown} />;
+};
+
+export const Switch = ({ label, on, onFlip }: { label: string; on: boolean; onFlip: (on: boolean) => void }) => (
+  <button type="button" className="panel-button" aria-pressed={on} onClick={() => onFlip(!on)}>
+    {label}
+  </button>
+);
 
 export const SheetScreen = ({ sheet, panel }: { sheet: ReactNode; panel: ReactNode }) => (
   <div className="mat-screen sheet-screen">
