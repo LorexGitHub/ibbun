@@ -1,6 +1,7 @@
 import { createMemory } from "@ibbun/shared";
 import { describe, expect, it } from "vitest";
 import { contentGraphIn, nextPassageIn } from "./memory.ts";
+import { headword } from "./read.ts";
 import { TRIAL_WORDS } from "./trial/texts.ts";
 
 const HAS_KANJI = /[㐀-鿿々]/u;
@@ -62,7 +63,9 @@ describe("the content a trial holds in memory", () => {
     const all = (await passages()).flatMap((p) => p.sentences);
     const [, going] = all;
     expect(going!.tokens.map((t) => t.reading).join("")).toBe("にちようび、ともだちとこうえんにいきます。");
+    expect(going!.tokens.map((t) => t.lemma)).toEqual(["日曜日", "、", "友だち", "と", "公園", "に", "行く", "。"]);
     const verb = going!.words.at(-1)!;
+    expect(headword((await graph.word(verb.wordId))!)).toBe("行く");
     expect(await graph.word(verb.wordId)).toMatchObject({ level: "N5", forms: [{ text: "行く" }], readings: [{ text: "いく" }], senses: [{ glosses: ["to go"] }] });
     for (const s of all) for (const t of s.tokens) expect(t.reading).not.toMatch(HAS_KANJI);
     for (const s of all) for (const t of s.tokens) if (HAS_KANJI.test(t.surface)) expect(TRIAL_WORDS).toHaveProperty(t.surface);

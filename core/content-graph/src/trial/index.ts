@@ -34,8 +34,12 @@ const piecesOf = (line: string): Piece[] => {
 
 export const trialContent = (): TrialContent => {
   const { graph, ids } = n5Fixture();
-  let n = 0;
-  const next = () => `00000491-0000-7000-8000-${(++n).toString().padStart(12, "0")}`;
+  const made: string[] = [];
+  const next = () => {
+    const id = `00000491-0000-7000-8000-${made.length.toString().padStart(12, "0")}`;
+    made.push(id);
+    return id;
+  };
   const words = new Map<string, string>(Object.entries(ids.words));
 
   const wordIdOf = (form: string, reading: string, gloss: string): string => {
