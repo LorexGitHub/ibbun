@@ -4,6 +4,7 @@ import type { Llm } from "@ibbun/llm";
 import type { Nlp } from "@ibbun/nlp";
 import { compareLevels, type JlptLevel } from "@ibbun/shared";
 import type { PointPool, PointPools } from "../../kinds/batch-text/prompt/index.ts";
+import { parseStrict } from "../../parse.ts";
 import { wordsBeside } from "./own-tokens.ts";
 import { writePool, type PointFacts } from "./write-pool.ts";
 
@@ -48,7 +49,7 @@ const studyablePoint = async (a: Authoring, id: string, level: JlptLevel): Promi
   if (!point || !sourceKey || !examples.length) return [];
   const sources = await Promise.all(examples.map(async (e) => (await a.rows("sentence", { id: e.sentenceId }))[0]!.text));
   const facts = { title: point.title, formation: point.formation, meaning: point.meaning, notes: point.notes, sources };
-  return [{ key: `${sourceKey.dataset}:${sourceKey.upstreamKey}`, rule: matcherRuleSchema.parse(point.matcherRule), facts }];
+  return [{ key: `${sourceKey.dataset}:${sourceKey.upstreamKey}`, rule: parseStrict(matcherRuleSchema, point.matcherRule, `Matcher Rule of ${point.title}`), facts }];
 };
 
 const studyablePoints = async (a: Authoring, level: JlptLevel): Promise<Studyable[]> => {

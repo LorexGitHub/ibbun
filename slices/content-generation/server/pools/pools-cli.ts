@@ -6,12 +6,15 @@ import { createLlmFromEnv } from "@ibbun/llm";
 import { createSudachiNlp } from "@ibbun/nlp";
 import { JlptLevel } from "@ibbun/shared";
 import { PointPools } from "../../kinds/batch-text/prompt/index.ts";
+import { parseStrict } from "../../parse.ts";
 import { writeLevelPools } from "./level-pools.ts";
 
-const env = z.object({ DATABASE_URL: z.url(), SUDACHI_URL: z.url() }).parse(process.env);
-const [level, limit] = z.tuple([JlptLevel, z.coerce.number().int().positive().optional()]).parse([process.argv[2], process.argv[3]]);
+const Env = z.strictObject({ DATABASE_URL: z.url(), SUDACHI_URL: z.url() });
+const env = parseStrict(Env, { DATABASE_URL: process.env.DATABASE_URL, SUDACHI_URL: process.env.SUDACHI_URL }, "environment");
+const Args = z.union([z.tuple([JlptLevel]), z.tuple([JlptLevel, z.string().regex(/^[1-9]\d{0,3}$/).transform(Number)])]);
+const [level, limit] = parseStrict(Args, process.argv.slice(2), "arguments: <level> [limit]");
 const file = new URL(`../../kinds/batch-text/prompt/pools/${level.toLowerCase()}.json`, import.meta.url);
-const written = existsSync(file) ? PointPools.parse(JSON.parse(readFileSync(file, "utf8"))) : {};
+const written = existsSync(file) ? parseStrict(PointPools, JSON.parse(readFileSync(file, "utf8")), "written pools") : {};
 
 const db = createDb(env.DATABASE_URL, { max: 6 });
 const deps = { a: createAuthoring(db), nlp: createSudachiNlp({ url: env.SUDACHI_URL }), llm: createLlmFromEnv(process.env) };
