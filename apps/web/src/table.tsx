@@ -2,7 +2,7 @@ import type { NavEntry } from "@ibbun/slice";
 import { Rail, SessionCountSlot, type Home, type RailPlace, type Waiting } from "@ibbun/ui";
 import { useCallback, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Link } from "react-router";
-import { sessionAt, type Who } from "./places.ts";
+import { entryAt, sessionAt, type Who } from "./places.ts";
 
 const RAIL = [
   { href: "/", ja: "今日", name: "Today" },
@@ -11,12 +11,12 @@ const RAIL = [
   { href: "/browse", ja: "札箱", name: "Cards" },
 ] as const;
 
-export const railPlaces = (nav: NavEntry[], counts: Waiting): RailPlace[] =>
-  RAIL.filter(({ href }) => nav.some((entry) => entry.path === href)).map((place) => ({ ...place, count: counts[place.href], current: place.href === "/" }));
+export const railPlaces = (nav: NavEntry[], counts: Waiting, at: string | undefined): RailPlace[] =>
+  RAIL.filter(({ href }) => nav.some((entry) => entry.path === href)).map((place) => ({ ...place, count: counts[place.href], current: place.href === at }));
 
 const RouterLink = ({ href, ...rest }: ComponentProps<"a"> & { href: string }) => <Link to={href} {...rest} />;
 
-export const TableRail = ({ nav, counts }: { nav: NavEntry[]; counts: Waiting }) => <Rail places={railPlaces(nav, counts)} link={RouterLink} />;
+export const TableRail = ({ nav, counts, at }: { nav: NavEntry[]; counts: Waiting; at: string | undefined }) => <Rail places={railPlaces(nav, counts, at)} link={RouterLink} />;
 
 export const TableTitle = ({ count = 0 }: { count?: number }) => (
   <h1 className="session-name">
@@ -34,6 +34,8 @@ export const SessionName = ({ session }: { session: NavEntry }) => (
   </span>
 );
 
+const inKaruta = (resting: boolean, entry: NavEntry | undefined) => resting || entry?.look === "karuta";
+
 type At = { nav: NavEntry[]; who: Who; pathname: string; visit: string; beside: ReactNode };
 
 export const useTable = ({ nav, who, pathname, visit, beside }: At) => {
@@ -42,8 +44,10 @@ export const useTable = ({ nav, who, pathname, visit, beside }: At) => {
   const atTable = pathname === "/" && who.state === "in";
   const session = sessionAt(nav, atTable && begun?.visit === visit ? begun.path : pathname);
   const resting = atTable && !session;
+  const place = entryAt(nav, pathname);
+  const karuta = inKaruta(resting, session ?? place);
   const begin = useCallback((path: string) => setBegun({ visit, path }), [visit]);
   const waiting = useCallback((more: Waiting) => setCounts((now) => ({ ...now, ...more })), []);
   const home = useMemo<Home>(() => ({ resting, beside: resting ? beside : null, begin, waiting }), [resting, beside, begin, waiting]);
-  return { session, resting, counts, home };
+  return { session, resting, karuta, place, counts, home };
 };

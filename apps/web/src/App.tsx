@@ -54,18 +54,20 @@ const useLevels = (nav: NavEntry[], who: Who, pathname: string, map: boolean) =>
   return map ? <LevelLinks /> : undefined;
 };
 
-type Standing = { nav: NavEntry[]; session: NavEntry | undefined; resting: boolean; counts: Waiting };
+type Standing = { nav: NavEntry[]; session: NavEntry | undefined; resting: boolean; karuta: boolean; place: NavEntry | undefined; counts: Waiting };
 
 const titleOf = ({ session, resting, counts }: Standing) => (resting ? <TableTitle count={counts["/"]} /> : session && <SessionName session={session} />);
 
-const dockOf = ({ nav, resting, counts }: Standing, map: boolean) =>
-  resting ? <TableRail nav={nav} counts={counts} /> : map && <AppDock entries={dockEntries(nav)} />;
+const dockOf = ({ nav, karuta, place, counts }: Standing, map: boolean) => {
+  if (!map) return null;
+  return karuta ? <TableRail nav={nav} counts={counts} at={place?.path} /> : <AppDock entries={dockEntries(nav)} />;
+};
 
 const Unpainted = ({ children }: { children: ReactNode }) => <main>{children}</main>;
 
-const frameOf = ({ session, resting }: Standing, unknown: boolean) => {
+const frameOf = ({ karuta }: Standing, unknown: boolean) => {
   if (unknown) return Unpainted;
-  return resting || session?.look === "karuta" ? KarutaLayout : Layout;
+  return karuta ? KarutaLayout : Layout;
 };
 
 const LogInFirst = () => {
@@ -107,7 +109,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const who = initialWho ?? fetched;
   const nav = visibleTo(shell.nav, who);
   const beside = useMemo(() => <Slot shell={shell} name="home-beside" />, [shell]);
-  const { session, resting, counts, home } = useTable({ nav, who, pathname, visit: key, beside });
+  const { session, resting, karuta, place, counts, home } = useTable({ nav, who, pathname, visit: key, beside });
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useCallback(() => setMenuOpen(true), []);
   useCommandKey(openMenu);
@@ -116,9 +118,9 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
 
   const signOut = useSignOut(setWho, end);
 
-  const map = who.state === "in" && !session && !resting;
-  const standing = { nav, session, resting, counts };
-  const levels = useLevels(nav, who, pathname, map);
+  const map = who.state === "in" && !session;
+  const standing = { nav, session, resting, karuta, place, counts };
+  const levels = useLevels(nav, who, pathname, map && !karuta);
   const Frame = frameOf(standing, pathname === "/" && who.state === "loading" && !showcase);
   const title = titleOf(standing);
   const aside = session ? (

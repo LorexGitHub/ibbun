@@ -19,6 +19,7 @@ const view = {
   title: "朝ごはん",
   episode: null,
   credits: [],
+  cards: [],
   sentences: [{ id: "00000000-0000-7000-8000-000000000002", runs: [{ text: "食べる", reading: null, wordId: WORD, grammar: null }] }],
 };
 
@@ -46,15 +47,16 @@ const at = (path: string, route: string, element: React.ReactNode) =>
 
 describe("reading screens", () => {
   it("loads the episode lists", async () => {
-    stub({ "/api/reading/episodes": { body: { unread: [], levels: [] } } });
+    stub({ "/api/reading/episodes": { body: { lead: null, unread: [], levels: [] } } });
     at("/reading", "/reading", <EpisodesScreen />);
     expect(screen.getByRole("status").textContent).toBe("Loading…");
+    expect(screen.getByRole("status").closest(".table-body")).toBeTruthy();
     await waitFor(() => expect(screen.getByText(/No stories yet/)).toBeTruthy());
   });
 
   it("loads one level's episodes when the Level filter names a level", async () => {
     history.replaceState(null, "", "/reading?level=n4");
-    const calls = stub({ "/api/reading/episodes?level=N4": { body: { unread: [], levels: [] } } });
+    const calls = stub({ "/api/reading/episodes?level=N4": { body: { lead: null, unread: [], levels: [] } } });
     at("/reading", "/reading", <EpisodesScreen />);
     await waitFor(() => expect(screen.getByText(/No stories yet/)).toBeTruthy());
     expect(calls.map((c) => c.url)).toEqual(["/api/reading/episodes?level=N4"]);
@@ -66,7 +68,7 @@ describe("reading screens", () => {
     at("/reading", "/reading", <EpisodesScreen />);
     expect((await screen.findByRole("alert")).textContent).toContain("This did not load");
     calls.length = 0;
-    stub({ "/api/reading/episodes": { body: { unread: [], levels: [] } } });
+    stub({ "/api/reading/episodes": { body: { lead: null, unread: [], levels: [] } } });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByText(/No stories yet/)).toBeTruthy());
     expect(screen.queryByRole("alert")).toBeNull();
@@ -78,8 +80,8 @@ describe("reading screens", () => {
       "/api/reading/lookups": { body: { kind: "word", label: "食べる", reading: "たべる", meanings: ["to eat"], level: "N5" } },
     });
     at("/reading/texts/t1", "/reading/texts/:id", <BatchTextScreen />);
-    fireEvent.focus(await screen.findByRole("button", { name: /食べる/ }));
-    await waitFor(() => expect(screen.getByRole("tooltip").textContent).toContain("to eat"));
+    fireEvent.click(await screen.findByRole("button", { name: /食べる/ }));
+    await screen.findByText("to eat");
     const lookup = calls.find((c) => c.url === "/api/reading/lookups");
     expect(lookup?.init?.method).toBe("POST");
     expect(JSON.parse(lookup?.init?.body as string)).toEqual({ kind: "word", targetId: WORD, passageId: PASSAGE });
@@ -95,7 +97,7 @@ describe("reading screens", () => {
       "/api/reading/batch-texts/t1/marks": { body: { grammarPointId: POINT, occurrence: 0, mark: "not_understood" } },
     });
     at("/reading/texts/t1", "/reading/texts/:id", <BatchTextScreen />);
-    fireEvent.focus(await screen.findByRole("button", { name: "を" }));
+    fireEvent.click(await screen.findByRole("button", { name: "を" }));
     fireEvent.click(await screen.findByRole("button", { name: "Not understood" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "を" }).getAttribute("data-mark")).toBe("not_understood"));
     const saved = calls.find((c) => c.url === "/api/reading/batch-texts/t1/marks");
@@ -109,7 +111,7 @@ describe("reading screens", () => {
       "/api/reading/batch-texts/t1/read": { body: { next: "00000000-0000-7000-8000-0000000000a2" } },
     });
     at("/reading/texts/t1", "/reading/texts/:id", <BatchTextScreen />);
-    fireEvent.click(await screen.findByRole("link", { name: "Next Unread →" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Next Unread" }));
     expect(calls.find((c) => c.url === "/api/reading/batch-texts/t1/read")?.init?.method).toBe("POST");
     await waitFor(() => expect(calls.map((c) => c.url)).toContain("/api/reading/batch-texts/00000000-0000-7000-8000-0000000000a2"));
   });

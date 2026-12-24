@@ -1,6 +1,6 @@
 import type { NavEntry } from "@ibbun/slice";
 import { describe, expect, it } from "vitest";
-import { dockEntries, doorPath, groups, levelAt, levelPath, LEVELS, sessionAt, takesLevel, visibleTo, welcomeEntries, type Who } from "./places.ts";
+import { dockEntries, doorPath, entryAt, groups, levelAt, levelPath, LEVELS, sessionAt, takesLevel, visibleTo, welcomeEntries, type Who } from "./places.ts";
 
 const entry = (label: string, place: NavEntry["place"], extra: Partial<NavEntry> = {}): NavEntry => ({
   label,
@@ -57,6 +57,20 @@ describe("the app's map", () => {
     expect(sessionAt(nav, "/reviews/42")?.label).toBe("Reviews");
     expect(sessionAt(nav, "/reviewsish")).toBeUndefined();
     expect(sessionAt(nav, "/listening")).toBeUndefined();
+  });
+
+  it("knows a session by the screens an entry names, and leaves its other screens out", () => {
+    const reading = entry("Reading", "practice", { session: ["/reading/texts/:id", "/reading/practice/:id"] });
+    expect(sessionAt([...nav, reading], "/reading/texts/42")?.label).toBe("Reading");
+    expect(sessionAt([...nav, reading], "/reading/practice/42")?.label).toBe("Reading");
+    expect(sessionAt([...nav, reading], "/reading")).toBeUndefined();
+    expect(sessionAt([...nav, reading], "/reading/practice")).toBeUndefined();
+  });
+
+  it("finds the entry a screen belongs to, a session or not", () => {
+    expect(entryAt(nav, "/listening/7")?.label).toBe("Listening");
+    expect(entryAt(nav, "/")?.label).toBe("Today");
+    expect(entryAt(nav, "/nowhere")).toBeUndefined();
   });
 
   it("gives each of the five levels its own address, easiest first", () => {

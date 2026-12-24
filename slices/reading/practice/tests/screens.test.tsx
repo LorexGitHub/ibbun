@@ -103,6 +103,7 @@ describe("Practice texts screen", () => {
     open();
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("This did not load");
+    expect(document.querySelectorAll(".table-body")).toHaveLength(1);
     expect(await screen.findByRole("heading", { name: "Nothing here yet" })).toBeTruthy();
     fail = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));

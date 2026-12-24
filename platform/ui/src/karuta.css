@@ -160,3 +160,26 @@
   .table-screen > .mat-panel { padding: 14px 34px; }
 }
 @media (max-height: 500px) { .table-body { margin-top: 52px; } }
+
+.mat-screen.sheet-screen { grid-template: minmax(0, 1fr) clamp(204px, 34dvh, 270px) / minmax(0, 1fr); padding: 0; }
+.sheet-place { min-width: 0; min-height: 0; padding-top: calc(48px + env(safe-area-inset-top)); }
+.sheet-screen > .mat-panel { grid-area: auto; align-self: stretch; min-height: 0; max-height: none; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+.karuta-main:has(.sheet-screen) > .karuta-bar { width: auto; right: 14px; }
+.reading-sheet { box-sizing: border-box; width: 100%; height: 100%; padding: 14px 18px; border: solid var(--karuta-edge); border-width: 7px 0; background: var(--karuta-card); color: var(--karuta-on-card); --color-ink: var(--karuta-on-card); --color-focus: var(--karuta-edge); box-shadow: var(--karuta-shadow); overflow: hidden auto; overscroll-behavior: contain; font: 500 clamp(20px, 3.2dvh, 30px) / 2.1 var(--font-jp); }
+.reading-sheet:focus-visible { outline: 3px solid var(--karuta-gold); outline-offset: -3px; }
+.reading-sheet[data-upright="true"] { writing-mode: vertical-rl; overflow: auto hidden; }
+.reading-sheet rt { font: 500 0.42em var(--font-body); color: inherit; }
+@media (min-width: 861px), (max-height: 500px) {
+  .mat-screen.sheet-screen { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 340px; gap: 0 28px; padding: 76px 34px 26px; }
+  .sheet-place { padding: 0; }
+  .sheet-screen > .mat-panel { padding: 20px; }
+  .reading-sheet { padding: 28px 36px; border-width: 10px 0; }
+}
+@media (min-width: 861px) and (min-height: 501px) { .karuta-main:has(.sheet-screen) > .karuta-bar { right: 34px; } }
+@media (max-height: 500px) {
+  .mat-screen.sheet-screen { grid-template-columns: minmax(0, 1fr) 264px; gap: 0 12px; padding: 52px calc(10px + env(safe-area-inset-right)) 8px 14px; }
+  .sheet-screen > .mat-panel { padding: 8px 10px; }
+  .reading-sheet { padding: 8px 16px; border-width: 5px 0; font-size: 20px; }
+}
+.karuta-bar .level-filter { min-width: 0; margin: 0; overflow-x: auto; }
+.karuta-bar .level-filter a { min-width: 44px; min-height: 44px; justify-content: center; padding: 0 8px; border-radius: 0; color: inherit; }

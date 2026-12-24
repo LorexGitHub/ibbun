@@ -56,7 +56,7 @@ const setup = async (known: StudyItemId[], opts: { ready?: boolean; dailyLimit?:
     newId: () => NEW_ID,
     sleep: async (ms) => void ((clock += ms), slept.push(ms)),
     config: { dailyLimit: opts.dailyLimit ?? 5, waitMs: 20_000, pollMs: 1_000 },
-    readerFor: async () => ({ furigana: "off", textLevel: null, wordLevel: () => null, batch: new Set() }),
+    readerFor: async () => ({ furigana: "off", textLevel: null, wordLevel: () => null, batch: new Set(), cards: [] }),
   });
   const app = new Hono<AuthEnv>().use(createAuthGuards(sessions).requireLearner()).use(holdLearnerId).route("/", practice);
   const send = (path: string, h: Headers = headers) => app.request(path, { headers: h });

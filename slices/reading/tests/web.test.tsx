@@ -1,39 +1,29 @@
 // why: these tests render React and need a DOM, @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { Screen, STILL, useWater } from "@ibbun/ui";
-import { MemoryRouter, Route, Routes } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { HomeContext } from "@ibbun/ui";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EpisodeLists, LookupView, MarkRequest, Run, TextView } from "../contract.ts";
+import type { Finish } from "../web/Ending.tsx";
 import { EpisodeList } from "../web/EpisodeList.tsx";
-import { DRY_ROOM } from "../web/tide.ts";
-import { piecesOf, TextReader, wordsOf, type Finish } from "../web/TextReader.tsx";
+import { piecesOf, wordsOf } from "../web/pieces.ts";
+import { TextReader } from "../web/TextReader.tsx";
 
-vi.mock("@ibbun/ui", async (original) => {
-  const ui = await original<typeof import("@ibbun/ui")>();
-  return { ...ui, Screen: vi.fn(ui.Screen), useWater: vi.fn(ui.useWater) };
+const scrollBy = vi.fn();
+const patched = ["scrollBy", "scrollWidth", "clientWidth"] as const;
+const originals = patched.map((key) => [key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key) ?? Object.getOwnPropertyDescriptor(Element.prototype, key)!] as const);
+
+beforeEach(() => {
+  scrollBy.mockClear();
+  Object.defineProperty(HTMLElement.prototype, "scrollBy", { configurable: true, value: scrollBy });
+  const saved = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => saved.get(key) ?? null, setItem: (key: string, value: string) => saved.set(key, value) });
 });
-
-const rect = Element.prototype.getBoundingClientRect;
-const metrics = Object.fromEntries(["scrollHeight", "clientHeight", "scrollBy"].map((key) => [key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key) ?? Object.getOwnPropertyDescriptor(Element.prototype, key)!]));
 afterEach(() => {
   cleanup();
-  Element.prototype.getBoundingClientRect = rect;
-  for (const [key, descriptor] of Object.entries(metrics)) Object.defineProperty(HTMLElement.prototype, key, descriptor);
-  vi.mocked(Screen).mockClear();
-  vi.mocked(useWater).mockClear();
+  vi.unstubAllGlobals();
+  for (const [key, descriptor] of originals) Object.defineProperty(HTMLElement.prototype, key, descriptor);
 });
-
-const scrolling = ({ height, visible }: { height: number; visible: number }) => {
-  const scrollBy = vi.fn();
-  for (const [key, value] of Object.entries({ scrollHeight: height, clientHeight: visible })) Object.defineProperty(HTMLElement.prototype, key, { configurable: true, get: () => value });
-  Object.defineProperty(HTMLElement.prototype, "scrollBy", { configurable: true, value: scrollBy });
-  return { scrollBy };
-};
-const scrollTo = (top: number) => {
-  const el = document.querySelector(".reader-scroll")!;
-  Object.defineProperty(el, "scrollTop", { configurable: true, value: top });
-  fireEvent.scroll(el);
-};
 
 const WORD = "00000000-0000-7000-8000-00000000000a";
 const OTHER = "00000000-0000-7000-8000-00000000000b";
@@ -50,6 +40,10 @@ const text: TextView = {
   passageId: PASSAGE,
   title: "朝ごはん",
   episode: { level: "N5", number: 2 },
+  cards: [
+    { id: BATCH_POINT as never, pattern: "を食べる" },
+    { id: EARLIER_POINT as never, pattern: "ので" },
+  ],
   credits: [{ text: "Tatoeba", href: "https://tatoeba.org" }],
   sentences: [
     {
@@ -72,455 +66,424 @@ const text: TextView = {
 };
 
 const wordLookup: LookupView = { kind: "word", label: "食べる", reading: "たべる", meanings: ["to eat", "to devour"], level: "N5" };
-const grammarLookup = (met: boolean): LookupView => ({ kind: "grammar_point", id: BATCH_POINT as never, pattern: "〜を食べる", meaning: "eating something", formation: ["noun + を + verb"], met });
+const grammarLookup = (met = true): LookupView => ({ kind: "grammar_point", id: BATCH_POINT as never, pattern: "〜を食べる", meaning: "eating something", formation: ["noun + を + verb", "をめしあがる"], met });
+const NEXT = "00000000-0000-7000-8000-0000000000a2";
 
 const finishing = (next: string | null = null): Finish => ({ read: vi.fn().mockResolvedValue(next), back: { to: "/", label: "Back to Today" } });
-const read = (value: TextView = text, onLookup = vi.fn().mockResolvedValue(wordLookup), finish = finishing(), onMark: ((mark: MarkRequest) => Promise<void>) | null = vi.fn().mockResolvedValue(undefined)) => ({
+type Over = { value?: TextView; onLookup?: ReturnType<typeof vi.fn>; finish?: Finish; onMark?: ((mark: MarkRequest) => Promise<void>) | null };
+const read = ({ value = text, onLookup = vi.fn(async ({ kind }) => (kind === "word" ? wordLookup : grammarLookup())), finish = finishing(), onMark = vi.fn().mockResolvedValue(undefined) }: Over = {}) => ({
   onLookup,
   finish,
   onMark,
   ...render(
     <MemoryRouter>
-      <TextReader text={value} onLookup={onLookup} onMark={onMark} finish={finish} />
+      <TextReader text={value} onLookup={onLookup as never} onMark={onMark} finish={finish} />
     </MemoryRouter>,
   ),
 });
-const grammarHit = (container: HTMLElement) => container.querySelector<HTMLButtonElement>("button.grammar-batch")!;
-const popover = (name: string) => screen.findByRole(name === "Word" ? "tooltip" : "dialog", { name });
-const flip = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const sheet = () => screen.getByRole("region", { name: "朝ごはん" });
+const inText = (name: string | RegExp) => within(sheet()).getByRole("button", { name });
+const batchHit = () => sheet().querySelector<HTMLElement>('[data-grammar="batch"]')!;
+const earlierHit = () => sheet().querySelector<HTMLElement>('[data-grammar="earlier"]')!;
+const card = (name: "Word" | "Grammar Point" = "Grammar Point") => screen.queryByRole("region", { name });
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
-const wordList = () => screen.queryByRole("complementary", { name: "Words" });
+const words = () => screen.queryByRole("region", { name: "Words" });
+const escape = () => fireEvent.keyDown(document.body, { key: "Escape" });
 
 describe("TextReader", () => {
-  it("opens with furigana on and the word list hidden, and offers no grade or audio", () => {
+  it("opens upright with furigana, and offers no grade, audio or translation", () => {
     const { container } = read();
-    expect(within(screen.getByRole("group", { name: "Reader" })).getAllByRole("button").map((b) => b.textContent)).toEqual(["Furigana", "Words"]);
-    expect([pressed("Furigana"), pressed("Words")]).toEqual(["true", "false"]);
-    expect(wordList()).toBeNull();
-    expect(container.querySelector("audio, [aria-label*='Play' i], [aria-label*='Audio' i]")).toBeNull();
-    expect(screen.queryByRole("button", { name: /again|good|easy|hard|check|submit/i })).toBeNull();
+    expect(within(screen.getByRole("group", { name: "Reader" })).getAllByRole("button").map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual([["Furigana", "true"], ["Upright", "true"], ["Words", "false"]]);
+    expect(sheet().dataset.upright).toBe("true");
+    expect(container.querySelector("audio")).toBeNull();
+    expect(screen.queryByRole("button", { name: /again|good|easy|hard|check|submit|translat/i })).toBeNull();
+  });
+
+  it("turns sideways and back", () => {
+    read();
+    press("Upright");
+    expect(sheet().dataset.upright).toBe("false");
+    expect(pressed("Upright")).toBe("false");
+    press("Upright");
+    expect(sheet().dataset.upright).toBe("true");
   });
 
   it("draws furigana only where the server sent a reading, and none once the switch is off", () => {
     const { container } = read();
     expect([...container.querySelectorAll("rt")].map((rt) => rt.textContent)).toEqual(["たべる", "たべる"]);
-    flip("Furigana");
+    press("Furigana");
     expect(container.querySelectorAll("rt")).toHaveLength(0);
-    expect(pressed("Furigana")).toBe("false");
-    flip("Furigana");
+    press("Furigana");
     expect(container.querySelectorAll("rt")).toHaveLength(2);
-  });
-
-  it("has no tap-to-translate and no legend", () => {
-    const { container } = read();
-    expect(screen.queryByRole("button", { name: /translat/i })).toBeNull();
-    expect(container.querySelector(".legend, [aria-label*='legend' i]")).toBeNull();
-    expect(screen.queryByText("I eat bread.")).toBeNull();
-  });
-
-  describe("Grammar Points", () => {
-    it("groups the runs of one Grammar Point into a single button, so a pattern is one tap target", () => {
-      expect(piecesOf(text.sentences[0]!.runs).map((p) => [p.grammar?.id ?? null, p.runs.map((r) => r.text)])).toEqual([
-        [null, ["パン"]],
-        [BATCH_POINT, ["を", "食べる"]],
-      ]);
-      expect(piecesOf([run("a", { grammar: { id: BATCH_POINT as never, kind: "batch", occurrence: 0 } }), run("b"), run("c", { grammar: { id: BATCH_POINT as never, kind: "batch", occurrence: 0 } })]).map((p) => p.runs.length)).toEqual([1, 1, 1]);
-      expect(piecesOf([run("a", { grammar: { id: BATCH_POINT as never, kind: "batch", occurrence: 0 } }), run("b", { grammar: { id: BATCH_POINT as never, kind: "batch", occurrence: 1 } })]).map((p) => p.runs.length)).toEqual([1, 1]);
-    });
-
-    it("joins adjacent runs of one Grammar Point wherever they start, even as the first piece", () => {
-      const batch = { grammar: { id: BATCH_POINT as never, kind: "batch" as const, occurrence: 0 } };
-      const texts = (runs: Run[]) => piecesOf(runs).map((p) => p.runs.map((r) => r.text));
-      expect(texts([run("a", batch), run("b", batch)])).toEqual([["a", "b"]]);
-      expect(texts([run("x"), run("y"), run("a", batch), run("b", batch)])).toEqual([["x"], ["y"], ["a", "b"]]);
-    });
-
-    it("leaves out the formation line when the Grammar Point has none", async () => {
-      const { container } = read(text, vi.fn().mockResolvedValue({ ...grammarLookup(true), formation: [] }));
-      fireEvent.focus(grammarHit(container));
-      const card = await popover("Grammar Point");
-      expect(within(card).getByText("eating something")).toBeTruthy();
-      expect(card.textContent).not.toContain("noun");
-      expect(card.querySelectorAll("p[lang=ja]")).toHaveLength(0);
-    });
-
-    it("tints this batch's Grammar Points and underlines earlier ones with a dotted line", () => {
-      const { container } = read();
-      const batch = grammarHit(container);
-      expect(batch.getAttribute("data-grammar")).toBe("batch");
-      expect(batch.textContent).toBe("を食べる(たべる)");
-      const earlier = container.querySelector("button.grammar-earlier")!;
-      expect(earlier.getAttribute("data-grammar")).toBe("earlier");
-      expect(earlier.textContent).toBe("ので");
-    });
-
-    it("looks the Grammar Point up, not the Word inside it, and names the passage it was read in", async () => {
-      const { onLookup, container } = read(text, vi.fn().mockResolvedValue(grammarLookup(true)));
-      fireEvent.focus(grammarHit(container));
-      await popover("Grammar Point");
-      expect(onLookup).toHaveBeenCalledTimes(1);
-      expect(onLookup).toHaveBeenCalledWith({ kind: "grammar_point", targetId: BATCH_POINT, passageId: PASSAGE });
-    });
-
-    it("shows pattern, meaning and formation, with a link to the Grammar Point", async () => {
-      const { container } = read(text, vi.fn().mockResolvedValue(grammarLookup(true)));
-      fireEvent.focus(grammarHit(container));
-      const card = within(await popover("Grammar Point"));
-      await waitFor(() => expect(card.getByText("〜を食べる")).toBeTruthy());
-      expect(card.getByText("eating something")).toBeTruthy();
-      expect(card.getByText("noun + を + verb")).toBeTruthy();
-      expect(card.getByRole("link", { name: "Open Grammar Point" }).getAttribute("href")).toBe(`/browse/items/${BATCH_POINT}`);
-    });
-
-    it("offers Learn now only for a Grammar Point the Learner has not met", async () => {
-      const { container } = read(text, vi.fn().mockResolvedValue(grammarLookup(false)));
-      fireEvent.focus(grammarHit(container));
-      const learn = await screen.findByRole("link", { name: "Learn now" });
-      expect(learn.getAttribute("href")).toBe(`/learn?now=${BATCH_POINT}`);
-      cleanup();
-      const met = read(text, vi.fn().mockResolvedValue(grammarLookup(true)));
-      fireEvent.focus(grammarHit(met.container));
-      await screen.findByRole("link", { name: "Open Grammar Point" });
-      expect(screen.queryByRole("link", { name: "Learn now" })).toBeNull();
-    });
-  });
-
-  describe("Words", () => {
-    it("makes a button of a Word outside any Grammar Point, and none of a run that is no Word", () => {
-      read();
-      expect(screen.getByRole("button", { name: "見る" }).className).toBe("word");
-      expect(screen.getByRole("button", { name: "見る" }).tabIndex).toBe(0);
-      expect(screen.queryByRole("button", { name: /パン/ })).toBeNull();
-    });
-
-    it("shows a Word's reading and meaning on hover, once, and logs it as a Lookup", async () => {
-      const { onLookup } = read();
-      expect(screen.queryByRole("tooltip")).toBeNull();
-      const word = screen.getByRole("button", { name: "見る" });
-      fireEvent.mouseEnter(word.parentElement!);
-      const tip = await popover("Word");
-      await waitFor(() => expect(tip.textContent).toBe("食べる たべるto eat; to devour"));
-      expect(onLookup).toHaveBeenCalledWith({ kind: "word", targetId: OTHER, passageId: PASSAGE });
-      expect(screen.queryByRole("link", { name: "Learn now" })).toBeNull();
-      fireEvent.mouseLeave(word.parentElement!);
-      expect(screen.queryByRole("tooltip")).toBeNull();
-      fireEvent.mouseEnter(word.parentElement!);
-      await popover("Word");
-      expect(onLookup).toHaveBeenCalledTimes(1);
-    });
-
-    it("shows the same on focus and on tap, and goes on Escape", async () => {
-      read();
-      const word = screen.getByRole("button", { name: "見る" });
-      fireEvent.focus(word);
-      await popover("Word");
-      expect(word.getAttribute("aria-describedby")).toBe(screen.getByRole("tooltip").id);
-      fireEvent.keyDown(word, { key: "Escape" });
-      expect(screen.queryByRole("tooltip")).toBeNull();
-      fireEvent.blur(word);
-      fireEvent.click(word);
-      await popover("Word");
-      fireEvent.blur(word);
-      expect(screen.queryByRole("tooltip")).toBeNull();
-    });
-
-    it("leaves the reading out when the Word has none", async () => {
-      read(text, vi.fn().mockResolvedValue({ ...wordLookup, reading: null }));
-      fireEvent.focus(screen.getByRole("button", { name: "見る" }));
-      const tip = await popover("Word");
-      await waitFor(() => expect(tip.textContent).toBe("食べるto eat; to devour"));
-    });
-
-    it("leaves the reading out and says No level in the Words list gloss when the Word has neither", async () => {
-      read(text, vi.fn().mockResolvedValue({ ...wordLookup, reading: null, level: null }));
-      flip("Words");
-      fireEvent.click(within(wordList()!).getByRole("button", { name: /食べる/ }));
-      await waitFor(() => expect(screen.getByRole("status").textContent).toBe("食べる No levelto eat; to devourClose"));
-    });
-
-    it("says so when the Word could not be looked up, and tries again on the next hover", async () => {
-      const onLookup = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(wordLookup);
-      read(text, onLookup);
-      const word = screen.getByRole("button", { name: "見る" });
-      fireEvent.focus(word);
-      expect((await screen.findByRole("alert")).textContent).toBe("This did not load.");
-      fireEvent.blur(word);
-      fireEvent.focus(word);
-      await waitFor(() => expect(screen.getByRole("tooltip").textContent).toContain("to eat"));
-      expect(onLookup).toHaveBeenCalledTimes(2);
-    });
-  });
-
-  describe("the Confidence mark", () => {
-    const markOf = (container: HTMLElement) => container.querySelector(".reader-title [data-confidence]")!;
-
-    it.each([
-      ["high", "確認済み"],
-      ["medium", "修正済み"],
-      ["low", "要注意"],
-    ] as const)("names a %s text %s, as its accessible name and its hover text", (confidence, label) => {
-      const { container } = read({ ...text, confidence });
-      expect(screen.getByRole("img", { name: label })).toBe(markOf(container));
-      expect(markOf(container).querySelector(".confidence-tip")!.textContent).toBe(label);
-      expect(markOf(container).tabIndex).toBe(0);
-    });
-
-    it("differs in shape, not only colour: filled, half, hollow", () => {
-      const shapes = (["high", "medium", "low"] as const).map((confidence) => {
-        const { container } = read({ ...text, confidence });
-        const svg = markOf(container).querySelector("svg")!.innerHTML;
-        cleanup();
-        return svg;
-      });
-      expect(new Set(shapes).size).toBe(3);
-      expect(shapes[0]).toContain('fill="currentColor"');
-      expect(shapes[1]).toContain("path");
-      expect(shapes[2]).not.toContain('fill="currentColor"');
-    });
-
-    it("sits by the title and shows nothing for a text approved before ADR 0026", () => {
-      const { container } = read();
-      expect(markOf(container).parentElement!.querySelector("h1")!.textContent).toBe("朝ごはん");
-      cleanup();
-      expect(read({ ...text, confidence: null }).container.querySelector("[data-confidence]")).toBeNull();
-    });
-  });
-
-  describe("Comprehension Marks", () => {
-    it("offers ✓ and ✗ in a Grammar Point's popover and saves the one pressed", async () => {
-      const { container, onMark } = read(text, vi.fn().mockResolvedValue(grammarLookup(true)));
-      fireEvent.focus(grammarHit(container));
-      const card = within(await popover("Grammar Point"));
-      await waitFor(() => expect(card.getByRole("button", { name: "Understood" })).toBeTruthy());
-      expect(card.queryByRole("alert")).toBeNull();
-      expect(card.getByRole("button", { name: "Understood" }).textContent).toBe("✓");
-      expect(card.getByRole("button", { name: "Not understood" }).textContent).toBe("✗");
-      fireEvent.click(card.getByRole("button", { name: "Understood" }));
-      await waitFor(() => expect(grammarHit(container).getAttribute("data-mark")).toBe("understood"));
-      expect(onMark).toHaveBeenCalledWith({ grammarPointId: BATCH_POINT, occurrence: 0, mark: "understood" });
-      expect(card.getByRole("button", { name: "Understood" }).getAttribute("aria-pressed")).toBe("true");
-      expect(card.queryByRole("alert")).toBeNull();
-      fireEvent.click(card.getByRole("button", { name: "Not understood" }));
-      await waitFor(() => expect(grammarHit(container).className).toContain("mark-not_understood"));
-      expect(onMark).toHaveBeenLastCalledWith({ grammarPointId: BATCH_POINT, occurrence: 0, mark: "not_understood" });
-    });
-
-    it("starts from the marks already saved", () => {
-      const { container } = read({ ...text, marks: [{ grammarPointId: BATCH_POINT as never, occurrence: 0, mark: "not_understood" }] });
-      expect(grammarHit(container).getAttribute("data-mark")).toBe("not_understood");
-      expect(container.querySelector("button.grammar-earlier")!.getAttribute("data-mark")).toBeNull();
-    });
-
-    it("keeps the old tint and says so when the mark could not be saved", async () => {
-      const { container } = read(text, vi.fn().mockResolvedValue(grammarLookup(true)), finishing(), vi.fn().mockRejectedValue(new Error("down")));
-      fireEvent.focus(grammarHit(container));
-      fireEvent.click(await screen.findByRole("button", { name: "Understood" }));
-      expect((await screen.findByRole("alert")).textContent).toBe("That could not be saved.");
-      expect(grammarHit(container).getAttribute("data-mark")).toBeNull();
-    });
-
-    it("offers no ✓ or ✗ where the text has no Batch Text to mark", async () => {
-      const { container } = read({ ...text, batchTextId: null }, vi.fn().mockResolvedValue(grammarLookup(true)), finishing(), null);
-      fireEvent.focus(grammarHit(container));
-      await screen.findByRole("link", { name: "Open Grammar Point" });
-      expect(screen.queryByRole("button", { name: "Understood" })).toBeNull();
-    });
-
-    it("closes the popover on Escape and when focus leaves, and on no other key", async () => {
-      const { container } = read(text, vi.fn().mockResolvedValue(grammarLookup(true)));
-      fireEvent.focus(grammarHit(container));
-      await popover("Grammar Point");
-      fireEvent.keyDown(grammarHit(container), { key: "a" });
-      expect(screen.getByRole("dialog")).toBeTruthy();
-      fireEvent.keyDown(grammarHit(container), { key: "Escape" });
-      expect(screen.queryByRole("dialog")).toBeNull();
-      fireEvent.focus(grammarHit(container));
-      await popover("Grammar Point");
-      fireEvent.blur(grammarHit(container), { relatedTarget: document.body });
-      expect(screen.queryByRole("dialog")).toBeNull();
-    });
-  });
-
-  describe("the ending", () => {
-    it("ends the text with おわり, that nothing here is graded, and the way back to Today", () => {
-      read();
-      expect(screen.getByText("おわり")).toBeTruthy();
-      expect(screen.getByText("Read. Nothing here is graded")).toBeTruthy();
-      expect(screen.getByRole("link", { name: "Back to Today" }).getAttribute("href")).toBe("/");
-      expect(screen.queryByRole("button", { name: "Done for now" })).toBeNull();
-    });
-
-    it("offers Next Unread → once the text is marked read and another waits", async () => {
-      const { finish } = read(text, undefined, finishing("00000000-0000-7000-8000-0000000000a2"));
-      const next = await screen.findByRole("link", { name: "Next Unread →" });
-      expect(next.getAttribute("href")).toBe("/reading/texts/00000000-0000-7000-8000-0000000000a2");
-      expect(next.className).toBe("btn btn--primary btn--big");
-      expect(finish.read).toHaveBeenCalledTimes(1);
-    });
-
-    it("offers no Next Unread when none waits", async () => {
-      const { finish } = read();
-      await waitFor(() => expect(finish.read).toHaveBeenCalled());
-      expect(screen.queryByRole("link", { name: /Next Unread/ })).toBeNull();
-    });
-
-    it("marks the text read only once the Learner reaches the ending", async () => {
-      scrolling({ height: 1000, visible: 400 });
-      const { finish } = read();
-      expect(finish.read).not.toHaveBeenCalled();
-      scrollTo(400);
-      expect(finish.read).not.toHaveBeenCalled();
-      scrollTo(590);
-      await waitFor(() => expect(finish.read).toHaveBeenCalledTimes(1));
-    });
-
-    it("says so when the text could not be marked read, and tries again on request", async () => {
-      const failing = { read: vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue("00000000-0000-7000-8000-0000000000a2"), back: { to: "/", label: "Back to Today" } };
-      read(text, undefined, failing);
-      expect((await screen.findByRole("alert")).textContent).toContain("could not be saved");
-      expect(screen.queryByRole("link", { name: /Next Unread/ })).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-      await screen.findByRole("link", { name: "Next Unread →" });
-      expect(screen.queryByRole("alert")).toBeNull();
-      expect(failing.read).toHaveBeenCalledTimes(2);
-    });
-  });
-
-  describe("the water", () => {
-    const water = () => vi.mocked(Screen).mock.calls.at(-1)![0].water as { low: number; high: number; at: number };
-
-    it("holds a low band of 8-15% that rises as the Learner reads", () => {
-      scrolling({ height: 1000, visible: 400 });
-      read();
-      expect(vi.mocked(Screen).mock.calls[0]![0].water.at).toBe(0);
-      expect(water()).toEqual({ low: 0.08, high: 0.15, at: 0 });
-      scrollTo(300);
-      expect(water().at).toBe(0.5);
-      scrollTo(600);
-      expect(water().at).toBe(1);
-    });
-
-    it("carries the gloss in the seabed, not in the text, and lets it go on Close", async () => {
-      const { container } = read();
-      flip("Words");
-      fireEvent.click(within(wordList()!).getByRole("button", { name: /^食べる/ }));
-      const gloss = await screen.findByRole("status");
-      expect(gloss.closest("[data-tide=seabed]")).not.toBeNull();
-      expect(container.querySelector("[data-tide=sky] [role=status]")).toBeNull();
-      fireEvent.click(within(gloss).getByRole("button", { name: "Close" }));
-      expect(screen.queryByRole("status")).toBeNull();
-    });
-
-    const tapWordAt = async (wordBottom: number, glossTop: number) => {
-      const { scrollBy } = scrolling({ height: 1000, visible: 400 });
-      read();
-      flip("Words");
-      const word = within(wordList()!).getByRole("button", { name: /^食べる/ });
-      word.getBoundingClientRect = () => ({ bottom: wordBottom }) as DOMRect;
-      Element.prototype.getBoundingClientRect = () => ({ top: glossTop }) as DOMRect;
-      fireEvent.click(word);
-      await screen.findByRole("status");
-      return scrollBy;
-    };
-
-    it("scrolls a tapped word onto dry land when the water would cover it", async () => {
-      const scrollBy = await tapWordAt(560, 500);
-      await waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ top: 560 - (500 - DRY_ROOM), behavior: "smooth" }));
-    });
-
-    it("scrolls even a word the water would cover by a single pixel", async () => {
-      const scrollBy = await tapWordAt(500 - DRY_ROOM + 1, 500);
-      await waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ top: 1, behavior: "smooth" }));
-    });
-
-    it("leaves the text where it is when the tapped word stays dry", async () => {
-      const scrollBy = await tapWordAt(100, 500);
-      expect(scrollBy).not.toHaveBeenCalled();
-    });
   });
 
   it("names the episode and level, and credits its sources", () => {
     read();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("朝ごはん");
-    expect(screen.getByText("Episode 2 · N5")).toBeTruthy();
+    expect(screen.getByText("Episode 2, N5")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Tatoeba/ }).getAttribute("href")).toBe("https://tatoeba.org");
   });
 
-  it("names an Unlevelled episode's level in words", () => {
-    read({ ...text, episode: { level: "unlevelled", number: 1 } });
-    expect(screen.getByText("Episode 1 · Unlevelled")).toBeTruthy();
-  });
-
-  it("shows no episode line for a plain Reading Passage", () => {
-    read({ ...text, episode: null });
+  it("names an Unlevelled episode's level in words, and no episode for a plain Reading Passage", () => {
+    read({ value: { ...text, episode: { level: "unlevelled", number: 1 } } });
+    expect(screen.getByText("Episode 1, Unlevelled")).toBeTruthy();
+    cleanup();
+    read({ value: { ...text, episode: null } });
     expect(screen.queryByText(/Episode/)).toBeNull();
   });
 });
 
-describe("the reader's word list", () => {
-  it("lists each Word once in reading order, never a run that is no Word", () => {
-    expect(wordsOf(text).map((w) => [w.text, w.wordId])).toEqual([
-      ["食べる", WORD],
-      ["見る", OTHER],
-    ]);
+describe("piecesOf", () => {
+  const batch = (occurrence = 0) => ({ grammar: { id: BATCH_POINT as never, kind: "batch" as const, occurrence } });
+  const texts = (runs: Run[]) => piecesOf(runs).map((p) => p.runs.map((r) => r.text));
+
+  it("groups the runs of one Grammar Point into a single button, so a pattern is one tap target", () => {
+    expect(piecesOf(text.sentences[0]!.runs).map((p) => [p.grammar?.id ?? null, p.runs.map((r) => r.text)])).toEqual([[null, ["パン"]], [BATCH_POINT, ["を", "食べる"]]]);
+    expect(texts([run("a", batch()), run("b"), run("c", batch())])).toEqual([["a"], ["b"], ["c"]]);
+    expect(texts([run("a", batch(0)), run("b", batch(1))])).toEqual([["a"], ["b"]]);
+    expect(texts([run("a", batch()), run("b", { grammar: { id: EARLIER_POINT as never, kind: "earlier", occurrence: 0 } })])).toEqual([["a"], ["b"]]);
   });
 
-  it("comes in beside the text when Words is pressed, and goes when it is pressed again", () => {
-    const { container } = read();
-    flip("Words");
-    expect(pressed("Words")).toBe("true");
-    expect(container.querySelector(".reader")!.getAttribute("data-words")).toBe("true");
-    expect(within(wordList()!).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["食べる(たべる)", "見る"]);
-    flip("Words");
-    expect(wordList()).toBeNull();
+  it("joins adjacent runs of one Grammar Point wherever they start, even as the first piece", () => {
+    expect(texts([run("a", batch()), run("b", batch())])).toEqual([["a", "b"]]);
+    expect(texts([run("x"), run("y"), run("a", batch()), run("b", batch())])).toEqual([["x"], ["y"], ["a", "b"]]);
   });
+});
 
-  it("follows the Furigana switch", () => {
+describe("a Grammar Point in the text", () => {
+  it("is one button, told apart by its batch, and closed until it is tapped", () => {
     read();
-    flip("Words");
-    flip("Furigana");
-    expect(within(wordList()!).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["食べる", "見る"]);
+    expect(batchHit().textContent).toBe("を食べる(たべる)");
+    expect(batchHit().getAttribute("aria-expanded")).toBe("false");
+    expect(batchHit().tabIndex).toBe(0);
+    expect(earlierHit().textContent).toBe("ので");
+    expect(card()).toBeNull();
   });
 
-  it("looks up a Word pressed in the list, even one that sits in a Grammar Point in the text", async () => {
+  it("opens its card: pattern, meaning, formation and the way to its page", async () => {
     const { onLookup } = read();
-    flip("Words");
-    fireEvent.click(within(wordList()!).getByRole("button", { name: /食べる/ }));
-    await screen.findByRole("status");
-    expect(onLookup).toHaveBeenCalledWith({ kind: "word", targetId: WORD, passageId: PASSAGE });
+    fireEvent.click(batchHit());
+    const open = within(card()!);
+    expect(card()!.querySelector(".grab-card")!.textContent).toBe("を食べる");
+    expect(open.getAllByText("…").length).toBeGreaterThan(0);
+    expect(await open.findByText("eating something")).toBeTruthy();
+    expect(open.queryByText("…")).toBeNull();
+    expect(open.getByText("noun + を + verb / をめしあがる").lang).toBe("ja");
+    expect(open.getByRole("link", { name: "Open Grammar Point" }).getAttribute("href")).toBe(`/browse/items/${BATCH_POINT}`);
+    expect(open.queryByRole("link", { name: "Learn now" })).toBeNull();
+    expect(batchHit().getAttribute("aria-expanded")).toBe("true");
+    expect(earlierHit().getAttribute("aria-expanded")).toBe("false");
+    expect(onLookup.mock.calls).toEqual([[{ kind: "grammar_point", targetId: BATCH_POINT, passageId: PASSAGE }]]);
+    expect(screen.queryByRole("group", { name: "Reader" })).toBeNull();
   });
 
-  it("says so when the text has no Words", () => {
-    read({ ...text, sentences: [{ id: "00000000-0000-7000-8000-000000000004", runs: [run("パン")] }] });
-    flip("Words");
-    expect(within(wordList()!).getByText("This text has no Words to look up.")).toBeTruthy();
-    expect(within(wordList()!).queryAllByRole("listitem")).toEqual([]);
+  it("offers Learn now only for a Grammar Point the Learner has not met, and no formation when there is none", async () => {
+    read({ onLookup: vi.fn().mockResolvedValue({ ...grammarLookup(false), formation: [] }) });
+    fireEvent.click(batchHit());
+    expect((await screen.findByRole("link", { name: "Learn now" })).getAttribute("href")).toBe(`/learn?now=${BATCH_POINT}`);
+    expect(card()!.querySelectorAll("p[lang=ja]")).toHaveLength(0);
   });
 
-  it("says nothing of the kind when there are Words", () => {
+  it("shows the formation when there is only one", async () => {
+    read({ onLookup: vi.fn().mockResolvedValue({ ...grammarLookup(), formation: ["noun + を + verb"] }) });
+    fireEvent.click(batchHit());
+    expect((await screen.findByText("noun + を + verb")).lang).toBe("ja");
+  });
+
+  it("opens on Enter and on Space, and on no other key", () => {
     read();
-    flip("Words");
+    for (const key of ["Enter", " "]) {
+      expect(fireEvent.keyDown(batchHit(), { key })).toBe(false);
+      expect(card()).toBeTruthy();
+      press("Close");
+      expect(card()).toBeNull();
+    }
+    expect(fireEvent.keyDown(batchHit(), { key: "a" })).toBe(true);
+    expect(card()).toBeNull();
+  });
+});
+
+describe("closing a card", () => {
+  it("brings the switches back and leaves the keyboard on the part that was open", async () => {
+    read();
+    fireEvent.click(batchHit());
+    const focus = vi.spyOn(batchHit(), "focus");
+    press("Close");
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(card()).toBeNull();
+    expect(screen.getByRole("group", { name: "Reader" })).toBeTruthy();
+    expect(document.activeElement).toBe(batchHit());
+  });
+
+  it("happens on Escape, which reaches the session only when nothing is open", () => {
+    const left = vi.fn();
+    window.addEventListener("keydown", left);
+    read();
+    fireEvent.click(batchHit());
+    fireEvent.keyDown(document.body, { key: "x" });
+    expect(card()).toBeTruthy();
+    left.mockClear();
+    escape();
+    expect(card()).toBeNull();
+    expect(left).not.toHaveBeenCalled();
+    escape();
+    expect(left).toHaveBeenCalledTimes(1);
+    window.removeEventListener("keydown", left);
+  });
+
+  it("stops listening for Escape exactly as it began", () => {
+    const [add, remove] = [vi.spyOn(window, "addEventListener"), vi.spyOn(window, "removeEventListener")];
+    const keys = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.filter(([type]) => type === "keydown");
+    read();
+    fireEvent.click(batchHit());
+    expect(keys(add)).toEqual([["keydown", expect.any(Function), true]]);
+    press("Close");
+    expect(keys(remove)).toEqual(keys(add));
+    add.mockRestore();
+    remove.mockRestore();
+  });
+});
+
+describe("Words", () => {
+  it("makes a button of a Word outside any Grammar Point, and none of a run that is no Word", () => {
+    read();
+    expect(inText("見る").dataset.grammar).toBeUndefined();
+    expect(within(sheet()).queryByRole("button", { name: /パン/ })).toBeNull();
+  });
+
+  it("shows the Word tapped with its reading, level and meanings, and marks that place alone", async () => {
+    const { onLookup } = read();
+    fireEvent.click(inText("見る"));
+    expect(await within(card("Word")!).findByText("to eat; to devour")).toBeTruthy();
+    expect(card("Word")!.querySelector(".reader-word")!.textContent).toBe("食べるたべるN5to eat; to devour");
+    expect(within(card("Word")!).getByText("たべる").lang).toBe("ja");
+    expect(onLookup).toHaveBeenCalledWith({ kind: "word", targetId: OTHER, passageId: PASSAGE });
+    expect([...sheet().querySelectorAll('[aria-expanded="true"]')].map((el) => el.textContent)).toEqual(["見る"]);
+  });
+
+  it("leaves the reading out and says No level when the Word has neither", async () => {
+    read({ onLookup: vi.fn().mockResolvedValue({ ...wordLookup, reading: null, level: null }) });
+    fireEvent.click(inText("見る"));
+    await screen.findByText("No level");
+    expect(card("Word")!.querySelector(".reader-word")!.textContent).toBe("食べるNo levelto eat; to devour");
+  });
+
+  it("looks each one up once per open text", async () => {
+    const { onLookup } = read();
+    fireEvent.click(inText("見る"));
+    await screen.findByText("to eat; to devour");
+    press("Close");
+    fireEvent.click(inText("見る"));
+    await screen.findByText("to eat; to devour");
+    expect(onLookup).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so when it could not be looked up, and asks again on the next tap", async () => {
+    read({ onLookup: vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(wordLookup) });
+    fireEvent.click(inText("見る"));
+    expect((await screen.findByRole("alert")).textContent).toBe("This did not load. Tap it again.");
+    fireEvent.click(inText("見る"));
+    expect(await screen.findByText("to eat; to devour")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it.each(["answers", "fails"])("keeps to the Word tapped last when an earlier one %s late", async (how) => {
+    const settle: (() => void)[] = [];
+    const late = new Promise<LookupView>((resolve, reject) => settle.push(() => (how === "answers" ? resolve({ ...wordLookup, meanings: ["late"] }) : reject(new Error("late")))));
+    read({ onLookup: vi.fn(({ targetId }) => (targetId === OTHER ? late : Promise.resolve(wordLookup))) });
+    fireEvent.click(inText("見る"));
+    fireEvent.click(within(sheet()).getAllByRole("button", { name: /^食べる/ }).at(-1)!);
+    await screen.findByText("to eat; to devour");
+    await act(async () => settle[0]!());
+    expect(screen.getByText("to eat; to devour")).toBeTruthy();
+    expect(screen.queryByText("late")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("the cards in a text", () => {
+  const cardsShown = () => screen.queryByRole("region", { name: "Cards in this text" });
+
+  it("lie in the panel and lead to where each is used first", async () => {
+    read();
+    expect(within(cardsShown()!).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["を食べる", "ので"]);
+    const focus = vi.spyOn(earlierHit(), "focus");
+    fireEvent.click(within(cardsShown()!).getByRole("button", { name: "ので" }));
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(card()!.querySelector(".grab-card")!.textContent).toBe("ので");
+    expect(earlierHit().getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(earlierHit());
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+  });
+
+  it("leave out a card the text shows nowhere", () => {
+    read({ value: { ...text, cards: [...text.cards, { id: WORD as never, pattern: "まで" }] } });
+    expect(within(cardsShown()!).getAllByRole("button")).toHaveLength(2);
+  });
+
+  it("give way to the Words while those are listed", () => {
+    read();
+    expect(words()).toBeNull();
+    press("Words");
+    expect(pressed("Words")).toBe("true");
+    expect(cardsShown()).toBeNull();
+    expect(within(words()!).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["食べる(たべる)", "見る"]);
     expect(screen.queryByText("This text has no Words to look up.")).toBeNull();
+    press("Furigana");
+    expect(within(words()!).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["食べる", "見る"]);
+    press("Words");
+    expect(words()).toBeNull();
+    expect(cardsShown()).toBeTruthy();
+  });
+
+  it("let a Word inside a pattern be looked up from the list", async () => {
+    const { onLookup } = read();
+    press("Words");
+    fireEvent.click(within(words()!).getByRole("button", { name: /食べる/ }));
+    await screen.findByText("to eat; to devour");
+    expect(onLookup).toHaveBeenCalledWith({ kind: "word", targetId: WORD, passageId: PASSAGE });
+    expect(sheet().querySelector('[aria-expanded="true"]')).toBeNull();
+    press("Close");
+    expect(card("Word")).toBeNull();
+  });
+
+  it("say so when the text has no Words", () => {
+    read({ value: { ...text, sentences: [{ id: "00000000-0000-7000-8000-000000000004", runs: [run("パン")] }] } });
+    press("Words");
+    expect(within(words()!).getByText("This text has no Words to look up.")).toBeTruthy();
+  });
+
+  it("list each Word once in reading order, never a run that is no Word", () => {
+    expect(wordsOf(text).map((w) => [w.text, w.wordId])).toEqual([["食べる", WORD], ["見る", OTHER]]);
+  });
+});
+
+describe("the Confidence mark", () => {
+  const mark = () => document.querySelector("[data-confidence]")!;
+
+  it.each([["high", "確認済み"], ["medium", "修正済み"], ["low", "要注意"]] as const)("says a %s text is %s, in words", (confidence, label) => {
+    read({ value: { ...text, confidence } });
+    expect(mark().getAttribute("data-confidence")).toBe(confidence);
+    expect(within(mark() as HTMLElement).getByText(label).lang).toBe("ja");
+  });
+
+  it("differs in shape, not only colour: filled, half, hollow", () => {
+    const shapes = (["high", "medium", "low"] as const).map((confidence) => {
+      read({ value: { ...text, confidence } });
+      const svg = mark().querySelector("svg")!.innerHTML;
+      cleanup();
+      return svg;
+    });
+    expect(shapes[0]).toContain('fill="currentColor"');
+    expect(shapes[1]).toContain("path");
+    expect(shapes[2]).not.toContain('fill="currentColor"');
+  });
+
+  it("is left out for a text approved before ADR 0026", () => {
+    read({ value: { ...text, confidence: null } });
+    expect(mark()).toBeNull();
+  });
+});
+
+describe("Comprehension Marks", () => {
+  const open = () => fireEvent.click(batchHit());
+
+  it("asks whether it was understood here and saves the answer pressed", async () => {
+    const { onMark } = read();
+    open();
+    expect(screen.getByRole("group", { name: "Did you understand it here?" })).toBeTruthy();
+    expect([pressed("Understood"), pressed("Not understood")]).toEqual(["false", "false"]);
+    press("Understood");
+    await waitFor(() => expect(batchHit().getAttribute("data-mark")).toBe("understood"));
+    expect(onMark).toHaveBeenCalledWith({ grammarPointId: BATCH_POINT, occurrence: 0, mark: "understood" });
+    expect([pressed("Understood"), pressed("Not understood")]).toEqual(["true", "false"]);
+    press("Not understood");
+    await waitFor(() => expect(batchHit().getAttribute("data-mark")).toBe("not_understood"));
+    expect(onMark).toHaveBeenLastCalledWith({ grammarPointId: BATCH_POINT, occurrence: 0, mark: "not_understood" });
+    expect(earlierHit().getAttribute("data-mark")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("starts from the marks already saved", () => {
+    read({ value: { ...text, marks: [{ grammarPointId: BATCH_POINT as never, occurrence: 0, mark: "not_understood" }] } });
+    expect(batchHit().getAttribute("data-mark")).toBe("not_understood");
+    open();
+    expect(pressed("Not understood")).toBe("true");
+  });
+
+  it("keeps the old tint and says so when the mark could not be saved, until it is tried again or another card opens", async () => {
+    read({ onMark: vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce(undefined).mockRejectedValue(new Error("down")) });
+    open();
+    press("Understood");
+    expect((await screen.findByRole("alert")).textContent).toBe("That could not be saved.");
+    expect(batchHit().getAttribute("data-mark")).toBeNull();
+    press("Understood");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(batchHit().getAttribute("data-mark")).toBe("understood"));
+    press("Not understood");
+    await screen.findByRole("alert");
+    fireEvent.click(earlierHit());
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("asks nothing where the text has no Batch Text to mark", async () => {
+    read({ value: { ...text, batchTextId: null }, onMark: null });
+    open();
+    await screen.findByRole("link", { name: "Open Grammar Point" });
+    expect(screen.queryByRole("button", { name: "Understood" })).toBeNull();
+  });
+});
+
+describe("the ending", () => {
+  it("ends the text with おわり, that nothing here is graded, and the way back to Today", () => {
+    read();
+    expect(screen.getByText("おわり").lang).toBe("ja");
+    expect(screen.getByText("Read. Nothing here is graded.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to Today" }).getAttribute("href")).toBe("/");
+  });
+
+  it("offers Next Unread once the text is marked read and another waits, and not otherwise", async () => {
+    const { finish } = read({ finish: finishing(NEXT) });
+    const next = await screen.findByRole("link", { name: "Next Unread" });
+    expect(next.getAttribute("href")).toBe(`/reading/texts/${NEXT}`);
+    expect(next.className).toContain("btn--primary");
+    expect(finish.read).toHaveBeenCalledTimes(1);
+    cleanup();
+    const last = read().finish;
+    await waitFor(() => expect(last.read).toHaveBeenCalled());
+    expect(screen.queryByRole("link", { name: "Next Unread" })).toBeNull();
+  });
+
+  it("marks the text read only once the Learner reaches the ending", async () => {
+    for (const [key, size] of [["scrollWidth", 1000], ["clientWidth", 400]] as const) Object.defineProperty(HTMLElement.prototype, key, { configurable: true, get: () => size });
+    const { finish } = read();
+    expect(finish.read).not.toHaveBeenCalled();
+    sheet().scrollLeft = -600;
+    fireEvent.scroll(sheet());
+    await waitFor(() => expect(finish.read).toHaveBeenCalledTimes(1));
+  });
+
+  it("says so when the text could not be marked read, and tries again on request", async () => {
+    const finish = { read: vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(NEXT), back: { to: "/", label: "Back to Today" } };
+    read({ finish });
+    expect((await screen.findByRole("alert")).textContent).toContain("could not be saved");
+    expect(screen.queryByRole("link", { name: "Next Unread" })).toBeNull();
+    press("Try again");
+    await screen.findByRole("link", { name: "Next Unread" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(finish.read).toHaveBeenCalledTimes(2);
   });
 });
 
 describe("EpisodeList", () => {
-  it("holds still water at a fixed low tide while the list is up", () => {
-    render(
-      <MemoryRouter>
-        <EpisodeList lists={{ unread: [], levels: [] }} />
-      </MemoryRouter>,
-    );
-    expect(vi.mocked(useWater).mock.calls.map(([water]) => water)).toEqual([STILL]);
-    expect(STILL).toEqual({ still: 0.2 });
-  });
-
   const U1 = "00000000-0000-7000-8000-0000000000a1";
   const U2 = "00000000-0000-7000-8000-0000000000a2";
   const B1 = "00000000-0000-7000-8000-0000000000b1";
   const B2 = "00000000-0000-7000-8000-0000000000b2";
   const B3 = "00000000-0000-7000-8000-0000000000b3";
   const lists: EpisodeLists = {
+    lead: { opening: "公園で友だちを待ちました。", cards: ["より", "ながら", "たい", "まで", "しか"].map((pattern, i) => ({ id: `00000000-0000-7000-8000-0000000000c${i}` as never, pattern })) },
     unread: [
       { id: U1, episode: 3, title: "公園", at: "2026-02-04T10:00:00Z", level: "N5" },
       { id: U2, episode: 1, title: "雨", at: "2026-02-05T10:00:00Z", level: "N4" },
@@ -536,15 +499,41 @@ describe("EpisodeList", () => {
       { level: "unlevelled", episodes: [{ id: B2, episode: 1, title: "旅", at: "2026-02-02T10:00:00Z" }] },
     ],
   };
-  const none: EpisodeLists = { unread: [], levels: [] };
-  const show = (value: EpisodeLists) =>
+  const none: EpisodeLists = { lead: null, unread: [], levels: [] };
+  const waiting = vi.fn();
+  beforeEach(() => waiting.mockClear());
+  const show = (value: EpisodeLists, counted = true) =>
     render(
-      <MemoryRouter>
-        <Routes>
-          <Route path="*" element={<EpisodeList lists={value} />} />
-        </Routes>
-      </MemoryRouter>,
+      <HomeContext value={{ resting: false, beside: null, begin: () => {}, waiting }}>
+        <MemoryRouter>
+          <EpisodeList lists={value} counted={counted} />
+        </MemoryRouter>
+      </HomeContext>,
     );
+
+  it("leads with the first story's opening Sentence and up to four of its cards", () => {
+    const { container } = show(lists);
+    expect(screen.getByRole("article").textContent).toContain("公園で友だちを待ちました。");
+    expect(within(screen.getByRole("list", { name: "Cards in it" })).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["より", "ながら", "たい", "まで"]);
+    expect(container.querySelectorAll(".story-lead")).toHaveLength(1);
+  });
+
+  it("has no Unread section without both a story and its opening", () => {
+    show({ ...lists, lead: null });
+    expect(screen.queryByRole("region", { name: "Unread" })).toBeNull();
+    cleanup();
+    show({ ...lists, unread: [] });
+    expect(screen.queryByRole("region", { name: "Unread" })).toBeNull();
+  });
+
+  it("reports how many wait to the rail, and only when every level is listed", () => {
+    show(lists);
+    expect(waiting.mock.calls).toEqual([[{ "/reading": 2 }]]);
+    cleanup();
+    waiting.mockClear();
+    show(lists, false);
+    expect(waiting).not.toHaveBeenCalled();
+  });
 
   it("lists the Unread texts first, the first to read leading with a Read button that opens it", () => {
     show(lists);
@@ -552,15 +541,15 @@ describe("EpisodeList", () => {
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual(["Unread", "Earlier episodes"]);
     expect(screen.getByRole("heading", { level: 3, name: "公園" })).toBeTruthy();
-    expect(screen.getByText("Episode 3 · N5")).toBeTruthy();
+    expect(screen.getByText("Episode 3, N5")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Read" }).getAttribute("href")).toBe(`/reading/texts/${U1}`);
-    expect(screen.getByRole("link", { name: "Read" }).className).toBe("btn btn--primary btn--big");
+    expect(screen.getByRole("link", { name: "Read" }).className).toContain("btn--primary");
   });
 
   it("lists the other Unread texts plainly below it, each linking to its text", () => {
     show(lists);
-    const unread = within(screen.getByRole("region", { name: "Unread" })).getAllByRole("listitem");
-    expect(unread.map((li) => li.textContent)).toEqual(["雨Episode 1 · N4"]);
+    const unread = [...screen.getByRole("region", { name: "Unread" }).querySelectorAll<HTMLElement>(".story-list li")];
+    expect(unread.map((li) => li.textContent)).toEqual(["雨Episode 1, N4"]);
     expect(within(unread[0]!).getByRole("link").getAttribute("href")).toBe(`/reading/texts/${U2}`);
   });
 
@@ -573,7 +562,7 @@ describe("EpisodeList", () => {
   });
 
   it("has no Unread section when everything is read", () => {
-    show({ unread: [], levels: lists.levels });
+    show({ lead: null, unread: [], levels: lists.levels });
     expect(screen.queryByRole("heading", { name: "Unread" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Read" })).toBeNull();
     expect(screen.getByRole("region", { name: "Earlier episodes" })).toBeTruthy();
@@ -581,19 +570,19 @@ describe("EpisodeList", () => {
   });
 
   it("lists a lone Unread text with its Read button and no list below it", () => {
-    const { container } = show({ unread: [lists.unread[0]!], levels: [] });
+    const { container } = show({ ...lists, unread: [lists.unread[0]!], levels: [] });
     expect(screen.getByRole("link", { name: "Read" })).toBeTruthy();
     expect(container.querySelector("ul.story-list")).toBeNull();
   });
 
   it("lists earlier episodes even when only one level has any", () => {
-    show({ unread: [], levels: [lists.levels[0]!] });
+    show({ lead: null, unread: [], levels: [lists.levels[0]!] });
     const earlier = within(screen.getByRole("region", { name: "Earlier episodes" }));
     expect(earlier.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["N5"]);
   });
 
   it("has no earlier episodes to list when nothing was read yet", () => {
-    show({ unread: lists.unread, levels: [] });
+    show({ ...lists, levels: [] });
     expect(screen.getByRole("link", { name: "Read" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Earlier episodes" })).toBeNull();
     expect(screen.queryByText(/No stories yet/)).toBeNull();

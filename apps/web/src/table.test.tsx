@@ -38,10 +38,10 @@ const shell: Shell = {
     entry("/", "Today", { place: "home" }),
     entry("/reviews", "Reviews", { session: true, look: "karuta" }),
     entry("/learn", "Learn", { session: true }),
-    entry("/reading", "Reading"),
+    entry("/reading", "Reading", { place: "practice", look: "karuta", session: ["/reading/texts/:id"] }),
     entry("/browse", "Library", { place: "library" }),
   ],
-  routes: [{ path: "/reading", component: Where }],
+  routes: ["/reading", "/reading/texts/:id", "/browse"].map((path) => ({ path, component: Where })),
   widgets: [
     { slot: "home", component: Game },
     { slot: "home-beside", component: () => <p>next up</p> },
@@ -97,10 +97,36 @@ describe("Today as the karuta table", () => {
     expect(rail()).toBeTruthy();
   });
 
-  it("goes to a place without loading the page again, where the old frame still stands", async () => {
+  it("goes to a karuta place without loading the page again, keeping the frame, the rail and its counts", async () => {
     const { container } = open();
-    await act(async () => void fireEvent.click(within(rail()!).getByRole("link", { name: "Read" })));
+    await press("one");
+    await act(async () => void fireEvent.click(within(rail()!).getByRole("link", { name: "Read, 2 waiting" })));
     expect(screen.getByText("at /reading")).toBeTruthy();
+    expect(container.querySelector(".karuta")).toBeTruthy();
+    expect(within(rail()!).getAllByRole("link").map((a) => a.getAttribute("aria-current"))).toEqual([null, null, "page", null]);
+    expect(within(rail()!).getByRole("link", { name: "Read, 2 waiting" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Levels" })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+
+  it("takes the rail away on the screens a place names as its session, and gives the way out", () => {
+    const { container } = open("/reading/texts/7");
+    expect(screen.getByText("at /reading/texts/7")).toBeTruthy();
+    expect(container.querySelector(".karuta")).toBeTruthy();
+    expect(rail()).toBeNull();
+    expect(screen.getByRole("link", { name: /Done for now/ })).toBeTruthy();
+  });
+
+  it("stands without the rail for a visitor on a karuta place", () => {
+    const { container } = open("/reading", { state: "out" });
+    expect(container.querySelector(".karuta")).toBeTruthy();
+    expect(rail()).toBeNull();
+  });
+
+  it("goes to a place that has not moved yet in the old frame", async () => {
+    const { container } = open();
+    await act(async () => void fireEvent.click(within(rail()!).getByRole("link", { name: "Cards" })));
+    expect(screen.getByText("at /browse")).toBeTruthy();
     expect(container.querySelector(".tide-sea")).toBeTruthy();
     expect(container.querySelector(".karuta")).toBeNull();
   });

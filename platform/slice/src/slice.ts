@@ -11,6 +11,8 @@ export type Place = (typeof PLACES)[number];
 
 const text = (max: number) => z.string().min(1).max(max).refine((s) => s.trim() === s, "must not be blank or padded");
 
+const routePath = z.string().regex(/^\/[A-Za-z0-9\-_/:*]{0,200}$/, "must be an absolute path");
+
 const NavEntrySchema = z.strictObject({
   label: text(40),
   path: z.string().regex(/^\/[A-Za-z0-9\-_/]{0,200}$/, "must be an absolute path"),
@@ -18,7 +20,7 @@ const NavEntrySchema = z.strictObject({
   blurb: text(200),
   rank: z.number().int().min(-1000).max(1000).optional(),
   glyph: text(4).optional(),
-  session: z.boolean().optional(),
+  session: z.union([z.boolean(), z.array(routePath).min(1).max(20)]).optional(),
   look: z.literal("karuta").optional(),
 });
 export type NavEntry = z.infer<typeof NavEntrySchema>;
@@ -27,7 +29,7 @@ const isFunction = (v: unknown) => typeof v === "function";
 const isComponent = (v: unknown) => isFunction(v) || (typeof v === "object" && v !== null && "$$typeof" in v);
 
 const WebRouteSchema = z.strictObject({
-  path: z.string().regex(/^\/[A-Za-z0-9\-_/:*]{0,200}$/, "must be an absolute path"),
+  path: routePath,
   component: z.custom<ComponentType>(isComponent, "must be a component"),
 });
 const WidgetSchema = z.strictObject({

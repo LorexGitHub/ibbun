@@ -22,7 +22,7 @@ describe("the reading slice in a trial", () => {
     expect(text.title).toBe("日曜日の公園");
     const wordId = text.sentences[0].runs[0].wordId;
     expect(await (await api.request("/lookups", send("POST", { kind: "word", targetId: wordId, passageId }))).json()).toMatchObject({ label: "私", meanings: ["I, me"] });
-    expect(await (await api.request("/episodes")).json()).toEqual({ unread: [], levels: [] });
+    expect(await (await api.request("/episodes")).json()).toEqual({ lead: null, unread: [], levels: [] });
   });
 
   it("has a Practice Text ready at once when the level is cleared, up to the daily limit", async () => {

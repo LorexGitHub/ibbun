@@ -36,7 +36,14 @@ describe("slices", () => {
     expect(defineSlice({ name: "learn", nav: { ...nav, rank: 1, glyph: "学", session: true } }).nav?.rank).toBe(1);
   });
 
+  it("lets a slice name which of its screens are a session", () => {
+    const session = ["/learn/texts/:id"];
+    expect(defineSlice({ name: "learn", nav: { ...nav, session } }).nav?.session).toEqual(session);
+  });
+
   it.each([
+    ["no session screen in its list", { ...nav, session: [] }],
+    ["a relative session screen", { ...nav, session: ["texts/:id"] }],
     ["an unknown place", { ...nav, place: "moon" }],
     ["an unknown key", { ...nav, icon: "x" }],
     ["a whitespace-only label", { ...nav, label: "   " }],

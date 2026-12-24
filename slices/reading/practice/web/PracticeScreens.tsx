@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { Button, State } from "@ibbun/ui";
+import { Button, State, TableScreen } from "@ibbun/ui";
 import { SHOWCASE_NO_TEXTS, type JlptLevel } from "@ibbun/shared";
 import { ANY, LENGTHS, PASSAGE_TYPES, TOPICS, type Library, type PracticeOptions, type PracticeResult } from "../contract.ts";
 import { Shown, TextShown, useLoaded } from "../../web/screens.tsx";
@@ -86,8 +86,11 @@ const LibraryList = ({ library }: { library: Library }) => (
     <ul>
       {library.texts.map((t) => (
         <li key={t.id}>
-          {t.title ? <Link to={`/reading/practice/${t.id}`}><span lang="ja">{t.title}</span></Link> : "Still being made"} · {t.level} · {t.passageType}
-          {t.topic && <> · <span lang="ja">{t.topic}</span></>}
+          {t.title ? <Link to={`/reading/practice/${t.id}`} lang="ja">{t.title}</Link> : <span>Still being made</span>}
+          <small>
+            {t.level}, {t.passageType}
+            {t.topic && <>, <span lang="ja">{t.topic}</span></>}
+          </small>
         </li>
       ))}
     </ul>
@@ -100,6 +103,7 @@ export const PracticeScreen = () => {
   const options = useLoaded(loadOptions, `options:${round}`);
   const library = useLoaded(loadLibrary, `library:${round}`);
   return (
+    <TableScreen>
     <section className="practice-texts">
       <h1>Practice texts</h1>
       <Shown loaded={options} inline>
@@ -119,6 +123,7 @@ export const PracticeScreen = () => {
         </Shown>
       </section>
     </section>
+    </TableScreen>
   );
 };
 
