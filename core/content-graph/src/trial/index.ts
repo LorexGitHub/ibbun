@@ -2,7 +2,7 @@ import type { StudyItemId } from "@ibbun/shared";
 import { FIXTURE_PROVENANCE_ID, n5Fixture } from "../fixture/n5.ts";
 import type { Graph } from "../graph.ts";
 import type { Token } from "../schema.ts";
-import { TRIAL_TEXTS, TRIAL_WORDS, type TrialText } from "./texts.ts";
+import { TRIAL_TEXTS, TRIAL_WORDS, type TrialText, type TrialWord } from "./texts.ts";
 
 export type TrialContent = { graph: Graph; passageIds: string[] };
 
@@ -10,18 +10,25 @@ const MARKED = /^([^{]+)(?:\{(.+)\})?$/;
 const PIECE = /[^ {]+(?:\{[^}]+\})?/g;
 
 const life = { approval: "approved" as const, retired: false, provenanceId: FIXTURE_PROVENANCE_ID };
+const only = { position: 0, ...life };
+const allLevelled = { unlevelledWordCount: 0, ...life };
 
 type Piece = { token: Token; point: string | undefined };
+
+const readingOf = (surface: string, word: TrialWord | undefined): string => {
+  if (!word) return surface;
+  const [lemma, reading, , asWritten = lemma === surface ? reading : surface] = word;
+  return asWritten;
+};
 
 const piecesOf = (line: string): Piece[] => {
   let end = 0;
   return line.match(PIECE)!.map((piece) => {
     const [, surface, point] = MARKED.exec(piece)!;
-    const [lemma, reading, , surfaceReading] = TRIAL_WORDS[surface!] ?? [surface!, surface!];
+    const word = TRIAL_WORDS[surface!];
     const start = end;
     end += surface!.length;
-    const spoken = surfaceReading ?? (lemma === surface ? reading : surface!);
-    return { token: { surface: surface!, reading: spoken, lemma, partOfSpeech: [], conjugationForm: null, start, end }, point };
+    return { token: { surface: surface!, reading: readingOf(surface!, word), lemma: word ? word[0] : surface!, partOfSpeech: [], conjugationForm: null, start, end }, point };
   });
 };
 
@@ -38,9 +45,9 @@ export const trialContent = (): TrialContent => {
     words.set(form, id);
     graph.word.push({ id, priorityTags: [], usuallyKana: false, ...life });
     graph.levelCandidate.push({ id: next(), studyItemId: id, level: "N5", kind: "editorial", ...life });
-    graph.wordForm.push({ id: next(), wordId: id, position: 0, text: form, ...life });
-    graph.wordReading.push({ id: next(), wordId: id, position: 0, text: reading, pitchAccent: null, ...life });
-    graph.wordSense.push({ id: next(), wordId: id, position: 0, partsOfSpeech: [], glosses: [gloss], ...life });
+    graph.wordForm.push({ id: next(), wordId: id, text: form, ...only });
+    graph.wordReading.push({ id: next(), wordId: id, text: reading, pitchAccent: null, ...only });
+    graph.wordSense.push({ id: next(), wordId: id, partsOfSpeech: [], glosses: [gloss], ...only });
     return id;
   };
 
@@ -61,7 +68,7 @@ export const trialContent = (): TrialContent => {
       const pieces = piecesOf(japanese);
       const sentenceId = next();
       const tokens = pieces.map((p) => p.token);
-      graph.sentence.push({ id: sentenceId, text: tokens.map((t) => t.surface).join(""), translationEn, tokens, unlevelledWordCount: 0, ...life });
+      graph.sentence.push({ id: sentenceId, text: tokens.map((t) => t.surface).join(""), translationEn, tokens, ...allLevelled });
       graph.passageContainsSentence.push({ id: next(), passageId: id, sentenceId, position, speaker: null, ...life });
       for (const piece of pieces) link(sentenceId, piece);
     });

@@ -15,9 +15,9 @@ describe("the Learner of a trial", () => {
   it("is logged in as a plain Learner that only this memory knows", async () => {
     const { memory, auth, client } = await setUp();
     const session = await client.session();
-    if (!session.ok || !session.data) throw new Error("the trial has no session");
-    const { learnerId } = session.data;
-    expect(LearnerId.safeParse(learnerId).success).toBe(true);
+    const id = LearnerId.safeParse(session.ok && session.data?.learnerId);
+    if (!id.success) throw id.error;
+    const learnerId = id.data;
     expect(session).toEqual({ ok: true, data: { learnerId, email: "trial@ibbun.invalid", role: "learner" } });
     expect(await auth.sessions.resolve(new Headers())).toEqual({ learnerId, role: "learner" });
     expect((await learnersIn(memory).get(learnerId))!.email).toBe("trial@ibbun.invalid");

@@ -25,7 +25,7 @@ export const inAppPath = (event: MouseEvent, origin: string): string | null => {
   return to === origin && !DOORS.includes(pathname) ? pathname + search + hash : null;
 };
 
-export const useTrialShell = (port: TrialPort = NO_TRIAL): { trial: Trial; visit: number; leave: TrialPort["leave"] } => {
+export const useTrialShell = (port: TrialPort = NO_TRIAL): { trial: Trial; visit: number; end: (() => void) | undefined } => {
   const { pathname, search, key } = useLocation();
   const navigate = useNavigate();
   const opened = useRef(false);
@@ -63,5 +63,5 @@ export const useTrialShell = (port: TrialPort = NO_TRIAL): { trial: Trial; visit
     }),
     [active, navigate, port],
   );
-  return { trial, visit, leave: port.leave };
+  return { trial, visit, end: active ? () => port.leave("/") : undefined };
 };

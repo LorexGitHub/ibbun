@@ -16,7 +16,7 @@ export const TryWholeApp = () => {
   };
   return (
     <>
-      <Button onClick={() => dialog.current?.showModal()}>Try the whole app</Button>
+      <Button onClick={() => dialog.current!.showModal()}>Try the whole app</Button>
       <dialog ref={dialog} className="try-dialog" aria-labelledby="try-title">
         <h2 id="try-title">Try without an account?</h2>
         <p>
@@ -31,7 +31,7 @@ export const TryWholeApp = () => {
           <Button variant="primary" disabled={busy} onClick={() => void enter()}>
             Try without saving
           </Button>
-          <Button onClick={() => dialog.current?.close()}>Cancel</Button>
+          <Button onClick={() => dialog.current!.close()}>Cancel</Button>
         </div>
       </dialog>
     </>

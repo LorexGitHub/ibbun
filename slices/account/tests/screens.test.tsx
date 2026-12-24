@@ -210,9 +210,10 @@ describe("the trial of the whole app", () => {
       "You're trying ibbun without an account. Nothing you do is saved: when you close or reload the page, your progress is gone. Sign up any time to keep it.",
     );
     expect(start).not.toHaveBeenCalled();
+    const enter = screen.getByRole("button", { name: "Try without saving" }) as HTMLButtonElement;
+    expect(enter.disabled).toBe(false);
     press("Try without saving");
     expect(start).toHaveBeenCalledOnce();
-    const enter = screen.getByRole("button", { name: "Try without saving" }) as HTMLButtonElement;
     expect(enter.disabled).toBe(true);
     begun();
     await waitFor(() => expect(enter.disabled).toBe(false));

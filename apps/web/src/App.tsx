@@ -81,10 +81,21 @@ const Screens = ({ shell, who, session, showcase }: { shell: Shell; who: Who; se
   );
 };
 
+const useSignOut = (setWho: (who: Who) => void, endTrial: (() => void) | undefined) => {
+  const navigate = useNavigate();
+  return async () => {
+    if (endTrial) return endTrial();
+    const result = await client.signOut();
+    if (!result.ok) return void toast.error("You're still logged in.", { description: result.message });
+    setWho({ state: "out" });
+    navigate("/");
+    toast("Logged out. See you next time.");
+  };
+};
+
 export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell; initialWho?: Who; showcase?: boolean; trial?: TrialPort }) => {
   const { pathname, key } = useLocation();
-  const navigate = useNavigate();
-  const { trial, visit, leave } = useTrialShell(port);
+  const { trial, visit, end } = useTrialShell(port);
   const [fetched, setWho] = useWho(key);
   const who = initialWho ?? fetched;
   const nav = visibleTo(shell.nav, who);
@@ -95,14 +106,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   useEffect(() => onGoTo(openMenu), [openMenu]);
   useSystemModeSync();
 
-  const signOut = async () => {
-    if (trial.active) return leave("/");
-    const result = await client.signOut();
-    if (!result.ok) return void toast.error("You're still logged in.", { description: result.message });
-    setWho({ state: "out" });
-    navigate("/");
-    toast("Logged out. See you next time.");
-  };
+  const signOut = useSignOut(setWho, end);
 
   const map = who.state === "in" && !session;
   const dock = map ? <AppDock entries={dockEntries(nav)} /> : undefined;
