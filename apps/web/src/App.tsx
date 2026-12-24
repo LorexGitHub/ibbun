@@ -68,7 +68,7 @@ const LogInFirst = () => {
   return <Navigate replace to={`/login?next=${encodeURIComponent(pathname + search)}`} />;
 };
 
-const Screens = ({ shell, who, session, showcase }: { shell: Shell; who: Who; session: NavEntry | undefined; showcase: boolean }) => {
+const Screens = ({ shell, who, session, showcase }: { shell: Shell; who: Who; session: NavEntry | undefined; showcase: boolean | undefined }) => {
   if (who.state === "loading" && showcase) return <WakingDatabase />;
   if (session && who.state === "out") return <LogInFirst />;
   return (
@@ -81,7 +81,7 @@ const Screens = ({ shell, who, session, showcase }: { shell: Shell; who: Who; se
   );
 };
 
-export const App = ({ shell, initialWho, showcase = false, trial: port }: { shell: Shell; initialWho?: Who; showcase?: boolean; trial?: TrialPort }) => {
+export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell; initialWho?: Who; showcase?: boolean; trial?: TrialPort }) => {
   const { pathname, key } = useLocation();
   const navigate = useNavigate();
   const { trial, visit, leave } = useTrialShell(port);
