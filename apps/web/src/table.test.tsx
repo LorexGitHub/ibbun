@@ -46,7 +46,7 @@ const shell: Shell = {
     { slot: "home-beside", component: () => <p>next up</p> },
   ],
 };
-const open = (path = "/", who = learner, nav = shell.nav) =>
+const open = (path = "/", who: Who = learner, nav = shell.nav) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <App shell={{ ...shell, nav }} initialWho={who} />
