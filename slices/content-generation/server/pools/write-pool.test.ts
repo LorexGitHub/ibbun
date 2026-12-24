@@ -70,6 +70,17 @@ describe("writePool", () => {
     expect(prompts[1]).toContain("本を読みます。: unnatural");
   });
 
+  it("allows an example of exactly 30 characters", async () => {
+    const long = `${"あ".repeat(29)}。`;
+    const { llm } = answering({ ...pool, examples: [long, "海へ行きます。", "水を飲みます。"] });
+    expect((await writePool(llm, facts, clean, new Set())).pool?.examples).toContain(long);
+  });
+
+  it("charges nothing for a review when no example passed", async () => {
+    const { llm } = answering(pool);
+    expect((await writePool(llm, facts, async () => ["no"], new Set())).costUsd).toBe(1.5);
+  });
+
   it("claims its examples, so a later point cannot reuse them", async () => {
     const used = new Set<string>();
     await writePool(answering(pool).llm, facts, clean, used);

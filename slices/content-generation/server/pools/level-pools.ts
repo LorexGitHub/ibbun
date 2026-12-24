@@ -16,10 +16,10 @@ export type LevelPools = { pools: PointPools; studyable: number; refused: string
 type Studyable = { key: string; rule: MatcherRule; facts: PointFacts };
 type Token = Row<"sentence">["tokens"][number];
 
-const storedTokens = async (nlp: Nlp, text: string): Promise<Token[]> => {
+export const storedTokens = async (nlp: Nlp, text: string): Promise<Token[]> => {
   let start = 0;
   return (await nlp.tokenize(text)).map((token) => {
-    const stored = { surface: token.surface, reading: token.reading, lemma: token.lemma, partOfSpeech: [...token.partOfSpeech], conjugationForm: token.conjugation?.form ?? null, start, end: start + token.surface.length };
+    const stored = { surface: token.surface, reading: token.reading, lemma: token.lemma, partOfSpeech: [...token.partOfSpeech], conjugationForm: token.conjugation ? token.conjugation.form : null, start, end: start + token.surface.length };
     start = stored.end;
     return stored;
   });

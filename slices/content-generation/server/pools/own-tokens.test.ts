@@ -15,6 +15,12 @@ describe("wordsBeside", () => {
     expect(surfaces(wordsBeside({ pattern: [{ lemma: "高い" }] }, [token("高く", "高い", 0), not]))).toEqual([]);
   });
 
+  it("keeps a content ない, and another helper", () => {
+    const content = { ...token("ない", "ない", 0), partOfSpeech: ["形容詞", "一般"] };
+    const helper = { ...token("いる", "いる", 2), partOfSpeech: ["動詞", "非自立可能"] };
+    expect(surfaces(wordsBeside({ pattern: [{ lemma: "だけ" }] }, [content, helper]))).toEqual(["ない", "いる"]);
+  });
+
   it("keeps the words in a gap, which are not the Grammar Point", () => {
     const rule = { pattern: [{ lemma: "春" }, { gap: 2 }, { lemma: "です" }] as [{ lemma: string }, { gap: number }, { lemma: string }] };
     expect(surfaces(wordsBeside(rule, spring))).toEqual(["ごろ"]);
