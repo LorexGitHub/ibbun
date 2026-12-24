@@ -212,6 +212,7 @@ describe("the trial of the whole app", () => {
     expect(start).not.toHaveBeenCalled();
     const enter = screen.getByRole("button", { name: "Try without saving" }) as HTMLButtonElement;
     expect(enter.disabled).toBe(false);
+    expect(screen.queryByRole("alert")).toBeNull();
     press("Try without saving");
     expect(start).toHaveBeenCalledOnce();
     expect(enter.disabled).toBe(true);
