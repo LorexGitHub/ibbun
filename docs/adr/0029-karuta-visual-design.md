@@ -1,0 +1,83 @@
+# ADR 0029: Karuta, sentences are read and Grammar Points are taken
+
+- Status: Accepted
+- Date: 2026-12-24
+- Supersedes: [ADR 0024](0024-tide-visual-design.md) (Tide), one screen at a time as each is rebuilt
+- Builds on: [ADR 0001](0001-fsrs-6-and-anki-style-mastery.md), [ADR 0020](0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md), [ADR 0027](0027-batch-text-every-n-learn-batches.md)
+
+## Context
+
+The owner found Tide not Japanese enough: Japanese type on a Western layout. Twenty-five directions, flat and 3D, were sketched on Today and the owner picked **karuta**. It was then carried across Today, Reviews, Learn, the writing of a Batch Text, Reading and the Library as a clickable prototype, which the owner approved on 2026-12-24.
+
+The generated Sentences and texts are the point of ibbun, and in Tide they shared the screen with a number and a sea. In karuta a card is read out and the players take the card that matches it, so the Sentence comes first by the rules of the game.
+
+The prototypes are in `slices/dashboard/web/prototype/` on the `prototype/ui-refresh` branch: `pnpm prototype:karuta` for this one, `pnpm prototype:ideas` for the twenty-five. They are throwaway code and never merge.
+
+## Decision
+
+**The rule.** A Sentence is a **reading card** (読み札): large, upright, on paper with a green edge. A Grammar Point is a **grab card** (取り札): its pattern alone, handwritten. No screen shows a Grammar Point without a Sentence or a way to its Sentences.
+
+These are names for how things look. The domain terms in [CONTEXT.md](../../CONTEXT.md) do not change: code, issues and data still say Sentence, Example and Grammar Point.
+
+**Screens.**
+
+- **Today** is the mat. The first due Review is on it, ready to answer. Under it are the next Unread text and the next Learn batch. Both step away once the Learner starts.
+- **Reviews** use the same mat. After an answer the full Sentence stays until **Next**, and **Another sentence** shows the Grammar Point's other approved Examples. That is reading, never a Review.
+- **Learn** shows the grab card with approved Examples first, without their translations. Turning the card shows the meaning, formation, Japanese Explanation and translations. A point with a single approved Example shows that one.
+- **Writing** shows the Batch Text's Grammar Points on the mat while it is generated. The states shown are the job's real states. If the text is late, the Learner is told and moves on, as today.
+- **Reading** sets a text upright, right to left, with a switch to sideways. Highlighting, Lookups, Comprehension Marks and Confidence work as they do now.
+- **Library** is a box of cards. New Grammar Points lie face down, with their pattern and meaning printed below. A Grammar Point's page leads with its Sentences and the texts it was met in.
+
+**Tapping and typing.** Taking a card is recognition, which is easier than recall, so it must not stand in for typing everywhere:
+
+| Where | Answer |
+|---|---|
+| Learn's quiz | Tap |
+| Reviews of a Learning or Relearning Grammar Point | Tap |
+| Reviews of a Young or Mature Grammar Point | Cards face down, type |
+
+- A Learner can turn the cards face down at any time and type everything. They can't turn them up for a Young or Mature point.
+- Wrap-Up and Ghosts follow the Mastery the point had when the session began.
+- The Review log records whether an answer was tapped or typed, as an additive field in the Review's detail. The scheduler treats both as a pass or fail (ADR 0001). With the field in the log, the rule can be judged on real data and changed by replaying it.
+
+**Which cards lie on the mat.** A card that also fits the Sentence would mark a right answer as a miss, so:
+
+- The server picks up to eight cards. It never picks one that `grade()` accepts for the Example, apart from the target.
+- A card that matches an Alternate may lie there. Taking it shows the nudge and is not graded, as when it is typed.
+- The other cards come from Grammar Points the Learner has met, preferring ones that attach to a different form than the target.
+- Stored answers don't list every fit, so **My answer was right** stays on tapped misses and feeds the same queue.
+
+**Look.** Tatami, paper, green card edges, lacquer green for navigation and actions, and vermilion for the one primary action. Shippori Mincho B1 for Sentences and headings, Klee One for grab cards, Zen Kaku Gothic New for the interface. Tide's five looks and its sea go. There is one look, with a light and a dark version: daylight and lamplight.
+
+**3D.** Only the mat is 3D. It is an enhancement:
+
+- The cards are real buttons in the page, so keyboard and screen reader never depend on the canvas. Without WebGL, or if it fails to load, the same buttons show as flat cards.
+- three.js loads only on screens with a mat, after the first paint, and draws only while something moves.
+- Under reduced motion, cards appear in place.
+
+**Navigation.** Today, Learn, Read and Cards, each with its count: a rail on the left, a bar at the bottom on phones. Placement and Cram are reached from Cards, and Settings from the account menu. Every entry has an English name.
+
+**Attribution** is unchanged: the EDRDG acknowledgement with its Credits link is on every Learner screen, phones included.
+
+## Alternatives considered
+
+- **Tap everywhere.** The most like the game, but it would call points Mature that the Learner can only recognise.
+- **Type everywhere**, as now. The strictest, but the cards would be decoration.
+- **A stamp book with one 3D reward.** It was recommended for daily use. The owner chose karuta because the study happens on the home screen.
+- **3D on every screen.** Slower, and a long text reads better on flat paper.
+- **Keep the five looks.** Five palettes over tatami and paper would undo the material the design rests on.
+
+## Consequences
+
+Build order, one pull request each:
+
+1. `platform/ui`: tokens, fonts, reading card, grab card, the mat with its flat fallback, and the rail. It sits beside Tide, and a screen opts in.
+2. `reviews`: the server's choice of cards, tapping, typing face down, and the tapped-or-typed field.
+3. Today: `reviews` registers its mat as a `home` widget, and `dashboard` keeps the Unread text and the next batch. Neither imports the other ([architecture.md](../architecture.md#dependency-rules)).
+4. `learn`, then `reading`, then `browse`.
+5. `cram`, `placement`, `account` and `credits`. They have not been prototyped.
+6. Remove Tide and rewrite `platform/ui/design.md`. Until then that file describes the screens not yet moved.
+
+- Both designs are live while this is built, so moving between an old and a new screen will look uneven.
+- A Learner's saved look is dropped. Light, dark or match my device is kept.
+- Not verified yet: a real phone, 3D speed and battery use, a real Japanese IME, and the dark version, which has not been drawn.

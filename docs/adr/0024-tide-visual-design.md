@@ -1,6 +1,6 @@
 # ADR 0024: Tide, one sea behind the whole app
 
-- Status: Accepted
+- Status: Superseded by [ADR 0029](0029-karuta-visual-design.md), and still in force for screens not yet moved
 - Date: 2026-11-30
 - Supersedes: [ADR 0014](0014-ma-visual-design.md) (layout, navigation and motion; Ma's type, buttons, logo and five looks stay)
 
