@@ -1,5 +1,7 @@
 # Design: ibbun
 
+> The design is moving to karuta, one screen at a time ([ADR 0029](../../docs/adr/0029-karuta-visual-design.md)). This file describes Tide, for the screens that have not moved yet.
+
 The locked system. Every screen shares it; change it on purpose. The reasoning is in [ADR 0014](../../docs/adr/0014-ma-visual-design.md) (type, buttons, logo, looks) and [ADR 0024](../../docs/adr/0024-tide-visual-design.md) (Tide: layout, navigation, motion), which supersedes Ma's layout.
 
 ## System
