@@ -54,7 +54,7 @@ describe("learner/client", () => {
   });
 
   it("answers 502 for preferences of the wrong shape or with an extra key", async () => {
-    const prefs = { furigana: "on", convertRomaji: true, explanations: "both", batchSize: 5 };
+    const prefs = { furigana: "on", convertRomaji: true, explanations: "both", batchSize: 5, batchTextEvery: 3 };
     expect(await answering(Response.json({ ...prefs, extra: 1 })).client.preferences()).toMatchObject({ ok: false, status: 502 });
     expect(await answering(Response.json({ ...prefs, batchSize: 99 })).client.preferences()).toMatchObject({ ok: false, status: 502 });
     expect(await answering(Response.json(prefs)).client.preferences()).toEqual({ ok: true, data: prefs });

@@ -23,6 +23,7 @@ const PREFS: Preferences = {
   convertRomaji: true,
   explanations: "english",
   batchSize: 5,
+  batchTextEvery: 3,
 };
 const SESSIONS: ActiveSession[] = [
   { id: "mine", ipAddress: null, userAgent: "Firefox", createdAt: "c", lastUsedAt: "2026-11-05T10:00:00Z", current: true },
@@ -462,6 +463,20 @@ describe("preferences", () => {
     await waitFor(() => expect(client.changePreferences).toHaveBeenCalledWith({ batchSize: 8 }));
     type("Grammar Points per Learn batch", "");
     expect(client.changePreferences).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers a reading text every 3 or every 5 batches and saves the choice", async () => {
+    const client = open("/settings");
+    const group = within(await screen.findByRole("radiogroup", { name: "Reading text" }));
+    const options = () => (group.getAllByRole("radio") as HTMLInputElement[]).map((r) => [r.labels![0]!.textContent, r.checked]);
+    expect(options()).toEqual([
+      ["A reading text every 3 batches", true],
+      ["A reading text every 5 batches", false],
+    ]);
+    fireEvent.click(group.getByLabelText("A reading text every 5 batches"));
+    await screen.findByText("Saved.");
+    expect(client.changePreferences.mock.calls).toEqual([[{ batchTextEvery: 5 }]]);
+    expect(options().map(([, checked]) => checked)).toEqual([false, true]);
   });
 
   it("never lets both explanations be off", async () => {
