@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { Button, buttonClass, GrabCard } from "@ibbun/ui";
+import { Button, buttonClass, GrabCard, Switch } from "@ibbun/ui";
 import type { CardFace, GrammarMark, LookupView } from "../contract.ts";
 import { RunText } from "./RunText.tsx";
 import type { WordRun } from "./pieces.ts";
@@ -23,7 +23,7 @@ const Verdicts = ({ hit, marks }: { hit: GrammarMark; marks: Marks }) => {
     <div className="reader-verdicts" role="group" aria-label="Did you understand it here?">
       <p aria-hidden>Did you understand it here?</p>
       {VERDICTS.map(({ verdict, glyph, label }) => (
-        <button key={verdict} type="button" className="reader-button" data-verdict={verdict} aria-pressed={verdictOf(hit) === verdict} onClick={() => save(verdict)}>
+        <button key={verdict} type="button" className="panel-button" data-verdict={verdict} aria-pressed={verdictOf(hit) === verdict} onClick={() => save(verdict)}>
           <span aria-hidden>{glyph}</span> {label}
         </button>
       ))}
@@ -96,12 +96,6 @@ const Closing = ({ label, onClose, children }: { label: string; onClose: () => v
   </section>
 );
 
-const Switch = ({ label, on, onFlip }: { label: string; on: boolean; onFlip: (on: boolean) => void }) => (
-  <button type="button" className="reader-button" aria-pressed={on} onClick={() => onFlip(!on)}>
-    {label}
-  </button>
-);
-
 const Cards = ({ cards, onCard }: { cards: CardFace[]; onCard: (id: CardFace["id"]) => void }) => (
   <section className="reader-cards" aria-label="Cards in this text">
     {cards.map(({ id, pattern }) => (
@@ -118,7 +112,7 @@ const Words = ({ words, furigana, onWord }: { words: WordRun[]; furigana: boolea
     <ul>
       {words.map((run) => (
         <li key={run.wordId}>
-          <button type="button" className="reader-button" onClick={() => onWord(run)}>
+          <button type="button" className="panel-button" onClick={() => onWord(run)}>
             <RunText run={run} furigana={furigana} />
           </button>
         </li>

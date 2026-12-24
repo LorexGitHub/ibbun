@@ -1,7 +1,7 @@
 // why: @vitest-environment happy-dom renders React
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { centreInSheet, ReadingSheet, SheetScreen, useUpright } from "./index.ts";
+import { centreInSheet, ReadingSheet, SheetScreen, Switch, TextButton, useUpright } from "./index.ts";
 
 const SIZES = ["scrollWidth", "clientWidth", "scrollHeight", "clientHeight"] as const;
 const original = Object.fromEntries(SIZES.map((key) => [key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key) ?? Object.getOwnPropertyDescriptor(Element.prototype, key)!]));
@@ -150,6 +150,33 @@ describe("useUpright", () => {
     expect(setTo.current[0]).toBe(true);
     act(() => setTo.current[1](false));
     expect(setTo.current[0]).toBe(false);
+  });
+});
+
+describe("TextButton", () => {
+  it("is a button that can break over two columns, pressed by a tap, Enter or Space and no other key", () => {
+    const press = vi.fn();
+    render(<TextButton onPress={press} className="word" data-at="7">雨</TextButton>);
+    const button = screen.getByRole("button", { name: "雨" });
+    expect([button.tagName, button.tabIndex, button.className, button.dataset.at]).toEqual(["SPAN", 0, "word", "7"]);
+    fireEvent.click(button);
+    expect(press).toHaveBeenCalledTimes(1);
+    expect(fireEvent.keyDown(button, { key: "Enter" })).toBe(false);
+    expect(fireEvent.keyDown(button, { key: " " })).toBe(false);
+    expect(press).toHaveBeenCalledTimes(3);
+    expect(fireEvent.keyDown(button, { key: "a" })).toBe(true);
+    expect(press).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("Switch", () => {
+  it.each([true, false])("says whether it is on and asks for the other (on: %s)", (on) => {
+    const flip = vi.fn();
+    render(<Switch label="Upright" on={on} onFlip={flip} />);
+    const button = screen.getByRole("button", { name: "Upright" });
+    expect(button.getAttribute("aria-pressed")).toBe(`${on}`);
+    fireEvent.click(button);
+    expect(flip).toHaveBeenCalledWith(!on);
   });
 });
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Furigana, Mat, MatScreen, TableScreen } from "@ibbun/ui";
+import { Button, Furigana, Mat, MatScreen, ReadingSheet, SheetScreen, Switch, TextButton, useUpright } from "@ibbun/ui";
 import { BATCH_TEXT_WAIT_MS, type LookupView, type Run, type SentenceView, type TextView } from "../contract.ts";
 import type { Face } from "./batch-view.ts";
 import type { LearnApi } from "./learn-client.ts";
@@ -7,33 +7,37 @@ import { useBatchText, type Waited } from "./use-batch-text.ts";
 
 const POLL_MS = 1_000;
 const MAT_PLACES = 8;
+// why: a word joiner, so the mark never starts a column away from its Sentence
+const JOINED = "\u2060";
 
 type WordId = NonNullable<Run["wordId"]>;
+type Shown = { kind: "word"; lookup: LookupView } | { kind: "translation"; translation: string } | null;
 
-const RunView = ({ run, onTap }: { run: Run; onTap: (wordId: WordId) => void }) => {
-  const text = <Furigana segments={[{ text: run.text, ...(run.reading && { reading: run.reading }) }]} />;
+const RunView = ({ run, furigana, onTap }: { run: Run; furigana: boolean; onTap: (wordId: WordId) => void }) => {
+  const text = <Furigana segments={[{ text: run.text, ...(run.reading && { reading: run.reading }) }]} readings={furigana} />;
   if (!run.wordId) return text;
   const wordId = run.wordId;
   return (
-    <button type="button" data-highlight={run.highlight === null ? "none" : run.highlight} onClick={() => onTap(wordId)}>
+    <TextButton data-highlight={run.highlight === null ? "none" : run.highlight} onPress={() => onTap(wordId)}>
       {text}
-    </button>
+    </TextButton>
   );
 };
 
-const SentenceRow = ({ sentence, onTap }: { sentence: SentenceView; onTap: (wordId: WordId) => void }) => {
-  const [shown, setShown] = useState(false);
-  return (
-    <li>
-      <span className="story-ja" lang="ja">
-        {sentence.runs.map((run, i) => (
-          <RunView key={i} run={run} onTap={onTap} />
-        ))}
-      </span>{" "}
-      {sentence.translation !== null && (shown ? <em>{sentence.translation}</em> : <Button onClick={() => setShown(true)}>Show translation</Button>)}
-    </li>
-  );
-};
+type RowProps = { sentence: SentenceView; furigana: boolean; onTap: (wordId: WordId) => void; onTranslate: (translation: string) => void };
+
+const SentenceRow = ({ sentence: { runs, translation }, furigana, onTap, onTranslate }: RowProps) => (
+  <li>
+    {runs.map((run, i) => (
+      <RunView key={i} run={run} furigana={furigana} onTap={onTap} />
+    ))}
+    {translation !== null && (
+      <TextButton className="story-translate" aria-label="Show translation" onPress={() => onTranslate(translation)}>
+        {JOINED}訳
+      </TextButton>
+    )}
+  </li>
+);
 
 const Lookup = ({ lookup }: { lookup: LookupView }) => (
   <aside role="status" aria-label="Lookup" className="story-lookup">
@@ -43,31 +47,61 @@ const Lookup = ({ lookup }: { lookup: LookupView }) => (
   </aside>
 );
 
-const Story = ({ api, text, onRead, onSkip }: { api: LearnApi; text: TextView; onRead: () => void; onSkip: () => void }) => {
-  const [lookup, setLookup] = useState<LookupView | null>(null);
+const Answer = ({ shown }: { shown: Shown }) => {
+  if (shown === null) return <p>Tap a Word for its meaning, or 訳 for the whole Sentence.</p>;
+  if (shown.kind === "word") return <Lookup lookup={shown.lookup} />;
   return (
-    <TableScreen
+    <p role="status" aria-label="Translation">
+      {shown.translation}
+    </p>
+  );
+};
+
+const Story = ({ api, text, onRead, onSkip }: { api: LearnApi; text: TextView; onRead: () => void; onSkip: () => void }) => {
+  const [shown, setShown] = useState<Shown>(null);
+  const [furigana, setFurigana] = useState(true);
+  const [upright, setUpright] = useUpright();
+  return (
+    <SheetScreen
+      sheet={
+        <ReadingSheet label={text.title} upright={upright} onEnd={() => undefined}>
+          <h1 className="story-title" lang="ja">
+            {text.title}
+          </h1>
+          <ol className="story-text" lang="ja">
+            {text.sentences.map((s) => (
+              <SentenceRow
+                key={s.id}
+                sentence={s}
+                furigana={furigana}
+                onTap={(id) => void api.lookUp(id).then((lookup) => setShown({ kind: "word", lookup }))}
+                onTranslate={(translation) => setShown({ kind: "translation", translation })}
+              />
+            ))}
+          </ol>
+          <p className="story-title" lang="ja">
+            おわり
+          </p>
+        </ReadingSheet>
+      }
       panel={
-        <>
-          {lookup && <Lookup lookup={lookup} />}
+        <div className="story-panel">
+          <div role="group" aria-label="Reader">
+            <Switch label="Furigana" on={furigana} onFlip={setFurigana} />
+            <Switch label="Upright" on={upright} onFlip={setUpright} />
+          </div>
+          <div className="story-answer">
+            <Answer shown={shown} />
+          </div>
           <div className="learn-actions">
             <Button onClick={onSkip}>Skip reading</Button>
             <Button variant="primary" onClick={onRead}>
               Done
             </Button>
           </div>
-        </>
+        </div>
       }
-    >
-      <article className="story">
-        <h1 lang="ja">{text.title}</h1>
-        <ol>
-          {text.sentences.map((s) => (
-            <SentenceRow key={s.id} sentence={s} onTap={(id) => void api.lookUp(id).then(setLookup)} />
-          ))}
-        </ol>
-      </article>
-    </TableScreen>
+    />
   );
 };
 

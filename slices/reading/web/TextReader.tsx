@@ -1,5 +1,5 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { centreInSheet, ReadingSheet, SheetScreen, useUpright } from "@ibbun/ui";
+import { useRef, useState, type ReactNode } from "react";
+import { centreInSheet, ReadingSheet, SheetScreen, TextButton, useUpright } from "@ibbun/ui";
 import type { CardFace, ConfidenceLevel, LookupRequest, LookupView, MarkRequest, SentenceView, TextView } from "../contract.ts";
 import { Ending, type Finish } from "./Ending.tsx";
 import { levelName } from "./EpisodeList.tsx";
@@ -37,15 +37,6 @@ const ConfidenceMark = ({ confidence }: { confidence: ConfidenceLevel }) => {
 
 type Tapping = { open: Open | null; onOpen: (open: Open) => void; marks: Marks; furigana: boolean };
 
-const pressing = (act: () => void) => ({
-  onClick: act,
-  onKeyDown: (event: KeyboardEvent) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    act();
-  },
-});
-
 const openingOf = (piece: Piece, at: string): Open | null => {
   if (piece.grammar) return { kind: "grammar_point", hit: piece.grammar, at: hitKey(piece.grammar) };
   const [run] = piece.runs;
@@ -57,17 +48,15 @@ const PieceView = ({ piece, at, open, onOpen, marks, furigana }: Tapping & { pie
   const text = piece.runs.map((run, i) => <RunText key={i} run={run} furigana={furigana} />);
   if (!opening) return text;
   return (
-    <span
-      role="button"
-      tabIndex={0}
+    <TextButton
       data-at={opening.at}
       data-grammar={piece.grammar?.kind}
       data-mark={piece.grammar ? marks.verdictOf(piece.grammar) : undefined}
       aria-expanded={open?.at === opening.at}
-      {...pressing(() => onOpen(opening))}
+      onPress={() => onOpen(opening)}
     >
       {text}
-    </span>
+    </TextButton>
   );
 };
 

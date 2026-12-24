@@ -168,6 +168,10 @@
 .reading-sheet { box-sizing: border-box; width: 100%; height: 100%; padding: 14px 18px; border: solid var(--karuta-edge); border-width: 7px 0; background: var(--karuta-card); color: var(--karuta-on-card); --color-ink: var(--karuta-on-card); --color-focus: var(--karuta-edge); box-shadow: var(--karuta-shadow); overflow: hidden auto; overscroll-behavior: contain; font: 500 clamp(20px, 3.2dvh, 30px) / 2.1 var(--font-jp); }
 .reading-sheet:focus-visible { outline: 3px solid var(--karuta-gold); outline-offset: -3px; }
 .reading-sheet[data-upright="true"] { writing-mode: vertical-rl; overflow: auto hidden; }
+.reading-sheet [role="button"] { cursor: pointer; }
+.reading-sheet [role="button"]:focus-visible { outline: 2px solid var(--karuta-edge); outline-offset: 2px; }
+.panel-button { min-width: 44px; min-height: 44px; padding: 0 12px; border: 1.5px solid currentColor; border-radius: 0; background: none; color: inherit; font: 700 15px / 1.2 var(--font-body); cursor: pointer; }
+.panel-button[aria-pressed="true"] { border-color: var(--karuta-card); background: var(--karuta-card); color: var(--karuta-on-card); }
 .reading-sheet rt { font: 500 0.42em var(--font-body); color: inherit; }
 @media (min-width: 861px), (max-height: 500px) {
   .mat-screen.sheet-screen { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 340px; gap: 0 28px; padding: 76px 34px 26px; }
