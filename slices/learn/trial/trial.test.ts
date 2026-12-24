@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { nextPassageIn } from "@ibbun/content-graph/memory";
 import { learnersIn } from "@ibbun/learner/memory";
 import { textsIn } from "@ibbun/progress/memory";
+import { Batch } from "../contract.ts";
 import slice from "../register.ts";
+import { parsed } from "../server/parsed.ts";
 
 const setUp = async () => {
   const memory = createMemory();
@@ -14,13 +16,11 @@ const setUp = async () => {
 
 const send = (method: string, body: unknown) => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
-type Item = { prompt: { studyItemId: string; exampleId: string; sentence: { target: string } } };
-
 describe("the learn slice in a trial", () => {
   it("teaches from memory, remembers what was learned, and gives each batch its own text at once", async () => {
     const { memory, api, id } = await setUp();
     const learn = async () => {
-      const { items } = (await (await api.request("/batch")).json()) as { items: Item[] };
+      const { items } = parsed(Batch, await (await api.request("/batch")).json());
       const answers = items.map(({ prompt }) => ({ studyItemId: prompt.studyItemId, exampleId: prompt.exampleId, facets: [{ facet: "cloze", input: prompt.sentence.target, attempts: [] }] }));
       expect(await (await api.request("/complete", send("POST", { answers }))).json()).toEqual({ recorded: 5 });
       const ids = items.map((i) => i.prompt.studyItemId);

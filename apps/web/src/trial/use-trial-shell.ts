@@ -6,15 +6,26 @@ export type TrialPort = { open: () => Promise<void>; leave: (path: string) => vo
 
 const DOORS = ["/signup", "/login", "/forgot-password", "/reset-password"];
 
+const NO_TRIAL: TrialPort = {
+  open: async () => {
+    throw new Error("This page has no trial.");
+  },
+  leave: () => {},
+};
+
+const isPlainClick = (event: MouseEvent) =>
+  event.button === 0 && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+
+const linkAt = ({ target }: MouseEvent) => (target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null);
+
 export const inAppPath = (event: MouseEvent, origin: string): string | null => {
-  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return null;
-  const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
-  if (!link || link.target || link.hasAttribute("download")) return null;
+  const link = linkAt(event);
+  if (!link || !isPlainClick(event) || link.target || link.hasAttribute("download")) return null;
   const { origin: to, pathname, search, hash } = new URL(link.href);
   return to === origin && !DOORS.includes(pathname) ? pathname + search + hash : null;
 };
 
-export const useTrialShell = (port: TrialPort): { trial: Trial; visit: number } => {
+export const useTrialShell = (port: TrialPort = NO_TRIAL): { trial: Trial; visit: number; leave: TrialPort["leave"] } => {
   const { pathname, search, key } = useLocation();
   const navigate = useNavigate();
   const opened = useRef(false);
@@ -52,5 +63,5 @@ export const useTrialShell = (port: TrialPort): { trial: Trial; visit: number } 
     }),
     [active, navigate, port],
   );
-  return { trial, visit };
+  return { trial, visit, leave: port.leave };
 };

@@ -14,10 +14,12 @@ const setUp = async () => {
 describe("the Learner of a trial", () => {
   it("is logged in as a plain Learner that only this memory knows", async () => {
     const { memory, auth, client } = await setUp();
+    const resolved = await auth.sessions.resolve(new Headers());
+    const learnerId = resolved!.learnerId;
     const session = await client.session();
-    expect(session).toEqual({ ok: true, data: { learnerId: expect.any(String), email: "trial@ibbun.invalid", role: "learner" } });
-    const learnerId = LearnerId.parse(session.ok && session.data?.learnerId);
-    expect(await auth.sessions.resolve(new Headers())).toEqual({ learnerId, role: "learner" });
+    expect(LearnerId.safeParse(learnerId).success).toBe(true);
+    expect(session).toEqual({ ok: true, data: { learnerId, email: "trial@ibbun.invalid", role: "learner" } });
+    expect(resolved).toEqual({ learnerId, role: "learner" });
     expect((await learnersIn(memory).get(learnerId))!.email).toBe("trial@ibbun.invalid");
     expect(await learnersIn(createMemory()).get(learnerId)).toBeNull();
   });

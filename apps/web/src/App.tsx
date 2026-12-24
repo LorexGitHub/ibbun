@@ -81,17 +81,10 @@ const Screens = ({ shell, who, session, showcase }: { shell: Shell; who: Who; se
   );
 };
 
-const NO_TRIAL: TrialPort = {
-  open: async () => {
-    throw new Error("This page has no trial.");
-  },
-  leave: () => {},
-};
-
-export const App = ({ shell, initialWho, showcase = false, trial: port = NO_TRIAL }: { shell: Shell; initialWho?: Who; showcase?: boolean; trial?: TrialPort }) => {
+export const App = ({ shell, initialWho, showcase = false, trial: port }: { shell: Shell; initialWho?: Who; showcase?: boolean; trial?: TrialPort }) => {
   const { pathname, key } = useLocation();
   const navigate = useNavigate();
-  const { trial, visit } = useTrialShell(port);
+  const { trial, visit, leave } = useTrialShell(port);
   const [fetched, setWho] = useWho(key);
   const who = initialWho ?? fetched;
   const nav = visibleTo(shell.nav, who);
@@ -103,7 +96,7 @@ export const App = ({ shell, initialWho, showcase = false, trial: port = NO_TRIA
   useSystemModeSync();
 
   const signOut = async () => {
-    if (trial.active) return port.leave("/");
+    if (trial.active) return leave("/");
     const result = await client.signOut();
     if (!result.ok) return void toast.error("You're still logged in.", { description: result.message });
     setWho({ state: "out" });
@@ -127,7 +120,7 @@ export const App = ({ shell, initialWho, showcase = false, trial: port = NO_TRIA
   return (
     <TrialContext.Provider value={trial}>
       <MotionConfig reducedMotion="user">
-        <Layout notice={trial.active && <TrialNotice />} nav={(sessionName || levels) && <>{sessionName}{levels}</>} aside={aside} dock={dock}>
+        <Layout notice={<TrialNotice />} nav={(sessionName || levels) && <>{sessionName}{levels}</>} aside={aside} dock={dock}>
           <Screens key={visit} shell={shell} who={who} session={session} showcase={showcase} />
         </Layout>
         <CommandMenu open={menuOpen} onOpenChange={setMenuOpen} nav={nav} who={who} onSignOut={signOut} />
