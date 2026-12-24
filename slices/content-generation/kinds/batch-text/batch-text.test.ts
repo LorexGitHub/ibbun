@@ -13,7 +13,7 @@ import { contextOf } from "./context.ts";
 import { POINTS } from "./prompt/index.ts";
 
 const learnerId = parseStrict(LearnerId, randomUUID(), "learner id");
-const [IS, TOPIC, OBJECT] = Object.keys(POINTS).map((id) => parseStrict(StudyItemId, id, "study item id")) as [StudyItemId, StudyItemId, StudyItemId];
+const [IS, TOPIC, OBJECT] = Object.keys(POINTS).slice(0, 3).map((id) => parseStrict(StudyItemId, id, "study item id")) as [StudyItemId, StudyItemId, StudyItemId];
 
 type Answer = { title: string; text: string };
 const FIRST: Answer = { title: "かいもの", text: "ゆきはパンを食べる。たろうは「いいですね。」と言った。" };

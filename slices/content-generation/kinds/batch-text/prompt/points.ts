@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { StudyItemId } from "@ibbun/shared";
 import { parseStrict, text } from "../../../parse.ts";
+import n5 from "./pools/n5.json" with { type: "json" };
 
 export const SITUATION_TAGS = ["introductions", "daily-actions", "places", "questions", "belongings", "refusals", "rules", "plans", "permission", "wishes", "reasons", "comparisons"] as const;
 export const SituationTag = z.enum(SITUATION_TAGS);
@@ -21,7 +22,7 @@ export type PointPools = z.infer<typeof PointPools>;
 
 export type Point = PointPool & { id: StudyItemId };
 
-const RAW: unknown = {
+const FIXTURE: unknown = {
   "00000058-0000-7000-8000-000000000091": {
     form: "N + です",
     situation: "someone says what a person or thing is, politely, as a plain statement of identity",
@@ -84,7 +85,10 @@ const RAW: unknown = {
   },
 };
 
-export const POINTS: PointPools = parseStrict(PointPools, RAW, "grammar point pools");
+export const POINTS: PointPools = {
+  ...parseStrict(PointPools, FIXTURE, "fixture pools"),
+  ...parseStrict(PointPools, n5, "N5 pools"),
+};
 
 export const poolFor = (keys: readonly string[], pools: PointPools = POINTS): PointPool | undefined =>
   Object.entries(pools).find(([key]) => keys.includes(key))?.[1];

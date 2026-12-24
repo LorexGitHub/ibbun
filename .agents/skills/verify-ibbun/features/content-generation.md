@@ -68,3 +68,7 @@ Every boundary is parsed with a strict schema; a bad value is an error, never re
 - **Environment**: `DAILY_TOKEN_BUDGET` must be a positive whole number without spaces or leading zeros (`""`, `" 5"`, `1e6`, `0` throw at startup); unset still means 2,000,000.
 - **Command line**: `pnpm content:generate --points`/`--texts` must be positive whole numbers up to 9 digits (`12abc`, `0`, `1.5` are refused); `--level` must be exactly `N1`..`N5`; unknown options are refused.
 - **Queue entries read back**: a `merge proposal` or `budget exhausted` entry whose `detail` is not the shape the slice wrote makes the run fail instead of being skipped.
+
+## Prompt pools
+
+`slices/content-generation/kinds/batch-text/prompt/pools/n5.json` holds one pool per studyable N5 Grammar Point, keyed by source key. To write a level (or only its missing points), with a fully imported database, Sudachi and AWS credentials: `LLM_PROVIDER=mantle node --env-file=.env slices/content-generation/server/pools/pools-cli.ts N5`. Proof: `npx vitest run --dir slices/content-generation/server/pools` and `.../kinds/batch-text/prompt`. Each example must pass the point's Matcher Rule, `checkWithinReach` and a DeepSeek review.

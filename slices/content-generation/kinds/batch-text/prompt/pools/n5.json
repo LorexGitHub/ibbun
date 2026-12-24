@@ -1,0 +1,1611 @@
+{
+  "hanabira:N5:0": {
+    "form": "N + が + いちばん + Adj/Verb",
+    "situation": "A student tells a friend what they like best at school.",
+    "situationTags": [
+      "comparisons",
+      "daily-actions"
+    ],
+    "examples": [
+      "日本で、秋が一番好きです。",
+      "日本で、富士山が一番高いです。",
+      "友だちの中で、田中さんが一番やさしいです。"
+    ]
+  },
+  "hanabira:N5:1": {
+    "form": "Sentence A。けれども、Sentence B。",
+    "situation": "A student talks about their preferences or daily experiences when chatting with a friend.",
+    "situationTags": [
+      "daily-actions",
+      "comparisons"
+    ],
+    "examples": [
+      "この本は古い。けれども、とてもいいです。",
+      "あのレストランは高い。けれども、おいしいです。",
+      "この本は古い。けれども、いい本です。",
+      "あの店は小さい。けれども、安いです。",
+      "この道は狭い。けれども、近いです。"
+    ]
+  },
+  "hanabira:N5:2": {
+    "form": "Sentence A。しかし、Sentence B。",
+    "situation": "Someone is describing an unexpected situation or contradiction they experienced.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "この本は古い。しかし、とても便利です。",
+      "コーヒーは好きです。しかし、毎日は飲みません。",
+      "この本は高いです。しかし、買いました。",
+      "天気は悪いです。しかし、出かけます。"
+    ]
+  },
+  "hanabira:N5:3": {
+    "form": "A。じゃ、～B。",
+    "situation": "Someone responds to new information or a changed situation by deciding what to do next.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "雨が降った。じゃ、家で映画を見よう。",
+      "店が閉まった。じゃ、明日また来よう。",
+      "友達が来ない。じゃ、一人で行こう。"
+    ]
+  },
+  "hanabira:N5:4": {
+    "form": "Sentence A 。それじゃ、 Sentence B",
+    "situation": "A speaker reacts to new information by suggesting a course of action.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "バスが来ません。それじゃ、歩きましょう。",
+      "傘を忘れました。それじゃ、買いましょうか。",
+      "友だちが病気です。それじゃ、あとで電話しましょう。"
+    ]
+  },
+  "hanabira:N5:7": {
+    "form": "Sentence A。でも、Sentence B。",
+    "situation": "A friend is explaining why they want to do something unexpected.",
+    "situationTags": [
+      "daily-actions",
+      "wishes"
+    ],
+    "examples": [
+      "あの店は遠い。でも、行きます。",
+      "その映画は古い。でも、見たいです。",
+      "外は暗い。でも、散歩します。"
+    ]
+  },
+  "hanabira:N5:8": {
+    "form": "Aと Bと どちらが～",
+    "situation": "A friend asks you to choose between two lunch options at a restaurant.",
+    "situationTags": [
+      "questions",
+      "comparisons"
+    ],
+    "examples": [
+      "肉と魚とどちらが好きですか。",
+      "犬と猫とどちらが可愛いですか。",
+      "春と秋とどちらが好きですか。"
+    ]
+  },
+  "hanabira:N5:9": {
+    "form": "AとBと どっち〜 / AかBか どっち〜",
+    "situation": "A friend asks another friend to choose between two things when making a simple decision together.",
+    "situationTags": [
+      "questions",
+      "comparisons"
+    ],
+    "examples": [
+      "犬と猫とどっちが好き？",
+      "電車とバスとどっちで行く？",
+      "海と山とどっちに行きたい？"
+    ]
+  },
+  "hanabira:N5:10": {
+    "form": "A は B が + description",
+    "situation": "A person compares things or people they know, pointing out what makes each one special or different from others.",
+    "situationTags": [
+      "comparisons",
+      "daily-actions"
+    ],
+    "examples": [
+      "東京は人が多いですか。",
+      "あの人は目が大きいです。",
+      "この町は海がきれいです。",
+      "兄は足が速いです。",
+      "日本は山が多いです。"
+    ]
+  },
+  "hanabira:N5:11": {
+    "form": "A は B より + Adj",
+    "situation": "A student tells a friend their preferences while choosing between two things.",
+    "situationTags": [
+      "comparisons",
+      "daily-actions"
+    ],
+    "examples": [
+      "弟は私より若いです。",
+      "電車はバスより速いです。",
+      "犬は猫より大きいですか。",
+      "日本は韓国より遠いです。"
+    ]
+  },
+  "hanabira:N5:12": {
+    "form": "A より B のほうが～ (comparisons)",
+    "situation": "A student tells a friend which subject they prefer after class.",
+    "situationTags": [
+      "daily-actions",
+      "comparisons"
+    ],
+    "examples": [
+      "犬より猫のほうがかわいいです。",
+      "昨日より今日のほうが暑いです。",
+      "自転車よりバスのほうが便利です。"
+    ]
+  },
+  "hanabira:N5:13": {
+    "form": "い-Adj (remove い) + く + Verb",
+    "situation": "A teacher gives clear instructions to a student who is learning to write hiragana.",
+    "situationTags": [
+      "daily-actions",
+      "rules"
+    ],
+    "examples": [
+      "早く起きます。",
+      "大きく書きます。",
+      "早く起きました。",
+      "安く買いました。"
+    ]
+  },
+  "hanabira:N5:14": {
+    "form": "い-adjective (remove い) + くします",
+    "situation": "Someone is preparing for guests or adjusting something to be more comfortable.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "音楽を大きくします。",
+      "水を冷たくします。",
+      "窓を開けて、部屋を涼しくします。"
+    ]
+  },
+  "hanabira:N5:15": {
+    "form": "い-Adjective (remove い) + くないです / くありません",
+    "situation": "A customer politely declines an item or expresses a mild complaint in a shop or restaurant.",
+    "situationTags": [
+      "refusals",
+      "daily-actions"
+    ],
+    "examples": [
+      "この本は高くないです。",
+      "今日は寒くありません。",
+      "この店は古くないです。",
+      "その服は安くないですか。"
+    ]
+  },
+  "hanabira:N5:16": {
+    "form": "イA-くて",
+    "situation": "A shopper describes an item they are considering buying to a friend or store clerk.",
+    "situationTags": [
+      "belongings",
+      "daily-actions"
+    ],
+    "examples": [
+      "この猫は小さくて白いです。",
+      "その本は古くて高いです。",
+      "この靴は安くて軽いです。"
+    ]
+  },
+  "hanabira:N5:17": {
+    "form": "な-Adj-に + Verb",
+    "situation": "A parent tells their child how to behave before visiting a friend's house.",
+    "situationTags": [
+      "daily-actions",
+      "rules"
+    ],
+    "examples": [
+      "図書館で静かに本を読む。",
+      "友達と元気に遊ぶ。",
+      "子供が元気に遊ぶ。"
+    ]
+  },
+  "hanabira:N5:18": {
+    "form": "な-Adjective + で",
+    "situation": "A student describes a place they like to a friend, adding two qualities together.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "この公園は静かでいいです。",
+      "その人は有名で、みんな知っています。",
+      "この本は有名でおもしろいです。"
+    ]
+  },
+  "hanabira:N5:19": {
+    "form": "な-Adjective + にします",
+    "situation": "Someone is choosing or deciding how they want something to be, such as when ordering food, planning an event, or making a room comfortable.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "町をにぎやかにします。",
+      "パーティーを静かにします。",
+      "部屋をきれいにしますか？"
+    ]
+  },
+  "hanabira:N5:20": {
+    "form": "N/A-Adj (remove な) + に + なります (become)",
+    "situation": "A parent describes how their child's room will change after cleaning.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "部屋はきれいになります。",
+      "この部屋はきれいになります。",
+      "図書館は静かになります。"
+    ]
+  },
+  "hanabira:N5:21": {
+    "form": "Noun か Noun か～ (presenting alternatives)",
+    "situation": "A customer is deciding what to order at a restaurant and asks the waiter for help choosing.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "肉か魚か、どちらが好きですか。",
+      "土曜日か日曜日か、どちらがいいですか。",
+      "肉か魚か、どちらがいいですか。",
+      "朝か昼か、どちらがいいですか。",
+      "日本か中国か、どこが好きですか。"
+    ]
+  },
+  "hanabira:N5:22": {
+    "form": "Noun + が + できます",
+    "situation": "A student is introducing themselves to a new classmate and wants to mention their skills.",
+    "situationTags": [
+      "introductions",
+      "daily-actions"
+    ],
+    "examples": [
+      "妹は歌ができます。",
+      "あなたは料理ができますか。",
+      "私の兄は歌ができます。"
+    ]
+  },
+  "hanabira:N5:23": {
+    "form": "N + がほしいです",
+    "situation": "A student tells a classmate what they want while shopping or talking about their dreams.",
+    "situationTags": [
+      "wishes",
+      "daily-actions"
+    ],
+    "examples": [
+      "水がほしいです。",
+      "大きい犬がほしいです。",
+      "日本の本がほしいです。",
+      "休みがほしいです。"
+    ]
+  },
+  "hanabira:N5:24": {
+    "form": "Noun1 から Noun2 まで (expressing range)",
+    "situation": "A student asks a friend about the duration of a class or event.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "家から駅まで歩きます。",
+      "駅からホテルまでバスで行きます。",
+      "朝から夜まで勉強します。",
+      "駅から家まで歩きます。"
+    ]
+  },
+  "hanabira:N5:25": {
+    "form": "N + くらい (extent/degree)",
+    "situation": "Someone is estimating a quantity, time, distance, or cost in everyday conversation.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "友だちは五人くらい来ました。",
+      "駅から学校まで一キロくらいです。",
+      "ここから学校まで一キロくらいある。"
+    ]
+  },
+  "hanabira:N5:27": {
+    "form": "N（time/age）+ ごろ",
+    "situation": "Someone is arranging to meet a friend and suggests an approximate time.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "何時ごろに来ますか。",
+      "去年の冬ごろです。",
+      "いつごろ来ますか。",
+      "田中さんは何時ごろ来ますか。"
+    ]
+  },
+  "hanabira:N5:28": {
+    "form": "N / だけ, V-plain / だけ, い-Adj / だけ, な-Adj-な / だけ",
+    "situation": "A shopper asks a store clerk if an item is the only thing they need to buy, or someone explains that they only did a small part of something.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "卵だけあります。",
+      "これだけ食べます。",
+      "肉だけ買いました。",
+      "これだけ食べました。",
+      "水だけほしいですか？"
+    ]
+  },
+  "hanabira:N5:29": {
+    "form": "Noun + で",
+    "situation": "A student is telling their friend how they spent their weekend.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "公園で遊びました。",
+      "レストランで食べます。",
+      "家で映画を見ます。",
+      "駅で友達に会いました。",
+      "電車で大阪へ行きます。"
+    ]
+  },
+  "hanabira:N5:30": {
+    "form": "N1 + と + N2",
+    "situation": "A student lists items they need for school or mentions who they do activities with.",
+    "situationTags": [
+      "daily-actions",
+      "belongings"
+    ],
+    "examples": [
+      "犬と散歩に行きます。",
+      "友だちと映画を見ます。",
+      "ペンと本を持ってきて。",
+      "水とパンを買います。",
+      "犬と猫がいます。"
+    ]
+  },
+  "hanabira:N5:31": {
+    "form": "Noun + に",
+    "situation": "A student tells a classmate where they are going after school.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "図書館に行きます。",
+      "先生に聞きました。",
+      "家に帰ります。",
+      "駅に着きました。"
+    ]
+  },
+  "hanabira:N5:32": {
+    "form": "Noun + に + 帰ります (returning to a place)",
+    "situation": "A student tells their classmate where they are going after school.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "電車で国に帰ります。",
+      "バスで家に帰ります。",
+      "来月、国に帰ります。"
+    ]
+  },
+  "hanabira:N5:33": {
+    "form": "Noun + にします",
+    "situation": "A customer choosing what to buy at a shop.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "コーヒーにします。",
+      "これにします。",
+      "白いシャツにします。"
+    ]
+  },
+  "hanabira:N5:34": {
+    "form": "Noun + に + なります",
+    "situation": "A child tells their parent they want a different job or thing when they grow up, or someone notices something changing into something else.",
+    "situationTags": [
+      "daily-actions",
+      "wishes"
+    ],
+    "examples": [
+      "私は先生になります。",
+      "もう夜になります。",
+      "あなたは友だちになりますか。"
+    ]
+  },
+  "hanabira:N5:35": {
+    "form": "Noun + に + 来ます",
+    "situation": "A speaker announces that family or friends will arrive at a location soon.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "姉は明日、ここに来ます。",
+      "姉が病院に来ます。",
+      "いつ、友達が店に来ますか？"
+    ]
+  },
+  "hanabira:N5:36": {
+    "form": "Noun + に + 行きます",
+    "situation": "A student tells a friend where they are going after school.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "駅に行きます。",
+      "図書館に行きますか。",
+      "デパートに行きます。"
+    ]
+  },
+  "hanabira:N5:37": {
+    "form": "Noun + のあとで",
+    "situation": "A student tells a friend their daily schedule or weekend plans.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "学校のあとで、本を読みます。",
+      "仕事のあとで、友達と会います。",
+      "買い物のあとで、家に帰ります。"
+    ]
+  },
+  "hanabira:N5:38": {
+    "form": "N + の前に",
+    "situation": "A tourist asks a local for directions to a landmark.",
+    "situationTags": [
+      "places",
+      "questions"
+    ],
+    "examples": [
+      "公園の前に銀行があります。",
+      "図書館の前に誰かいますか。",
+      "学校の前に木が三つあります。",
+      "猫は店の前にいます。"
+    ]
+  },
+  "hanabira:N5:39": {
+    "form": "Noun + は",
+    "situation": "A student talks about their school day or answers a teacher's question in class.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "私は学生です。",
+      "これは私のペンです。",
+      "あなたは学生ですか。",
+      "私は毎日学校へ行きます。",
+      "このペンはいくらですか。"
+    ]
+  },
+  "hanabira:N5:40": {
+    "form": "N + も",
+    "situation": "A student is telling a friend about things they like or have, and mentions another item that also applies.",
+    "situationTags": [
+      "daily-actions",
+      "belongings"
+    ],
+    "examples": [
+      "私の猫も小さいです。",
+      "あなたも学生ですか。",
+      "この本も高いです。"
+    ]
+  },
+  "hanabira:N5:41": {
+    "form": "Noun1 や Noun2 など",
+    "situation": "A student mentions what they bought at the store to a friend.",
+    "situationTags": [
+      "daily-actions",
+      "belongings"
+    ],
+    "examples": [
+      "デパートで服や靴などが安いです。",
+      "店で肉や魚などを買いました。",
+      "部屋に机やいすなどがあります。",
+      "かばんに本やペンなどを入れます。"
+    ]
+  },
+  "hanabira:N5:42": {
+    "form": "N + を + V",
+    "situation": "Someone describes what they do with things around them during daily life.",
+    "situationTags": [
+      "daily-actions",
+      "belongings"
+    ],
+    "examples": [
+      "私は手紙を書きます。",
+      "弟はテレビを見ます。",
+      "あなたは何を買いますか？"
+    ]
+  },
+  "hanabira:N5:43": {
+    "form": "V-た + あとで",
+    "situation": "A student tells their friend what they will do after class.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "学校が終わったあとで、本を読みます。",
+      "買い物をしたあとで、家に帰ります。",
+      "昼ごはんを食べたあとで、散歩します。"
+    ]
+  },
+  "hanabira:N5:44": {
+    "form": "V-たいです (desire)",
+    "situation": "A student tells a friend what they want to do after class.",
+    "situationTags": [
+      "daily-actions",
+      "wishes"
+    ],
+    "examples": [
+      "京都に行きたいです。",
+      "映画を見たいです。",
+      "本を読みたいです。",
+      "友だちと話したいです。"
+    ]
+  },
+  "hanabira:N5:45": {
+    "form": "V-て、V",
+    "situation": "Someone describes two or more actions they do in order as part of their routine or plan.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "朝ご飯を食べて、学校へ行きます。",
+      "電車に乗って、駅へ行きます。",
+      "手を洗って、ご飯を食べます。",
+      "家で食べて、出かけますか。"
+    ]
+  },
+  "hanabira:N5:47": {
+    "form": "V-て + から",
+    "situation": "A parent tells a child what must be done before playing.",
+    "situationTags": [
+      "daily-actions",
+      "rules"
+    ],
+    "examples": [
+      "起きてから、お風呂に入ります。",
+      "買い物をしてから、家に帰ります。",
+      "ご飯を食べてから、遊びます。",
+      "手を洗ってから、食べます。",
+      "家に帰ってから、勉強します。"
+    ]
+  },
+  "hanabira:N5:48": {
+    "form": "V-て + ください (making a polite request)",
+    "situation": "A customer speaks to a shop staff member when they need help with something in the store.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "写真を見せてください。",
+      "ここで待ってください。",
+      "名前を書いてください。"
+    ]
+  },
+  "hanabira:N5:49": {
+    "form": "V-ないで + ください",
+    "situation": "A teacher or staff member tells students or visitors what they must not do in a specific place.",
+    "situationTags": [
+      "rules",
+      "places"
+    ],
+    "examples": [
+      "ここに入らないでください。",
+      "ドアを開けないでください。",
+      "このドアを開けないでください。",
+      "お風呂に入らないでください。",
+      "教室で食べないでください。"
+    ]
+  },
+  "hanabira:N5:50": {
+    "form": "Noun + に + 戻ります",
+    "situation": "A student tells their friend they are going back to the classroom after lunch.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "家に戻ります。",
+      "日本に戻ります。",
+      "駅に戻りますか。",
+      "部屋に戻ります。"
+    ]
+  },
+  "hanabira:N5:51": {
+    "form": "V-ますstem + に + 来ます",
+    "situation": "A visitor explains why they are at a location, such as a home, shop, or office.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "図書館へ本を借りに来ました。",
+      "公園へ遊びに来ました。",
+      "図書館へ本を読みに来ました。"
+    ]
+  },
+  "hanabira:N5:52": {
+    "form": "V-ます-stem + に 行きます",
+    "situation": "A student tells their friend what they plan to do after school.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "家に食べに行きます。",
+      "海に泳ぎに行きます。",
+      "友達の家に話しに行きます。"
+    ]
+  },
+  "hanabira:N5:53": {
+    "form": "V(ます-stem) + ましょう (making a suggestion/invitation)",
+    "situation": "A student suggests an activity to a classmate after school.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "ここで待ちましょう。",
+      "駅まで歩きましょう。",
+      "一緒に帰りましょう。",
+      "図書館で勉強しましょう。",
+      "公園で遊びましょう。"
+    ]
+  },
+  "hanabira:N5:54": {
+    "form": "V(ます-stem) + ましょうか",
+    "situation": "A person politely asks if they should do something helpful, or suggests doing something together with someone.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "明日一緒に勉強しましょうか。",
+      "傘を貸しましょうか。",
+      "明日、一緒に公園へ行きましょうか。",
+      "この漢字を教えましょうか。"
+    ]
+  },
+  "hanabira:N5:55": {
+    "form": "V(ます-form) + ませんか",
+    "situation": "A speaker politely invites someone to do an activity together.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "コーヒーを飲みませんか。",
+      "図書館で本を読みませんか。",
+      "昼ご飯を食べませんか。"
+    ]
+  },
+  "hanabira:N5:56": {
+    "form": "V (dictionary form) + ことが",
+    "situation": "A student is talking to a classmate about their hobbies and abilities during lunch break.",
+    "situationTags": [
+      "daily-actions",
+      "introductions"
+    ],
+    "examples": [
+      "読むことは難しくありません。",
+      "走ることが嫌いです。",
+      "読むことが好きです。",
+      "新しい言葉を覚えることが大切です。"
+    ]
+  },
+  "hanabira:N5:58": {
+    "form": "V (dictionary form) + ことができる",
+    "situation": "A student is telling a friend what skills or abilities they have.",
+    "situationTags": [
+      "daily-actions",
+      "introductions"
+    ],
+    "examples": [
+      "あなたは漢字を読むことができますか。",
+      "犬は泳ぐことができます。",
+      "あなたはこの本を読むことができますか。",
+      "私は自転車に乗ることができます。"
+    ]
+  },
+  "hanabira:N5:60": {
+    "form": "V-る + 前に",
+    "situation": "A student says this to a friend when making plans for the weekend.",
+    "situationTags": [
+      "plans",
+      "daily-actions"
+    ],
+    "examples": [
+      "勉強する前に、昼ご飯を食べます。",
+      "日本へ行く前に、切符を買います。",
+      "電車に乗る前に、駅で会いましょう。",
+      "映画を見る前に、本を読みました。"
+    ]
+  },
+  "hanabira:N5:62": {
+    "form": "あまり + V-ない / い-Adj-くない / な-Adj-じゃない + です",
+    "situation": "A student tells a classmate about their habits or preferences in a casual conversation.",
+    "situationTags": [
+      "daily-actions",
+      "introductions"
+    ],
+    "examples": [
+      "あまり飲みません。",
+      "あまり高くないです。",
+      "あまり好きじゃないです。",
+      "あまり行きません。"
+    ]
+  },
+  "hanabira:N5:63": {
+    "form": "N + が + あります",
+    "situation": "A student looks in their bag and tells a friend what items they brought for a picnic.",
+    "situationTags": [
+      "belongings",
+      "daily-actions"
+    ],
+    "examples": [
+      "私のかばんにペンがあります。",
+      "冷蔵庫に牛乳があります。",
+      "日本の地図があります。"
+    ]
+  },
+  "hanabira:N5:64": {
+    "form": "N/は or V-て/は いかがですか",
+    "situation": "A shop clerk or host politely offers a suggestion or asks for a preference.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "コーヒーはいかがですか。",
+      "この本はいかがですか。",
+      "少し休んではいかがですか。"
+    ]
+  },
+  "hanabira:N5:65": {
+    "form": "いくつ (+ の + Noun)",
+    "situation": "A child asks their parent about quantities while looking at snacks on a table.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "いくつほしいですか。",
+      "いくつありますか。",
+      "かばんはいくつありますか。",
+      "くつはいくつありますか。",
+      "にほんごのほんはいくつありますか。"
+    ]
+  },
+  "hanabira:N5:66": {
+    "form": "いつか + sentence (hope/dream/possibility)",
+    "situation": "A student talks to a friend about dreams for the future.",
+    "situationTags": [
+      "wishes",
+      "plans"
+    ],
+    "examples": [
+      "いつか車を買います。",
+      "いつか海を見たいです。",
+      "いつか友だちと旅行に行きます。",
+      "いつか車を買いたいです。"
+    ]
+  },
+  "hanabira:N5:67": {
+    "form": "いつでも + Verb",
+    "situation": "A host says to a guest that they are welcome to visit without scheduling.",
+    "situationTags": [
+      "permission",
+      "daily-actions"
+    ],
+    "examples": [
+      "いつでも話しましょう。",
+      "いつでも食べに来てね。",
+      "いつでも休んでいいです。",
+      "いつでも家に来てもいいです。",
+      "いつでも話していいですか？"
+    ]
+  },
+  "hanabira:N5:68": {
+    "form": "いつも + Verb / Adjective / Noun",
+    "situation": "A student tells a friend about their regular habits or usual preferences.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "いつも電車で学校へ行きます。",
+      "いつも水を飲みますか？",
+      "かばんはいつも重いです。"
+    ]
+  },
+  "hanabira:N5:69": {
+    "form": "V-て + います (ongoing action)",
+    "situation": "A student describes what their family members are doing right now over the phone.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "妹はテレビを見ています。",
+      "弟は部屋で寝ています。",
+      "今、何をしていますか？"
+    ]
+  },
+  "hanabira:N5:71": {
+    "form": "Sentence 1 + が、 + Sentence 2 (contrast)",
+    "situation": "Someone politely gives a reason why they cannot accept an invitation or offer, softening the refusal.",
+    "situationTags": [
+      "refusals",
+      "daily-actions"
+    ],
+    "examples": [
+      "行きたいが、明日は忙しい。",
+      "その本は面白いが、高い。",
+      "この鞄は好きだが、重い。",
+      "日本に住みたいが、寒いのは嫌いだ。"
+    ]
+  },
+  "hanabira:N5:72": {
+    "form": "V-casual / い-A / な-Aだ / Nだ + から",
+    "situation": "A student explains to a friend why they cannot join an activity.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "寒いから、窓を閉めます。",
+      "お金がないから、映画に行きません。",
+      "お金がないから、買いません。",
+      "暑いから、窓を開けます。"
+    ]
+  },
+  "hanabira:N5:74": {
+    "form": "N + から + V-て + もらいます",
+    "situation": "A student speaks to a classmate about asking their older brother for help with a difficult homework problem.",
+    "situationTags": [
+      "daily-actions",
+      "belongings"
+    ],
+    "examples": [
+      "お兄さんから教えてもらいますか。",
+      "友達から写真を撮ってもらいます。",
+      "兄から漢字を教えてもらいます。"
+    ]
+  },
+  "hanabira:N5:75": {
+    "form": "P が (N を / V-て) 私に くれます",
+    "situation": "A speaker describes receiving something from someone else, or someone doing a favor for them.",
+    "situationTags": [
+      "daily-actions",
+      "belongings"
+    ],
+    "examples": [
+      "兄が本を私にくれました。",
+      "弟が写真を私にくれました。",
+      "姉がお菓子を私にくれます。",
+      "どの人が地図を私にくれましたか。"
+    ]
+  },
+  "hanabira:N5:76": {
+    "form": "V-casual / い-adj / けど / な-adj / だけど / N / だけど",
+    "situation": "A student tells a friend why they can't go out right now, then adds a hopeful suggestion.",
+    "situationTags": [
+      "daily-actions",
+      "refusals"
+    ],
+    "examples": [
+      "映画が好きだけど、今日は忙しい。",
+      "駅は近いけど、バスで行く。",
+      "明日は雨だけど、出かける？"
+    ]
+  },
+  "hanabira:N5:77": {
+    "form": "V-plain / けれど / い-Adj / けれど / な-Adj / だけれど / N / だけれど",
+    "situation": "A student explains their situation to a teacher or friend when making a request or excuse.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "お金がないけれど、映画に行きたいです。",
+      "雨が降っているけれど、出かけます。",
+      "駅は遠いけれど、歩きます。"
+    ]
+  },
+  "hanabira:N5:78": {
+    "form": "こちら(の) + N / こちら(へ)",
+    "situation": "A shop staff member politely shows a customer where to sit or what to look at.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "こちらは私の本です。",
+      "こちらの椅子にどうぞ。",
+      "こちらは駅ですか。",
+      "こちらの猫は大きいです。"
+    ]
+  },
+  "hanabira:N5:79": {
+    "form": "さっき + V / N",
+    "situation": "Someone mentions something that happened or was seen very recently in conversation.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "さっき買い物に行きました。",
+      "さっき雨が降りました。",
+      "さっきの映画はおもしろかったです。",
+      "さっき何を食べましたか？"
+    ]
+  },
+  "hanabira:N5:80": {
+    "form": "すぐに + Verb/Adjective",
+    "situation": "A parent reminds a child to do something quickly before dinner.",
+    "situationTags": [
+      "daily-actions",
+      "rules"
+    ],
+    "examples": [
+      "すぐにご飯ができます。",
+      "この本、すぐに読み終わります。",
+      "ご飯がすぐにできます。"
+    ]
+  },
+  "hanabira:N5:81": {
+    "form": "ぜんぜん + [Negative verb/adjective]",
+    "situation": "A student is reassuring a worried friend about a test or explaining their habits.",
+    "situationTags": [
+      "daily-actions",
+      "refusals"
+    ],
+    "examples": [
+      "ぜんぜん寒くない。",
+      "あの本はぜんぜん高くなかった。",
+      "私はぜんぜん寒くない。",
+      "兄はぜんぜん食べない。",
+      "この本はぜんぜん高くない。"
+    ]
+  },
+  "hanabira:N5:82": {
+    "form": "Sentence 1 / そして / Sentence 2",
+    "situation": "A speaker narrating a simple sequence of everyday actions or events in chronological order.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "朝ごはんを食べて、そして学校へ行きました。",
+      "電車に乗りました。そして、友だちに会いました。",
+      "公園で遊びました。そして、家に帰りました。"
+    ]
+  },
+  "hanabira:N5:83": {
+    "form": "そちら / そちらの + Noun",
+    "situation": "A shopkeeper speaks to a customer who is looking at an item slightly away from the counter.",
+    "situationTags": [
+      "places",
+      "questions"
+    ],
+    "examples": [
+      "そちらの本、おもしろいですね。",
+      "そちらの本は面白いです。",
+      "そちらはどこですか。",
+      "そちらの店は新しいです。",
+      "そちらに猫がいますね。"
+    ]
+  },
+  "hanabira:N5:84": {
+    "form": "Sentence 1、それから、Sentence 2",
+    "situation": "A child telling their parent what they did after school today.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "学校で本を読んで、それから帰りました。",
+      "昼ご飯を食べて、それから勉強しました。",
+      "駅で待って、それから電車に乗りました。"
+    ]
+  },
+  "hanabira:N5:85": {
+    "form": "だいたい + Number/Amount",
+    "situation": "Someone is estimating a quantity, time, or amount when they don't know the exact number.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "だいたい半分が外国人です。",
+      "だいたい何時に来ますか？",
+      "だいたい２０個あります。"
+    ]
+  },
+  "hanabira:N5:86": {
+    "form": "たいてい + Verb/い-Adjective/な-Adjective/Noun",
+    "situation": "A student talks about their regular habits or preferences with a classmate.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "たいてい電車で学校に行きます。",
+      "この公園はたいてい静かです。",
+      "あなたはたいてい何を飲みますか。"
+    ]
+  },
+  "hanabira:N5:88": {
+    "form": "V-たり、V-たり します",
+    "situation": "Someone casually describes how they spend their free time or what activities they do regularly.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "旅行で、写真を撮ったり、買い物をしたりします。",
+      "土曜日は、本を読んだり、散歩したりします。",
+      "日本で、富士山を見たり、電車に乗ったりします。",
+      "夏は、海で泳いだり、写真を撮ったりします。"
+    ]
+  },
+  "hanabira:N5:89": {
+    "form": "だれ + が/は/を",
+    "situation": "A student asks their classmate about people they see or talk about.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "だれがあなたの先生ですか。",
+      "だれが来ましたか。",
+      "だれと話していますか。",
+      "あの人はだれですか。",
+      "だれがこの手紙を書きましたか。"
+    ]
+  },
+  "hanabira:N5:90": {
+    "form": "だれか + Verb/Adj/Noun",
+    "situation": "A student looks around the classroom and wonders who owns something or did something.",
+    "situationTags": [
+      "questions",
+      "belongings"
+    ],
+    "examples": [
+      "だれかが窓を開けました。",
+      "これはだれかの本です。",
+      "だれかいませんか。",
+      "だれかが来ました。"
+    ]
+  },
+  "hanabira:N5:91": {
+    "form": "だれでも + Verb/Adjective/Noun",
+    "situation": "A guide explains that something is open to all visitors without restrictions.",
+    "situationTags": [
+      "rules",
+      "places"
+    ],
+    "examples": [
+      "だれでも駅で切符を買えます。",
+      "だれでもこの公園に入れますか。",
+      "だれでもこの公園に入れます。",
+      "だれでもこのレストランで食べられます。"
+    ]
+  },
+  "hanabira:N5:92": {
+    "form": "だれも + V-neg / i-Adj-neg / na-Adj-neg",
+    "situation": "A student arrives at an empty classroom and tells a classmate what they observe.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "教室にだれも座っていないです。",
+      "図書館でだれも勉強していないです？",
+      "今日はだれも忙しくないです。"
+    ]
+  },
+  "hanabira:N5:94": {
+    "form": "Situation + どうしますか (asking for decision)",
+    "situation": "A person asks a friend what they plan to do after hearing about a problem or change of plans.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "電車が止まったら、どうしますか？",
+      "店が閉まっていたら、どうしますか？",
+      "かさを持っていないので、どうしますか。",
+      "びょうきになったら、どうしますか。",
+      "でんしゃがこなかったら、どうしますか。"
+    ]
+  },
+  "hanabira:N5:95": {
+    "form": "Nは/がどうですか / V-るのはどうですか / い-Adjどうですか / な-Adjならどうですか",
+    "situation": "A friend offers you a choice between two drinks at a cafe and asks which one you prefer.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "このかばんはどうですか。",
+      "お母さんにあげるのはどうですか。",
+      "この本はどうですか。",
+      "明日行くのはどうですか。"
+    ]
+  },
+  "hanabira:N5:96": {
+    "form": "どうやって + V",
+    "situation": "A student asks a friend how they did something they just observed.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "どうやって料理を作りますか？",
+      "どうやって漢字を覚えましたか？",
+      "どうやってこの本を読みますか？",
+      "どうやって家に帰りますか。"
+    ]
+  },
+  "hanabira:N5:97": {
+    "form": "Word/Phrase + は/を [language]でどう言いますか",
+    "situation": "A learner asks a native speaker how to express a word or phrase in a specific language.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "「猫」は英語でどう言いますか。",
+      "「犬」を英語でどう言いますか。",
+      "この漢字は英語でどう言いますか。",
+      "「山」は英語でどう言いますか。"
+    ]
+  },
+  "hanabira:N5:98": {
+    "form": "V-casual / い-A / な-Aな / Nの + とき",
+    "situation": "A student tells a friend when they feel sleepy in class.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "朝ごはんを食べるとき、テレビを見ます。",
+      "寒いとき、コーヒーを飲みます。",
+      "暇なとき、何をしますか。"
+    ]
+  },
+  "hanabira:N5:99": {
+    "form": "ときどき + Verb/Adjective/Noun",
+    "situation": "A student talks about their irregular habits to a classmate.",
+    "situationTags": [
+      "daily-actions",
+      "introductions"
+    ],
+    "examples": [
+      "あなたはときどきスポーツをしますか？",
+      "わたしはときどきコーヒーを飲みます。",
+      "ともだちはときどきえいがをみます。"
+    ]
+  },
+  "hanabira:N5:100": {
+    "form": "どこ / どこに / どこで / どこへ",
+    "situation": "A tourist asks a local for directions to find something they need.",
+    "situationTags": [
+      "places",
+      "questions"
+    ],
+    "examples": [
+      "銀行はどこですか？",
+      "どこで食べますか？",
+      "どこへ行きますか？"
+    ]
+  },
+  "hanabira:N5:101": {
+    "form": "どこか / (Particle) / Verb/Noun/Adjective",
+    "situation": "A person searching for something or somewhere without knowing the exact location.",
+    "situationTags": [
+      "places",
+      "questions"
+    ],
+    "examples": [
+      "どこかいいみせがありますか？",
+      "どこかに本がありますか。",
+      "どこか新しい店を知っていますか。"
+    ]
+  },
+  "hanabira:N5:102": {
+    "form": "どこでも",
+    "situation": "A student describes their flexible study habits to a new friend.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "どこでも友だちを作れます。",
+      "どこでも食べられますか。",
+      "どこでも食べられます。"
+    ]
+  },
+  "hanabira:N5:104": {
+    "form": "どこにも + V-negative",
+    "situation": "Someone is searching for something and reports that it cannot be found anywhere.",
+    "situationTags": [
+      "places",
+      "belongings"
+    ],
+    "examples": [
+      "どこにも友だちがいません。",
+      "どこにもトイレがありません。",
+      "どこにも漢字の本がありません。"
+    ]
+  },
+  "hanabira:N5:105": {
+    "form": "どこへも + V-ないです",
+    "situation": "A student explains to a classmate why they are staying home during spring break.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "雨が降るのでどこへも出かけないです。",
+      "忙しくてどこへも遊びに行かないです。",
+      "お金がないからどこへも食べに行かないです。"
+    ]
+  },
+  "hanabira:N5:108": {
+    "form": "どこも + V-ます + ません",
+    "situation": "A tired traveler says this while looking for a place to rest in an unfamiliar town.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "どこも空いていません。",
+      "どこも安くありません。",
+      "どこも静かではありません。",
+      "どこもタクシーが止まりません。"
+    ]
+  },
+  "hanabira:N5:109": {
+    "form": "どちら + が/を + V/Adj/N (asking which of two)",
+    "situation": "A customer asks a shop clerk to help decide between two items.",
+    "situationTags": [
+      "questions",
+      "comparisons"
+    ],
+    "examples": [
+      "どちらが安いですか？",
+      "どちらを買いますか？",
+      "どちらが好きですか？",
+      "どちらの本ですか？"
+    ]
+  },
+  "hanabira:N5:110": {
+    "form": "どなた (polite question word)",
+    "situation": "A receptionist at a company speaks to a visitor who has just arrived at the front desk.",
+    "situationTags": [
+      "questions",
+      "introductions"
+    ],
+    "examples": [
+      "あの方はどなたですか。",
+      "どなたが田中さんですか？",
+      "どなたですか？",
+      "どなたと話しますか？"
+    ]
+  },
+  "hanabira:N5:111": {
+    "form": "どの + Noun",
+    "situation": "A customer asks a shop employee to help choose between several similar items.",
+    "situationTags": [
+      "questions",
+      "belongings"
+    ],
+    "examples": [
+      "どのペンを使いますか。",
+      "どの傘があなたのですか？",
+      "どの鞄が軽いですか。",
+      "どの時計を買いますか？"
+    ]
+  },
+  "hanabira:N5:112": {
+    "form": "どれでも + adjective/verb",
+    "situation": "A shopkeeper speaks to a customer who is hesitating between several items.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "これらはどれでも大丈夫です。",
+      "どれでも買えますか？",
+      "どれでも持っていいですか？",
+      "どれでも欲しいです。"
+    ]
+  },
+  "hanabira:N5:113": {
+    "form": "どんな + Noun",
+    "situation": "A student asks their classmate about their preferences to find common interests.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "どんなスポーツをしますか？",
+      "どんな服が好きですか。",
+      "どんな動物がいちばん好き？",
+      "どんな色のペンを買いますか。"
+    ]
+  },
+  "hanabira:N5:114": {
+    "form": "なに + (を/が) + Verb / なに + い-Adjective / なに + な-Adjective / なに + Noun",
+    "situation": "A curious student asks their teacher about an unfamiliar word or object in the classroom.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "これはなにですか？",
+      "なにを食べますか？",
+      "なにがいちばん好きですか？"
+    ]
+  },
+  "hanabira:N5:115": {
+    "form": "なにか + Noun",
+    "situation": "A customer is speaking to a shop clerk when they cannot find exactly what they want.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "なにか食べ物を買いに行きます。",
+      "なにか問題がありますか。",
+      "なにかいい映画を知っていますか。"
+    ]
+  },
+  "hanabira:N5:116": {
+    "form": "なにも + V-negativeです",
+    "situation": "Someone explains they didn't do or don't have something when asked about their activities or possessions.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "きのうはなにも買いませんでした。",
+      "あなたはなにもほしくないですか。",
+      "わたしはなにもききませんでした。"
+    ]
+  },
+  "hanabira:N5:118": {
+    "form": "なん / Counter / なん / Verb / なん / Adjective",
+    "situation": "A student asks their classmate about someone's age during a conversation at school.",
+    "situationTags": [
+      "questions",
+      "introductions"
+    ],
+    "examples": [
+      "兄はなん歳ですか。",
+      "姉はなん歳ですか。",
+      "犬はなん歳ですか。"
+    ]
+  },
+  "hanabira:N5:119": {
+    "form": "なんで + [phrase or sentence]",
+    "situation": "A child asks their parent why something happened or is the way it is.",
+    "situationTags": [
+      "questions",
+      "reasons"
+    ],
+    "examples": [
+      "なんで雨がふっているの？",
+      "なんでまどがあいているの？",
+      "なんで雨がふるの？"
+    ]
+  },
+  "hanabira:N5:120": {
+    "form": "なんでも + Verb / なんでも + Adjective / なんでも + Noun",
+    "situation": "A helpful person asks what another person wants or needs, showing willingness to do or provide anything.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "なんでも知っていますか？",
+      "なんでも聞いてもいいですか。",
+      "なんでも知っていますか。"
+    ]
+  },
+  "hanabira:N5:121": {
+    "form": "Noun + は + なんと言いますか (asking the name of something)",
+    "situation": "A learner points at an unfamiliar object and asks a native speaker what it is called.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "この動物はなんと言いますか。",
+      "この漢字はなんと言いますか。",
+      "この果物はなんと言いますか。"
+    ]
+  },
+  "hanabira:N5:122": {
+    "form": "Person に Object を あげます",
+    "situation": "A speaker tells someone what they will give to a third person.",
+    "situationTags": [
+      "daily-actions",
+      "belongings"
+    ],
+    "examples": [
+      "姉に時計をあげます。",
+      "犬に水をあげます。",
+      "妹にお菓子をあげます。"
+    ]
+  },
+  "hanabira:N5:124": {
+    "form": "N + の + N",
+    "situation": "A student points to something and tells a classmate who it belongs to.",
+    "situationTags": [
+      "belongings",
+      "questions"
+    ],
+    "examples": [
+      "あれは誰の本ですか。",
+      "これは田中さんのペンです。",
+      "学校の先生はやさしいです。",
+      "私の犬は小さいです。"
+    ]
+  },
+  "hanabira:N5:125": {
+    "form": "Noun / のはたいへんです",
+    "situation": "A student tells a friend that something in their life is hard to deal with.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "朝ごはんを作るのはたいへんです。",
+      "朝早く起きるのはたいへんです。",
+      "この道を歩くのはたいへんです。",
+      "漢字を書くのはたいへんです。",
+      "一人で旅行するのはたいへんです。"
+    ]
+  },
+  "hanabira:N5:126": {
+    "form": "ほとんど + V / ほとんどの + N",
+    "situation": "A student is telling a friend how their day went or describing something they own.",
+    "situationTags": [
+      "daily-actions",
+      "belongings"
+    ],
+    "examples": [
+      "ほとんど寝ていませんでした。",
+      "ほとんど食べられませんでした。",
+      "ほとんどの時間は家にいます。"
+    ]
+  },
+  "hanabira:N5:127": {
+    "form": "まあまあ",
+    "situation": "A person responds to a friend asking how they are feeling or how something was.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "まあまあです。",
+      "この本はまあまあです。",
+      "まあまあ好きです。"
+    ]
+  },
+  "hanabira:N5:128": {
+    "form": "まだ + V / い-adj / な-adj / N (+ じゃない)",
+    "situation": "Someone checks if a friend is ready to leave, or explains why they cannot stop an activity yet.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "宿題はまだ終わっていません。",
+      "まだ雨が降っています。",
+      "駅はまだ遠いですか。",
+      "まだ昼ですか。"
+    ]
+  },
+  "hanabira:N5:129": {
+    "form": "まだ + V-negative + です",
+    "situation": "A student explains to a friend why they can't leave the library.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "まだ朝ご飯を食べていないです。",
+      "電車はまだ来ていないです。",
+      "お父さんはまだ起きていないです。",
+      "宿題はまだ終わっていないです。"
+    ]
+  },
+  "hanabira:N5:131": {
+    "form": "もう + V / A / N",
+    "situation": "A speaker notices that something has happened sooner than expected, or wants to indicate that a state has changed or will change soon.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "もう行きますか。",
+      "もうお金がありません。",
+      "もう夜ですね。"
+    ]
+  },
+  "hanabira:N5:132": {
+    "form": "もうすぐ + V-ます / V-る",
+    "situation": "A person checks the time and realizes they need to leave soon.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "もうすぐ電車が来ます。",
+      "もうすぐ友だちが来る。",
+      "もうすぐごはんができます。",
+      "もうすぐ夏休みが始まる。"
+    ]
+  },
+  "hanabira:N5:133": {
+    "form": "もっと + V / い-Adj / な-Adj",
+    "situation": "A student is talking to their teacher after class about what they need to improve.",
+    "situationTags": [
+      "daily-actions",
+      "wishes"
+    ],
+    "examples": [
+      "このパンはもっと甘いですか。",
+      "もっと安いのはありますか。",
+      "もっと早く起きたいです。"
+    ]
+  },
+  "hanabira:N5:134": {
+    "form": "よく + Verb",
+    "situation": "Someone talks about their own habits or asks about another person's regular activities.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "よく映画を見ますか。",
+      "弟はよくテレビを見ます。",
+      "よくコーヒーを飲みますか。",
+      "姉はよく音楽を聞きます。"
+    ]
+  }
+}
