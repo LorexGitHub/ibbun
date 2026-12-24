@@ -21,6 +21,7 @@ The shell is the web app every slice mounts into: the slice routes, a home scree
 - `shell-theme` applies the saved look before the first paint: `<html>` carries `data-palette` and `data-mode`, read from `localStorage` key `ibbun.theme`; "Match my device" follows `prefers-color-scheme`.
 - `shell-health` answers `GET /api/health` with `{"ok":true}`, directly and through the web proxy.
 - `shell-lambda` is the same API as a Lambda function (`apps/api/src/lambda.ts`, Hono's `aws-lambda` adapter), for the stack's CloudFront and function URL. It serves every request on `APP_URL`'s origin whatever host reached it, takes the viewer's IP only from `cloudfront-viewer-address`, and reads the parameters under `SSM_PARAMETER_PATH` (such as `AUTH_SECRET`) from SSM once per cold start. Locally it runs under the Lambda Runtime Interface Emulator, with `apps/api/lambda-url-proxy.mjs` standing in for the function URL.
+- `shell-karuta`: the kit's karuta pieces (`.karuta`, `ReadingCard`, `GrabCard`, `Mat`, `MatScreen`, `Rail`; ADR 0029) are built and tested in `platform/ui`, but no screen uses them yet, so there is nothing to see in the app. Everything above still describes Tide.
 
 ## How to get to it (user POV)
 

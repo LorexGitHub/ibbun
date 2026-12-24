@@ -20,6 +20,16 @@ The locked system. Every screen shares it; change it on purpose. The reasoning i
 - Kept from Ma: Shippori Mincho B1 and Instrument Sans, the buttons, the 文 seal, the five looks and per-device storage of the choice.
 - Prototype: `apps/web/src/tide.prototype.html` on `prototype/tide`.
 
+## Karuta
+The pieces for the screens that move first ([ADR 0029](../../docs/adr/0029-karuta-visual-design.md)). A screen opts in by standing inside `.karuta`, which sets its own daylight and lamplight colours, whatever look the Learner picked, and gives every `--color-*` token a karuta value.
+
+- `ReadingCard` holds a Sentence, upright, with `Gap` where the answer goes and `Filled` once it is there. `translation` is printed under it.
+- `GrabCard` prints a Grammar Point's pattern (`patternOf` drops the waves and an English note) in one to three columns. The type sizes itself to the card, for the longest pattern in the data.
+- `Mat` lays out up to eight cards as buttons. A `null` keeps the place of a taken card. `raised` lifts one, `faceDown` turns the rest over and takes them out of the page for a screen reader. Without `onTake` nothing can be taken. The 3D mat will draw over these buttons, so they have to work alone.
+- `MatScreen` places heading, Sentence, mat, actions and what waits next, phone first. `typing` moves the actions right under the Sentence.
+- `Rail` is the navigation: a rail on the left, a bar at the bottom on an upright phone. Leave it out during a session.
+- The EDRDG footer is not part of these pieces yet. The first screen to move has to place it.
+
 ## Colour
 [`src/palettes.css`](src/palettes.css) sets five roles per look and mode on `<html data-palette data-mode>`:
 
