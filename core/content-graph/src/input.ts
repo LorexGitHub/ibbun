@@ -21,10 +21,13 @@ export const text = (max = MAX_TEXT) => z.string().max(max).refine((v) => v.trim
 export const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const json = z.json().refine((v) => JSON.stringify(v).length <= MAX_JSON, "too large");
 
+// why: Sudachi answers a space inside a Sentence as a token of its own, so these may be whitespace
+const tokenText = z.string().min(1).max(200);
+
 export const Token = z.strictObject({
-  surface: text(200),
-  reading: text(200),
-  lemma: text(200),
+  surface: tokenText,
+  reading: tokenText,
+  lemma: tokenText,
   partOfSpeech: z.array(text(100)).max(8),
   conjugationForm: text(100).nullable(),
   start: count,

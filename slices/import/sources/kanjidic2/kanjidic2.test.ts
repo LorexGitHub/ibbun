@@ -26,26 +26,12 @@ const kanjidic = (...characters: unknown[]) => JSON.stringify({ version: "3.6.2"
 const kradfile = (kanji: Record<string, string[]> = { 食: ["人", "良"] }) => JSON.stringify({ version: "3.6.2", kanji });
 
 describe("parseKanjidic", () => {
-  it("turns a character into a Kanji record keyed by its literal, with English meanings, On and Kun readings, grade, freq and components", () => {
-    expect(parseKanjidic(kanjidic(taberu), kradfile())).toEqual([
-      {
-        key: "食",
-        meanings: ["eat", "food"],
-        onReadings: ["ショク", "ジキ"],
-        kunReadings: ["く.う", "た.べる"],
-        grade: 2,
-        frequency: 328,
-        strokeCount: 9,
-        components: ["人", "良"],
-        strokes: [],
-      },
-    ]);
+  it("turns a character into a Kanji record of its literal and grade, and nothing the record schema rejects", () => {
+    expect(parseKanjidic(kanjidic(taberu), kradfile())).toStrictEqual([{ key: "食", grade: 2 }]);
   });
 
-  it("keeps a character with no readings, meanings, grade, frequency or components, and takes the first stroke count", () => {
-    expect(parseKanjidic(kanjidic(rare), kradfile())).toEqual([
-      { key: "丂", meanings: [], onReadings: [], kunReadings: [], grade: null, frequency: null, strokeCount: 2, components: [], strokes: [] },
-    ]);
+  it("keeps a character with no grade", () => {
+    expect(parseKanjidic(kanjidic(rare), kradfile())).toStrictEqual([{ key: "丂", grade: null }]);
   });
 
   it("keeps upstream order", () => {

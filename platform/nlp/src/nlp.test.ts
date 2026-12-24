@@ -138,7 +138,6 @@ describe("Sudachi nlp, replaying recorded answers", () => {
   it.each([
     ["an unknown key on the response", JSON.stringify({ ...UCHIAWASE_RECORDED, extra: 1 })],
     ["an unknown key on a token", JSON.stringify({ tokens: [{ ...recordedToken, extra: 1 }] })],
-    ["an empty surface", JSON.stringify({ tokens: [{ ...recordedToken, surface: "" }] })],
     ["an empty reading", JSON.stringify({ tokens: [{ ...recordedToken, reading: "" }] })],
     ["an empty part-of-speech level", JSON.stringify({ tokens: [{ ...recordedToken, pos: ["名詞", "", "*", "*", "*", "*"] }] })],
     ["an overlong field", JSON.stringify({ tokens: [{ ...recordedToken, lemma: "あ".repeat(201) }] })],
@@ -147,6 +146,12 @@ describe("Sudachi nlp, replaying recorded answers", () => {
     ["a body that is not JSON", "<html>"],
   ])("rejects %s with an NlpError", async (_, body) => {
     await expect(answerWith(body).tokenize("打合せ")).rejects.toBeInstanceOf(NlpError);
+  });
+
+  it("drops the tokens that cover no text, which Sudachi answers when it normalizes … into three ．", async () => {
+    const dot = (surface: string) => ({ surface, reading: "．", lemma: ".", pos: ["補助記号", "句点", "*", "*", "*", "*"] });
+    const tokens = await answerWith(JSON.stringify({ tokens: [dot(""), dot(""), dot("…")] })).tokenize("…");
+    expect(tokens.map((token) => token.surface)).toEqual(["…"]);
   });
 
   it("rejects text over the length bound without calling the sidecar", async () => {

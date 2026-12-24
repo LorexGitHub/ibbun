@@ -12,7 +12,8 @@ const Field = z.string().min(1).max(FIELD_MAX);
 // why: Sudachi's six part-of-speech fields are four POS levels, then 活用型 and 活用形, "*" for unused
 const SidecarToken = z
   .strictObject({
-    surface: Field,
+    // why: Sudachi normalizes … into three ．, and two of them cover no text
+    surface: z.string().max(FIELD_MAX),
     lemma: Field,
     reading: Field,
     pos: z.tuple([Field, Field, Field, Field, Field, Field]),
@@ -31,7 +32,7 @@ const parseResponse = (body: unknown, text: string): Token[] => {
   const parsed = SidecarResponse.safeParse(body);
   if (!parsed.success) throw new NlpError(`Sudachi sidecar answered an invalid body: ${z.prettifyError(parsed.error)}`);
   if (text.trim() !== "" && parsed.data.tokens.length === 0) throw new NlpError("Sudachi sidecar answered no tokens for non-empty text");
-  return parsed.data.tokens;
+  return parsed.data.tokens.filter((token) => token.surface !== "");
 };
 
 export type AwsCredentials = { readonly accessKeyId: string; readonly secretAccessKey: string; readonly sessionToken?: string };
