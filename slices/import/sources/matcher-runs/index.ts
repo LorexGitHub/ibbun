@@ -35,8 +35,9 @@ const proposeLinks = async (authoring: Authoring): Promise<number> => {
         .map(({ start, end }) => ({ id: randomUUID(), sentenceId: s.id, grammarPointId, spanStart: start, spanEnd: end, approval: "draft" as const, retired: false, provenanceId })),
     ),
   );
-  for (let i = 0; i < drafts.length; i += LINKS_PER_INSERT) await authoring.insert("sentenceDemonstratesGrammar", drafts.slice(i, i + LINKS_PER_INSERT));
-  return drafts.length;
+  const proposed = drafts.length;
+  while (drafts.length) await authoring.insert("sentenceDemonstratesGrammar", drafts.splice(0, LINKS_PER_INSERT));
+  return proposed;
 };
 
 const requestTopUps = async ({ authoring, jobs }: MatcherRunsDeps): Promise<number> => {
