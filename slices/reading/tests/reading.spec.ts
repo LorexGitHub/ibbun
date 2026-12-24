@@ -4,7 +4,7 @@ test("a Learner reads their next Unread text, or is told there are none yet", as
   await page.goto("/reading");
   await expect(page.getByRole("heading", { level: 1, name: "Reading" })).toBeVisible();
 
-  const next = page.getByRole("link", { name: "Read", exact: true });
+  const next = page.getByRole("region", { name: "Unread" }).getByRole("link", { name: "Read", exact: true });
   const empty = page.getByText(/No stories yet/);
   const earlier = page.getByRole("heading", { name: "Earlier episodes" });
   await expect(next.or(empty).or(earlier)).toBeVisible();
