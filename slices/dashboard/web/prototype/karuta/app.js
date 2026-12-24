@@ -46,7 +46,7 @@ const begin = (o) => {
   table?.faceDown(S.down);
 };
 const cur = () => G.queue[0];
-const say = (s) => { G.note = s; const n = $("#note"); if (n) n.innerHTML = s; };
+const say = (s) => { G.note = s; const n = $("#note"); if (n) { n.innerHTML = s; n.classList.remove("idle"); place(); } };
 const pick = (i) => {
   if (!G || G.phase !== "ask" || S.down || !G.slots[i]) return;
   answer(G.slots[i], i);
@@ -78,30 +78,35 @@ const next = () => {
 };
 const reading = () => {
   const q = cur(), p = P[q.id], ask = G.phase === "ask", k = ask ? q.k : G.k, [a, , b, en] = p.s[k];
-  const card = yomi(ask ? `${jp(a).replace(/([ぁ-んァ-ン]?)$/, `<span class="nb">$1<span class="gap" role="img" aria-label="blank"></span>${/^[。、]/.test(b) ? b[0] : ""}</span>`)}${tail(jp(b.replace(/^[。、]/, "")))}` : full(q.id, k, k === q.k ? G.phase : ""), en, { cls: ask ? "" : "done" });
+  const card = yomi(ask ? `${jp(a).replace(/([ぁ-んァ-ン]{0,2})$/, `<span class="nb">$1<span class="gap" role="img" aria-label="blank"></span>${/^[。、]/.test(b) ? b[0] : ""}</span>`)}${tail(jp(b.replace(/^[。、]/, "")))}` : full(q.id, k, k === q.k ? G.phase : ""), en, { cls: ask ? "" : "done" });
   const tools = ask
     ? S.down
-      ? `<form id="typed"><input id="answer" aria-label="Answer" lang="ja" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type it, romaji works"><button class="go">Check</button></form><p id="note" role="status">${G.note || "The cards are face down. Type the missing part."}</p><div class="row"><button class="ln" data-hint>Hint</button><button class="ln" data-show>Show answer</button></div>`
-      : `<p id="note" role="status">${G.note || (q.again ? "Once more, in a new sentence." : "Take the card that fits the gap.")}</p><div class="row"><button class="ln" data-hint>Hint</button><button class="ln" data-show>Show answer</button></div>`
+      ? `<form id="typed"><input id="answer" aria-label="Answer" lang="ja" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type it, romaji works"><button class="go">Check</button></form><p id="note" class="${G.note ? "" : "idle"}" role="status">${G.note || "The cards are face down. Type the missing part."}</p><div class="row"><button class="ln" data-hint>Hint</button><button class="ln" data-show>Show answer</button></div>`
+      : `<p id="note" class="${G.note ? "" : "idle"}" role="status">${G.note || (q.again ? "Once more, in a new sentence." : "Take the card that fits the gap.")}</p><div class="row"><button class="ln" data-hint>Hint</button><button class="ln" data-show>Show answer</button></div>`
     : `<p id="note" role="status">${G.phase === "right" ? `<b lang="ja">${p.title}</b> ${p.en}` : `${G.wrong ? `<b lang="ja">${P[G.wrong].title}</b> means “${P[G.wrong].en}”. ` : ""}This one needs <b lang="ja">${p.title}</b>, “${p.en}”. It comes back in a new sentence.`}</p><div class="row"><button class="go" id="next">Next</button><button class="ln" data-more>Another sentence <small>${G.k + 1} of ${p.s.length}</small></button><button class="ln" data-why>Explanation</button></div><p class="why" id="why" lang="ja" hidden>${p.ja}</p>`;
   return `<section class="reader" aria-label="Reading card">${card}<div class="say ${G.phase}">${tools}</div></section>`;
 };
 const hands = () => `<div class="hands ${table ? "sr" : ""}" role="group" aria-label="Cards on the mat">${G.slots.map((id, i) => (id ? `<button data-slot="${i}" ${S.down ? "disabled" : ""}>${table ? P[id].title : tori(id)}</button>` : "")).join("")}</div>`;
-const wide = () => innerWidth > 860;
+const wide = () => innerWidth > 860 || innerHeight <= 500;
 const place = () => {
-  if (!table) return;
   const r = $(".reader")?.getBoundingClientRect(), top = $(".top")?.getBoundingClientRect(), low = $(".after")?.getBoundingClientRect(), rl = rail.getBoundingClientRect();
   if (!r) return;
-  table.region(wide() ? { l: rl.right + 10, r: innerWidth - r.left + 10, t: top?.bottom ?? 0, b: low ? innerHeight - low.top : 30 } : { l: 6, r: 6, t: r.bottom, b: innerHeight - (low?.top ?? rl.top) });
+  if (!wide()) {
+    const y = $(".reader .yomi").getBoundingClientRect().bottom, s = $(".say").getBoundingClientRect(), under = s.top < y + 40 ? s.bottom : y, end = low?.height ? low.top : s.top >= y + 40 ? s.top : innerHeight, h = $(".hands:not(.sr)");
+    if (h) { h.style.top = `${under + 8}px`; h.style.setProperty("--h", `${(end - under - 24) / 2}px`); }
+    return table?.region({ l: 8, r: 8, t: under, b: innerHeight - end });
+  }
+  table?.region(wide() ? { l: rl.right + 10, r: innerWidth - r.left + 10, t: top?.bottom ?? 0, b: low?.height ? innerHeight - low.top : innerHeight > 500 ? 30 : 6 } : { l: 6, r: 6, t: r.bottom, b: innerHeight - (low?.top ?? rl.top) });
 };
-const view = (html, cls, on3d) => { app.className = cls; app.innerHTML = html; document.body.classList.toggle("no-fg", !furigana); table?.active(on3d); app.scrollTop = 0; if (on3d) requestAnimationFrame(place); };
+const view = (html, cls, on3d) => { app.className = cls; document.body.classList.toggle("session", /deep|reading/.test(cls)); document.body.classList.toggle("typing", !!G && S.down && G.phase === "ask" && on3d); app.innerHTML = html; document.body.classList.toggle("no-fg", !furigana); table?.active(on3d); app.scrollTop = 0; if (on3d) requestAnimationFrame(place); };
 
 const flip = () => `<button class="flip" role="switch" aria-checked="${S.down}" data-flip><i></i>Cards face down</button>`;
+const quit = `<button class="ln quit" data-quit>Stop</button>`;
 const today = () => {
   if (!S.left.length && !G) return ended();
   if (!G || G.kind !== "reviews") begin({ kind: "reviews", queue: S.left, decoys: DECOYS, done: (g) => { S.missed = g.missed; ended(); }, draw: today });
   const t = unread(), n = G.queue.length - (G.phase === "right");
-  view(`<header class="top"><h1><b>${n}</b> ${n === 1 ? "card" : "cards"} to take</h1>${flip()}</header>${reading()}${hands()}
+  view(`<header class="top"><h1><b>${n}</b> ${n === 1 ? "card" : "cards"} to take</h1>${flip()}${quit}</header>${reading()}${hands()}
     ${S.began ? "" : `<div class="after">${t ? `<a class="slip" href="#read-${t.n}"><small>Episode ${t.n}, written for you</small><strong lang="ja">${t.title}</strong><span lang="ja">${jp(t.lines[0])}</span></a>` : ""}${S.learned ? "" : `<a class="slip fan" href="#learn"><small>${BATCH.length} new cards</small><span class="minis">${BATCH.map((b) => tori(b, "xs")).join("")}</span><span>Learn them and Episode 4 gets written</span></a>`}</div>`}${foot}`, `play ${S.began ? "deep" : "home"}`, true);
 };
 const ended = () => {
@@ -121,14 +126,14 @@ const learn = () => {
 };
 const quiz = () => {
   if (!G || G.kind !== "quiz") begin({ kind: "quiz", queue: BATCH, decoys: QUIZ_DECOYS, done: () => { S.learned = true; BATCH.forEach((b) => (S.mastery[b] = "Learning")); go("write"); }, draw: quiz });
-  view(`<header class="top"><h1><b>${G.queue.length - (G.phase === "right")}</b> new cards to take</h1>${flip()}</header>${reading()}${hands()}${foot}`, "play deep", true);
+  view(`<header class="top"><h1><b>${G.queue.length - (G.phase === "right")}</b> new cards</h1>${flip()}${quit}</header>${reading()}${hands()}${foot}`, "play deep", true);
 };
 
 const write = () => {
   if (!S.learned) return go("learn");
   G = null; const t = TEXTS[3], uses = t.uses;
   table?.faceDown(false); table?.deal(uses.map((u) => P[u]), { cols: 3 });
-  view(`<header class="top"><h1>Episode 4 is being written</h1><p>From the cards of your last 3 batches</p></header><section class="reader wide"><article class="yomi sheet"><h2 lang="ja">${t.title}</h2><div class="ja" lang="ja">${t.lines.map((l, i) => `<p style="--i:${i}">${text(l, t.batch)}</p>`).join("")}</div></article><div class="say"><ol class="steps"><li>Writing</li><li>Checking grammar and words</li><li>Second model reads it</li></ol><div class="row"><a class="go off" id="open" href="#read-4">Read Episode 4</a></div></div></section>${foot}`, "play deep write", true);
+  view(`<header class="top"><h1>Episode 4 is being written</h1><p>From the cards of your last 3 batches</p>${quit}</header><section class="reader wide"><article class="yomi sheet"><h2 lang="ja">${t.title}</h2><div class="ja" lang="ja">${t.lines.map((l, i) => `<p style="--i:${i}">${text(l, t.batch)}</p>`).join("")}</div></article><div class="say"><ol class="steps"><li>Writing</li><li>Checking grammar and words</li><li>Second model reads it</li></ol><div class="row"><a class="go off" id="open" href="#read-4">Read Episode 4</a></div></div></section>${foot}`, "play deep write", true);
   const steps = app.querySelectorAll(".steps li"), ps = app.querySelectorAll(".sheet p"), pace = still ? 0 : 620;
   steps[0].className = "now";
   ps.forEach((el, i) => later(() => { el.classList.add("in"); uses.forEach((_, k) => table?.show(k, false)); const used = [...el.querySelectorAll(".g")].map((g) => uses.indexOf(g.dataset.point)); used.forEach((k) => k >= 0 && table?.show(k)); if (!still && i) el.scrollIntoView({ inline: "end", block: "nearest", behavior: "smooth" }); }, 500 + i * pace));
@@ -152,7 +157,7 @@ const story = (n) => {
     <div class="scroll ${upright ? "up" : "side"}" lang="ja" tabindex="0" aria-label="${t.title}"><h2>${t.title}</h2>${t.lines.map((l) => `<p>${text(l, t.batch)}</p>`).join("")}<div class="owari"><p>おわり</p></div></div>
     <aside id="aside" aria-live="polite"></aside></div>${foot}`, "paper reading", false);
   const aside = $("#aside"), sc = $(".scroll");
-  const rest = () => { aside.innerHTML = `<h3>Cards in this story</h3><div class="found">${inside.map((id) => `<button data-find="${id}">${tori(id, "sm")}</button>`).join("")}</div><p>Tap an underlined part to see its card. Tap a word for its meaning.</p><div class="row"><button class="go" data-finish="${n}">Done reading</button></div><p class="fine">Nothing here is graded.</p>`; };
+  const rest = () => { aside.innerHTML = `<h3>Cards in this story</h3><div class="found">${inside.map((id) => `<button data-find="${id}">${tori(id, "sm")}</button>`).join("")}</div><p>Tap an underlined part to see its card. Tap a word for its meaning.</p><div class="row fin"><button class="go" data-finish="${n}">Done reading</button></div><p class="fine">Nothing here is graded.</p>`; };
   rest();
   const card = (el) => { const id = el.dataset.point, key = `${n}:${[...sc.querySelectorAll(".g")].indexOf(el)}`, p = P[id]; sc.querySelectorAll(".on").forEach((x) => x.classList.remove("on")); el.classList.add("on"); aside.innerHTML = `<div class="got">${tori(id, "md")}<div><strong>${p.en}</strong><p>${p.form}</p></div></div><p class="q">Did you understand it here?</p><div class="row"><button class="mark yes" data-mark="yes" aria-pressed="${S.marks[key] === "yes"}">Understood</button><button class="mark no" data-mark="no" aria-pressed="${S.marks[key] === "no"}">Not yet</button></div><div class="row"><a class="ln" href="#card-${id}">${p.s.length > 1 ? `${p.s.length} more sentences` : "Open the card"}</a><button class="ln" data-rest>Close</button></div>`; aside.dataset.key = key; aside.on = el; };
   sc.querySelectorAll(".g").forEach((g, i) => (g.dataset.m = S.marks[`${n}:${i}`] ?? ""));
@@ -201,10 +206,11 @@ document.addEventListener("click", (e) => {
   const at = (s) => e.target.closest(s);
   if (at("[data-slot]")) pick(+at("[data-slot]").dataset.slot);
   else if (at("#next")) { next(); nav(); }
+  else if (at("[data-quit]")) { S.began = false; location.hash.length > 1 && location.hash !== "#today" ? go("today") : route(); }
   else if (at("[data-hint]")) say(`${P[cur().id].form.replace(/ \+ [^+]*$/, "")} comes before it.`);
   else if (at("[data-show]")) { G.phase = "miss"; G.wrong = null; G.k = cur().k; settle(-1); }
   else if (at("[data-more]")) { G.k = (G.k + 1) % P[cur().id].s.length; G.draw(); $("[data-more]").focus({ preventScroll: true }); }
-  else if (at("[data-why]")) $("#why").hidden = !$("#why").hidden;
+  else if (at("[data-why]")) { const w = $("#why"); w.hidden = !w.hidden; if (!wide() || innerHeight <= 500) $("#note").hidden = !w.hidden; place(); }
   else if (at("[data-flip]")) { S.down = !S.down; table?.faceDown(S.down); if (G.phase === "ask") G.note = ""; G.draw(); $(S.down ? "#answer" : "[data-flip]")?.focus({ preventScroll: true }); }
   else if (at("[data-turn]")) { L.turned = !L.turned; learn(); }
   else if (at("[data-lnext]")) { if (L.i + 1 < BATCH.length) { L = { i: L.i + 1, turned: false }; learn(); } else { L = { i: 0, turned: false }; go("quiz"); } }

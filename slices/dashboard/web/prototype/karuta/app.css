@@ -99,7 +99,8 @@ footer { position: absolute; left: 24px; bottom: 6px; font-size: 12px; line-heig
 
 @media (max-height: 760px) and (min-width: 861px) { .reader .yomi .ja { font-size: 36px; } #rail { gap: 9px; padding: 12px 0; } .tag { height: 76px; } }
 @media (max-width: 1180px) and (min-width: 861px) { .reader { width: 340px; right: 24px; } .play .top, .after, .hands:not(.sr) { right: 390px; } .after { flex-direction: column; gap: 8px; } .lesson { grid-template-columns: 220px 1fr; gap: 26px; } .turn { width: 220px; } .book { grid-template-columns: 1fr 290px; } }
-@media (max-width: 860px) {
+.quit { display: none; }
+@media (max-width: 860px) and (min-height: 501px) {
   #rail { inset: auto 0 0; width: auto; height: 66px; flex-direction: row; justify-content: space-evenly; padding: 0 6px; gap: 4px; } .logo { display: none; } .tag { width: 76px; height: 50px; gap: 3px; } .tag span { writing-mode: horizontal-tb; font-size: 18px; } .tag b { top: -8px; right: -6px; }
   #app { inset: 0 0 66px; } .play footer { display: none; }
   .play .top { left: 16px; right: 16px; top: 8px; justify-content: space-between; } .play h1 { font-size: 19px; } .play h1 b { font-size: 28px; } .flip { font-size: 14px; } .flip i { width: 20px; height: 28px; }
@@ -115,3 +116,48 @@ footer { position: absolute; left: 24px; bottom: 6px; font-size: 12px; line-heig
   .shelf { grid-template-columns: repeat(3, 1fr); gap: 20px 12px; } .held .tori { width: 100%; } .hero { grid-template-columns: 118px 1fr; gap: 18px; } .hero .tori.xl { border-width: 6px; } .hero h1 { font-size: 25px; } .jaex { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Phones held upright: sentence on top, cards in the middle, actions under the thumb. */
+@media (max-width: 860px) and (min-height: 501px) {
+  :root { --rail: calc(66px + env(safe-area-inset-bottom)); }
+  #rail { height: var(--rail); padding-bottom: env(safe-area-inset-bottom); }
+  #app { inset: env(safe-area-inset-top) 0 var(--rail); }
+  .session #rail { display: none; } .session #app { bottom: 0; } .session { --rail: 0px; }
+  .ln, .flip, .go, .sw button, .lv button, footer button, .met a { min-height: 44px; } .ln, .met a, footer button { display: inline-flex; align-items: center; gap: 6px; } .go { display: inline-flex; align-items: center; justify-content: center; } #find { min-height: 44px; font-size: 16px; }
+  .play .top { top: 2px; height: 46px; flex-wrap: nowrap; gap: 16px; } .play .top h1 { margin-right: auto; white-space: nowrap; } .session .quit { display: inline-flex; }
+  .play:not(.write) .reader { top: 50px; bottom: 0; pointer-events: none; } .play:not(.write) .reader > * { pointer-events: auto; }
+  .play:not(.write) .yomi { height: clamp(178px, 36dvh, 400px); } .play:not(.write) .reader .yomi .ja { flex: 1 1 0; height: auto; font-size: clamp(22px, 3.8dvh, 34px); padding: 12px 10px; }
+  .yomi .en { font-size: 15px; padding: 7px 14px; }
+  .play:not(.write) .say { position: fixed; left: 0; right: 0; bottom: var(--rail); min-height: 0; padding: 4px 16px; gap: 0; } .say .idle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .play .say #note:not(.idle) { padding-top: 6px; }
+  .say .row { gap: 0 22px; } .say.right .row, .say.miss .row { justify-content: space-between; } .say #next { width: 100%; order: 9; margin: 2px 0 6px; } .session .play .say { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .typing .play .say { position: static; padding: 10px 14px 2px; }
+  .after { bottom: 58px; } .after .slip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px; } .after .slip small { font-size: 13px; } .after .slip strong { white-space: nowrap; font-size: 16px; } .after .slip:first-child small { font-size: 0; } .after .slip:first-child small::before { content: "New story"; font-size: 13px; } .after .minis { display: none !important; }
+  .hands:not(.sr) { justify-items: center; } .hands .tori { width: min(100%, calc(var(--h) * .716)); }
+  .write .reader { bottom: auto; } .write .sheet .ja { height: clamp(190px, 36dvh, 400px) !important; }
+  .scroll { min-height: 0; } #aside { padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); } #aside h3, #aside .found, #aside .fine { display: none; } #aside .fin .go { width: 100%; } #aside .mark { min-height: 44px; } .got .tori.md { width: 58px; } .got strong { font-size: 19px; } .book .top { padding-top: 0; }
+}
+/* Phones held sideways: cards left, sentence right. */
+@media (max-height: 500px) {
+  #rail { width: calc(62px + env(safe-area-inset-left)); padding: 6px 0 6px env(safe-area-inset-left); gap: 6px; justify-content: space-evenly; } .logo { display: none; } .tag { width: 52px; height: 72px; flex: 0 1 72px; } .tag span { font-size: 17px; } .tag small { font-size: 11px; } .tag b { right: -5px; top: -4px; }
+  #app { left: calc(62px + env(safe-area-inset-left)); } .session #rail { display: none; } .session #app { left: env(safe-area-inset-left); }
+  .play footer, .reading footer, .after { display: none; }
+  .ln, .flip, .go, .sw button, #aside .mark { min-height: 44px; } .ln, .go { display: inline-flex; align-items: center; justify-content: center; gap: 6px; } .session .quit { display: inline-flex; }
+  .play .top { left: 14px; top: 0; right: 45vw; gap: 0 16px; flex-wrap: nowrap; } .play h1 { font-size: 17px; white-space: nowrap; margin-right: auto; } .play h1 b { font-size: 25px; }
+  .reader, .write .reader { width: 42vw; right: calc(8px + env(safe-area-inset-right)); top: 8px; bottom: 8px; } .reader .yomi { border-width: 6px; } .reader .yomi .ja { flex: 1 1 0; font-size: clamp(19px, 6.4vh, 26px); line-height: 1.75; padding: 8px; } .yomi .en { font-size: 14px; padding: 4px 12px; }
+  .say { min-height: 0; padding: 2px 12px; gap: 0; font-size: 14px; } .say .idle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .say #note:not(.idle) { padding-top: 4px; line-height: 1.3; } .say .row { gap: 0 14px; } .say form { margin: 6px 0 0; }
+  .write .top { right: 45vw; display: flex; } .write .top h1 { font-size: 16px; } .write .top p { display: none; } .sheet h2 { display: none; } .sheet .ja { font-size: 17px !important; padding: 8px 12px !important; } .steps { font-size: 13px; }
+  .hands:not(.sr) { top: 54px; left: 14px; right: 45vw; grid-template-columns: repeat(4, 1fr); gap: 8px; } .hands .tori { width: min(100%, calc((100vh - 74px) / 2 * .716)); }
+  .learn { padding: 8px 16px; gap: 8px; } .learn .top h1, .page h1 { font-size: 22px; } .lesson { min-height: 0; grid-template-columns: 150px 1fr; gap: 20px; } .turn { width: 145px; } .turn .side.b { padding: 14px 16px; gap: 5px; font-size: 12px; line-height: 1.3; } .turn .side.b strong { font-size: 18px; } .learn .three { height: auto; gap: 10px; } .learn .three .yomi, .three .yomi { border-width: 5px; } .learn .three .yomi .ja, .three .yomi .ja { flex: none; font-size: 19px; height: 205px; padding: 8px; }
+  .book { inset: 0; grid-template-columns: 1fr 230px; padding: 0 10px 8px; gap: 0 12px; } .book .top { padding: 2px 0; flex-wrap: nowrap; } .book .top > p { display: none; } .book h1 { font-size: 18px; white-space: nowrap; } .scroll { font-size: 21px; line-height: 2; border-width: 5px 0; } .scroll h2 { font-size: 24px; } .scroll.up { padding: 10px 18px; } #aside { padding: 12px; gap: 6px; font-size: 14px; } #aside h3, #aside .found { display: none; } .got .tori.md { width: 50px; } .got { gap: 10px; } .got strong { font-size: 17px; }
+}
+body:not(.session) .quit { display: none !important; }
+@media (max-width: 860px), (max-height: 500px) { .play .ln { min-width: 44px; justify-content: center; } }
+@media (max-width: 860px), (max-height: 500px) { .say .why { order: 1; border: 0; padding: 6px 0 0; font-size: 15px; } .say .row { order: 2; } .flip { white-space: nowrap; } }
+@media (max-width: 860px) and (min-height: 501px) {
+  .shelf { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); }
+  .turn { width: 130px; } .turned .turn { width: calc(100vw - 32px); max-width: 480px; aspect-ratio: auto; height: 158px; } .turn .side.b { padding: 14px 22px; font-size: 14px; }
+}
+@media (max-width: 860px) and (min-height: 501px) and (max-height: 600px) { .play .after { display: none; } }
+@media (max-width: 380px) { .play .top { gap: 12px; } .play .top h1 { font-size: 16px; } .play .top h1 b { font-size: 24px; } .flip { font-size: 13px; gap: 7px; } }
+@media (max-height: 500px) { .learn .bar { position: fixed; z-index: 2; right: 16px; top: 8px; } .learn .bar .go { min-width: 0; padding: 8px 18px; } .say .go { padding: 6px 16px; } .say .row { gap: 0 12px; } .say .ln small { display: none; } .hero { grid-template-columns: 130px 1fr; gap: 24px; } .page { padding-top: 14px; } .met a { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; } }
+@media (max-width: 860px) and (min-height: 501px) { .write .top { height: auto; } .write .quit { position: absolute; right: 0; top: 0; } }
