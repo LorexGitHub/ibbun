@@ -4,7 +4,7 @@
 [data-mode="dark"] { color-scheme: dark; --lift: 5%; --color-caution: oklch(78% 0.14 80); }
 @media (prefers-color-scheme: dark) { :root:not([data-mode]) { color-scheme: dark; --lift: 5%; --color-caution: oklch(78% 0.14 80); } }
 
-:root {
+:root, .karuta {
   --color-paper: var(--p-bg);
   --color-paper-2: color-mix(in oklab, var(--p-bg), var(--p-ink) 4%);
   --color-paper-3: color-mix(in oklab, var(--p-bg), var(--p-ink) 9%);
