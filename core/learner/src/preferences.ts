@@ -7,11 +7,15 @@ export type Furigana = z.infer<typeof Furigana>;
 export const Explanations = z.enum(["english", "japanese", "both"]);
 export type Explanations = z.infer<typeof Explanations>;
 
+export const BatchTextEvery = z.literal([3, 5]);
+export type BatchTextEvery = z.infer<typeof BatchTextEvery>;
+
 export const Preferences = z.strictObject({
   furigana: Furigana,
   convertRomaji: z.boolean(),
   explanations: Explanations,
   batchSize: z.number().int().min(1).max(20),
+  batchTextEvery: BatchTextEvery,
 });
 export type Preferences = z.infer<typeof Preferences>;
 
@@ -23,6 +27,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   convertRomaji: true,
   explanations: "english",
   batchSize: 5,
+  batchTextEvery: 3,
 };
 
 export const changePreferences = (current: Preferences, change: unknown): Preferences => ({

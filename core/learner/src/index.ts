@@ -3,6 +3,7 @@ export { learnerConfigFromEnv, type LearnerConfig } from "./config.ts";
 export { consoleAuthLog, type AuthEvent, type AuthLog } from "./events.ts";
 export { createLearners, LearnerNotFound, type Learner, type Learners } from "./learners.ts";
 export {
+  BatchTextEvery,
   changePreferences,
   DEFAULT_PREFERENCES,
   Explanations,

@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PREFERENCES, changePreferences, type Preferences } from "./preferences.ts";
 
 describe("DEFAULT_PREFERENCES", () => {
-  it("follows the specs: Mixed furigana, romaji converted, English only", () => {
+  it("follows the specs: Mixed furigana, romaji converted, English only, a Batch Text every 3 batches", () => {
     expect(DEFAULT_PREFERENCES).toMatchObject({
       furigana: "mixed",
       convertRomaji: true,
       explanations: "english",
+      batchTextEvery: 3,
     });
   });
 });
@@ -37,6 +38,13 @@ describe("changePreferences", () => {
     [{ batchSize: "5" }],
     [{ batchSize: Number.NaN }],
     [{ batchSize: Infinity }],
+    [{ batchTextEvery: 0 }],
+    [{ batchTextEvery: 2 }],
+    [{ batchTextEvery: 4 }],
+    [{ batchTextEvery: 6 }],
+    [{ batchTextEvery: "3" }],
+    [{ batchTextEvery: null }],
+    [{ batchTextEvery: [3] }],
     [{ furigana: "on", extra: 1 }],
     [null],
     [[]],
@@ -53,6 +61,8 @@ describe("changePreferences", () => {
     [{ explanations: "japanese" }],
     [{ explanations: "both" }],
     [{ furigana: "off" }],
+    [{ batchTextEvery: 3 }],
+    [{ batchTextEvery: 5 }],
   ])("accepts the edge value %j", (change) => {
     expect(changePreferences(current, change)).toEqual({ ...current, ...change });
   });

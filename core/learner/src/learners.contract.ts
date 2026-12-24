@@ -130,12 +130,13 @@ export const learnersContract = (make: () => Promise<LearnersHarness>) => {
         furigana: "off",
         batchSize: 8,
       });
-      await learners.changePreferences(added.id, { explanations: "both" });
+      await learners.changePreferences(added.id, { explanations: "both", batchTextEvery: 5 });
       expect(await learners.preferences(added.id)).toEqual({
         ...DEFAULT_PREFERENCES,
         furigana: "off",
         batchSize: 8,
         explanations: "both",
+        batchTextEvery: 5,
       });
     });
 
@@ -162,6 +163,7 @@ export const learnersContract = (make: () => Promise<LearnersHarness>) => {
       ["a wrong type", { convertRomaji: "no" }],
       ["a number out of range", { batchSize: 21 }],
       ["a fraction", { batchSize: 2.5 }],
+      ["a Batch Text cadence between the two offered", { batchTextEvery: 4 }],
       ["null", null],
       ["an array", []],
       ["a string", "furigana"],

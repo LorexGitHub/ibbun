@@ -123,3 +123,23 @@ test("settings shows the Learner, their session and their preferences", async ({
   await expect(japanese).not.toBeChecked();
   await expect(english).toBeDisabled();
 });
+
+test("settings keeps how often a reading text comes, and the API takes only 3 or 5", async ({ page }) => {
+  await page.goto("/settings");
+  const headers = { origin: new URL(page.url()).origin };
+  const put = (batchTextEvery: unknown) => page.request.put("/api/auth/preferences", { headers, data: { batchTextEvery } });
+  expect((await put(3)).status()).toBe(200);
+  await page.reload();
+  const every3 = page.getByLabel("A reading text every 3 batches");
+  const every5 = page.getByLabel("A reading text every 5 batches");
+  await every5.click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.reload();
+  await expect(every5).toBeChecked();
+
+  for (const refused of [4, "5"]) expect((await put(refused)).status()).toBe(400);
+  await page.reload();
+  await expect(every5).toBeChecked();
+  await every3.click();
+  await expect(every3).toBeChecked();
+});

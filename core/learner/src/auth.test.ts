@@ -542,9 +542,9 @@ describe("preferences over the client", () => {
   it("reads defaults, changes some, and keeps them", async () => {
     const w = world();
     const b = await verifiedLearner(w);
-    expect(await b.client.preferences()).toMatchObject({ ok: true, data: { explanations: "english", furigana: "mixed" } });
-    const changed = await b.client.changePreferences({ explanations: "both", batchSize: 8 });
-    expect(changed).toMatchObject({ ok: true, data: { explanations: "both", batchSize: 8, furigana: "mixed" } });
+    expect(await b.client.preferences()).toMatchObject({ ok: true, data: { explanations: "english", furigana: "mixed", batchTextEvery: 3 } });
+    const changed = await b.client.changePreferences({ explanations: "both", batchSize: 8, batchTextEvery: 5 });
+    expect(changed).toMatchObject({ ok: true, data: { explanations: "both", batchSize: 8, batchTextEvery: 5, furigana: "mixed" } });
     expect(await b.client.preferences()).toEqual(changed);
   });
 
@@ -552,6 +552,7 @@ describe("preferences over the client", () => {
     const w = world();
     const b = await verifiedLearner(w);
     expect(await b.client.changePreferences({ batchSize: 99 })).toMatchObject({ ok: false, status: 400 });
+    expect(await b.client.changePreferences({ batchTextEvery: 4 } as never)).toMatchObject({ ok: false, status: 400 });
     expect(await b.client.changePreferences({ explanations: "neither" } as never)).toMatchObject({ ok: false, status: 400 });
     expect(await b.client.changePreferences({ bogus: 1 } as never)).toMatchObject({ ok: false, status: 400 });
     const cookie = [...b.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
@@ -563,7 +564,7 @@ describe("preferences over the client", () => {
       }),
     );
     expect(foreign.status).toBe(403);
-    expect(await b.client.preferences()).toMatchObject({ data: { convertRomaji: true, batchSize: 5 } });
+    expect(await b.client.preferences()).toMatchObject({ data: { convertRomaji: true, batchSize: 5, batchTextEvery: 3 } });
   });
 
   describe("request shape", () => {
@@ -584,6 +585,15 @@ describe("preferences over the client", () => {
       const b = await verifiedLearner(world());
       expect((await put(b, init)).status).toBe(status);
       expect(await b.client.preferences()).toMatchObject({ data: { batchSize: 5 } });
+    });
+
+    it("refuses with 400 under a server that replaces the global Response, as the Node API server does", async () => {
+      const b = await verifiedLearner(world());
+      const native = Response;
+      vi.stubGlobal("Response", class extends native {});
+      expect(Response.json({}) instanceof Response).toBe(false);
+      expect((await put(b, { headers: json, body: '{"batchTextEvery":4}' })).status).toBe(400);
+      expect((await put(b, { headers: json, body: '{"batchTextEvery":5}' })).status).toBe(200);
     });
 
     it.each([["application/json; charset=utf-8"], [" Application/JSON "]])("accepts the content type %j", async (type) => {

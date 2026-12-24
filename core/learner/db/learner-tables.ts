@@ -76,5 +76,6 @@ export const preferences = learner.table("preferences", {
   convertRomaji: boolean("convert_romaji").notNull(),
   explanations: text("explanations", { enum: ["english", "japanese", "both"] }).notNull(),
   batchSize: integer("batch_size").notNull(),
+  batchTextEvery: integer("batch_text_every").$type<3 | 5>().notNull(),
   updatedAt: updatedAt(),
 });
