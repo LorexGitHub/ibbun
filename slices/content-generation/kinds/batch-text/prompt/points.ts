@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { StudyItemId } from "@ibbun/shared";
 import { parseStrict, text } from "../../../parse.ts";
+import n2 from "./pools/n2.json" with { type: "json" };
 import n3 from "./pools/n3.json" with { type: "json" };
 import n4 from "./pools/n4.json" with { type: "json" };
 import n5 from "./pools/n5.json" with { type: "json" };
@@ -92,6 +93,7 @@ export const POINTS: PointPools = {
   ...parseStrict(PointPools, n5, "N5 pools"),
   ...parseStrict(PointPools, n4, "N4 pools"),
   ...parseStrict(PointPools, n3, "N3 pools"),
+  ...parseStrict(PointPools, n2, "N2 pools"),
 };
 
 export const poolFor = (keys: readonly string[], pools: PointPools = POINTS): PointPool | undefined =>
