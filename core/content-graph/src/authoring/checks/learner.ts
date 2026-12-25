@@ -1,6 +1,6 @@
 import { checkBlindSpots, type BlindSpot } from "./blind-spots.ts";
 import { matchRule, type MatcherRule } from "./matcher.ts";
-import { fail, isContent, withinLevel, type CheckedSentence, type Failure, type Level } from "./types.ts";
+import { contentTokens, fail, withinLevel, type CheckedSentence, type Failure, type Level } from "./types.ts";
 
 export type TextItem = { type: "grammar_point"; id: string; rule: MatcherRule; title?: string };
 
@@ -24,7 +24,7 @@ const wordReason = (level: Level, cap: Level): string =>
 
 export const checkWithinReach = (sentences: readonly CheckedSentence[], exempt: readonly TextItem[], cap: Level, known: KnownSet): Failure[] => {
   const skip = new Set(exempt.map((item) => item.id));
-  const words = sentences.flatMap((s) => s.tokens.filter(isContent).flatMap((t) => (t.word ? [{ ...t.word, name: t.surface }] : [])));
+  const words = sentences.flatMap((s) => contentTokens(s.tokens).flatMap((t) => (t.word ? [{ ...t.word, name: t.surface }] : [])));
   const grammar = sentences.flatMap((s) => s.grammar.map((g) => ({ ...g, name: g.id })));
   const unique = (items: readonly { id: string; level: Level; name: string }[]) => [...new Map(items.map((item) => [item.id, item])).values()];
   return [

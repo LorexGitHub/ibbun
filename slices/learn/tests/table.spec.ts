@@ -79,10 +79,12 @@ const problems = async (page: Page) => {
       if (sentence.scrollWidth > sentence.clientWidth + 2 || sentence.scrollHeight > sentence.clientHeight + 2) found.push(`cut: ${sentence.textContent}`);
     }
     for (const fixed of document.querySelectorAll(".writing, .lesson-front")) if (fixed.scrollHeight > fixed.clientHeight + 2) found.push(`${fixed.className} is cut`);
+    const sheet = document.querySelector(".reading-sheet");
+    if (sheet && sheet.scrollHeight > sheet.clientHeight + 1) found.push("the story is cut across");
     if (document.querySelector(".mat-panel")!.getBoundingClientRect().bottom > innerHeight + 1) found.push("the actions are off the screen");
-    const top = document.querySelector(".table-body, .reading-card, .writing")!.getBoundingClientRect();
+    const top = document.querySelector(".table-body, .reading-card, .writing, .sheet-place > *")!.getBoundingClientRect();
     if (top.top < bar.bottom - 1 && top.left < bar.right) found.push("the bar covers the screen");
-    for (const target of document.querySelectorAll(".btn, .source-choice, .grab:enabled, .lesson-front button, .mat-panel .input")) {
+    for (const target of document.querySelectorAll(".btn, .panel-button, .source-choice, .grab:enabled, .lesson-front button, .mat-panel .input")) {
       const { width, height } = target.getBoundingClientRect();
       if (width < 44 || height < 44) found.push(`${target.textContent} is ${Math.round(width)}x${Math.round(height)}`);
     }
@@ -144,6 +146,9 @@ for (const viewport of SIZES) {
       await page.getByRole("button", { name: "雨" }).first().click();
       await expect(page.getByRole("status", { name: "Lookup" })).toBeInViewport({ ratio: 1 });
       await check(page, "9-story", "Done");
+      await page.getByRole("button", { name: "Show translation" }).first().click();
+      await expect(page.getByRole("status", { name: "Translation" })).toBeInViewport({ ratio: 1 });
+      await check(page, "9-translation", "Done");
       await page.getByRole("button", { name: "Done", exact: true }).click();
       await expect(page.getByRole("heading", { name: "3 learned" })).toBeVisible();
       await check(page, "a-tally", "Keep going");

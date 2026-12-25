@@ -1,6 +1,6 @@
 import { JLPT_LEVELS, type JlptLevel } from "@ibbun/shared";
 import { matchRule, type MatcherRule, type Span } from "./matcher.ts";
-import { fail, isContent, withinLevel, type CheckedSentence, type Failure, type Level } from "./types.ts";
+import { contentTokens, fail, withinLevel, type CheckedSentence, type Failure, type Level } from "./types.ts";
 
 export type SentenceCheckConfig = {
   lengthCaps: Record<JlptLevel, number>;
@@ -14,8 +14,8 @@ export type ExampleTarget =
 export type ReadingDisagreement = { generator: string; sudachi: string };
 
 export const checkWordLinks = (sentence: CheckedSentence): Failure[] =>
-  sentence.tokens
-    .filter((token) => isContent(token) && token.word === null)
+  contentTokens(sentence.tokens)
+    .filter((token) => token.word === null)
     .map((token) => fail("word-link", `「${token.surface}」 (lemma ${token.lemma}) links to no JMdict Word. Use a dictionary word.`));
 
 const toHiragana = (kana: string): string =>
@@ -27,7 +27,7 @@ export const readingDisagreement = (sentence: CheckedSentence, generatorReading:
 };
 
 const linkedLevels = (sentence: CheckedSentence): Level[] => [
-  ...sentence.tokens.flatMap((token) => (token.word && isContent(token) ? [token.word.level] : [])),
+  ...contentTokens(sentence.tokens).flatMap((token) => (token.word ? [token.word.level] : [])),
   ...sentence.grammar.map((point) => point.level),
 ];
 
@@ -44,7 +44,7 @@ export const checkLevel = (sentences: readonly CheckedSentence[], cap: JlptLevel
 };
 
 export const checkUnlevelled = (sentence: CheckedSentence, cap: JlptLevel): Failure[] => {
-  const ids = new Set(sentence.tokens.flatMap((token) => (token.word && isContent(token) && token.word.level === null ? [token.word.id] : [])));
+  const ids = new Set(contentTokens(sentence.tokens).flatMap((token) => (token.word && token.word.level === null ? [token.word.id] : [])));
   const allowed = cap === "N1" ? 1 : 0;
   return ids.size > allowed
     ? [fail("unlevelled", `${ids.size} Word(s) have no JLPT level; at most ${allowed} allowed. Use words from the JLPT lists.`)]

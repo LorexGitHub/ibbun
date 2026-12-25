@@ -494,7 +494,7 @@ describe("Learn now", () => {
     expect(api.startText).toHaveBeenCalledWith([idOf(1), idOf(2)]);
     bothLessons();
     await passQuiz();
-    expect(await screen.findByText("朝ごはん")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "朝ごはん" })).toBeTruthy();
     expect(api.text).toHaveBeenCalledWith([idOf(1), idOf(2)]);
   });
 
@@ -762,7 +762,7 @@ describe("the Batch Text after the quiz", () => {
   it("opens straight after the quiz, once the batch is in Reviews, with no button to press", async () => {
     const api = withText();
     await toEnd(api);
-    expect(await screen.findByText("朝ごはん")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "朝ごはん" })).toBeTruthy();
     expect(api.complete).toHaveBeenCalledOnce();
     expect(api.text).toHaveBeenCalledWith([idOf(1), idOf(2)]);
     expect(screen.queryByRole("heading", { name: /learned/ })).toBeNull();
@@ -772,7 +772,7 @@ describe("the Batch Text after the quiz", () => {
   it("marks the text read on Done, then goes to the Tally", async () => {
     const api = withText();
     await toEnd(api);
-    await screen.findByText("朝ごはん");
+    await screen.findByRole("heading", { name: "朝ごはん" });
     press("Done");
     await learned(2);
     expect(api.markRead).toHaveBeenCalledWith(TEXT_ID);
@@ -782,7 +782,7 @@ describe("the Batch Text after the quiz", () => {
   it("leaves the text Unread when it is skipped, and still goes to the Tally", async () => {
     const api = withText();
     await toEnd(api);
-    await screen.findByText("朝ごはん");
+    await screen.findByRole("heading", { name: "朝ごはん" });
     press("Skip reading");
     await learned(2);
     expect(api.markRead).not.toHaveBeenCalled();
@@ -791,7 +791,7 @@ describe("the Batch Text after the quiz", () => {
   it("goes to the Tally even when marking the text read fails, since Reviews are done", async () => {
     const api = withText({ markRead: vi.fn(async () => Promise.reject(new Error("offline"))) });
     await toEnd(api);
-    await screen.findByText("朝ごはん");
+    await screen.findByRole("heading", { name: "朝ごはん" });
     press("Done");
     await learned(2);
   });
@@ -803,7 +803,7 @@ describe("the Batch Text after the quiz", () => {
     press("Turn it over");
     press("Start quiz");
     take("がいる");
-    expect(await screen.findByText("朝ごはん")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "朝ごはん" })).toBeTruthy();
   });
 
   it("goes straight to the Tally when the batch got no Batch Text, or asking for one failed", async () => {
@@ -832,7 +832,28 @@ describe("the reading screen", () => {
     expect(screen.getByRole("button", { name: /茶/ }).getAttribute("data-highlight")).toBe("earlier");
     expect(screen.queryByText("Water and tea.")).toBeNull();
     press("Show translation");
-    expect(screen.getByText("Water and tea.")).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Translation" }).textContent).toBe("Water and tea.");
+    expect(screen.queryByText(/Tap a Word/)).toBeNull();
+    press(/水/);
+    await screen.findByRole("status", { name: "Lookup" });
+    expect(screen.queryByText("Water and tea.")).toBeNull();
+  });
+
+  it("offers no translation for a Sentence that has none", async () => {
+    const bare: TextView = { ...story, sentences: [{ ...story.sentences[0]!, translation: null }] };
+    render(<ReadingStep api={withText({ text: vi.fn(async () => ({ status: "ready" as const, textId: TEXT_ID, text: bare })) })} cards={story1} onDone={() => undefined} />);
+    await screen.findByRole("button", { name: /水/ });
+    expect(screen.queryByRole("button", { name: "Show translation" })).toBeNull();
+  });
+
+  it("sets the story upright with furigana, and turns either off", async () => {
+    render(<ReadingStep api={ready()} cards={story1} onDone={() => undefined} />);
+    const sheet = await screen.findByRole("region", { name: "朝ごはん" });
+    expect(sheet.dataset.upright).toBe("true");
+    press("Upright");
+    expect(sheet.dataset.upright).toBe("false");
+    press("Furigana");
+    expect(sheet.querySelector("rt")).toBeNull();
   });
 
   it("looks a Word up when tapped", async () => {
@@ -850,7 +871,7 @@ describe("the reading screen", () => {
     expect(step()).toBe("Writing it with your new cards");
     expect(within(screen.getByRole("group", { name: "Cards on the mat" })).getByRole<HTMLButtonElement>("button", { name: "がいる" }).disabled).toBe(true);
     await waitFor(() => expect(step()).toBe("Checking it"));
-    await screen.findByText("朝ごはん");
+    await screen.findByRole("heading", { name: "朝ごはん" });
     expect(text).toHaveBeenCalledTimes(3);
     expect(screen.queryByRole("heading", { name: "Your story is being written" })).toBeNull();
   });
