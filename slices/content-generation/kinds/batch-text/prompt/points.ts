@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { StudyItemId } from "@ibbun/shared";
 import { parseStrict, text } from "../../../parse.ts";
+import n4 from "./pools/n4.json" with { type: "json" };
 import n5 from "./pools/n5.json" with { type: "json" };
 
 export const SITUATION_TAGS = ["introductions", "daily-actions", "places", "questions", "belongings", "refusals", "rules", "plans", "permission", "wishes", "reasons", "comparisons"] as const;
@@ -88,6 +89,7 @@ const FIXTURE: unknown = {
 export const POINTS: PointPools = {
   ...parseStrict(PointPools, FIXTURE, "fixture pools"),
   ...parseStrict(PointPools, n5, "N5 pools"),
+  ...parseStrict(PointPools, n4, "N4 pools"),
 };
 
 export const poolFor = (keys: readonly string[], pools: PointPools = POINTS): PointPool | undefined =>
