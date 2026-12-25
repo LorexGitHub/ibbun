@@ -487,3 +487,40 @@ describe("Blind Spots", () => {
     expect(checks).toEqual(["batch-item", "out-of-reach", "blind-spot"]);
   });
 });
+
+describe("helper tokens", () => {
+  const unlevelled: [string, null] = ["w-helper", null];
+  const reach = (toks: LinkedToken[]) => checkPracticeText({ sentences: [sentence(toks)], level: "N5", weakest: [], known: new Set(), length: { min: 1, max: 40 } });
+  const takaku: Spec = ["高く", "高い", "形容詞,一般", ["w-takai", "N5"], "連用形-一般"];
+  const nai: Spec = ["ない", "ない", "形容詞,非自立可能", unlevelled, "終止形-一般"];
+  const desu: Spec = ["です", "です", "助動詞", null, "終止形-一般"];
+
+  it.each<[string, Spec[]]>([
+    ["高くないです", [takaku, nai, desu]],
+    ["高くはないです", [takaku, ["は", "は", "助詞,係助詞"], nai, desu]],
+    ["静かじゃないです", [["静か", "静か", "形状詞,一般", ["w-shizuka", "N5"]], ["じゃ", "だ", "助動詞", null, "連用形-融合"], nai, desu]],
+    ["学生ではない", [["学生", "学生", "名詞,普通名詞", ["w-gakusei", "N5"]], ["で", "で", "助詞,格助詞"], ["は", "は", "助詞,係助詞"], nai]],
+    ["見てみる", [["見", "見る", "動詞,非自立可能", ["w-miru", "N5"], "連用形-一般"], ["て", "て", "助詞,接続助詞"], ["みる", "みる", "動詞,非自立可能", unlevelled]]],
+  ])("does not judge the helper in %s as a Word", (_, specs) => {
+    expect(reach(tokens(...specs))).toEqual([]);
+  });
+
+  it.each<[string, Spec[]]>([
+    ["時間がない", [["時間", "時間", "名詞,普通名詞", ["w-jikan", "N5"]], ["が", "が", "助詞,格助詞"], nai]],
+    ["お金はない", [["お金", "お金", "名詞,普通名詞", ["w-okane", "N5"]], ["は", "は", "助詞,係助詞"], nai]],
+    ["ない", [nai]],
+    ["早く行く", [["早く", "早い", "形容詞,一般", ["w-hayai", "N5"], "連用形-一般"], ["行く", "行く", "動詞,非自立可能", unlevelled]]],
+  ])("still judges the independent word in %s", (_, specs) => {
+    expect(checks({ failures: reach(tokens(...specs)) })).toEqual(["out-of-reach"]);
+  });
+
+  it("leaves the helper out of the word-link, level and Unlevelled checks of an Example", () => {
+    const toks = tokens(takaku, ["ない", "ない", "形容詞,非自立可能", null, "終止形-一般"], desu);
+    const target: ExampleTarget = { type: "word", wordId: "w-takai", level: "N5", span: { start: 0, end: 2 } };
+    expect(checkExampleSentence({ sentence: sentence(toks), generatorReading: "高くないです" }, target, [], config).failures).toEqual([]);
+    toks[1]!.word = { id: "w-helper", level: "N1" };
+    expect(computedLevel([sentence(toks)])).toBe("N5");
+    toks[1]!.word = { id: "w-helper", level: null };
+    expect(checkExampleSentence({ sentence: sentence(toks), generatorReading: "高くないです" }, target, [], config).failures).toEqual([]);
+  });
+});
