@@ -53,15 +53,14 @@ const open = async (page: Page, path = "/learn") => {
   const story = { status: { status: "writing" } as object };
   const completed: { answers: { taken?: string; facets: { input: string; attempts: string[] }[] }[] }[] = [];
   const json = (url: string, body: () => object) => page.route(url, (route) => route.fulfill({ json: body() }));
-  await json("**/api/learn/state", () => ({ activeLevels: ["N5"], batchSize: 5 }));
+  await json("**/api/learn/state", () => ({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 0, every: 3 } }));
   await json("**/api/learn/batch", () => ({ preferences: { convertRomaji: true, explanations: "english" }, items: [itemOf(0), itemOf(1), itemOf(3)] }));
-  await json("**/api/learn/batch-text", () => ({ enqueued: true }));
   await json("**/api/learn/batch-text?*", () => story.status);
   await json("**/api/learn/batch-text/read", () => ({ read: true }));
   await json("**/api/learn/lookups", () => ({ label: "雨", reading: "あめ", meanings: ["rain"] }));
   await page.route("**/api/learn/complete", (route) => {
     completed.push(route.request().postDataJSON());
-    return route.fulfill({ json: { recorded: 3 } });
+    return route.fulfill({ json: { recorded: 3, story: { status: "writing", cards: [0, 1, 3].map((n) => ({ studyItemId: cards[n]!.studyItemId, pattern: PATTERNS[n] })) } } });
   });
   await page.goto(path);
   await expect(page.getByRole("heading", { name: "3 new cards" })).toBeVisible();
@@ -151,6 +150,7 @@ for (const viewport of SIZES) {
       await check(page, "9-translation", "Done");
       await page.getByRole("button", { name: "Done", exact: true }).click();
       await expect(page.getByRole("heading", { name: "3 learned" })).toBeVisible();
+      await expect(page.getByText("Next story: 0 / 3 batches")).toBeVisible();
       await check(page, "a-tally", "Keep going");
     });
   });
