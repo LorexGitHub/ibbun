@@ -3,7 +3,7 @@ import { createContentGraph } from "@ibbun/content-graph";
 import { createLearners } from "@ibbun/learner";
 import { createLearningPath } from "@ibbun/learning-path";
 import { createSqsJobsFromEnv } from "@ibbun/jobs";
-import { createProgress, createTexts } from "@ibbun/progress";
+import { createLearnBatches, createProgress, createTexts } from "@ibbun/progress";
 import type { ServerContext, ServerPart } from "@ibbun/slice";
 import { createLearnApi } from "./learn-api.ts";
 
@@ -21,6 +21,7 @@ export const createServerPart = ({ db, sessions }: ServerContext): ServerPart =>
         learningPath: createLearningPath(db, { contentGraph, progress }),
         jobs: createSqsJobsFromEnv(process.env),
         texts: createTexts(db),
+        learnBatches: createLearnBatches(db),
         now: () => new Date(),
       }),
     ),

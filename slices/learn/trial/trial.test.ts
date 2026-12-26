@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { nextPassageIn } from "@ibbun/content-graph/memory";
 import { learnersIn } from "@ibbun/learner/memory";
 import { textsIn } from "@ibbun/progress/memory";
-import { Batch } from "../contract.ts";
+import { Batch, CompleteResponse } from "../contract.ts";
 import slice from "../register.ts";
 import { parsed } from "../server/parsed.ts";
 
@@ -17,25 +17,25 @@ const setUp = async () => {
 const send = (method: string, body: unknown) => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 describe("the learn slice in a trial", () => {
-  it("teaches from memory, remembers what was learned, and gives each batch its own text at once", async () => {
+  it("teaches from memory, remembers what was learned, and writes the texts at once on the 3rd batch", async () => {
     const { memory, api, id } = await setUp();
+    await learnersIn(memory).changePreferences(id, { batchSize: 3 });
     const learn = async () => {
       const { items } = parsed(Batch, await (await api.request("/batch")).json());
       const answers = items.map(({ prompt }) => ({ studyItemId: prompt.studyItemId, exampleId: prompt.exampleId, facets: [{ facet: "cloze", input: prompt.sentence.target, attempts: [] }] }));
-      expect(await (await api.request("/complete", send("POST", { answers }))).json()).toEqual({ recorded: 5 });
-      const ids = items.map((i) => i.prompt.studyItemId);
-      expect(await (await api.request("/batch-text", send("POST", { studyItemIds: ids }))).json()).toEqual({ enqueued: true });
-      return { ids, text: await (await api.request(`/batch-text?ids=${ids.join(",")}`)).json() };
+      const { story } = parsed(CompleteResponse, await (await api.request("/complete", send("POST", { answers }))).json());
+      return { ids: items.map((i) => i.prompt.studyItemId), story };
     };
-    const first = await learn();
-    const second = await learn();
-    expect(second.ids.filter((i) => first.ids.includes(i))).toEqual([]);
-    expect(first.text).toMatchObject({ status: "ready", text: { title: "日曜日の公園" } });
-    expect(second.text).toMatchObject({ status: "ready", text: { title: "雨の日" } });
+    const [first, second, third] = [await learn(), await learn(), await learn()];
+    expect([first.story, second.story]).toEqual([{ status: "counting" }, { status: "counting" }]);
+    const all = [...first.ids, ...second.ids, ...third.ids];
+    expect(new Set(all).size).toBe(9);
+    expect(third.story).toMatchObject({ status: "writing", cards: all.slice(0, 5).map((studyItemId) => ({ studyItemId })) });
+    const text = await (await api.request(`/batch-text?ids=${all.slice(0, 5).join(",")}`)).json();
+    expect(text).toMatchObject({ status: "ready", text: { title: "日曜日の公園" } });
     expect(await textsIn(memory).batchTexts(id)).toMatchObject([
-      { episode: 1, level: "N5", studyItemIds: first.ids, episodeSummary: "", cast: [] },
-      { episode: 2, level: "N5", studyItemIds: second.ids },
+      { episode: 1, level: "N5", studyItemIds: all.slice(0, 5), episodeSummary: "", cast: [] },
+      { episode: 2, level: "N5", studyItemIds: all.slice(5) },
     ]);
-    expect(await (await api.request("/batch")).json()).toMatchObject({ items: [] });
   });
 });

@@ -62,3 +62,12 @@ export const comprehensionMarks = progress.table("comprehension_marks", {
   mark: text("mark").notNull(),
   at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
 });
+
+export const learnBatches = progress.table("learn_batches", {
+  id: uuid("id").primaryKey(),
+  seq: bigint("seq", { mode: "number" }).generatedAlwaysAsIdentity(),
+  learnerId: uuid("learner_id").notNull(),
+  studyItemIds: jsonb("study_item_ids").notNull(),
+  at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
+  triggeredAt: timestamp("triggered_at", { withTimezone: true, mode: "date" }),
+});

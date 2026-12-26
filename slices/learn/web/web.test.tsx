@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
-import type { Batch, QuizAnswer, QuizPrompt, State, TextView } from "../contract.ts";
+import type { Batch, CompleteRequest, QuizAnswer, QuizPrompt, State, StoryStart, TextView } from "../contract.ts";
 import { parsed } from "../server/parsed.ts";
 import { learnApi, type LearnApi } from "./learn-client.ts";
 import { notAnswers, shownByDefault, SWITCH_TO_JAPANESE } from "./check.ts";
@@ -69,7 +69,7 @@ const batchOf = (items: Batch["items"], over: Partial<Batch> = {}): Batch => ({
   ...over,
 });
 
-const state = (over: Partial<State> = {}): State => ({ activeLevels: ["N5"], batchSize: 5, ...over });
+const state = (over: Partial<State> = {}): State => ({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 1, every: 3 }, ...over });
 
 const gaItem = { lesson: lessonOf(gaIru, "がいる", { casualForms: ["がいるよ"], notes: "for living things", japaneseExplanation: "生き物がいる。" }), prompt: gaIru };
 const woItem = { lesson: lessonOf(woNomu, "を", { meaning: "marks the object", formation: ["N + を + V"] }), prompt: woNomu };
@@ -94,14 +94,16 @@ const story: TextView = {
   ],
 };
 
+const completes = (story: StoryStart) => vi.fn(async (request: CompleteRequest) => ({ recorded: request.answers.length, story }));
+const writing: StoryStart = { status: "writing", cards: [{ studyItemId: idOf(2), pattern: "を" }, { studyItemId: idOf(3), pattern: "ほうが" }] };
+
 const apiOf = (over: Partial<LearnApi> = {}): LearnApi => ({
   state: vi.fn(async () => state()),
   batch: vi.fn(async () => twoItems),
   now: vi.fn(async () => twoItems),
   saveLevels: vi.fn(async () => state()),
   skip: vi.fn(async () => undefined),
-  complete: vi.fn(async (request) => request.answers.length),
-  startText: vi.fn(async () => false),
+  complete: completes({ status: "counting" }),
   text: vi.fn(async () => ({ status: "writing" as const })),
   markRead: vi.fn(async () => undefined),
   lookUp: vi.fn(async () => ({ label: "水", reading: "みず", meanings: ["water"] })),
@@ -109,7 +111,7 @@ const apiOf = (over: Partial<LearnApi> = {}): LearnApi => ({
 });
 
 const withText = (over: Partial<LearnApi> = {}) =>
-  apiOf({ startText: vi.fn(async () => true), text: vi.fn(async () => ({ status: "ready" as const, textId: TEXT_ID, text: story })), ...over });
+  apiOf({ complete: completes(writing), text: vi.fn(async () => ({ status: "ready" as const, textId: TEXT_ID, text: story })), ...over });
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -437,7 +439,6 @@ describe("the Tally", () => {
     await waitFor(() => expect((screen.getByRole("button", { name: "Keep going" }) as HTMLButtonElement).disabled).toBe(false));
     press("Keep going");
     expect(await screen.findByText("1 / 2")).toBeTruthy();
-    expect(api.startText).toHaveBeenCalledTimes(2);
     bothLessons();
     await passQuiz();
     await learned(2);
@@ -487,15 +488,14 @@ describe("Learn now", () => {
     expect(await learned(2)).toBeTruthy();
   });
 
-  it("has a Batch Text like any other batch: it asks for one and opens it after the quiz", async () => {
+  it("has a Batch Text like any other batch: it opens after the quiz", async () => {
     const api = withText();
     render(<LearnScreen api={api} nowId={idOf(2)} />);
     await screen.findByText("1 / 2");
-    expect(api.startText).toHaveBeenCalledWith([idOf(1), idOf(2)]);
     bothLessons();
     await passQuiz();
     expect(await screen.findByRole("heading", { name: "朝ごはん" })).toBeTruthy();
-    expect(api.text).toHaveBeenCalledWith([idOf(1), idOf(2)]);
+    expect(api.text).toHaveBeenCalledWith([idOf(2), idOf(3)]);
   });
 
   it("shows a failure to load the item", async () => {
@@ -726,8 +726,8 @@ describe("talking to the API", () => {
     reply({});
     await learnApi.skip(gaIru.studyItemId);
     expect(lastCall()[1]).toMatchObject({ method: "POST", body: JSON.stringify({ studyItemId: gaIru.studyItemId }) });
-    reply({ recorded: 2 });
-    expect(await learnApi.complete({ answers: [] })).toBe(2);
+    reply({ recorded: 2, story: { status: "limit" } });
+    expect(await learnApi.complete({ answers: [] })).toEqual({ recorded: 2, story: { status: "limit" } });
     expect(lastCall()[0]).toBe("/api/learn/complete");
   });
 
@@ -754,7 +754,6 @@ describe("the Batch Text after the quiz", () => {
   const toEnd = async (api: LearnApi) => {
     await open(api);
     await lessons();
-    expect(api.startText).toHaveBeenCalledWith([idOf(1), idOf(2)]);
     bothLessons();
     await passQuiz();
   };
@@ -764,7 +763,7 @@ describe("the Batch Text after the quiz", () => {
     await toEnd(api);
     expect(await screen.findByRole("heading", { name: "朝ごはん" })).toBeTruthy();
     expect(api.complete).toHaveBeenCalledOnce();
-    expect(api.text).toHaveBeenCalledWith([idOf(1), idOf(2)]);
+    expect(api.text).toHaveBeenCalledWith([idOf(2), idOf(3)]);
     expect(screen.queryByRole("heading", { name: /learned/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Read the story" })).toBeNull();
   });
@@ -797,7 +796,7 @@ describe("the Batch Text after the quiz", () => {
   });
 
   it("opens after a batch of one", async () => {
-    await open(withText({ batch: vi.fn(async () => batchOf([gaItem])), complete: vi.fn(async () => 1) }));
+    await open(withText({ batch: vi.fn(async () => batchOf([gaItem])) }));
     press("Start");
     await screen.findByText("1 / 1");
     press("Turn it over");
@@ -806,17 +805,40 @@ describe("the Batch Text after the quiz", () => {
     expect(await screen.findByRole("heading", { name: "朝ごはん" })).toBeTruthy();
   });
 
-  it("goes straight to the Tally when the batch got no Batch Text, or asking for one failed", async () => {
-    const none = apiOf();
-    await toEnd(none);
+  it("lays the cards of the first text on the mat while it is written", async () => {
+    await toEnd(withText({ text: vi.fn(async () => ({ status: "writing" as const })) }));
+    await screen.findByRole("heading", { name: "Your story is being written" });
+    const mat = within(screen.getByRole("group", { name: "Cards on the mat" })).getAllByRole("button");
+    expect(mat.map((c) => c.textContent)).toEqual(["を", "ほうが"]);
+  });
+
+  it("goes straight to the Tally before the Nth batch, and shows how far the next story is", async () => {
+    const api = apiOf({ state: vi.fn(async () => state({ nextText: { done: 2, every: 3 } })) });
+    await toEnd(api);
     await learned(2);
-    expect(none.text).not.toHaveBeenCalled();
-    cleanup();
-    const failing = withText({ startText: vi.fn(async () => Promise.reject(new Error("no queue"))) });
-    await toEnd(failing);
+    expect(await screen.findByText("Next story: 2 / 3 batches")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(api.text).not.toHaveBeenCalled();
+  });
+
+  it("says it is counting until the count is loaded, never nothing", async () => {
+    const api = apiOf({ state: vi.fn<LearnApi["state"]>().mockResolvedValueOnce(state()).mockReturnValue(new Promise(() => undefined)) });
+    await toEnd(api);
     await learned(2);
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(failing.text).not.toHaveBeenCalled();
+    expect(screen.getByText("Counting your batches toward the next story.")).toBeTruthy();
+  });
+
+  it("never shows more batches than the story needs", () => {
+    render(<TallyScreen tally={{ learned: 1, items: [] }} next={{ done: 4, every: 3 }} />);
+    expect(screen.getByText("Next story: 3 / 3 batches")).toBeTruthy();
+  });
+
+  it("says why there is no story when the daily limit is used up", async () => {
+    const api = apiOf({ complete: completes({ status: "limit" }) });
+    await toEnd(api);
+    await learned(2);
+    expect(screen.getByRole("status").textContent).toContain("5 stories in the last 24 hours");
+    expect(api.text).not.toHaveBeenCalled();
   });
 });
 
@@ -1002,6 +1024,7 @@ describe("showcase mode", () => {
     vi.stubEnv("VITE_SHOWCASE", "1");
     render(<TallyScreen tally={tally} />);
     expect(screen.getByRole("status").textContent).toContain("in this showcase");
+    expect(screen.queryByText(/next story/i)).toBeNull();
   });
   it("says nothing by default", () => {
     render(<TallyScreen tally={tally} />);
