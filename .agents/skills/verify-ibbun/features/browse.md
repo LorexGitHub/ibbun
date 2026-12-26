@@ -24,7 +24,7 @@ Where a logged-in Learner reads about Grammar Points without studying them. `/br
 Preconditions:
 
 - Baseline, plus a verified Learner logged in (account slice) and the N5 fixture graph loaded: `DATABASE_URL=<verify db url> pnpm --filter @ibbun/content-graph seed:fixture`.
-- The database has the `20261206120000_content_graph_search_grammar_forms` migration (`pnpm db:migrate`), which lets search find a point by its forms.
+- The database is migrated (`pnpm db:migrate`). The `content_graph.search_text` view lets search find a point by its forms.
 
 - **List.** Open `/browse`. `verify.sh shot /browse browse/list`. The heading reads "Library", the tab N5 is selected, and the list "N5 Grammar Points" holds 10 rows under "10 Grammar Points at N5. None started yet." for a new Learner. There is no Kanji, Words or Grammar tab. Click **N1**: the page reads "No Grammar Points at N1 yet. Pick another level above."
 - **Mastery.** After placement marks a point Known, or a batch is learned, reload: that row's Mastery is no longer `New` and the count line names it. Cross-check with `curl -s -b <cookie> http://localhost:5173/api/browse/levels/N5`.

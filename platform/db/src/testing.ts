@@ -23,6 +23,8 @@ const onServer = async (serverUrl: string, statement: string) => {
 const createDatabaseOn = async (serverUrl: string): Promise<TestPostgres> => {
   const name = `test_${randomUUID().replaceAll("-", "")}`;
   await onServer(serverUrl, `CREATE DATABASE "${name}"`);
+  // why: a migration commits after every statement, and a test database does not need each commit on disk
+  await onServer(serverUrl, `ALTER DATABASE "${name}" SET synchronous_commit = off`);
   const url = new URL(serverUrl);
   url.pathname = `/${name}`;
   return {

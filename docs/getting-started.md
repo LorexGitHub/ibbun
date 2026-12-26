@@ -19,6 +19,8 @@ pnpm --filter @ibbun/content-graph seed:fixture # a small N5 content graph to st
 pnpm dev
 ```
 
+If `pnpm db:migrate` says the database was built by migrations that a new baseline replaced, it predates December 2026 and was left as it was. Create an empty database (`docker compose exec postgres createdb -U ibbun ibbun_new`), put its name in `DATABASE_URL`, and run the commands above again.
+
 The first `docker compose up` builds the Sudachi image, so it takes a few minutes. You can run the seed commands again safely. `pnpm dev` also starts the background worker.
 
 | What        | Where                   |

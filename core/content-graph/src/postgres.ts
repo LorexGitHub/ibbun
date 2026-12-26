@@ -184,8 +184,8 @@ const readerOver = async (db: DbOrTx, graph: Graph) => {
       SELECT rp.provenance_id
       FROM closure c
       JOIN content_graph.provenance p ON p.id = c.id
-      CROSS JOIN unnest(p.inputs) AS i(record_id)
-      JOIN content_graph.record_provenance rp ON rp.record_id = i.record_id
+      CROSS JOIN jsonb_array_elements_text(p.inputs) AS i(record_id)
+      JOIN content_graph.record_provenance rp ON rp.record_id = i.record_id::uuid
     )
     SELECT id FROM closure`);
   const provenance = await db.select().from(t.provenance).where(inArray(t.provenance.id, rows.map((r) => r.id)));

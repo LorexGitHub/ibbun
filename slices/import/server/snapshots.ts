@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Dataset, Records } from "@ibbun/content-graph/authoring";
-import type { DbOrTx } from "@ibbun/db";
+import { transaction, type DbOrTx } from "@ibbun/db";
 import { runDiff, snapshot, snapshotRecord } from "../db/schema.ts";
 import type { Diff } from "./diff.ts";
 
@@ -34,7 +34,7 @@ export const postgresSnapshots = (db: DbOrTx): Snapshots => ({
   },
 
   apply: (dataset, upstreamVersion, changes) =>
-    db.transaction(async (tx) => {
+    transaction(db, async (tx) => {
       if (changes.deletes.length) await tx.delete(snapshotRecord).where(and(eq(snapshotRecord.dataset, dataset), inArray(snapshotRecord.key, changes.deletes)));
       for (let at = 0; at < changes.upserts.length; at += CHUNK) {
         const rows = changes.upserts.slice(at, at + CHUNK).map((record) => ({ dataset, key: record.key, record }));

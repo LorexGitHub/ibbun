@@ -64,7 +64,7 @@ export const provenance = contentGraph.table("provenance", {
   licence: text("licence").$type<Licence>().notNull(),
   author: text("author"),
   sourceUrl: text("source_url"),
-  inputs: uuid("inputs").array().notNull(),
+  inputs: jsonb("inputs").$type<string[]>().notNull(),
 });
 
 export const studyItem = contentGraph.table("study_item", {
@@ -82,7 +82,7 @@ export const kanji = contentGraph.table("kanji", {
 
 export const word = contentGraph.table("word", {
   id: uuid("id").primaryKey(),
-  priorityTags: text("priority_tags").array().notNull(),
+  priorityTags: jsonb("priority_tags").$type<string[]>().notNull(),
   usuallyKana: boolean("usually_kana").notNull().default(false),
   ...lifecycle(),
 });
@@ -100,7 +100,7 @@ export const wordReading = contentGraph.table("word_reading", {
   wordId: uuid("word_id").notNull(),
   position: integer("position").notNull(),
   text: text("text").notNull(),
-  pitchAccent: integer("pitch_accent").array(),
+  pitchAccent: jsonb("pitch_accent").$type<number[]>(),
   ...lifecycle(),
 });
 
@@ -108,8 +108,8 @@ export const wordSense = contentGraph.table("word_sense", {
   id: uuid("id").primaryKey(),
   wordId: uuid("word_id").notNull(),
   position: integer("position").notNull(),
-  partsOfSpeech: text("parts_of_speech").array().notNull(),
-  glosses: text("glosses").array().notNull(),
+  partsOfSpeech: jsonb("parts_of_speech").$type<string[]>().notNull(),
+  glosses: jsonb("glosses").$type<string[]>().notNull(),
   ...lifecycle(),
 });
 

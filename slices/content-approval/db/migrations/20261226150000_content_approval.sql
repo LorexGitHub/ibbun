@@ -1,9 +1,6 @@
--- Supervisor spot-check sampling (docs/content-approval.md#supervisor-spot-checks). Runs with search_path content_approval.
--- Private to the content-approval slice: sampling state is nobody else's business.
-
 CREATE TABLE sample (
   id uuid PRIMARY KEY,
-  kind text NOT NULL CHECK (kind IN ('example', 'japanese-explanation', 'listening-clip')),
+  kind text NOT NULL CHECK (kind IN ('example', 'japanese-explanation', 'grammar-fields', 'practice-text')),
   reason text NOT NULL CHECK (reason IN ('calibration', 'random', 'held', 're-review')),
   status text NOT NULL CHECK (status IN ('pending', 'confirmed', 'rejected')),
   primary_table text NOT NULL,
@@ -20,10 +17,9 @@ CREATE TABLE sample (
 CREATE INDEX sample_open ON sample (kind, at) WHERE status = 'pending';
 
 CREATE TABLE kind_state (
-  kind text PRIMARY KEY CHECK (kind IN ('example', 'japanese-explanation', 'listening-clip')),
+  kind text PRIMARY KEY CHECK (kind IN ('example', 'japanese-explanation', 'grammar-fields', 'practice-text')),
   version text,
   calibration_left integer NOT NULL,
   paused boolean NOT NULL,
-  resumed_at timestamptz,
-  cursor timestamptz
+  resumed_at timestamptz
 );
