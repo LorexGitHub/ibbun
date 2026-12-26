@@ -1,11 +1,14 @@
-import { collectMigrations, createDb, migrate, workspacePackageDirs } from "@ibbun/db";
+import { claimDatabaseTarget, collectMigrations, createDb, migrate, splitOnlineFlag, workspacePackageDirs } from "@ibbun/db";
 import { createSqsJobsFromEnv } from "@ibbun/jobs";
 import { resolve } from "node:path";
 import { parseConfig } from "./config.ts";
 import { startWorker } from "./worker.ts";
 import { slices } from "./slices.generated.ts";
 
+const { online, rest } = splitOnlineFlag(process.argv.slice(2));
+if (rest.length) throw new Error(`worker takes no arguments except --online, got: ${rest.join(" ")}`);
 const { DATABASE_URL } = parseConfig(process.env);
+claimDatabaseTarget(process.env, { online, label: "worker" });
 
 const root = resolve(import.meta.dirname, "../../..");
 const db = createDb(DATABASE_URL);

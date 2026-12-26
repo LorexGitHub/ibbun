@@ -56,7 +56,7 @@ Migrate before the first request. The database is empty until then, and `DATABAS
   export DATABASE_URL="$(out database_admin_url)" DATABASE_APP_ROLE_ARN="$(out api_role_arn)" DATABASE_IAM_REGION=eu-north-1
   read -r id secret token <<< "$(aws sts assume-role --role-arn "$(out database_migrate_role_arn)" --role-session-name migrate \
     --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
-  AWS_ACCESS_KEY_ID="$id" AWS_SECRET_ACCESS_KEY="$secret" AWS_SESSION_TOKEN="$token" pnpm db:migrate
+  AWS_ACCESS_KEY_ID="$id" AWS_SECRET_ACCESS_KEY="$secret" AWS_SESSION_TOKEN="$token" pnpm db:migrate --online
 )
 ```
 

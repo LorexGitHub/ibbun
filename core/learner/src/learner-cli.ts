@@ -1,18 +1,18 @@
-import { createDb } from "@ibbun/db";
+import { openDatabaseTarget, splitOnlineFlag } from "@ibbun/db";
 import { consoleAuthLog } from "./events.ts";
 import { createLearners } from "./learners.ts";
 import { grantSupervisor, seedAccounts } from "./seed.ts";
 
-const [command, email] = process.argv.slice(2);
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL is not set");
+const { online, rest } = splitOnlineFlag(process.argv.slice(2));
+const [command, email, ...extra] = rest;
+if (extra.length || (command !== "seed" && !(command === "grant-supervisor" && email)) || (command === "seed" && email))
+  throw new Error("usage: learner-cli.ts [--online] seed | learner-cli.ts [--online] grant-supervisor <email>");
 
-const db = createDb(url, { max: 1 });
+const db = openDatabaseTarget(process.env, { online, max: 1, label: `learner:${command}` });
 const learners = createLearners(db, consoleAuthLog);
 try {
   if (command === "seed") console.log((await seedAccounts(db, learners, process.env)).join("\n"));
-  else if (command === "grant-supervisor" && email) await grantSupervisor(learners, email);
-  else throw new Error("usage: learner-cli.ts seed | learner-cli.ts grant-supervisor <email>");
+  else if (email) await grantSupervisor(learners, email);
 } finally {
   await db.$client.end();
 }
