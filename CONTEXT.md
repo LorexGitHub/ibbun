@@ -164,6 +164,10 @@ _Avoid_: Edit, patch, fix
 One refresh of one dataset from one upstream version, with a report of everything it added, changed, retired and flagged.
 _Avoid_: Sync, import job, update
 
+**Import Hold**:
+The right to run an import or a rebuild of derived links, which one machine has at a time. It names the machine and expires when that machine stops renewing it.
+_Avoid_: Lock, mutex, lease
+
 **Suspended**:
 A Grammar Point without an approved Example, so it can't be reviewed or met in Learn until one is approved.
 _Avoid_: Paused, disabled, hidden

@@ -1,4 +1,4 @@
-import { integer, jsonb, pgSchema, primaryKey, text, uuid } from "drizzle-orm/pg-core";
+import { integer, jsonb, pgSchema, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 const schema = pgSchema("import");
 
@@ -18,4 +18,18 @@ export const runDiff = schema.table("run_diff", {
   added: integer("added").notNull(),
   changed: integer("changed").notNull(),
   gone: integer("gone").notNull(),
+});
+
+export const hold = schema.table("hold", {
+  name: text("name").primaryKey(),
+  token: integer("token").notNull(),
+  machine: text("machine").notNull(),
+  task: text("task").notNull(),
+  since: timestamp("since", { withTimezone: true }).notNull(),
+});
+
+export const holdBeat = schema.table("hold_beat", {
+  name: text("name").primaryKey(),
+  token: integer("token").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });

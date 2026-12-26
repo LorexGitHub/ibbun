@@ -50,9 +50,10 @@ export const runGrammarSeed = async (deps: GrammarSeedDeps): Promise<boolean> =>
   return true;
 };
 
-export const grammarSeedJob = (deps: () => GrammarSeedDeps): JobHandler =>
-  handler(GrammarSeed, async () => {
-    const connected = deps();
-    await runGrammarSeed(connected);
-    await publishHanabira(connected);
-  });
+export const grammarSeedJob = (exclusively: (work: (deps: GrammarSeedDeps) => Promise<void>) => Promise<void>): JobHandler =>
+  handler(GrammarSeed, () =>
+    exclusively(async (deps) => {
+      await runGrammarSeed(deps);
+      await publishHanabira(deps);
+    }),
+  );

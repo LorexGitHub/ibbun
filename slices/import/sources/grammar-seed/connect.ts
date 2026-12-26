@@ -1,5 +1,3 @@
-import { createAuthoring } from "@ibbun/content-graph/authoring";
-import { transaction, type Db } from "@ibbun/db";
 import { createSqsJobsFromEnv } from "@ibbun/jobs";
 import { createSudachiNlp } from "@ibbun/nlp";
 import type { GrammarSeedDeps } from "./index.ts";
@@ -10,12 +8,12 @@ export const required = (env: Record<string, string | undefined>, name: string):
   return value;
 };
 
-export const connectGrammarSeed = (db: Db, env: Record<string, string | undefined>): GrammarSeedDeps => {
+export const connectGrammarSeed = ({ authoring, transact }: Pick<GrammarSeedDeps, "authoring" | "transact">, env: Record<string, string | undefined>): GrammarSeedDeps => {
   const nlp = createSudachiNlp({ url: required(env, "SUDACHI_URL") });
   return {
     nlp,
     jobs: createSqsJobsFromEnv(env),
-    authoring: createAuthoring(db),
-    transact: (work) => transaction(db, (tx) => work(createAuthoring(tx))),
+    authoring,
+    transact,
   };
 };

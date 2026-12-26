@@ -46,7 +46,7 @@ pnpm content:import
 
 The fixture and the real content can't share a database, because the fixture uses the real Kanji and Words under other ids. The command refuses to run on a database that has the fixture.
 
-It runs each import in order, then the grammar seed, the derived links, the levels and the matchers, and prints one line per step. The first run downloads a few hundred megabytes into `data/import-raw` and takes a while. Running it again is safe: it skips a dataset whose upstream version hasn't changed, and it resumes a run that stopped half way.
+It runs each import in order, then the grammar seed, the derived links, the levels and the matchers, and prints one line per step. The first run downloads a few hundred megabytes into `data/import-raw` and takes a while. Running it again is safe: it skips a dataset whose upstream version hasn't changed, and it resumes a run that stopped half way. Only one import runs at a time: a second is refused and told which machine is running it. After a crash, wait up to 5 minutes before you start again.
 
 To generate a level's content, start the worker and run:
 

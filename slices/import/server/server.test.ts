@@ -6,13 +6,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFakeSessionResolver } from "@ibbun/auth";
 import { createAuthoring } from "@ibbun/content-graph/authoring";
 import { migrateContentGraph } from "@ibbun/content-graph/testing";
-import { collectMigrations, createDb, migrate, transaction, type Db } from "@ibbun/db";
+import { collectMigrations, createDb, migrate, type Db } from "@ibbun/db";
 import { startTestPostgres, type TestPostgres } from "@ibbun/db/testing";
 import { createFakeJobs } from "@ibbun/jobs";
 import type { Nlp } from "@ibbun/nlp";
 import { checkSlices } from "@ibbun/slice";
 import slice from "../register.ts";
 import { RunsResponse } from "../contract.ts";
+import { holdImport } from "./held-content.ts";
 import { createImportServer } from "./import-server.ts";
 import type { GrammarSources } from "../sources/grammar-seed/download.ts";
 import type { GrammarSeedDeps } from "../sources/grammar-seed/index.ts";
@@ -80,14 +81,12 @@ describe("the import slice, registered", () => {
       hanabira: [{ key: "N5:0", level: "N5", title: "ます", meaning: "polite", notes: "long", formation: ["V-ます"], examples: [{ text: "食べます。", translationEn: "I eat." }] }],
       tanos: [{ key: "1", level: "N5", title: "ます" }],
     };
-    const deps: GrammarSeedDeps = {
+    const deps: Omit<GrammarSeedDeps, "authoring" | "transact"> = {
       nlp,
       jobs: createFakeJobs(),
-      authoring: createAuthoring(db),
-      transact: (work) => transaction(db, (tx) => work(createAuthoring(tx))),
       download: async () => sources,
     };
-    const part = createImportServer({ db, sessions: createFakeSessionResolver() }, { rawDir: dir, refreshes: [], grammarSeed: () => deps });
+    const part = createImportServer({ db, sessions: createFakeSessionResolver() }, { rawDir: dir, refreshes: [], grammarSeed: ({ authoring, transact }) => ({ ...deps, authoring, transact }) });
     expect(part.jobs?.map((j) => [j.contract.name, j.schedule])).toEqual([["import.staleness", expect.anything()], ["import.grammar-seed", undefined]]);
 
     const jobs = createFakeJobs();
@@ -101,5 +100,19 @@ describe("the import slice, registered", () => {
     expect(await auth.rows("sentence")).toHaveLength(1);
     expect(await auth.rows("sentenceDemonstratesGrammar")).toMatchObject([{ approval: "draft", spanStart: 0, spanEnd: 5 }]);
     expect(await auth.rows("generationRequest")).toMatchObject([{ kind: "merge_proposal", status: "open" }]);
+  });
+
+  it("refuses every import job while another import runs, naming it, and writes nothing", async () => {
+    const auth = createAuthoring(db);
+    const fail = () => expect.unreachable("no import work may start");
+    const refresh: Refresh = { cron: "0 12 * * *", monthly: false, home: "lambda", source: { dataset: "kanjidic", latest: fail, download: fail, parse: fail } };
+    const { jobs } = createImportServer({ db, sessions: createFakeSessionResolver() }, { rawDir: dir, refreshes: [refresh], grammarSeed: fail, matcherRuns: fail });
+    const before = await auth.rows("importRun");
+    await holdImport(db, "pnpm content:import", async () => {
+      const blocked = jobs!.filter((job) => job.contract.name !== "import.staleness");
+      expect(blocked.map((job) => job.contract.name)).toEqual(["import.kanjidic", "import.grammar-seed", "import.matcher-runs"]);
+      for (const job of blocked) await expect(job.handle({})).rejects.toThrow("pnpm content:import is already running on");
+    });
+    expect(await auth.rows("importRun")).toEqual(before);
   });
 });

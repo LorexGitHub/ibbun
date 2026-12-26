@@ -35,6 +35,15 @@ Every refresh, scheduled or replayed, is an **Import Run**: dataset, upstream ve
 
 A rerun of the same upstream version changes nothing (idempotent).
 
+### One at a time
+
+Only one import or link rebuild runs at a time, across every machine that uses the database. `pnpm content:import`, the import task and the worker's import jobs each take the **Import Hold** first (`slices/import/server/hold.ts`).
+
+- A second one is refused before it does any work. The message names the machine and the task that have the hold, and when it ends if that machine crashed.
+- The holder renews the hold every minute. It expires 5 minutes after the last renewal, so a crashed machine blocks the others for at most 5 minutes.
+- Every write checks the hold inside its own transaction and locks it until the write is committed. A machine whose hold expired is refused at its next write, even if no other machine has taken over. A new holder waits for a write that began in time.
+- `pnpm content:publish` does not take the hold yet.
+
 ### What is kept
 
 - The normalised snapshot of the latest run per dataset, in Postgres. Diffing and override checks need it.
