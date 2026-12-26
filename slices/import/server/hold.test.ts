@@ -43,6 +43,13 @@ describe("the Import Hold", () => {
     expect(await written()).toEqual(["one", "two"]);
   });
 
+  it("gives each new holder the next number, from 1", async () => {
+    const number = async () => (await db.$client.query("SELECT hold.token, hold_beat.token AS beat FROM import.hold JOIN import.hold_beat USING (name)")).rows[0];
+    const numbers = [];
+    for (const holder of [LAPTOP, PC, LAPTOP]) numbers.push(await withHold(db, holder, number));
+    expect(numbers).toEqual([1, 2, 3].map((token) => ({ token, beat: token })));
+  });
+
   it("is free again when the work fails, and passes the failure on", async () => {
     await expect(withHold(db, LAPTOP, async () => Promise.reject(new Error("bad file")))).rejects.toThrow("bad file");
     expect(await withHold(db, PC, async () => "started")).toBe("started");
