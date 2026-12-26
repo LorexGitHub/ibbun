@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import type { RecordTable } from "@ibbun/content-graph/authoring";
+import { matchRule, type RecordTable } from "@ibbun/content-graph/authoring";
 import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
 import { publishHanabira } from "./publish.ts";
 import { hanabiraRules, type Rules } from "./rules.ts";
@@ -230,5 +230,21 @@ describe("publishHanabira and Matcher Rules", () => {
 describe("the hanabira Matcher Rules", () => {
   it("has a rule for every reviewed Grammar Point and for no other", () => {
     expect([...hanabiraRules().keys()].sort()).toEqual([...hanabiraReview().examples.keys()].sort());
+  });
+
+  describe("for Verb 出す (N4:69)", () => {
+    const token = (surface: string, lemma: string, kind: string, conjugationForm: string | null = null) => ({ surface, reading: surface, lemma, partOfSpeech: ["動詞", kind], conjugationForm, start: 0, end: surface.length });
+    const matches = (...tokens: ReturnType<typeof token>[]) => matchRule(hanabiraRules().get("N4:69")!, tokens).length > 0;
+    const out = token("出し", "出す", "非自立可能", "連用形-一般");
+
+    it("finds a verb stem with 出す, and 歌い出す, which Sudachi reads as one word", () => {
+      expect(matches(token("降り", "降る", "一般", "連用形-一般"), out)).toBe(true);
+      expect(matches(token("歌い出し", "歌い出す", "一般", "連用形-一般"))).toBe(true);
+    });
+
+    it("does not find 出す on its own, or in a word such as 思い出す", () => {
+      expect(matches(out)).toBe(false);
+      expect(matches(token("思い出し", "思い出す", "一般", "連用形-一般"))).toBe(false);
+    });
   });
 });

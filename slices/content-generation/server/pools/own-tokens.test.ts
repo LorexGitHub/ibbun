@@ -25,4 +25,8 @@ describe("wordsBeside", () => {
     const rule = { pattern: [{ lemma: "春" }, { gap: 2 }, { lemma: "です" }] as [{ lemma: string }, { gap: number }, { lemma: string }] };
     expect(surfaces(wordsBeside(rule, spring))).toEqual(["ごろ"]);
   });
+
+  it("reads the lemmas and gaps of the rule's alternatives too", () => {
+    expect(surfaces(wordsBeside({ pattern: [{ lemma: "夏" }], or: [[{ lemma: "春" }, { gap: 2 }, { lemma: "です" }]] }, spring))).toEqual(["ごろ"]);
+  });
 });
