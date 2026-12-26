@@ -196,6 +196,8 @@ const contract = (make: () => Promise<Harness>) => {
     rejects("isSuspended: an id that is not a uuid", (a) => a.isSuspended("x"));
     rejects("checkSuspension: an id that is not a uuid", (a) => a.checkSuspension("x"));
     rejects("checkMatcherRule: a rule with an unknown key", (a, w) => a.checkMatcherRule(w.item, { pattern: [{ lemma: "て" }], x: 1 } as never));
+    rejects("checkMatcherRule: no alternatives in the list of them", (a, w) => a.checkMatcherRule(w.item, { pattern: [{ lemma: "て" }], or: [] }));
+    rejects("checkMatcherRule: an alternative that constrains nothing", (a, w) => a.checkMatcherRule(w.item, { pattern: [{ lemma: "て" }], or: [[{}]] }));
     rejects("checkMatcherRule: an empty pattern", (a, w) => a.checkMatcherRule(w.item, { pattern: [] } as never));
     rejects("checkMatcherRule: a step that constrains nothing", (a, w) => a.checkMatcherRule(w.item, { pattern: [{}] }));
     rejects("checkMatcherRule: a grammar point id that is not a uuid", (a) => a.checkMatcherRule("x", { pattern: [{ lemma: "て" }] }));

@@ -29,10 +29,8 @@ describe("Grammar Point pools", () => {
     expect(Object.keys(POINTS).filter((key) => key.startsWith("hanabira:N5:"))).toHaveLength(118);
   });
 
-  it("cover the studyable N4 Grammar Points of the published hanabira list, bar the one refused", () => {
-    const keys = Object.keys(POINTS).filter((key) => key.startsWith("hanabira:N4:"));
-    expect(keys).toHaveLength(107);
-    expect(keys).not.toContain("hanabira:N4:69");
+  it("cover the studyable N4 Grammar Points of the published hanabira list", () => {
+    expect(Object.keys(POINTS).filter((key) => key.startsWith("hanabira:N4:"))).toHaveLength(108);
   });
 
   it("cover the studyable N3 Grammar Points of the published hanabira list", () => {

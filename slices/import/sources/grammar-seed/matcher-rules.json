@@ -178,7 +178,7 @@
  {"key":"N4:66","pattern":[{"lemma":"こと","partOfSpeech":["名詞","普通名詞"]},{"lemma":"に","partOfSpeech":["助詞","格助詞"]},{"lemma":"なる","partOfSpeech":["動詞","非自立可能"]}]},
  {"key":"N4:67","pattern":[{"partOfSpeech":["動詞"],"conjugationForm":"連体形-一般","endsWith":"る"},{"lemma":"とき","partOfSpeech":["名詞","普通名詞"]},{"lemma":"に","partOfSpeech":["助詞","格助詞"]}]},
  {"key":"N4:68","pattern":[{"partOfSpeech":["動詞"],"conjugationForm":"連体形-一般","endsWith":"る"},{"lemma":"ところ","partOfSpeech":["名詞","普通名詞"]}]},
- {"key":"N4:69","pattern":[{"lemma":"歌い出す","partOfSpeech":["動詞","一般"]}]},
+ {"key":"N4:69","pattern":[{"partOfSpeech":["動詞"],"conjugationForm":"連用形-一般"},{"lemma":"出す","partOfSpeech":["動詞","非自立可能"]}],"or":[[{"lemma":"歌い出す","partOfSpeech":["動詞","一般"]}]]},
  {"key":"N4:70","pattern":[{"partOfSpeech":["名詞","普通名詞"],"endsWith":"方"}]},
  {"key":"N4:73","pattern":[{"lemma":"かしら","partOfSpeech":["助詞","終助詞"]}]},
  {"key":"N4:74","pattern":[{"lemma":"か","partOfSpeech":["助詞","副助詞"]},{"lemma":"どう","partOfSpeech":["副詞"]},{"lemma":"か","partOfSpeech":["助詞","副助詞"]}]},

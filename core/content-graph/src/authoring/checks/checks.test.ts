@@ -116,6 +116,14 @@ describe("matchRule", () => {
     expect(matchRule(rule, tokens(["びるだ", "びるだ", "名詞"]))).toEqual([]);
   });
 
+  it("matches any of its alternatives, once for each place a match starts", () => {
+    const start: MatcherRule = { pattern: [{ partOfSpeech: ["動詞"], conjugationForm: "連用形-一般" }, { lemma: "出す" }], or: [[{ lemma: "歌い出す" }], [{ endsWith: "い出す" }]] };
+    const crying = tokens(["急", "急", "名詞"], ["泣き", "泣く", "動詞,一般", null, "連用形-一般"], ["出し", "出す", "動詞,非自立可能"], ["た", "た", "助動詞"]);
+    expect(matchRule(start, crying)).toEqual([{ start: 1, end: 5 }]);
+    expect(matchRule(start, tokens(["歌い出し", "歌い出す", "動詞,一般"], ["た", "た", "助動詞"]))).toEqual([{ start: 0, end: 4 }]);
+    expect(matchRule(start, tokens(["を", "を", "助詞"], ["出し", "出す", "動詞,非自立可能"]))).toEqual([]);
+  });
+
   it("returns every match and stops at the end of the tokens", () => {
     const rule: MatcherRule = { pattern: [{ lemma: "は" }, { gap: 2 }, { lemma: "が" }] };
     const toks = tokens(["は", "は", "助詞"], ["が", "が", "助詞"], ["は", "は", "助詞"]);

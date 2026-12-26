@@ -842,6 +842,18 @@
       "今、電車に乗るところです。"
     ]
   },
+  "hanabira:N4:69": {
+    "form": "V-stem + 出しました (something suddenly starts)",
+    "situation": "A speaker tells a friend or family member about something that suddenly began, such as rain, crying, laughing or running, usually after it has happened.",
+    "situationTags": [
+      "daily-actions"
+    ],
+    "examples": [
+      "赤ちゃんが急に泣き出しました。",
+      "公園で、子どもが走り出しました。",
+      "先生の話を聞いて、みんなが笑い出しました。"
+    ]
+  },
   "hanabira:N4:70": {
     "form": "N + の + V-stem + 方 (かた) + を (how to do something)",
     "situation": "A learner asks a teacher, friend, or family member to explain how to do something, or says they have learned or do not know the way to do it.",

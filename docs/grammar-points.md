@@ -73,7 +73,7 @@ The import publishes the hanabira Sentences in the reviewed list (`slices/import
 
 ### Matcher Rule
 
-- **Format.** A token pattern over the Sudachi tokens already stored on each Sentence: a sequence of lemma, part of speech and conjugation form, with optional gaps. It is data on the Grammar Point, not code.
+- **Format.** A token pattern over the Sudachi tokens already stored on each Sentence: a sequence of lemma, part of speech and conjugation form, with optional gaps. When Sudachi splits the same grammar in more than one way (降り＋出す, but 歌い出す as one token), `or` lists further patterns, and matching any one is enough. It is data on the Grammar Point, not code.
 - **Origin.** Generated with the Grammar Point and approved with it. Approval runs the rule against the point's own Sentences (its approved demonstrates links and Examples), and the rule must match every one. A point with no Sentences yet is approved without a rule, and the rule is drafted again once it has Examples.
 - **Reruns.** A rerun proposes new `draft` links only. Decisions already made are kept, keyed by (Sentence, Grammar Point, span).
 - **Sentence edits.** When a Sentence's text changes, its demonstrates links go back to `draft`, the same as Examples ([import-pipeline.md](import-pipeline.md)).

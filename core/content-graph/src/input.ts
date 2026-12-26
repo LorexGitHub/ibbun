@@ -136,7 +136,8 @@ const MatcherToken = z
   .strictObject({ lemma: text(200).optional(), endsWith: text(100).optional(), partOfSpeech: z.array(text(100)).min(1).max(8).optional(), conjugationForm: text(100).optional() })
   .refine((t) => Object.keys(t).length > 0, "must constrain something");
 const MatcherGap = z.strictObject({ gap: z.number().int().min(1).max(20) });
-export const MatcherRule = z.strictObject({ pattern: z.tuple([MatcherToken], z.union([MatcherToken, MatcherGap])).refine((p) => p.length <= 50, "too long") });
+const MatcherPattern = z.tuple([MatcherToken], z.union([MatcherToken, MatcherGap])).refine((p) => p.length <= 50, "too long");
+export const MatcherRule = z.strictObject({ pattern: MatcherPattern, or: z.array(MatcherPattern).min(1).max(10).optional() });
 
 export const AnswerFlag = z.strictObject({ exampleId: Uuid, reviewId: Uuid, facet: text(50), input: z.string().max(1000) });
 
