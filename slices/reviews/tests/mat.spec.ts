@@ -25,7 +25,7 @@ const prompt = (n: number, answer: "tap" | "type") => ({
   facets: [{ facet: "cloze", answerData: { facet: "japanese", accepted: [{ id: "a", written: "より" }], alternates: [], knownWrong: [] } }],
 });
 
-const open = async (page: Page, answer: "tap" | "type", count = 1, path = "/reviews") => {
+const open = async (page: Page, answer: "tap" | "type", count = 1, path = "/reviews", waitUntil: "load" | "commit" = "load") => {
   const preferences = { convertRomaji: true, explanations: "english" };
   const taken: string[] = [];
   await page.route("**/api/reviews/due", (route) => route.fulfill({ json: { preferences, reviews: Array.from({ length: count }, (_, n) => prompt(n, answer)), nextDue: null } }));
@@ -39,7 +39,7 @@ const open = async (page: Page, answer: "tap" | "type", count = 1, path = "/revi
   });
   const unread = { next: { id: "text", episode: 12, title: "雨の日の駅前と小さな喫茶店", opening: "雨が降りそうだったので、たろうは駅前の小さな喫茶店に入りました。" }, more: 2 };
   await page.route("**/api/dashboard/today", (route) => route.fulfill({ json: { due: count, nextDue: null, unread, streakDays: 128, levels: [], batchSize: 10 } }));
-  await page.goto(path);
+  await page.goto(path, { waitUntil });
   await expect(page.locator(".grab, .grab-back")).toHaveCount(count && cards.length);
   await page.waitForTimeout(700);
   return taken;
@@ -108,6 +108,20 @@ for (const viewport of SIZES) {
       expect(taken).toEqual([cards[TARGET]!.studyItemId]);
       await page.getByRole("link", { name: "Done for now" }).click();
       await expect(rail).toBeVisible();
+    });
+
+    test("the Sentence fits when its font comes after it is on screen", async ({ page }) => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route(/fonts\.googleapis\.com.*Shippori/, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await open(page, "type", 1, "/reviews", "commit");
+      release();
+      await page.waitForFunction(() => [...document.fonts].some((face) => face.family.includes("Shippori") && face.status === "loaded"));
+      await page.waitForTimeout(300);
+      expect(await problems(page)).toEqual([]);
     });
 
     test("every card can be tapped", async ({ page }) => {

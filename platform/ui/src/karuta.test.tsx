@@ -3,7 +3,11 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Filled, Gap, GrabCard, Mat, MatScreen, Rail, ReadingCard, TableScreen } from "./index.ts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(document, "fonts");
+});
 
 const cards = [
   { id: "made", pattern: "まで" },
@@ -35,6 +39,29 @@ describe("ReadingCard", () => {
     render(<ReadingCard>猫</ReadingCard>);
     expect(screen.getByRole("article").textContent).toBe("猫");
     expect(screen.getByRole("article").children).toHaveLength(1);
+  });
+
+  it("sets the Sentence smaller when a wider font arrives after it was fitted, and stops once it is gone", () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, "fonts", { value: fonts, configurable: true });
+    let widthPerPx = 10;
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return parseFloat(this.style.fontSize) * widthPerPx;
+    });
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({ fontSize: "30px" } as CSSStyleDeclaration);
+    const { unmount } = render(<ReadingCard>猫</ReadingCard>);
+    const sentence = screen.getByText("猫");
+    expect(sentence.style.fontSize).toBe("30px");
+
+    widthPerPx = 15;
+    fonts.dispatchEvent(new Event("loadingdone"));
+    expect(sentence.style.fontSize).toBe("20px");
+
+    unmount();
+    widthPerPx = 10;
+    fonts.dispatchEvent(new Event("loadingdone"));
+    expect(sentence.style.fontSize).toBe("20px");
   });
 
   it("marks what fills the gap as taken or missed", () => {
