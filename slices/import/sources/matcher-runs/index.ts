@@ -57,4 +57,5 @@ export const runMatchers = async (deps: MatcherRunsDeps): Promise<MatcherRunsRep
   return { proposed, requested: await requestTopUps(deps) };
 };
 
-export const matcherRunsJob = (deps: () => MatcherRunsDeps): JobHandler => handler(MatcherRuns, async () => void (await runMatchers(deps())));
+export const matcherRunsJob = (exclusively: (work: (deps: MatcherRunsDeps) => Promise<void>) => Promise<void>): JobHandler =>
+  handler(MatcherRuns, () => exclusively(async (deps) => void (await runMatchers(deps))));

@@ -23,7 +23,7 @@ const world = (now: string, { home = "lambda", tasks = null }: { home?: Home; ta
   const list: Refresh[] = [{ source: source as Source, cron: "0 12 * * *", monthly: true, home }];
   const jobs = createFakeJobs();
   const ready = async () => {
-    const handlers = importJobs(deps, list, { now: () => new Date(now), tasks });
+    const handlers = importJobs({ authoring: deps.authoring, exclusively: (_task, work) => work(deps) }, list, { now: () => new Date(now), tasks });
     await jobs.work(handlers);
     for (const { contract, schedule } of handlers) await jobs.schedule(contract, schedule!.cron, schedule!.payload);
   };

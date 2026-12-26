@@ -1,9 +1,8 @@
-import { createAuthoring } from "@ibbun/content-graph/authoring";
 import { createDb } from "@ibbun/db";
+import { holdImport } from "./held-content.ts";
 import { DEFAULT_RAW_DIR } from "./import-server.ts";
 import { refreshes, refreshNow } from "./jobs.ts";
 import { rawFilesAt } from "./raw-files.ts";
-import { postgresSnapshots } from "./snapshots.ts";
 import { taskRequestFromEnv } from "./tasks.ts";
 
 const url = process.env.DATABASE_URL;
@@ -17,7 +16,8 @@ const { source } = list.find((r) => r.source.dataset === dataset)!;
 const db = createDb(url, { max: 4 });
 const started = performance.now();
 try {
-  await refreshNow({ authoring: createAuthoring(db), snapshots: postgresSnapshots(db), raw: rawFilesAt(process.env.IMPORT_RAW_DIR ?? DEFAULT_RAW_DIR) }, source, release);
+  const raw = rawFilesAt(process.env.IMPORT_RAW_DIR ?? DEFAULT_RAW_DIR);
+  await holdImport(db, `import.${dataset}`, ({ authoring, snapshots }) => refreshNow({ authoring, snapshots, raw }, source, release));
   console.info(`import.${dataset}: done in ${((performance.now() - started) / 1000).toFixed(1)} s`);
 } finally {
   await db.$client.end();

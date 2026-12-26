@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { ContentGenerate } from "@ibbun/content-graph/jobs";
-import type { Db } from "@ibbun/db";
+import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
 import { connectMatcherRuns } from "./connect.ts";
 
-const db = {} as Db;
+const content = { authoring: createFakeAuthoring(emptyGraph()) };
 
 describe("connectMatcherRuns", () => {
-  it("wires Postgres and the queue without connecting to either", () => {
-    expect(Object.keys(connectMatcherRuns(db, {})).sort()).toEqual(["authoring", "jobs"]);
+  it("wires the content and the queue without connecting to either", () => {
+    expect(Object.keys(connectMatcherRuns(content, {})).sort()).toEqual(["authoring", "jobs"]);
   });
 
   it("reaches the queue only when a job is enqueued", async () => {
-    const { jobs } = connectMatcherRuns(db, {});
+    const { jobs } = connectMatcherRuns(content, {});
     await expect(jobs.enqueue(ContentGenerate, { requestId: randomUUID() })).rejects.toThrow("JOBS_QUEUE_URL is not set");
   });
 });

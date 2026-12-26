@@ -164,7 +164,7 @@ describe("the job", () => {
   it("runs from its handler", async () => {
     w.point();
     w.sentence(["食べる"]);
-    await jobs.work([matcherRunsJob(() => ({ authoring, jobs }))]);
+    await jobs.work([matcherRunsJob((work) => work({ authoring, jobs }))]);
     await jobs.enqueue(MatcherRuns, {});
     await jobs.drain();
     expect(await links()).toHaveLength(1);

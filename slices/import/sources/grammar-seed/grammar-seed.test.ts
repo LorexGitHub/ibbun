@@ -187,7 +187,7 @@ describe("runGrammarSeed", () => {
     const w = world();
     await runGrammarSeed(w.deps);
     expect(w.graph.override).toEqual([]);
-    expect(grammarSeedJob(() => w.deps).schedule).toBeUndefined();
+    expect(grammarSeedJob((work) => work(w.deps)).schedule).toBeUndefined();
   });
 
   it("does nothing the second time", async () => {
@@ -202,8 +202,8 @@ describe("runGrammarSeed", () => {
   it("runs as the import.grammar-seed job", async () => {
     const w = world();
     const jobs = createFakeJobs();
-    await jobs.work([grammarSeedJob(() => w.deps)]);
-    await jobs.enqueue(grammarSeedJob(() => w.deps).contract, {});
+    await jobs.work([grammarSeedJob((work) => work(w.deps))]);
+    await jobs.enqueue(grammarSeedJob((work) => work(w.deps)).contract, {});
     await jobs.drain();
     expect(w.graph.grammarPoint).toHaveLength(3);
   });

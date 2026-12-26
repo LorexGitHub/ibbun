@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineJob, handler, type JobHandler } from "@ibbun/jobs";
-import type { Dataset } from "@ibbun/content-graph/authoring";
+import type { Authoring, Dataset } from "@ibbun/content-graph/authoring";
 import { createSudachiNlp } from "@ibbun/nlp";
 import { patient, type Fetch } from "../sources/release.ts";
 import { jmdictSource } from "../sources/jmdict/index.ts";
@@ -38,28 +38,33 @@ export const refreshNow = async (deps: ImportDeps, source: Source, release: bool
   report.notes?.forEach((note) => console.info(`import.${source.dataset}: ${note}`));
 };
 
+export type ImportJobDeps = {
+  authoring: Authoring;
+  exclusively: (task: string, work: (deps: ImportDeps) => Promise<void>) => Promise<void>;
+};
+
 export type ImportJobOptions = {
   now?: () => Date;
   tasks?: ImportTasks | null;
 };
 
-export const importJobs = (deps: ImportDeps, list: Refresh[], { now = () => new Date(), tasks = null }: ImportJobOptions = {}): JobHandler[] => {
+export const importJobs = ({ authoring, exclusively }: ImportJobDeps, list: Refresh[], { now = () => new Date(), tasks = null }: ImportJobOptions = {}): JobHandler[] => {
   const refresh = ({ source, cron, monthly, home }: Refresh) =>
     handler(
       refreshJob(source.dataset),
       async ({ scheduled = false, release = false }) => {
         if (scheduled && monthly) {
-          const live = await liveRun(deps.authoring, source.dataset);
+          const live = await liveRun(authoring, source.dataset);
           if (!monthlyRefreshDue(now(), live ? live.appliedAt : null)) return;
         }
         if (home === "fargate" && tasks) {
           console.info(`import.${source.dataset}: Fargate task ${await tasks.start({ dataset: source.dataset, release })}`);
           return;
         }
-        await refreshNow(deps, source, release);
+        await exclusively(`import.${source.dataset}`, (deps) => refreshNow(deps, source, release));
       },
       { cron, payload: { scheduled: true } },
     );
-  const staleness = handler(StalenessCheck, async () => void (await checkStaleness(deps.authoring, now())), { cron: DAILY_STALENESS_CHECK, payload: {} });
+  const staleness = handler(StalenessCheck, async () => void (await checkStaleness(authoring, now())), { cron: DAILY_STALENESS_CHECK, payload: {} });
   return [...list.map(refresh), staleness];
 };

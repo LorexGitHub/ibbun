@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Dataset, Records } from "@ibbun/content-graph/authoring";
-import type { Db } from "@ibbun/db";
+import type { DbOrTx } from "@ibbun/db";
 import { runDiff, snapshot, snapshotRecord } from "../db/schema.ts";
 import type { Diff } from "./diff.ts";
 
@@ -20,7 +20,7 @@ export const counted = (diff: Diff): Counted => ({ added: diff.added.length, cha
 
 const CHUNK = 1000;
 
-export const postgresSnapshots = (db: Db): Snapshots => ({
+export const postgresSnapshots = (db: DbOrTx): Snapshots => ({
   async version(dataset) {
     const [head] = await db.select().from(snapshot).where(eq(snapshot.dataset, dataset));
     return head ? head.upstreamVersion : null;
