@@ -82,7 +82,8 @@ export const claimDatabaseTarget = (
 ): DatabaseTarget => {
   const target = resolveDatabaseTarget(env, options);
   announceDatabaseTarget(target, options.label, write);
-  if (target.mode === "local") delete env[options.iamRegionVar ?? "DATABASE_IAM_REGION"];
+  const { iamRegionVar = "DATABASE_IAM_REGION" } = options;
+  if (target.mode === "local") delete env[iamRegionVar];
   return target;
 };
 
