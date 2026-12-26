@@ -1,7 +1,9 @@
 # ADR 0018: Terraform for the AWS stack
 
-- Status: Accepted
+- Status: Accepted, except the Aurora database and its prices, superseded by [ADR 0030](0030-aurora-dsql-as-the-one-online-database.md)
 - Date: 2026-11-15
+
+> **Changed 2026-12-25** by [ADR 0030](0030-aurora-dsql-as-the-one-online-database.md): Aurora DSQL replaces Aurora Serverless v2, so the Aurora module and the Aurora and IPv4 prices below no longer apply. Terraform and eu-north-1 stay.
 
 [ADR 0015](0015-serverless-on-aws.md) defined the AWS stack with Alchemy v2 and Effect, in `alchemy.run.ts`. The stack has never been deployed. Getting it this far needed several workarounds, and the first real deploy would add more:
 

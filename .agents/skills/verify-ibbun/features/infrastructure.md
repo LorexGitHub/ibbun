@@ -17,6 +17,7 @@ Needs a deployed showcase stage and AWS credentials. Open the output URL, check 
 
 ## Gotchas
 
+- Aurora DSQL is decided ([ADR 0030](../../../../docs/adr/0030-aurora-dsql-as-the-one-online-database.md)) but not built. Terraform still describes Aurora Serverless v2 until #551, so do not deploy the stage to verify it.
 - There is no local emulator. Locally the app runs on `docker compose`.
 - The jobs side (queue, worker, schedules, Sudachi, imports, SES) is not in Terraform yet.
 - The API answers every error as `{ message }`. A body over 1 MiB gets 413 and a body that is not `application/json` gets 415, before any route runs. The Lambda entry answers 400 to an event that is not a function URL payload 2.0, and `API_PORT`, `DATABASE_URL`, `APP_URL` and `SHOWCASE` are parsed at startup, so a malformed value stops the process.
