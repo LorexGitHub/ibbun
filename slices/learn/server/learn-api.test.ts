@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeSessionResolver } from "@ibbun/auth";
 import { createFakeContentGraph, emptyGraph, n5Fixture, type Graph, type Token } from "@ibbun/content-graph/testing";
 import type { DictionaryWord } from "@ibbun/content-graph";
@@ -6,9 +6,9 @@ import { BatchTextGenerate } from "@ibbun/content-graph/jobs";
 import { createFakeJobs } from "@ibbun/jobs";
 import { createFakeLearners } from "@ibbun/learner/testing";
 import { createFakeLearningPath } from "@ibbun/learning-path/testing";
-import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
+import { createFakeLearnBatches, createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { StudyItemId, type LearnerId } from "@ibbun/shared";
-import { Batch, BatchTextStatus, BATCH_TEXT_LIMIT_24H, State, type CompleteRequest, type QuizPrompt } from "../contract.ts";
+import { Batch, BatchTextStatus, BATCH_TEXT_LIMIT_24H, CompleteResponse, State, type CompleteRequest, type QuizPrompt } from "../contract.ts";
 import { parsed } from "./parsed.ts";
 import { createLearnApi } from "./learn-api.ts";
 
@@ -27,7 +27,10 @@ const setup = async (mutate: (graph: ReturnType<typeof n5Fixture>["graph"]) => v
   const learningPath = createFakeLearningPath({ contentGraph, progress });
   const learner = await learners.add({ email: "a@example.com" });
   const headers = sessions.signIn({ learnerId: learner.id, role: "learner" });
-  const api = createLearnApi({ sessions, learners, progress, contentGraph, learningPath, jobs: createFakeJobs(), texts: createFakeTexts(), now: () => NOW });
+  const jobs = createFakeJobs();
+  const texts = createFakeTexts();
+  const learnBatches = createFakeLearnBatches();
+  const api = createLearnApi({ sessions, learners, progress, contentGraph, learningPath, jobs, texts, learnBatches, now: () => NOW });
   const send = (method: string, path: string, body?: unknown, as: Headers = headers) =>
     api.request(path, {
       method,
@@ -38,7 +41,7 @@ const setup = async (mutate: (graph: ReturnType<typeof n5Fixture>["graph"]) => v
   const batch = async () => parsed(Batch, await (await get("/batch")).json());
   const state = async () => parsed(State, await (await get("/state")).json());
   const prefer = (change: object) => learners.changePreferences(learner.id, change);
-  return { fixture, api, headers, learner: learner.id as LearnerId, learningPath, progress, send, get, batch, state, prefer };
+  return { fixture, api, headers, learner: learner.id as LearnerId, learningPath, progress, jobs, texts, learnBatches, send, get, batch, state, prefer };
 };
 
 const answerFor = (facet: QuizPrompt["facets"][number]) => {
@@ -79,7 +82,7 @@ describe("the learn API", () => {
 
   describe("the Active Levels", () => {
     it("start as N5, with the Learner's batch size and no daily limit", async () => {
-      expect(await t.state()).toEqual({ activeLevels: ["N5"], batchSize: 5 });
+      expect(await t.state()).toEqual({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 0, every: 3 } });
     });
 
     it("are replaced, in level order", async () => {
@@ -171,7 +174,7 @@ describe("the learn API", () => {
       answers[0]!.facets[0]!.attempts = ["ちがう"];
       answers[0]!.timeToAnswerMs = 3100;
       const response = await t.send("POST", "/complete", { answers });
-      expect(await response.json()).toEqual({ recorded: prompts.length });
+      expect(await response.json()).toEqual({ recorded: prompts.length, story: { status: "counting" } });
       const [review] = await t.progress.log(t.learner, prompts[0]!.studyItemId);
       expect(review).toMatchObject({
         kind: "learn",
@@ -188,7 +191,7 @@ describe("the learn API", () => {
     it("takes a card as the answer, and records what was taken and that it was tapped", async () => {
       const [prompt, typed] = await quiz();
       const tapped = { studyItemId: prompt!.studyItemId, exampleId: prompt!.exampleId, taken: prompt!.studyItemId, facets: [{ facet: "cloze", input: "", attempts: ["ながら"] }] };
-      expect(await (await t.send("POST", "/complete", { answers: [tapped, correct(typed!)] })).json()).toEqual({ recorded: 2 });
+      expect(await (await t.send("POST", "/complete", { answers: [tapped, correct(typed!)] })).json()).toEqual({ recorded: 2, story: { status: "counting" } });
       const [review] = await t.progress.log(t.learner, prompt!.studyItemId);
       const { pattern } = prompt!.cards.find((c) => c.studyItemId === prompt!.studyItemId)!;
       expect(review).toMatchObject({ kind: "learn", passed: true, answeredBy: "tap", attempts: [{ facet: "cloze", input: "ながら" }] });
@@ -259,6 +262,157 @@ describe("the learn API", () => {
   });
 });
 
+describe("the Batch Text cadence", () => {
+  let t: Awaited<ReturnType<typeof setup>>;
+  beforeEach(async () => {
+    t = await setup((graph) => {
+      const life = { approval: "approved" as const, retired: false, provenanceId: graph.studyItem[0]!.provenanceId };
+      for (const id of [0, 100, 200, 300].flatMap((from) => points(from, 5))) {
+        graph.studyItem.push({ id, type: "grammar_point", ...life });
+        graph.grammarPoint.push({ studyItemId: id, title: `〜${id}`, forms: [], formation: [], register: "neutral", meaning: "", notes: null, matcherRule: null });
+      }
+    });
+    await t.prefer({ batchSize: 3 });
+  });
+  afterEach(() => void vi.restoreAllMocks());
+
+  const points = (from: number, size: number) =>
+    Array.from({ length: size }, (_, i) => parsed(StudyItemId, `00000000-0000-4000-9000-${String(from + i).padStart(12, "0")}`));
+  const waiting = async (...sizes: number[]) => {
+    for (const [i, size] of sizes.entries())
+      await t.learnBatches.complete({ learnerId: t.learner, studyItemIds: points(i * 100, size), at: new Date(NOW.getTime() - DAY_MS + i).toISOString() });
+  };
+  const complete = async (answers: CompleteRequest["answers"]) => parsed(CompleteResponse, await (await t.send("POST", "/complete", { answers })).json()).story;
+  const learn = async (known = 0) => {
+    const { items } = await t.batch();
+    for (const item of items.slice(0, known)) await t.send("POST", "/skip", { studyItemId: item.lesson.studyItemId });
+    const answers = items.slice(known).map((i) => correct(i.prompt));
+    return { ids: answers.map((a) => a.studyItemId), answers, story: await complete(answers) };
+  };
+  const queued = async () => {
+    const seen: { level: string; itemIds: string[] }[] = [];
+    await t.jobs.work([{ contract: BatchTextGenerate, handle: async (payload) => void seen.push(parsed(BatchTextGenerate.payload, payload)) }]);
+    await t.jobs.drain();
+    return seen;
+  };
+  const recordTexts = async (count: number, at = NOW) => {
+    for (let i = 0; i < count; i++)
+      await t.texts.record({ kind: "batch", learnerId: t.learner, passageId: "00000000-0000-4000-8000-000000000100", at: at.toISOString(), level: "N5", episode: i + 1, studyItemIds: points(900 + i, 1), episodeSummary: "", cast: [] });
+  };
+
+  it("counts up to the 3rd batch, then asks for one text per set of the points of all three", async () => {
+    const first = await learn();
+    expect(first.story).toEqual({ status: "counting" });
+    expect((await t.state()).nextText).toEqual({ done: 1, every: 3 });
+    const second = await learn();
+    expect(second.story).toEqual({ status: "counting" });
+    expect((await t.state()).nextText).toEqual({ done: 2, every: 3 });
+    expect(t.jobs.pending()).toEqual([]);
+
+    const third = await learn();
+    const all = [...first.ids, ...second.ids, ...third.ids];
+    const sets = (await queued()).map((job) => job.itemIds);
+    expect(sets.flat()).toEqual(all);
+    expect(sets.every((set) => set.length <= 5)).toBe(true);
+    expect(third.story).toMatchObject({ status: "writing", cards: sets[0]!.map((studyItemId) => ({ studyItemId })) });
+    expect((await t.state()).nextText).toEqual({ done: 0, every: 3 });
+  });
+
+  it("waits for the 5th batch when the Learner chose 5", async () => {
+    await t.prefer({ batchTextEvery: 5 });
+    await waiting(4, 4, 4);
+    expect((await learn()).story).toEqual({ status: "counting" });
+    expect((await t.state()).nextText).toEqual({ done: 4, every: 5 });
+    expect((await learn()).story.status).toBe("writing");
+  });
+
+  it("asks for a text on the next batch when the Learner is already past a lowered number", async () => {
+    await t.prefer({ batchTextEvery: 5 });
+    await waiting(1, 1, 1, 1);
+    await t.prefer({ batchTextEvery: 3 });
+    expect((await t.state()).nextText).toEqual({ done: 4, every: 3 });
+    const { story } = await learn();
+    expect(story.status).toBe("writing");
+    expect((await queued()).flatMap((job) => job.itemIds)).toHaveLength(7);
+  });
+
+  it("leaves out the points marked as Known", async () => {
+    await waiting(1, 1);
+    const { ids } = await learn(1);
+    expect((await queued()).flatMap((job) => job.itemIds)).toEqual([...points(0, 1), ...points(100, 1), ...ids]);
+    expect(ids).toHaveLength(2);
+  });
+
+  it("does not count a quiz that failed, or one sent twice", async () => {
+    const { items } = await t.batch();
+    const wrong = { ...correct(items[0]!.prompt), facets: [{ facet: "cloze", input: "zzz", attempts: [] }] };
+    expect((await t.send("POST", "/complete", { answers: [wrong] })).status).toBe(422);
+    expect((await t.state()).nextText.done).toBe(0);
+    const { answers } = await learn();
+    await complete(answers);
+    expect((await t.state()).nextText.done).toBe(1);
+  });
+
+  it("leaves out points retired since their batch, and asks for nothing when none is left", async () => {
+    await t.learnBatches.complete({ learnerId: t.learner, studyItemIds: [...points(0, 2), ...points(700, 2)], at: new Date(NOW.getTime() - DAY_MS).toISOString() });
+    await waiting(2);
+    const { ids, story } = await learn();
+    expect(story).toMatchObject({ status: "writing" });
+    expect((await queued()).flatMap((job) => job.itemIds)).toEqual([...points(0, 2), ...ids]);
+  });
+
+  it("gives each text the level of its own hardest point", async () => {
+    await t.prefer({ batchSize: 5 });
+    await waiting(5, 5);
+    await learn();
+    expect((await queued()).map((job) => job.level)).toEqual(["unlevelled", "unlevelled", "N5"]);
+  });
+
+  it("asks for only as many texts as the 24 h limit leaves", async () => {
+    await recordTexts(BATCH_TEXT_LIMIT_24H - 1);
+    await waiting(5, 5);
+    expect((await learn()).story.status).toBe("writing");
+    expect((await queued()).map((job) => job.itemIds)).toEqual([points(0, 5)]);
+  });
+
+  it("says so when the limit leaves no text, and starts counting again", async () => {
+    await recordTexts(BATCH_TEXT_LIMIT_24H + 1);
+    await waiting(5, 5);
+    expect((await learn()).story).toEqual({ status: "limit" });
+    expect(t.jobs.pending()).toEqual([]);
+    expect((await t.state()).nextText.done).toBe(0);
+  });
+
+  it("counts only the texts of the last 24 h", async () => {
+    await recordTexts(BATCH_TEXT_LIMIT_24H, new Date(NOW.getTime() - DAY_MS));
+    await waiting(5, 5);
+    expect((await learn()).story.status).toBe("writing");
+  });
+
+  it("keeps the batches waiting when the queue is down, so the next batch asks again", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(t.jobs, "enqueue").mockRejectedValueOnce(new Error("no queue"));
+    await waiting(1, 1);
+    const response = await learn();
+    expect(response.story).toEqual({ status: "counting" });
+    expect(log).toHaveBeenCalledOnce();
+    expect((await t.state()).nextText.done).toBe(3);
+    expect((await learn()).story.status).toBe("writing");
+  });
+
+  it("counts and asks for nothing in showcase mode", async () => {
+    vi.stubEnv("SHOWCASE", "1");
+    try {
+      await waiting(1, 1);
+      expect((await learn()).story).toEqual({ status: "counting" });
+      expect((await t.state()).nextText.done).toBe(2);
+      expect(t.jobs.pending()).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
 const ID = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const PASSAGE = ID(100);
 const TABERU = ID(10);
@@ -316,7 +470,7 @@ const textSetup = async () => {
   const learner = await learners.add({ email: "a@example.com" });
   const headers = sessions.signIn({ learnerId: learner.id, role: "learner" });
   const api = createLearnApi({
-    sessions, learners, progress, contentGraph, jobs, texts,
+    sessions, learners, progress, contentGraph, jobs, texts, learnBatches: createFakeLearnBatches(),
     learningPath: createFakeLearningPath({ contentGraph, progress }),
     now: () => TEXT_NOW,
   });
@@ -332,56 +486,6 @@ describe("the Batch Text hand-off", () => {
   let t: Awaited<ReturnType<typeof textSetup>>;
   beforeEach(async () => {
     t = await textSetup();
-  });
-
-  describe("enqueueing", () => {
-    it("queues nothing in showcase mode", async () => {
-      vi.stubEnv("SHOWCASE", "1");
-      try {
-        expect(await (await t.post("/batch-text", { studyItemIds: [TABERU, MIRU] })).json()).toEqual({ enqueued: false });
-        expect(t.jobs.pending()).toEqual([]);
-      } finally {
-        vi.unstubAllEnvs();
-      }
-    });
-
-    it("queues batch-text.generate for the picked batch", async () => {
-      const body = await (await t.post("/batch-text", { studyItemIds: [TABERU, MIRU] })).json();
-      expect(body).toEqual({ enqueued: true });
-      expect(t.jobs.pending()).toEqual([BatchTextGenerate.name]);
-    });
-
-    it("sends the batch's hardest level, an Unlevelled item counting as hardest", async () => {
-      const seen: unknown[] = [];
-      await t.jobs.work([{ contract: BatchTextGenerate, handle: async (p) => void seen.push(p) }]);
-      await t.post("/batch-text", { studyItemIds: [TE, KARA] });
-      await t.post("/batch-text", { studyItemIds: [TE, NODE] });
-      await t.jobs.drain();
-      expect(seen).toEqual([
-        { learnerId: t.learner.id, level: "N3", itemIds: [TE, KARA] },
-        { learnerId: t.learner.id, level: "unlevelled", itemIds: [TE, NODE] },
-      ]);
-    });
-
-    it("queues nothing once the Learner has the limit in 24 h", async () => {
-      for (let i = 0; i < BATCH_TEXT_LIMIT_24H; i++) await t.record([ID(500 + i)]);
-      expect(await (await t.post("/batch-text", { studyItemIds: [TABERU] })).json()).toEqual({ enqueued: false });
-      expect(t.jobs.pending()).toEqual([]);
-    });
-
-    it("counts only the last 24 h, so older texts do not use up the limit", async () => {
-      for (let i = 0; i < BATCH_TEXT_LIMIT_24H; i++) await t.record([ID(500 + i)], PASSAGE, "2026-02-27T10:00:00Z");
-      expect(await (await t.post("/batch-text", { studyItemIds: [TABERU] })).json()).toEqual({ enqueued: true });
-    });
-
-    it("does not queue a batch that already has its text", async () => {
-      await t.record([MIRU, TABERU]);
-      expect(await (await t.post("/batch-text", { studyItemIds: [TABERU, MIRU] })).json()).toEqual({ enqueued: false });
-    });
-
-    it("refuses a malformed batch", async () => {
-      expect((await t.post("/batch-text", { studyItemIds: [] })).status).toBe(400);
-    });
   });
 
   describe("waiting for the text", () => {
@@ -505,7 +609,7 @@ describe("input at the boundary", () => {
 
   describe("body", () => {
     it("rejects a body that is not JSON", async () => {
-      for (const path of ["/skip", "/complete", "/batch-text", "/batch-text/read", "/lookups"]) {
+      for (const path of ["/skip", "/complete", "/batch-text/read", "/lookups"]) {
         expect(await statusOf(raw("POST", path, "{")), path).toBe(400);
       }
       expect(await statusOf(raw("PUT", "/levels", "{"))).toBe(400);
@@ -526,13 +630,6 @@ describe("input at the boundary", () => {
       expect(await statusOf(t.send("PUT", "/levels", { levels: ["N5"], extra: true }))).toBe(400);
       expect(await statusOf(t.send("POST", "/lookups", { wordId: ID, extra: true }))).toBe(400);
       expect(await statusOf(t.send("POST", "/batch-text/read", { textId: ID, extra: true }))).toBe(400);
-      expect(await statusOf(t.send("POST", "/batch-text", { studyItemIds: [ID], extra: true }))).toBe(400);
-    });
-
-    it("rejects a batch that repeats a Study Item or is too big", async () => {
-      expect(await statusOf(t.send("POST", "/batch-text", { studyItemIds: [ID, ID] }))).toBe(400);
-      const many = Array.from({ length: 21 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
-      expect(await statusOf(t.send("POST", "/batch-text", { studyItemIds: many }))).toBe(400);
     });
 
     it("rejects levels that repeat past the number there are", async () => {

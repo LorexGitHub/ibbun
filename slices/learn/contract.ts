@@ -13,9 +13,13 @@ export const LevelChange = z.strictObject({ levels: z.array(Level).max(LEVELS.le
 
 export const LevelQuery = z.strictObject({ level: JlptLevel.optional() });
 
+export const NextText = z.strictObject({ done: z.number().int().nonnegative(), every: z.literal([3, 5]) });
+export type NextText = z.infer<typeof NextText>;
+
 export const State = z.strictObject({
   activeLevels: z.array(Level).max(LEVELS.length),
   batchSize: z.number().int().min(1).max(BATCH_MAX),
+  nextText: NextText,
 });
 export type State = z.infer<typeof State>;
 
@@ -91,17 +95,22 @@ export type QuizAnswer = z.infer<typeof QuizAnswer>;
 
 export const CompleteRequest = z.strictObject({ answers: z.array(QuizAnswer).min(1).max(BATCH_MAX), now: z.boolean().optional() });
 export type CompleteRequest = z.infer<typeof CompleteRequest>;
-export const CompleteResponse = z.strictObject({ recorded: z.number().int() });
+
+export const StoryStart = z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("counting") }),
+  z.strictObject({ status: z.literal("limit") }),
+  z.strictObject({ status: z.literal("writing"), cards: z.array(z.strictObject({ studyItemId: StudyItemId, pattern: z.string().min(1) })).min(1) }),
+]);
+export type StoryStart = z.infer<typeof StoryStart>;
+
+export const CompleteResponse = z.strictObject({ recorded: z.number().int(), story: StoryStart });
+export type CompleteResponse = z.infer<typeof CompleteResponse>;
 
 export const SkipRequest = z.strictObject({ studyItemId: StudyItemId, now: z.boolean().optional() });
 export type SkipRequest = z.infer<typeof SkipRequest>;
 
 export const BATCH_TEXT_LIMIT_24H = 5;
 export const BATCH_TEXT_WAIT_MS = 20_000;
-
-export const BatchTextRequest = z.strictObject({ studyItemIds: z.array(StudyItemId).min(1).max(BATCH_MAX).refine(unique, "a Study Item was listed twice") });
-export type BatchTextRequest = z.infer<typeof BatchTextRequest>;
-export const BatchTextStart = z.strictObject({ enqueued: z.boolean() });
 
 export const Run = z.strictObject({
   text: z.string(),

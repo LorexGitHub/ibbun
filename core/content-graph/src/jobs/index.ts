@@ -2,6 +2,7 @@ import { defineJob } from "@ibbun/jobs";
 import { JlptLevel, LearnerId, StudyItemId } from "@ibbun/shared";
 import { z } from "zod";
 
+export { groupBatchTextPoints } from "./batch-text-points.ts";
 
 export const BatchTextGenerate = defineJob(
   "batch-text.generate",
