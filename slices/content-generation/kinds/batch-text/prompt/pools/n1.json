@@ -1,0 +1,2614 @@
+{
+  "hanabira:N1:0": {
+    "form": "V-volitional + が + V-volitional + が / Adj(い)-かろう + が + Adj(い)-かろう + が (no matter A or B)",
+    "situation": "A determined person tells a worried friend that the plan will go ahead no matter which of two conditions turns out to be true.",
+    "situationTags": [
+      "refusals"
+    ],
+    "examples": [
+      "雨が降ろうが雪が降ろうが、試合は行われる。",
+      "値段が高かろうが安かろうが、品質が大事だ。",
+      "彼が賛成しようが反対しようが、計画は進める。",
+      "眠かろうが寒かろうが、毎朝走ると決めた。"
+    ]
+  },
+  "hanabira:N1:1": {
+    "form": "V-volitional + と + V-volitional + と / い-adj (-かろう) + と + -かろう + と / Noun・な-adj + であろうと + であろうと (whether A or B)",
+    "situation": "A determined person tells a friend or colleague that whichever of two possible conditions turns out to be true, their decision or attitude will not change.",
+    "situationTags": [
+      "plans",
+      "daily-actions"
+    ],
+    "examples": [
+      "道が遠かろうと近かろうと、約束は必ず守ります。",
+      "仕事が大変であろうと楽であろうと、続けるつもりです。",
+      "相手が社長であろうと新人であろうと、私の意見は同じです。"
+    ]
+  },
+  "hanabira:N1:2": {
+    "form": "V-dict / N の + かたわら (doing B alongside main activity A)",
+    "situation": "Someone introduces themselves or a family member, explaining that they keep up a main job or role while also pursuing a second serious activity.",
+    "situationTags": [
+      "introductions",
+      "daily-actions"
+    ],
+    "examples": [
+      "彼は会社を経営するかたわら、大学で教えている。",
+      "祖父は農業のかたわら、民宿も営んでいる。",
+      "母は家事をするかたわら、翻訳の仕事もしている。",
+      "兄は会社で働くかたわら、夜は小説を書いている。",
+      "祖父は農業を営むかたわら、地域の行事の世話もしていた。"
+    ]
+  },
+  "hanabira:N1:4": {
+    "form": "N/V(casual) + だの + N/V(casual) + だの (listing examples, often complaining)",
+    "situation": "A person complains to a friend or family member about someone who keeps giving excuses, demands or complaints, listing a few typical examples.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "息子は宿題だの掃除だの、何もやろうとしない。",
+      "行きたくないだの、疲れただの、言い訳ばかりだ。",
+      "隣の人は夜中に歌うだの踊るだの、うるさい。"
+    ]
+  },
+  "hanabira:N1:5": {
+    "form": "N1 + であれ + N2 + であれ + (statement) (whether N1 or N2)",
+    "situation": "A speaker, such as a teacher, manager or commentator, states in a firm, slightly formal way that a rule or fact holds equally for two contrasting groups or options.",
+    "situationTags": [
+      "rules"
+    ],
+    "examples": [
+      "大人であれ子供であれ、ルールは守らなければならない。",
+      "先生であれ生徒であれ、間違いは誰にでもある。",
+      "電話であれメールであれ、連絡さえあれば構わない。"
+    ]
+  },
+  "hanabira:N1:6": {
+    "form": "A(plain form) + というか + B(plain form) + というか、summing-up remark (hesitating between two descriptions)",
+    "situation": "A speaker who can't find the exact word for a person, place or thing lists two possible descriptions, then gives an overall impression.",
+    "situationTags": [
+      "daily-actions",
+      "comparisons"
+    ],
+    "examples": [
+      "彼の説明は丁寧というか、くどいというか、とにかく長い。",
+      "この部屋は静かというか、寂しいというか、落ち着かない。",
+      "彼の話は退屈というか、長いというか、とにかく眠い。",
+      "彼は優しいというか、甘いというか、とにかく心配だ。"
+    ]
+  },
+  "hanabira:N1:9": {
+    "form": "N + にせよ + N + にせよ (whether A or B, the same holds)",
+    "situation": "A speaker, such as a manager or a friend, says that the plan or advice they give stays the same whichever of two options is chosen.",
+    "situationTags": [
+      "plans",
+      "reasons"
+    ],
+    "examples": [
+      "電車にせよバスにせよ、駅までは三十分かかる。",
+      "現金にせよカードにせよ、支払いは今日までだ。",
+      "費用にせよ時間にせよ、計画には余裕が必要だ。"
+    ]
+  },
+  "hanabira:N1:11": {
+    "form": "A(plain form) + のやら + B(plain form) + のやら (+ 分からない/はっきりしない)",
+    "situation": "A speaker who is puzzled or torn between two possibilities, such as a feeling, a state or an action, says it while admitting they cannot tell which one is true.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "嬉しいのやら悲しいのやら、複雑な気持ちだ。",
+      "笑えばいいのやら泣けばいいのやら、分からなかった。",
+      "母が喜んでいるのやら困っているのやら、表情から読めない。"
+    ]
+  },
+  "hanabira:N1:14": {
+    "form": "Noun1 + あっての + Noun2 (Noun2 exists only because of Noun1)",
+    "situation": "A speaker, such as a shop owner, athlete or performer, says it in a speech or thank-you remark to show that their success or role depends entirely on someone or something.",
+    "situationTags": [
+      "reasons"
+    ],
+    "examples": [
+      "仲間あっての勝利です。",
+      "読者あっての作家です。",
+      "信頼あっての友情です。",
+      "観客あっての舞台ですよね。"
+    ]
+  },
+  "hanabira:N1:16": {
+    "form": "Noun + がてら + V (doing a second action while on the occasion of the first)",
+    "situation": "A speaker tells a friend or colleague that, while going somewhere or doing one errand, they also took the chance to do something else nearby.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "出張がてら、京都の古いお寺を訪ねました。",
+      "お見舞いがてら、病院の近くで昼ご飯を食べました。",
+      "運動がてら、一駅分歩きませんか？"
+    ]
+  },
+  "hanabira:N1:17": {
+    "form": "Number + Counter + からある + Noun (at least that many/much, noun-modifying)",
+    "situation": "A speaker describes in surprise the impressive size, weight, or length of something they saw, such as a huge tree, a heavy bag, or a long book.",
+    "situationTags": [
+      "places",
+      "belongings"
+    ],
+    "examples": [
+      "駅まで5キロからある道を歩いた。",
+      "嵐で10メートルからある木が倒れた。",
+      "庭に3メートルからある大きな石が置いてある。"
+    ]
+  },
+  "hanabira:N1:19": {
+    "form": "Noun + からの + Noun (the noun after it comes from or starts at the first noun)",
+    "situation": "A person talks about a message, gift, view, or road that comes from a certain place or person, for example when telling a friend what arrived or what they saw.",
+    "situationTags": [
+      "places",
+      "belongings"
+    ],
+    "examples": [
+      "駅からの道は少し暗いです。",
+      "友達からのプレゼントを大切にしています。",
+      "会社からの連絡を待っています。",
+      "海からの風が気持ちいいですね。"
+    ]
+  },
+  "hanabira:N1:20": {
+    "form": "Noun + から言わせれば、〜 (from Noun's point of view, opinion)",
+    "situation": "A speaker gives a firm opinion, often a critical one, by stating it from the standpoint of a person or group, such as a parent, doctor, or customer, who has a strong view on the matter.",
+    "situationTags": [
+      "reasons",
+      "comparisons"
+    ],
+    "examples": [
+      "母から言わせれば、この部屋は散らかりすぎだ。",
+      "医者から言わせれば、夜更かしは体に悪い。",
+      "客から言わせれば、あの店は値段が高すぎる。"
+    ]
+  },
+  "hanabira:N1:21": {
+    "form": "Noun + ぐるみ(で/の) (the whole group or thing together)",
+    "situation": "A speaker or news reporter says this when describing an event or activity that a whole family, town, company or other group takes part in together.",
+    "situationTags": [
+      "plans",
+      "daily-actions"
+    ],
+    "examples": [
+      "町ぐるみでお祭りの準備をしています。",
+      "会社ぐるみで不正を隠していたそうです。",
+      "学校ぐるみで地域の清掃に参加します。"
+    ]
+  },
+  "hanabira:N1:22": {
+    "form": "Noun + こそあれ、+ result (admitting a drawback, but still...)",
+    "situation": "A speaker, such as an employee or a resident, formally admits one small drawback or worry but explains that it doesn't change their positive decision or opinion.",
+    "situationTags": [
+      "reasons",
+      "plans"
+    ],
+    "examples": [
+      "不満こそあれ、今の仕事を辞めるつもりはない。",
+      "多少の不便こそあれ、この町の暮らしは快適だ。",
+      "疲れこそあれ、後悔はまったくありません。",
+      "不安こそあれ、新しい生活が楽しみです。"
+    ]
+  },
+  "hanabira:N1:23": {
+    "form": "N + こそ + (statement) + が、(contrasting statement)",
+    "situation": "A person weighing a house, car, or plan says it clearly has one strong point, then adds a drawback or further remark to a friend or family member.",
+    "situationTags": [
+      "comparisons",
+      "reasons"
+    ],
+    "examples": [
+      "時間こそ十分にあるが、お金が足りない。",
+      "景色こそ素晴らしいが、交通の便が悪い。",
+      "彼の才能こそ認めるが、態度には問題がある。"
+    ]
+  },
+  "hanabira:N1:24": {
+    "form": "Noun + こそすれ + negative (X may be true, but never Y)",
+    "situation": "A speaker firmly says they feel or do one thing toward someone, such as sympathy, but would never feel or do the opposite, such as blame.",
+    "situationTags": [
+      "refusals",
+      "reasons"
+    ],
+    "examples": [
+      "協力こそすれ、邪魔をするつもりはありません。",
+      "彼は反省こそすれ、同じ過ちを繰り返す人ではない。",
+      "彼の努力には尊敬こそすれ、軽蔑などしない。"
+    ]
+  },
+  "hanabira:N1:25": {
+    "form": "Noun + の + ごとき + Noun / ごとく + V・Adj (like ~, as if ~)",
+    "situation": "A speaker or narrator in a formal speech, essay or story compares a person, thing or event to something vivid to describe it in a literary way.",
+    "situationTags": [
+      "comparisons",
+      "daily-actions"
+    ],
+    "examples": [
+      "時間は矢のごとく過ぎた。",
+      "母は太陽のごとく明るい人だ。",
+      "彼女は夢のごとき日々を過ごした。"
+    ]
+  },
+  "hanabira:N1:27": {
+    "form": "Noun + ずくめ (nothing but / entirely ~)",
+    "situation": "A speaker describes a day, week or scene that was filled with nothing but one thing, such as good luck, bad luck, meetings or a single color.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "黒ずくめの男が店の前に立っていた。",
+      "今日は朝から嫌なことずくめだった。",
+      "今週は会議ずくめで、全然休めなかった。",
+      "今夜の食事はごちそうずくめだった。"
+    ]
+  },
+  "hanabira:N1:28": {
+    "form": "Noun + だけではすまない (an alone-measure won't settle it)",
+    "situation": "A manager or injured party says this to someone who has caused trouble, to make clear that a small remedy such as an apology or a correction is not enough and more must be done.",
+    "situationTags": [
+      "refusals",
+      "reasons"
+    ],
+    "examples": [
+      "壊したお皿の弁償だけではすまないと思う。",
+      "この事故は、賠償だけではすまないだろう。",
+      "約束を破ったのだから、言い訳だけではすまないよ。",
+      "遅刻を繰り返すなんて、注意だけではすまない。",
+      "記録の誤りは、訂正だけではすまない。"
+    ]
+  },
+  "hanabira:N1:29": {
+    "form": "Noun（一＋counter）+ たりとも + negative (not even one ~)",
+    "situation": "A strict teacher, boss or official firmly tells people that not even the smallest amount, such as one yen, one second or one person, is allowed or will be accepted.",
+    "situationTags": [
+      "rules",
+      "refusals"
+    ],
+    "examples": [
+      "試験中は、一人たりとも席を立ってはならない。",
+      "この条件では、一円たりともお支払いできません。",
+      "母は一粒たりともご飯を残さなかった。"
+    ]
+  },
+  "hanabira:N1:30": {
+    "form": "Noun + たる + Noun (者) + ~べきだ (one who holds this role must…)",
+    "situation": "A speaker, such as a teacher or elder, states in a formal and firm tone what a person in a certain role or position should rightly do.",
+    "situationTags": [
+      "rules",
+      "daily-actions"
+    ],
+    "examples": [
+      "親たる者、子供の前で嘘をつくべきではない。",
+      "親たる者、子供の夢を応援すべきだ。",
+      "学生たる者、まず勉強に励むべきだ。",
+      "大人たる者、約束は必ず守るべきだ。"
+    ]
+  },
+  "hanabira:N1:31": {
+    "form": "N + ですら + (negative / extreme case) (even N)",
+    "situation": "A speaker in a serious or formal tone names an extreme example to stress that if even this is true, then everything else must be even more so.",
+    "situationTags": [
+      "comparisons",
+      "reasons"
+    ],
+    "examples": [
+      "子供ですら知っている常識を、彼は知らなかった。",
+      "社長ですら、その計画の詳細は把握していない。",
+      "忙しくて、食事ですらゆっくりとれない。"
+    ]
+  },
+  "hanabira:N1:32": {
+    "form": "Noun + でなくてなんだろう (rhetorical: 'If not X, what else?')",
+    "situation": "A speaker who feels sure about what something is says it emotionally, asking a rhetorical question to insist that nothing else could explain it.",
+    "situationTags": [
+      "questions",
+      "reasons"
+    ],
+    "examples": [
+      "二人がここで会えたのが運命でなくてなんだろう。",
+      "家族と食べる朝ご飯が幸せでなくてなんだろう。",
+      "毎日手伝ってくれる彼女が友達でなくてなんだろう。",
+      "この胸の痛みが恋でなくてなんだろう。"
+    ]
+  },
+  "hanabira:N1:33": {
+    "form": "Noun + ではあるまいし、〜 (it's not as if X, so…; formal form of じゃあるまいし)",
+    "situation": "A speaker in a formal or serious tone tells someone that an excuse or worry doesn't apply because the situation is not what the noun suggests, then adds a criticism, a warning, or advice.",
+    "situationTags": [
+      "refusals",
+      "reasons"
+    ],
+    "examples": [
+      "神ではあるまいし、全ての失敗を防ぐことはできない。",
+      "機械ではあるまいし、休まずに働き続けるのは無理だ。",
+      "学生ではあるまいし、遅刻するなんて恥ずかしい。",
+      "映画ではあるまいし、そんなうまい話があるものか。"
+    ]
+  },
+  "hanabira:N1:34": {
+    "form": "Noun A と Noun B を兼ねて (doing something for two purposes at once)",
+    "situation": "A speaker explains that one trip or action was done to serve two purposes at the same time, such as when telling a friend why they went somewhere.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "運動と買い物を兼ねて、歩いて店へ行った。",
+      "お礼とお祝いを兼ねて、先生に花を贈った。",
+      "出張は仕事と観光を兼ねて計画した。",
+      "散歩と買い物を兼ねて、駅まで行きませんか？"
+    ]
+  },
+  "hanabira:N1:35": {
+    "form": "N1 + といい + N2 + といい + comment (both A and B are ...)",
+    "situation": "A traveler tells a friend why a place or thing is so good (or so bad) by naming two features and giving one overall judgment.",
+    "situationTags": [
+      "places",
+      "reasons"
+    ],
+    "examples": [
+      "この店は味といい、値段といい、文句なしだ。",
+      "部屋の広さといい、景色といい、最高のホテルだった。",
+      "色といい、デザインといい、このかばんが気に入った。",
+      "彼の態度といい、言葉遣いといい、失礼すぎる。"
+    ]
+  },
+  "hanabira:N1:37": {
+    "form": "Noun + というところだ (rough estimate or general assessment)",
+    "situation": "A person answering a question like \"How much?\" or \"How is it going?\" gives a rough estimate or overall judgment instead of an exact figure.",
+    "situationTags": [
+      "questions",
+      "comparisons"
+    ],
+    "examples": [
+      "今日の客は、昨日の半分というところだ。",
+      "仕事は、まだ三分の一というところだ。",
+      "この車の値段は、三百万円というところだろう。",
+      "私の英語は、日常会話がやっとというところだ。"
+    ]
+  },
+  "hanabira:N1:38": {
+    "form": "Noun + というもの(は) ~ (general truth about a category)",
+    "situation": "A speaker shares a general observation or lesson about a whole category, like friendship or health, to explain why something happens or what people should do.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "健康というものは、失って初めて大切さが分かります。",
+      "友情というものは、簡単には壊れません。",
+      "人間というものは、忘れやすい生き物です。",
+      "時間というものは、誰にとっても大切です。"
+    ]
+  },
+  "hanabira:N1:39": {
+    "form": "Noun + といったところだ (at most / about that much)",
+    "situation": "A speaker gives a modest, realistic estimate of an amount, level or degree, such as savings, scores or time, and implies that it doesn't go beyond that.",
+    "situationTags": [
+      "daily-actions",
+      "comparisons"
+    ],
+    "examples": [
+      "今月の貯金は一万円といったところだ。",
+      "この店の客は一日に三十人といったところだ。",
+      "今回のテストの点数は六十点といったところだ。",
+      "ここから駅までは歩いて十分といったところだ。"
+    ]
+  },
+  "hanabira:N1:40": {
+    "form": "N1 + といわず + N2 + といわず (both A and B, without distinction)",
+    "situation": "A speaker describes a person, place or habit where something holds true across two contrasting examples, such as complaining that a neighbor plays music at any time or noting that a town is covered in snow everywhere.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "昼といわず夜といわず、隣の犬がよく吠える。",
+      "台所といわず居間といわず、部屋中が散らかっている。",
+      "朝といわず夜といわず、隣の人はピアノを弾いている。",
+      "机といわず椅子といわず、全部に名前が書いてある。",
+      "駅といわず店といわず、どこもクリスマスの飾りがある。"
+    ]
+  },
+  "hanabira:N1:41": {
+    "form": "Noun + ときたら (complaining about a noun)",
+    "situation": "A person grumbles to a friend or family member about someone or something that always annoys or disappoints them, such as a family member's habits or a bad workplace.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "うちの息子ときたら、毎朝なかなか起きない。",
+      "最近の電車の混雑ときたら、ひどいものだ。",
+      "この会社の給料ときたら、あまりにも安すぎる。",
+      "最近の天気ときたら、毎日雨ばかりだ。"
+    ]
+  },
+  "hanabira:N1:42": {
+    "form": "Noun + とは比べものにならない (beyond comparison with Noun)",
+    "situation": "A speaker praises or stresses that one thing, such as a place, a product or a skill, is far better or bigger than another they are comparing it with.",
+    "situationTags": [
+      "comparisons"
+    ],
+    "examples": [
+      "都会の家賃は田舎とは比べものにならない。",
+      "この店のコーヒーの味は他の店とは比べものにならない。",
+      "昔の苦労は今とは比べものにならない。",
+      "プロの演奏は素人とは比べものにならない。"
+    ]
+  },
+  "hanabira:N1:43": {
+    "form": "N + ともあろう + N (criticizing someone who should know better given their status)",
+    "situation": "A person who is shocked or disappointed says it about someone with a respected role who did something unworthy of that role.",
+    "situationTags": [
+      "rules",
+      "questions"
+    ],
+    "examples": [
+      "大臣ともあろう人が、責任を逃れようとするとは。",
+      "医者ともあろう者が、患者の秘密を漏らすなんて。",
+      "教師ともあろう人が、生徒を無視するなんて。",
+      "部長ともあろう人が、なぜ部下に謝らないのか？"
+    ]
+  },
+  "hanabira:N1:44": {
+    "form": "Noun + ともなると (once it reaches X, things change)",
+    "situation": "A speaker describes how a place or person's situation noticeably changes once a particular time, season, or status arrives, such as a local telling a visitor what the town is like in winter.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "社長ともなると、毎日とても忙しいでしょう。",
+      "冬ともなると、この町は雪に包まれます。",
+      "週末ともなると、あの店の前に行列ができます。"
+    ]
+  },
+  "hanabira:N1:45": {
+    "form": "Noun + ともなれば (when it comes to N, naturally...)",
+    "situation": "A speaker comments that once someone reaches a certain status or a certain season arrives, a notable change or expected consequence naturally follows.",
+    "situationTags": [
+      "comparisons"
+    ],
+    "examples": [
+      "社長ともなれば、責任も重くなるものだ。",
+      "親ともなれば、子供のことが何より心配になる。",
+      "一流の選手ともなれば、練習の量も違う。"
+    ]
+  },
+  "hanabira:N1:46": {
+    "form": "Noun + と相まって (two factors combining to produce a result)",
+    "situation": "A speaker or writer explains that a result, such as a mood, success or problem, came from one factor working together with another.",
+    "situationTags": [
+      "reasons"
+    ],
+    "examples": [
+      "彼女の才能が努力と相まって、優勝につながりました。",
+      "緊張と相まって、彼は声が震えました。",
+      "不況と相まって、失業が増えています。"
+    ]
+  },
+  "hanabira:N1:47": {
+    "form": "N + なくして + ～はない (without N, there is no ~)",
+    "situation": "A speaker, such as a manager or a speech-giver, stresses that one thing is absolutely essential for another to exist or succeed.",
+    "situationTags": [
+      "reasons"
+    ],
+    "examples": [
+      "住民の協力なくして、町の復興はない。",
+      "平和なくして、真の繁栄はない。",
+      "信頼なくして、取引の継続はない。",
+      "国民の理解なくして、改革の実現はない。",
+      "健康なくして、幸せな人生はない。"
+    ]
+  },
+  "hanabira:N1:48": {
+    "form": "Noun + なしでは + ～ない (cannot do/manage without N)",
+    "situation": "A speaker explains to a friend or colleague that something or someone is so essential that life or work would be impossible without it.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "音楽なしでは、一日も過ごせない。",
+      "コーヒーなしでは、私の朝は始まらない。",
+      "眼鏡なしでは、何も見えないのですか？"
+    ]
+  },
+  "hanabira:N1:49": {
+    "form": "N + なしには + V-ない (cannot do X without N)",
+    "situation": "A speaker explains that something is impossible without a certain thing or person, such as a student saying they cannot read a book without a dictionary.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "辞書なしには、この本は読めない。",
+      "地図なしには、あの山に登れない。",
+      "練習なしには、上手にならない。",
+      "友達の助けなしには、引っ越しは終わらない。"
+    ]
+  },
+  "hanabira:N1:50": {
+    "form": "Noun + ならいざ知らず、(Noun2 +) comment (X is understandable, but Y is not)",
+    "situation": "A speaker, such as a friend or coworker, says it when they could accept or understand a smaller or more natural case (X) but strongly reject a bigger or less acceptable one (Y).",
+    "situationTags": [
+      "comparisons",
+      "daily-actions"
+    ],
+    "examples": [
+      "子供ならいざ知らず、大人が嘘をつくなんて恥ずかしい。",
+      "一晩ならいざ知らず、一週間も徹夜なんてできない。",
+      "千円ならいざ知らず、十万円なんて貸せません。"
+    ]
+  },
+  "hanabira:N1:51": {
+    "form": "N + ならでは + の + N (something unique to N)",
+    "situation": "A traveler or guest praises a food, sight, or skill as something special that only a certain place, shop, or person can offer.",
+    "situationTags": [
+      "places",
+      "belongings"
+    ],
+    "examples": [
+      "京都ならではの味を楽しみました。",
+      "この店ならではの料理はありますか？",
+      "職人ならではの丁寧な仕事ですね。"
+    ]
+  },
+  "hanabira:N1:52": {
+    "form": "N1 + なり + N2 + なり (A or B, for example; suggesting alternatives)",
+    "situation": "A teacher, parent or friend gives advice or instructions, suggesting that the listener choose any one of two or more similar options, such as people or ways, when dealing with a problem.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "困ったら、先生なり友達なりに相談しなさい。",
+      "お礼は、手紙なり電話なりで伝えたいです。",
+      "疲れたときは、昼寝なり散歩なりして休んでください。",
+      "傘なりレインコートなり、持って行ってください。"
+    ]
+  },
+  "hanabira:N1:53": {
+    "form": "Noun + なりとも (even a little, at least)",
+    "situation": "A person asks for, or insists on, a small amount of time, money or effort, such as a busy worker asking a manager for a few minutes, or someone longing to see their family sooner.",
+    "situationTags": [
+      "wishes",
+      "plans"
+    ],
+    "examples": [
+      "せめて一度なりとも、母に会いたい。",
+      "困っている人のために、一円なりとも寄付したい。",
+      "五分なりとも、お時間をいただけませんか？",
+      "一日なりとも早く、家族に会いたい。",
+      "忙しくても、三十分なりとも休むべきだ。"
+    ]
+  },
+  "hanabira:N1:54": {
+    "form": "N に N を重ねて (doing something over and over, piling up)",
+    "situation": "A narrator or speaker describes how someone kept piling up the same effort, hardship or mistake until a big result came about.",
+    "situationTags": [
+      "reasons",
+      "daily-actions"
+    ],
+    "examples": [
+      "努力に努力を重ねて、ついに夢をかなえた。",
+      "研究に研究を重ねて、新しい薬を作った。",
+      "苦労に苦労を重ねて、小さな店を大きくした。"
+    ]
+  },
+  "hanabira:N1:55": {
+    "form": "N + にあっては (in the situation of N, …)",
+    "situation": "A news commentator or manager explains what must be done or what happens in a particular difficult situation or environment.",
+    "situationTags": [
+      "rules"
+    ],
+    "examples": [
+      "医療の現場にあっては、小さなミスも許されない。",
+      "過疎地にあっては、病院の不足が深刻な問題だ。",
+      "災害時にあっては、まず身の安全を確保すべきだ。",
+      "緊張した場面にあっては、誰でも実力を発揮しにくい。",
+      "人口の減る地方にあっては、学校の存続が難しい。"
+    ]
+  },
+  "hanabira:N1:56": {
+    "form": "N1 + にあるまじき + N2 (criticizing conduct unfit for someone's role)",
+    "situation": "A speaker sharply criticizes someone's words or behavior as unacceptable for the role or status that person holds.",
+    "situationTags": [
+      "rules"
+    ],
+    "examples": [
+      "医者にあるまじき失敗をしてしまった。",
+      "親にあるまじき態度を反省しています。",
+      "医者にあるまじき態度に、私は驚いた。",
+      "親にあるまじき行為を、彼は後悔している。",
+      "大人にあるまじき発言は、慎むべきだ。"
+    ]
+  },
+  "hanabira:N1:57": {
+    "form": "Noun + にして + (surprising fact) (even for X, unexpectedly...)",
+    "situation": "A speaker reacts with surprise or disbelief when someone's role or status (such as a teacher, boss, or expert) makes a surprising fact hard to believe.",
+    "situationTags": [
+      "questions",
+      "reasons"
+    ],
+    "examples": [
+      "彼女は十歳にして、プロ並みの腕前を持っている。",
+      "日本人にして、この漢字が読めないとは驚きだ。",
+      "大学教授にして、こんな簡単な計算を間違えるとは。",
+      "社長にして、社員の名前を知らないとは信じられない。",
+      "学生にして、これほどの成果を上げるとは驚きだ。"
+    ]
+  },
+  "hanabira:N1:58": {
+    "form": "Noun + にして初めて (only upon reaching that stage/state does the realization come)",
+    "situation": "A speaker looks back and says that only after becoming a teacher, turning a certain age or going through a hardship did they truly understand something.",
+    "situationTags": [
+      "reasons",
+      "daily-actions"
+    ],
+    "examples": [
+      "定年にして初めて、時間の大切さを知った。",
+      "この歳にして初めて、自分の弱さを認めた。",
+      "六十歳にして初めて、自分の夢に正直になれた。"
+    ]
+  },
+  "hanabira:N1:59": {
+    "form": "Noun + にすら + negative/unexpected predicate (even to/in the noun)",
+    "situation": "A speaker complains or expresses surprise that even something basic or close, like a meal or family, was affected, as when explaining how busy or closed-off someone was.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "両親にすら、この計画は話していない。",
+      "忙しくて、昼食にすら行けなかった。",
+      "彼は家族にすら本当のことを話さなかった。",
+      "子供にすら分かる簡単な説明だった。"
+    ]
+  },
+  "hanabira:N1:60": {
+    "form": "N + にとどまらず、N + も (not only A, but also B)",
+    "situation": "A speaker explains that a song, a problem or a skill is not limited to one group or area but reaches other people or places too.",
+    "situationTags": [
+      "places",
+      "comparisons"
+    ],
+    "examples": [
+      "田中さんは、料理にとどまらず、掃除も得意です。",
+      "駅の混雑は、朝にとどまらず、夜も続いています。",
+      "雨の被害は、この町にとどまらず、隣の町にも広がった。",
+      "彼女は、英語にとどまらず、日本語も話せる。",
+      "この問題は、学校にとどまらず、社会にも関係がある。"
+    ]
+  },
+  "hanabira:N1:61": {
+    "form": "N1 + にひきかえ、N2 + は (contrast between two nouns)",
+    "situation": "A speaker compares two people, places or times and says the second differs sharply from the first, such as when talking about weather, town life or family members.",
+    "situationTags": [
+      "comparisons",
+      "places"
+    ],
+    "examples": [
+      "去年の夏にひきかえ、今年の夏は涼しい。",
+      "兄にひきかえ、弟は背が高い。",
+      "都会にひきかえ、田舎は物価が安い。"
+    ]
+  },
+  "hanabira:N1:62": {
+    "form": "Noun + にもまして (even more than; a time word, 何, or 誰 as the noun)",
+    "situation": "A speaker compares the present with an earlier time, or with anything else, to say that something is even greater now, such as a friend talking about a town or a team.",
+    "situationTags": [
+      "comparisons"
+    ],
+    "examples": [
+      "去年にもまして、今年は仕事が忙しいです。",
+      "以前にもまして、彼女は熱心に勉強しています。",
+      "この町は以前にもまして、にぎやかになりました。",
+      "誰にもまして、母は私を心配してくれました。"
+    ]
+  },
+  "hanabira:N1:63": {
+    "form": "Noun + によらず (regardless of Noun)",
+    "situation": "A staff member explains the rules to newcomers, saying that a policy applies the same way whatever the person's conditions or circumstances are.",
+    "situationTags": [
+      "rules",
+      "permission"
+    ],
+    "examples": [
+      "理由によらず、遅刻は認められません。",
+      "性別によらず、同じ給料が支払われます。",
+      "値段によらず、この店の品物は交換できます。",
+      "経験によらず、意欲のある方を歓迎します。"
+    ]
+  },
+  "hanabira:N1:64": {
+    "form": "Noun + に先駆けて (doing something ahead of another person or event)",
+    "situation": "A speaker or writer explains in a formal or written way that someone did something, or something took place, before another person or event.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "祭りに先駆けて、町では準備が始まった。",
+      "大会に先駆けて、選手たちは会場で練習をしました。",
+      "私は友人に先駆けて、新しい仕事を始めました。"
+    ]
+  },
+  "hanabira:N1:65": {
+    "form": "N1 + に即した + N2 (N2 that is in accordance with / based on N1)",
+    "situation": "A manager, committee member or advisor says it when insisting that a plan, policy or decision must be based on real conditions, rules or principles.",
+    "situationTags": [
+      "plans",
+      "daily-actions"
+    ],
+    "examples": [
+      "実態に即した制度に改めるべきだ。",
+      "事実に即した報道を心がけています。",
+      "経験に即した助言をいただけますか？",
+      "現場の状況に即した判断が求められる。"
+    ]
+  },
+  "hanabira:N1:66": {
+    "form": "Noun + に即して + Verb (acting in line with rules or facts)",
+    "situation": "A manager or office worker tells a colleague that a procedure, payment or report was done according to a contract, rule or the actual facts.",
+    "situationTags": [
+      "rules",
+      "daily-actions"
+    ],
+    "examples": [
+      "契約に即して、代金を支払いました。",
+      "実態に即して、制度を見直すべきです。",
+      "規則に即して、手続きを進めてください。"
+    ]
+  },
+  "hanabira:N1:67": {
+    "form": "N + に言わせれば、〜 (in N's opinion)",
+    "situation": "A speaker or narrator gives a person's strong personal view, often one that differs from what others think, such as a grandmother judging the weather or an expert judging a plan.",
+    "situationTags": [
+      "reasons"
+    ],
+    "examples": [
+      "母に言わせれば、この服は私に似合わないそうだ。",
+      "私に言わせれば、あの店の料理は高すぎる。",
+      "祖母に言わせれば、昔の冬はもっと寒かった。"
+    ]
+  },
+  "hanabira:N1:68": {
+    "form": "Noun + に限ったことではない (not only X; also true of others)",
+    "situation": "A speaker comments that a problem or habit is not unique to one person, group or place, but is common to others too.",
+    "situationTags": [
+      "comparisons",
+      "reasons"
+    ],
+    "examples": [
+      "物価の上昇は、この町に限ったことではない。",
+      "忘れ物をするのは、子供に限ったことではない。",
+      "ごみの問題は、都会に限ったことではない。",
+      "英語が苦手なのは、あなたに限ったことではない。"
+    ]
+  },
+  "hanabira:N1:70": {
+    "form": "Noun + に限る (nothing beats X; X is the best)",
+    "situation": "A friend or colleague gives a personal opinion or recommendation, saying that one thing is clearly the best choice for a particular situation.",
+    "situationTags": [
+      "daily-actions",
+      "comparisons"
+    ],
+    "examples": [
+      "風邪をひいたら、早く寝るに限る。",
+      "疲れた体には、温泉に限る。",
+      "暑い日は、冷たいビールに限る。",
+      "旅行するなら、春に限る。",
+      "魚は、新鮮なものに限る。"
+    ]
+  },
+  "hanabira:N1:75": {
+    "form": "Noun + のいかんでは + possible outcome (depending on the noun, something may happen)",
+    "situation": "A manager or official speaking formally tells staff or the public that a serious outcome, such as a cutback, closure or cancellation, may happen depending on one condition.",
+    "situationTags": [
+      "plans",
+      "reasons"
+    ],
+    "examples": [
+      "相手の返事のいかんでは、旅行を中止します。",
+      "社長の判断のいかんでは、工場を閉鎖することもあり得ます。",
+      "調査の結果のいかんでは、計画を中止することもあり得ます。"
+    ]
+  },
+  "hanabira:N1:76": {
+    "form": "Noun + のいかんにかかわらず (regardless of Noun)",
+    "situation": "A company manager or official announces a firm rule to staff or applicants, saying it applies no matter what the stated condition is.",
+    "situationTags": [
+      "rules",
+      "permission"
+    ],
+    "examples": [
+      "理由のいかんにかかわらず、遅刻は認められません。",
+      "国籍のいかんにかかわらず、誰でも応募できます。",
+      "性別のいかんにかかわらず、社員は同じ研修を受けます。"
+    ]
+  },
+  "hanabira:N1:77": {
+    "form": "Noun + のいかんによっては + possible result or decision (depending on the noun)",
+    "situation": "A manager or official tells someone that a future decision or outcome could change depending on how a certain matter turns out.",
+    "situationTags": [
+      "plans",
+      "reasons"
+    ],
+    "examples": [
+      "交渉のいかんによっては、契約を見直すつもりです。",
+      "説明のいかんによっては、計画を中止せざるを得ません。",
+      "業績のいかんによっては、工場を閉鎖するかもしれません。"
+    ]
+  },
+  "hanabira:N1:78": {
+    "form": "Noun + のいかんによらず (regardless of Noun)",
+    "situation": "A staff member or organizer explains to people that a rule or permission applies the same way, whatever their age, reason, or circumstances.",
+    "situationTags": [
+      "rules",
+      "permission"
+    ],
+    "examples": [
+      "年齢のいかんによらず、誰でも会員になれます。",
+      "理由のいかんによらず、遅刻は認められません。",
+      "金額のいかんによらず、寄付に感謝します。",
+      "事情のいかんによらず、規則は守らなければなりません。"
+    ]
+  },
+  "hanabira:N1:83": {
+    "form": "Noun + の極み (the very extreme of a state or quality)",
+    "situation": "A speaker, in a formal or emphatic tone, says that a feeling, state, or behavior has reached its utmost extreme, such as luxury, honor, rudeness, or exhaustion.",
+    "situationTags": [
+      "places",
+      "reasons"
+    ],
+    "examples": [
+      "温泉旅館でのんびり過ごすのは、贅沢の極みです。",
+      "目上の人にそんな口をきくのは、無礼の極みだ。",
+      "三日も徹夜が続いて、疲労の極みだった。"
+    ]
+  },
+  "hanabira:N1:84": {
+    "form": "Noun + の至りです (the height of a feeling or honor; formal)",
+    "situation": "A person speaking formally at a ceremony, party or business event says it to show how deeply moved they are after receiving praise, a gift or good news.",
+    "situationTags": [
+      "introductions",
+      "reasons"
+    ],
+    "examples": [
+      "皆様に温かく迎えられ、感激の至りです。",
+      "皆様から温かいお言葉をいただき、感激の至りです。",
+      "こんな贈り物をいただき、感激の至りです。"
+    ]
+  },
+  "hanabira:N1:85": {
+    "form": "Noun + はいざ知らず、〜 + とは/なんて + surprising fact (A is understandable, but B?!)",
+    "situation": "A speaker comments to a friend or coworker that something is understandable in one case, but is surprising or hard to believe in another case.",
+    "situationTags": [
+      "daily-actions",
+      "comparisons"
+    ],
+    "examples": [
+      "新人はいざ知らず、ベテランがこんなミスをするなんて驚きだ。",
+      "素人はいざ知らず、プロがその常識を知らないとは驚きだ。",
+      "学生はいざ知らず、先生が宿題を忘れるとは信じられない。",
+      "若い人はいざ知らず、父が毎朝走るなんてすごいですね。",
+      "雨の日はいざ知らず、晴れの日に傘をさすなんて変だ。"
+    ]
+  },
+  "hanabira:N1:86": {
+    "form": "N1 + はおろか、N2 + すら/さえ + negative (not even N2, let alone N1)",
+    "situation": "A person complains to a friend that they are so busy or sick that they cannot do even a basic thing, let alone the bigger thing.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "病気で、外出はおろか、起きることすらできない。",
+      "忙しくて、旅行はおろか、昼ご飯を食べる時間さえない。",
+      "彼は漢字はおろか、ひらがなさえ読めない。",
+      "この町には、映画館はおろか、コンビニすらない。"
+    ]
+  },
+  "hanabira:N1:89": {
+    "form": "N + はさておき (putting N aside)",
+    "situation": "A speaker, such as a coworker or friend, sets one topic aside to move on to the point they care about more, for example when planning an event or giving an opinion.",
+    "situationTags": [
+      "plans",
+      "questions"
+    ],
+    "examples": [
+      "費用はさておき、まず場所を決めましょう。",
+      "私はさておき、あなたの将来が心配です。",
+      "冗談はさておき、そろそろ会議を始めませんか？",
+      "値段はさておき、この靴は本当に履きやすいです。",
+      "味はさておき、この店は雰囲気がいいですね。"
+    ]
+  },
+  "hanabira:N1:90": {
+    "form": "Noun + はどうであれ、(speaker's decision or claim) (regardless of Noun)",
+    "situation": "A person firmly states a decision, rule, or opinion, saying that a certain factor, such as the reason, price, or what others think, will not change it.",
+    "situationTags": [
+      "plans",
+      "reasons"
+    ],
+    "examples": [
+      "値段はどうであれ、この家を買います。",
+      "理由はどうであれ、約束は守ってください。",
+      "周りの評価はどうであれ、私は続けます。"
+    ]
+  },
+  "hanabira:N1:91": {
+    "form": "Noun + まみれ (covered or filled with Noun, usually negative)",
+    "situation": "A speaker describes someone or something that is completely covered in dirt, dust or something unpleasant, for example when a friend comes home messy after work or play.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "子どもたちは砂まみれになって遊んでいた。",
+      "どうして手が油まみれなの？",
+      "彼は借金まみれの生活から抜け出せない。"
+    ]
+  },
+  "hanabira:N1:92": {
+    "form": "N1 + もさることながら + N2 + も (not only N1, but N2 even more)",
+    "situation": "A traveler or reviewer praises a hotel, shop, or person by saying the first point is good, but the second is even more impressive.",
+    "situationTags": [
+      "places",
+      "comparisons"
+    ],
+    "examples": [
+      "景色もさることながら、食事もおいしかった。",
+      "値段もさることながら、品質も重要だ。",
+      "経験もさることながら、人柄も評価された。",
+      "家賃もさることながら、治安も気になります。"
+    ]
+  },
+  "hanabira:N1:93": {
+    "form": "Noun + も兼ねて (doing something for two purposes at once)",
+    "situation": "A speaker explains that a trip or action is done for a main reason and also for a second purpose, such as telling a friend why they are going somewhere.",
+    "situationTags": [
+      "plans",
+      "places"
+    ],
+    "examples": [
+      "買い物も兼ねて、駅まで歩きました。",
+      "運動も兼ねて、会社まで歩いて行きます。",
+      "お礼も兼ねて、先生に手紙を書きました。",
+      "観光も兼ねて、京都で会議をしますか？"
+    ]
+  },
+  "hanabira:N1:94": {
+    "form": "N + も相まって、〜 (combined with N, a result came about)",
+    "situation": "A narrator, reporter or guide explains why a place or situation turned out a certain way, saying that one factor, together with others, produced the result.",
+    "situationTags": [
+      "reasons",
+      "places"
+    ],
+    "examples": [
+      "景色も相まって、あの旅館は予約が取れないほど人気だ。",
+      "疲れも相まって、会議中に眠くなってしまった。",
+      "不況も相まって、その会社は倒産してしまった。"
+    ]
+  },
+  "hanabira:N1:95": {
+    "form": "N + をおいて他に + V-ない (no one/nothing but N)",
+    "situation": "A manager or friend says this when strongly recommending the one person or place that is clearly the best choice for an important job or goal.",
+    "situationTags": [
+      "comparisons"
+    ],
+    "examples": [
+      "この伝統を守れるのは、あなたをおいて他にいない。",
+      "静かに研究したいなら、この図書館をおいて他にない。",
+      "この病気を治せる医者は、あの先生をおいて他にいない。"
+    ]
+  },
+  "hanabira:N1:96": {
+    "form": "Noun + をもって (means / ending point in time)",
+    "situation": "A speaker, in a formal or serious setting, says what they do something with or by, or announces the exact point at which something ends.",
+    "situationTags": [
+      "plans"
+    ],
+    "examples": [
+      "今年をもって、私は仕事を辞めます。",
+      "来週をもって、この授業は終わります。",
+      "彼は行動をもって気持ちを示した。"
+    ]
+  },
+  "hanabira:N1:97": {
+    "form": "Noun + をものともせずに + action (did it despite an obstacle)",
+    "situation": "A narrator or speaker praises someone who kept going and did something bravely, without being fazed by a difficulty such as pain, cold or criticism.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "周囲の反対をものともせずに、彼は留学を決めた。",
+      "選手は足の痛みをものともせずに、最後まで走り続けた。",
+      "彼女は世間の批判をものともせずに、自分の意見を言った。"
+    ]
+  },
+  "hanabira:N1:98": {
+    "form": "N + をよそに (acting regardless of others' worry, expectation or opposition)",
+    "situation": "A narrator or speaker describes someone who goes ahead with what they want, paying no attention to other people's worry, expectation or warnings.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "周囲の心配をよそに、祖父は一人で山に登った。",
+      "住民の不安をよそに、工事は予定通り始まった。",
+      "周囲の期待をよそに、彼は会社を辞めてしまった。"
+    ]
+  },
+  "hanabira:N1:99": {
+    "form": "Noun + を余儀なくされる (being forced into something)",
+    "situation": "A news writer or formal speaker explains that a person or organization had no choice but to take a certain action because of circumstances beyond their control.",
+    "situationTags": [
+      "reasons",
+      "daily-actions"
+    ],
+    "examples": [
+      "台風のため、旅行の中止を余儀なくされた。",
+      "資金不足で、会社は計画の変更を余儀なくされた。",
+      "不況のため、会社は事業の縮小を余儀なくされた。",
+      "台風の影響で、試合は延期を余儀なくされた。",
+      "彼女は病気で、引退を余儀なくされた。"
+    ]
+  },
+  "hanabira:N1:100": {
+    "form": "Noun + を前提として + (plan / action / decision based on it)",
+    "situation": "A planner, manager or speaker explains to colleagues or family that a plan, request or decision is being made on the assumption that some condition will hold.",
+    "situationTags": [
+      "plans",
+      "reasons"
+    ],
+    "examples": [
+      "全員の参加を前提として、会場を予約しました。",
+      "長期の契約を前提として、価格を決めました。",
+      "結婚を前提として、お付き合いしてください。"
+    ]
+  },
+  "hanabira:N1:101": {
+    "form": "Noun + を前提にして + (action/plan) (doing something on the assumption of N)",
+    "situation": "A planner or team member explains that a plan or decision was made assuming a certain condition will hold true.",
+    "situationTags": [
+      "plans"
+    ],
+    "examples": [
+      "結婚を前提にして、彼女とお付き合いしています。",
+      "長期の契約を前提にして、安い値段で売っています。",
+      "全員の賛成を前提にして、話を進めてはいけません。"
+    ]
+  },
+  "hanabira:N1:102": {
+    "form": "Noun + を境にして (change from a turning point onward)",
+    "situation": "A speaker looks back and tells a friend or colleague that something in life, work or the weather changed clearly after a particular event or point in time.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "転勤を境にして、生活のリズムが大きく変わった。",
+      "あの事故を境にして、彼は酒をやめた。",
+      "十月を境にして、急に寒くなってきた。",
+      "結婚を境にして、二人は海外で暮らし始めた。"
+    ]
+  },
+  "hanabira:N1:103": {
+    "form": "Noun + を機にして + (new action or change)",
+    "situation": "A person tells a friend or colleague about a change they started, such as a new habit or plan, after a big event in their life.",
+    "situationTags": [
+      "plans",
+      "reasons"
+    ],
+    "examples": [
+      "息子の入学を機にして、新しい家を買った。",
+      "留学を機にして、日記を英語で書くようになった。",
+      "入院を機にして、お酒をやめることにしました。",
+      "子供の誕生を機にして、早く家に帰るようになった。"
+    ]
+  },
+  "hanabira:N1:104": {
+    "form": "Noun + を皮切りに(して) (starting with…, a series follows)",
+    "situation": "A news reporter, speaker or writer says this when describing a series of events that began with one notable first event and then continued.",
+    "situationTags": [
+      "daily-actions"
+    ],
+    "examples": [
+      "大阪店を皮切りにして、各地に支店を出す予定です。",
+      "先月の事故を皮切りに、問題が次々に起こった。",
+      "大阪での試合を皮切りに、彼は全国で勝ち続けた。",
+      "部長の発言を皮切りにして、皆が意見を述べ始めた。",
+      "去年の改革を皮切りにして、制度が大きく変わった。"
+    ]
+  },
+  "hanabira:N1:106": {
+    "form": "Noun + を禁じ得ない (cannot help feeling or doing; formal)",
+    "situation": "A speaker or writer says this in formal speech or writing when a strong emotion, such as pity, respect, disappointment or deep feeling, rises up in them and they cannot hold it back.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "その子の不幸な話に同情を禁じ得ない。",
+      "毎日努力を続ける彼に尊敬を禁じ得ない。",
+      "友人の言葉には失望を禁じ得ない。",
+      "十年ぶりに故郷を歩き、感慨を禁じ得ない。"
+    ]
+  },
+  "hanabira:N1:107": {
+    "form": "Noun + を経て (after going through a process, period or place)",
+    "situation": "A narrator, news reporter or speaker describes how something reached its result after passing through certain stages, a period of time or a place.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "この荷物は香港を経て、昨日届きました。",
+      "三回の面接を経て、彼は採用された。",
+      "長い冬を経て、町にやっと春が来た。"
+    ]
+  },
+  "hanabira:N1:108": {
+    "form": "Noun + を踏まえて + (action or decision)",
+    "situation": "A manager, teacher or planner explains that a plan, rule or decision was made after taking earlier results, advice or opinions into account.",
+    "situationTags": [
+      "plans",
+      "reasons"
+    ],
+    "examples": [
+      "調査の結果を踏まえて、予算を見直します。",
+      "医者の助言を踏まえて、生活を改めました。",
+      "経験を踏まえて、新しい方法を考えましょう。",
+      "社員の意見を踏まえて、計画を決めましたか？"
+    ]
+  },
+  "hanabira:N1:109": {
+    "form": "N(time) + を限りに + (ending or change from then on)",
+    "situation": "A person announces that from a set date or day, something they or an organization has been doing will stop or change for good, such as a shop owner telling customers or someone stating a firm decision.",
+    "situationTags": [
+      "plans",
+      "daily-actions"
+    ],
+    "examples": [
+      "今月を限りに、この店を閉めます。",
+      "今日を限りに、お酒は飲まないと決めた。",
+      "今シーズンを限りに、彼は選手をやめる。"
+    ]
+  },
+  "hanabira:N1:110": {
+    "form": "N + 並み + の/です (equal to N, on a par with N)",
+    "situation": "A speaker praises or describes something by saying its level, quality or amount is about the same as a well-known standard, such as a professional, an adult or a famous city.",
+    "situationTags": [
+      "comparisons",
+      "daily-actions"
+    ],
+    "examples": [
+      "彼は新人なのに、ベテラン並みの腕前です。",
+      "世間並みの生活ができれば、それで十分です。",
+      "この店の値段は東京並みです。",
+      "弟のピアノはプロ並みの腕前です。"
+    ]
+  },
+  "hanabira:N1:111": {
+    "form": "Plain-form clause + 前提で + main clause (stating the assumption a plan is based on)",
+    "situation": "A team leader tells colleagues which assumption a plan or request is based on, such as when booking, budgeting or scheduling.",
+    "situationTags": [
+      "plans",
+      "reasons"
+    ],
+    "examples": [
+      "全員が参加する前提で、会場を予約しました。",
+      "来月から給料が上がる前提で、家を買う計画です。",
+      "十分な予算がある前提で、話を進めてもいいですか？"
+    ]
+  },
+  "hanabira:N1:117": {
+    "form": "V-ない (drop ない → ず) + じまい (regret: never got to do it)",
+    "situation": "A person looks back on something they meant to do or had the chance to do, and says with regret that it never happened.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "急な会議で、昼ご飯を食べずじまいだった。",
+      "結局、彼に本当のことを言わずじまいだった。",
+      "忙しくて、母に電話をせずじまいだった。"
+    ]
+  },
+  "hanabira:N1:118": {
+    "form": "V-ない stem + ずとも (even without doing X, Y is still fine)",
+    "situation": "A calm senior colleague or elder tells someone that an action they are worrying about is not necessary, because things will turn out fine anyway.",
+    "situationTags": [
+      "rules",
+      "permission"
+    ],
+    "examples": [
+      "急がずとも、会議には間に合いますよ。",
+      "言わずとも、あなたの気持ちは伝わっています。",
+      "あなたが謝らずとも、誰も怒りません。",
+      "無理に笑わずとも、いいのですよ。"
+    ]
+  },
+  "hanabira:N1:119": {
+    "form": "V-ない (drop ない) + ずにはおかない (する→せずにはおかない)",
+    "situation": "A speaker, narrator or critic says that something will inevitably move or affect people, or that the speaker is determined to act and will not let a matter pass.",
+    "situationTags": [
+      "wishes",
+      "reasons"
+    ],
+    "examples": [
+      "この小説は、読む人の心を揺さぶらずにはおかない。",
+      "彼の失礼な態度は、皆を怒らせずにはおかない。",
+      "あの事故の映像は、見る人に衝撃を与えずにはおかない。"
+    ]
+  },
+  "hanabira:N1:120": {
+    "form": "V-ない (drop ない) + ずにはすまない (する → せずにはすまない)",
+    "situation": "A speaker says this to explain that, because of a mistake, a debt of gratitude or a rule, they or someone else cannot avoid taking a certain action.",
+    "situationTags": [
+      "rules",
+      "daily-actions"
+    ],
+    "examples": [
+      "借りた本を汚したので、弁償せずにはすまない。",
+      "大きな失敗をしたから、上司に報告せずにはすまない。",
+      "世話になった先生には、お礼を言わずにはすまない。"
+    ]
+  },
+  "hanabira:N1:122": {
+    "form": "V-ますstem + そうもない (it seems unlikely to happen)",
+    "situation": "A speaker says this to a colleague, friend or family member when they judge from the current circumstances that something is very unlikely to happen or be done.",
+    "situationTags": [
+      "daily-actions",
+      "plans"
+    ],
+    "examples": [
+      "道が混んでいて、約束の時間に間に合いそうもない。",
+      "この荷物は重くて、一人では運べそうもない。",
+      "風邪がひどくて、明日は出勤できそうもない。"
+    ]
+  },
+  "hanabira:N1:123": {
+    "form": "V-る + そばから (as soon as one thing is done, the next happens, undoing it)",
+    "situation": "A tired parent or worker complains to a friend that, no sooner do they finish a task, than something undoes it or a new one appears.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "教わるそばから忘れてしまう。",
+      "雪をかくそばからまた雪が積もっていく。",
+      "料理を出すそばから子供たちが食べてしまう。"
+    ]
+  },
+  "hanabira:N1:124": {
+    "form": "V-た + が最後、〜 (once V happens, an irreversible result follows)",
+    "situation": "A person warns a friend, or looks back on a past event, saying that once one action was taken, the result could not be undone.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "彼にお金を貸したが最後、二度と返してもらえなかった。",
+      "一度嘘をついたが最後、信用は戻らないよ。",
+      "この店に入ったが最後、何も買わずには出られない。"
+    ]
+  },
+  "hanabira:N1:125": {
+    "form": "V-た(plain past) + ことにしてください (please treat it as if it happened)",
+    "situation": "A speaker asks a listener, such as a colleague, friend or family member, to treat something as already done or as never heard, to avoid trouble or awkwardness.",
+    "situationTags": [
+      "daily-actions",
+      "wishes"
+    ],
+    "examples": [
+      "この話は聞かなかったことにしてください。",
+      "会議には私が出席したことにしてください。",
+      "先に私が謝ったことにしてください。",
+      "書類は今朝提出したことにしてください。"
+    ]
+  },
+  "hanabira:N1:126": {
+    "form": "V-たら + V-たで (either way, there is a catch)",
+    "situation": "A tired friend says this when talking over a decision, to explain that doing it and not doing it each bring their own trouble.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "断ったら断ったで不満が残るし、受けたら受けたで大変だ。",
+      "言ったら言ったで喧嘩になるし、黙ったら黙ったで疑われる。",
+      "勝ったら勝ったで責任が重いし、負けたら負けたで悔しい。",
+      "寝たら寝たで頭が痛いし、起きたら起きたで眠い。"
+    ]
+  },
+  "hanabira:N1:127": {
+    "form": "V-たら + きりがない (once you start, it never ends)",
+    "situation": "A speaker explains to a friend or coworker why they won't start or dwell on something, because it would go on endlessly.",
+    "situationTags": [
+      "refusals",
+      "reasons"
+    ],
+    "examples": [
+      "ゲームを始めたらきりがないから、今日はやめておくよ。",
+      "細かいことを気にしたらきりがないよ。",
+      "人と比べたらきりがないので、気にしないことにした。",
+      "文句を言ったらきりがないから、もう何も言わない。"
+    ]
+  },
+  "hanabira:N1:128": {
+    "form": "V-たら最後、〜 (once V happens, there's no turning back)",
+    "situation": "A friend, parent, or coworker warns someone that once a certain action happens, an irreversible and usually bad outcome follows, so they should be careful.",
+    "situationTags": [
+      "rules",
+      "daily-actions"
+    ],
+    "examples": [
+      "一度でも約束を破ったら最後、信用を失います。",
+      "この川に落ちたら最後、助かりません。",
+      "ソファに座ったら最後、もう動けなくなる。",
+      "社長に嫌われたら最後、この会社では出世できないよ。"
+    ]
+  },
+  "hanabira:N1:130": {
+    "form": "V-て + からというもの (ever since V, a lasting change)",
+    "situation": "A person describing to a friend or colleague how their life has been different, and has stayed different, ever since one turning-point event.",
+    "situationTags": [
+      "daily-actions",
+      "comparisons"
+    ],
+    "examples": [
+      "引っ越してからというもの、毎朝散歩をするようになった。",
+      "犬を飼ってからというもの、早く起きるようになった。",
+      "病気をしてからというもの、お酒を飲まなくなりました。",
+      "日本語を習い始めてからというもの、毎日が楽しいです。"
+    ]
+  },
+  "hanabira:N1:132": {
+    "form": "V-て + は ... V-て + は (repeated cycle, often frustrating)",
+    "situation": "A speaker complains or sums up to a friend or colleague about a frustrating cycle in which one action keeps being followed by another.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "書いては消し、書いては消しています。",
+      "貯金しては使ってしまい、お金が残らない。",
+      "書いては消して、一日が終わってしまった。",
+      "買っては捨て、捨てては買う癖が直らない。",
+      "彼は怒っては謝り、謝っては怒る。"
+    ]
+  },
+  "hanabira:N1:134": {
+    "form": "V-て + まででも (even at the cost of doing V; extreme step for a goal)",
+    "situation": "A person tells a friend or family member that they would take a drastic, costly step, such as selling a house or giving up a job, to reach a goal that matters deeply to them.",
+    "situationTags": [
+      "wishes",
+      "reasons"
+    ],
+    "examples": [
+      "夢をかなえるためなら、家を売ってまでも海外へ行きたい。",
+      "友人を裏切ってまでも、成功したいとは思わない。",
+      "借金をしてまでも、あの車を買いたいですか？"
+    ]
+  },
+  "hanabira:N1:135": {
+    "form": "V-て + みせる (show/prove by doing; resolve: V-てみせます)",
+    "situation": "A young employee, whom others doubt, tells the boss firmly that they will prove they can do the job by actually doing it, or someone describes how a person proved it by doing it.",
+    "situationTags": [
+      "plans",
+      "wishes"
+    ],
+    "examples": [
+      "絶対に試験に合格してみせます。",
+      "先生は難しい曲を簡単に弾いてみせた。",
+      "彼女は一人で富士山に登ってみせた。",
+      "必ずこの店を成功させてみせます。"
+    ]
+  },
+  "hanabira:N1:136": {
+    "form": "V-て + やまない (a feeling that never stops: 願う・祈る・尊敬する・期待する・愛する)",
+    "situation": "A speaker, in a speech, letter or message, tells someone how deeply and constantly they feel hope, respect or love toward a person.",
+    "situationTags": [
+      "wishes"
+    ],
+    "examples": [
+      "皆さんの幸せを願ってやまない。",
+      "先生のご健康を祈ってやまない。",
+      "私は両親を尊敬してやまない。",
+      "新しい社長の活躍を期待してやまない。"
+    ]
+  },
+  "hanabira:N1:137": {
+    "form": "V-ない + ではおかない (will inevitably / can't help but)",
+    "situation": "A critic, teacher or friend says this when predicting that something will surely have a strong effect on people's feelings or actions.",
+    "situationTags": [
+      "reasons"
+    ],
+    "examples": [
+      "彼の失礼な態度は、みんなを怒らせないではおかないだろう。",
+      "あの先生の言葉は、学生の心を動かさないではおかない。",
+      "この音楽は、聞く人を感動させないではおかない。",
+      "その事故のニュースは、世間を驚かせないではおかないだろう。"
+    ]
+  },
+  "hanabira:N1:138": {
+    "form": "V-ない + ではすまない (can't get away without doing; must do)",
+    "situation": "A person says this about a duty they or someone else cannot avoid, such as after causing trouble or receiving a favor, because social or moral obligation demands it.",
+    "situationTags": [
+      "daily-actions",
+      "rules"
+    ],
+    "examples": [
+      "人の物を壊したら、弁償しないではすまない。",
+      "約束を破ったのだから、説明しないではすまない。",
+      "こんなに世話になったので、お礼をしないではすまない。",
+      "迷惑をかけた以上、責任を取らないではすまない。"
+    ]
+  },
+  "hanabira:N1:139": {
+    "form": "V-ない + までも (even if not to the extent of A, at least B)",
+    "situation": "A person tells a friend or colleague that they may not reach an ideal level, but they still want to do or expect a smaller, more realistic part of it.",
+    "situationTags": [
+      "wishes",
+      "plans"
+    ],
+    "examples": [
+      "毎日とは言わないまでも、週に三回は走りたい。",
+      "彼を許せないまでも、話を聞くくらいはしてあげたい。",
+      "優勝はできないまでも、決勝には残りたい。"
+    ]
+  },
+  "hanabira:N1:140": {
+    "form": "V-potential negative (V-ない) + ものだろうか (wondering if there is a way)",
+    "situation": "A person who is stuck on a problem says this to themselves or to a friend, wondering aloud whether there might be some way to do something.",
+    "situationTags": [
+      "questions",
+      "wishes"
+    ],
+    "examples": [
+      "隣の音を小さくしてもらえないものだろうか。",
+      "もう少し安く買えないものだろうか。",
+      "毎朝もっと早く起きられないものだろうか。",
+      "この古い機械を直せないものだろうか。"
+    ]
+  },
+  "hanabira:N1:141": {
+    "form": "V-ない + ものでもない (not entirely impossible / not without possibility)",
+    "situation": "A person who is hesitant says to a friend or colleague that they could still do something or understand something if the conditions are right, without fully agreeing.",
+    "situationTags": [
+      "plans",
+      "wishes"
+    ],
+    "examples": [
+      "頼まれれば、手伝わないものでもない。",
+      "条件次第では、引き受けないものでもない。",
+      "彼の気持ちが分からないものでもない。",
+      "一人で行けないものでもないが、心細い。"
+    ]
+  },
+  "hanabira:N1:142": {
+    "form": "Noun + のない + Noun (a Noun without ~; absence of something)",
+    "situation": "A person describing a room, job, or way of life that lacks something, for example when explaining why they dislike it or what they want to avoid.",
+    "situationTags": [
+      "places",
+      "comparisons"
+    ],
+    "examples": [
+      "窓のない部屋は、昼でも暗い。",
+      "休みのない生活に、耐えられますか？",
+      "音のない夜は、どこか寂しい。"
+    ]
+  },
+  "hanabira:N1:143": {
+    "form": "V-ば + きりがない (there is no end once you start V-ing)",
+    "situation": "A speaker says this to a friend or coworker when they decide to stop complaining, worrying, or listing things because it would never end.",
+    "situationTags": [
+      "daily-actions"
+    ],
+    "examples": [
+      "心配すればきりがないので、もう寝ましょう。",
+      "不満を言えばきりがないので、我慢しよう。",
+      "細かいことを気にすればきりがない。",
+      "完璧を求めればきりがない。"
+    ]
+  },
+  "hanabira:N1:144": {
+    "form": "V-ます stem + もしないで (without even doing ~)",
+    "situation": "A person complains or comments that someone skipped an obvious first step, such as a coworker, child or friend who went ahead without even checking, asking or trying.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "彼は謝りもしないで、帰ってしまった。",
+      "兄は味を確かめもしないで、塩をかけた。",
+      "相手の話を聞きもしないで、断るのですか？"
+    ]
+  },
+  "hanabira:N1:145": {
+    "form": "V-ます stem + やしない (strong denial: \"would never...\")",
+    "situation": "A speaker casually but firmly rejects the idea that someone, including themself, would ever do something, for example when defending a friend or brushing off a suggestion.",
+    "situationTags": [
+      "refusals",
+      "reasons"
+    ],
+    "examples": [
+      "彼女は約束を破りやしない。",
+      "今さら誰も君を責めやしない。",
+      "あんな人に頼みやしない。",
+      "私は一度決めたことを諦めやしない。"
+    ]
+  },
+  "hanabira:N1:147": {
+    "form": "V-volitional + か + V-dictionary + まいか (する→しようかしまいか) (hesitating over doing something or not)",
+    "situation": "A person says this when they cannot make up their mind about whether to do something important, such as quitting a job, buying a house, or contacting someone.",
+    "situationTags": [
+      "plans",
+      "wishes"
+    ],
+    "examples": [
+      "会社を辞めようか辞めるまいか、一晩中悩んだ。",
+      "家を買おうか買うまいか、まだ決められない。",
+      "留学しようかしまいか、両親に相談した。"
+    ]
+  },
+  "hanabira:N1:148": {
+    "form": "V-volitional + が + V-dictionary + まい + が (whether or not; no matter what)",
+    "situation": "A speaker firmly says that whether someone does something or not, the result or their own decision will not change.",
+    "situationTags": [
+      "plans",
+      "wishes"
+    ],
+    "examples": [
+      "周りが笑おうが笑うまいが、私は夢をあきらめない。",
+      "彼が謝ろうが謝るまいが、もう許すつもりはない。",
+      "母が反対しようがしまいが、私は留学する。"
+    ]
+  },
+  "hanabira:N1:150": {
+    "form": "V-volitional + と + V-dictionary + まいと (regardless of whether…or not)",
+    "situation": "A person firmly tells someone that their decision or a fixed event will not change, whether another person does something or not.",
+    "situationTags": [
+      "refusals",
+      "plans"
+    ],
+    "examples": [
+      "雨が降ろうと降るまいと、明日の試合は行います。",
+      "人が笑おうと笑うまいと、私は夢をあきらめない。",
+      "君が信じようと信じるまいと、これは本当の話だ。",
+      "彼が聞こうと聞くまいと、言うべきことは言う。"
+    ]
+  },
+  "hanabira:N1:151": {
+    "form": "V-volitional + にも + (reason), + V-potential negative (wants to do it but can't)",
+    "situation": "A person explains to a friend or colleague that they would like to do something but a particular obstacle makes it impossible.",
+    "situationTags": [
+      "reasons",
+      "wishes"
+    ],
+    "examples": [
+      "買おうにも、お金がなくて買えない。",
+      "帰ろうにも、電車が止まっていて帰れない。",
+      "話そうにも、相手が怒っていて話せない。"
+    ]
+  },
+  "hanabira:N1:153": {
+    "form": "V-ます stem + ようもない (there is no way to do it)",
+    "situation": "A person explains to someone that, because of the circumstances, there is simply no way to do something, such as when declining to help or giving up on a task.",
+    "situationTags": [
+      "refusals",
+      "reasons"
+    ],
+    "examples": [
+      "証拠が消えてしまい、確かめようもない。",
+      "証拠がないので、証明しようもない。",
+      "こんなに複雑では、説明しようもない。",
+      "彼の気持ちは、想像しようもない。",
+      "事実だから、否定しようもない。"
+    ]
+  },
+  "hanabira:N1:155": {
+    "form": "V-る + が早いか (as soon as V, a second action follows immediately)",
+    "situation": "A narrator or speaker describes a past event in which one action was followed instantly by another, such as a person rushing off the moment something ended.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "授業が終わるが早いか、生徒たちは教室を飛び出した。",
+      "母は電話を切るが早いか、急いで家を出ていった。",
+      "ベルが鳴るが早いか、子どもたちは走り出した。"
+    ]
+  },
+  "hanabira:N1:156": {
+    "form": "V-dictionary form + くらいなら、B (ほうがいい/ます) (rather than A, I'd prefer B)",
+    "situation": "A speaker strongly dislikes one option and says they would choose another instead, such as a friend explaining why they would skip something unpleasant.",
+    "situationTags": [
+      "comparisons",
+      "daily-actions"
+    ],
+    "examples": [
+      "先生に嘘をつくくらいなら、正直に謝ります。",
+      "途中で諦めるくらいなら、最初からやらない。",
+      "まずい料理を食べるくらいなら、何も食べません。",
+      "満員電車に乗るくらいなら、歩いて通勤したい。"
+    ]
+  },
+  "hanabira:N1:157": {
+    "form": "V-dictionary form + ことなしに (without doing V)",
+    "situation": "A speaker or writer, in formal or written style, says that someone did something without first doing the step you would normally expect, such as asking, resting or preparing.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "彼女は誰にも相談することなしに、会社を辞めた。",
+      "努力することなしに、成功はできません。",
+      "彼は一言も言うことなしに、部屋を出ていった。"
+    ]
+  },
+  "hanabira:N1:158": {
+    "form": "V-dict. + ことのないように (so as not to V)",
+    "situation": "A teacher, parent or manager tells someone what to do in advance so that an unwanted event does not happen.",
+    "situationTags": [
+      "daily-actions",
+      "rules"
+    ],
+    "examples": [
+      "約束を忘れることのないように、手帳に書いておきます。",
+      "同じ失敗を繰り返すことのないように、原因を調べましょう。",
+      "大事な書類が濡れることのないように、袋に入れてください。"
+    ]
+  },
+  "hanabira:N1:159": {
+    "form": "V-る(辞書形) + と + きりがない (it never ends once you start)",
+    "situation": "A speaker says this to a friend or coworker when they decide to stop listing complaints, worries, or things to do, because the list would go on forever.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "不満を数えるときりがない。",
+      "他人と自分を比べるときりがない。",
+      "部屋の汚れを気にするときりがない。",
+      "将来の不安を考えるときりがない。"
+    ]
+  },
+  "hanabira:N1:160": {
+    "form": "V-る + ともなく + V (doing something without a clear intention)",
+    "situation": "A narrator or speaker describes how they found themselves idly doing something, such as listening, watching or humming, without really meaning to.",
+    "situationTags": [
+      "daily-actions"
+    ],
+    "examples": [
+      "聞くともなくラジオを聞いていたら、眠ってしまった。",
+      "テレビを見るともなく見ていたら、夜になっていた。",
+      "誰を待つともなく、駅のベンチに座っていた。",
+      "彼女は歌うともなく、小さな声で口ずさんでいた。"
+    ]
+  },
+  "hanabira:N1:161": {
+    "form": "V-る + ともなしに + V (doing something without really intending to)",
+    "situation": "A narrator or speaker describes, in a casual or reflective way, something they did absently without paying attention, such as watching TV or listening to nearby voices.",
+    "situationTags": [
+      "daily-actions"
+    ],
+    "examples": [
+      "駅のホームで、時刻表を見るともなしに見ていた。",
+      "隣の部屋の声を聞くともなしに聞いていた。",
+      "歌を口ずさむともなしに口ずさんでいた。"
+    ]
+  },
+  "hanabira:N1:162": {
+    "form": "V-dictionary form + なり (as soon as V, something happened right away)",
+    "situation": "A narrator or storyteller describes a surprising or sudden thing someone did the moment another action finished, such as arriving, sitting down, or seeing something.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "母は私の顔を見るなり、泣き出した。",
+      "彼女は席に着くなり、本を読み始めた。",
+      "弟は部屋に入るなり、窓を開けた。"
+    ]
+  },
+  "hanabira:N1:164": {
+    "form": "V-dict. + にはあたらない (no need to; not worth reacting)",
+    "situation": "A teacher, boss or writer calmly tells someone that a mistake, result or event is not worth being upset, surprised or apologetic about.",
+    "situationTags": [
+      "refusals",
+      "reasons"
+    ],
+    "examples": [
+      "小さなミスを、そんなに責めるにはあたらない。",
+      "彼が優勝したことは、驚くにはあたらない。",
+      "一度の失敗で、落ち込むにはあたらない。"
+    ]
+  },
+  "hanabira:N1:166": {
+    "form": "V-よう + にも + V-potential negative (even if I try to V, I can't)",
+    "situation": "A speaker explains to someone that they want to or try to do something but can't because of a circumstance, such as being sick, broke, or blocked by weather.",
+    "situationTags": [
+      "wishes",
+      "reasons"
+    ],
+    "examples": [
+      "食べようにも、歯が痛くて食べられない。",
+      "連絡しようにも、番号を知らないので連絡できない。",
+      "行こうにも、雪がひどくて行けない。",
+      "断ろうにも、恩があって断れない。"
+    ]
+  },
+  "hanabira:N1:168": {
+    "form": "V-dictionary form + べからず (strong prohibition)",
+    "situation": "A park keeper, teacher or elder writes or says this in a formal notice or stern rule to tell people what they must never do.",
+    "situationTags": [
+      "rules",
+      "daily-actions"
+    ],
+    "examples": [
+      "芝生に入るべからず。",
+      "人の失敗を笑うべからず。",
+      "池に物を捨てるべからず。",
+      "約束を忘れるべからず。"
+    ]
+  },
+  "hanabira:N1:169": {
+    "form": "V-dictionary form + べく (purpose: in order to V, formal)",
+    "situation": "A speaker or narrator explains in formal speech or writing what they did or are doing in order to achieve a particular goal.",
+    "situationTags": [
+      "plans",
+      "reasons"
+    ],
+    "examples": [
+      "渋滞を避けるべく、朝五時に家を出ました。",
+      "大切な人を守るべく、彼は会社を辞めた。",
+      "借金を返すべく、休まず働いています。"
+    ]
+  },
+  "hanabira:N1:171": {
+    "form": "V-る + までもない (no need to do; it's too obvious or minor to bother)",
+    "situation": "A person tells a friend or colleague that something is so obvious, easy or minor that there is no need to go to the trouble of doing it.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "結果は、見るまでもない。",
+      "こんな簡単な仕事は、手伝ってもらうまでもない。",
+      "医者に行くまでもない軽い風邪だ。",
+      "彼の気持ちは、聞くまでもない。"
+    ]
+  },
+  "hanabira:N1:173": {
+    "form": "V-る + や否や (as soon as ~, the moment ~)",
+    "situation": "A narrator or storyteller describes two events in the past that happened one right after the other, such as a quick reaction to something.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "彼は席に着くや否や、眠ってしまった。",
+      "先生が教室を出るや否や、生徒たちは騒ぎ始めた。",
+      "試合が始まるや否や、雨が降り出した。",
+      "彼は私の顔を見るや否や、逃げていった。"
+    ]
+  },
+  "hanabira:N1:174": {
+    "form": "V-る + 始末だ (an unfortunate outcome)",
+    "situation": "A speaker complains or reports to a friend or coworker that a bad situation ended with an unfortunate result, such as when explaining a failure or trouble.",
+    "situationTags": [
+      "reasons",
+      "daily-actions"
+    ],
+    "examples": [
+      "何度注意しても聞かず、ついには怒り出す始末だ。",
+      "弟は宿題を忘れて、先生に叱られる始末だ。",
+      "嘘を重ねて、信用を失う始末だ。",
+      "無理をして、入院する始末だ。",
+      "注意を無視して、事故を起こす始末だ。"
+    ]
+  },
+  "hanabira:N1:175": {
+    "form": "V-dictionary form + 嫌いがある (a bad tendency or habit)",
+    "situation": "A teacher, boss or family member critically points out a person's undesirable habit while describing that person's character.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "彼は自分の失敗を人のせいにする嫌いがある。",
+      "部長は部下の意見を聞かずに決める嫌いがある。",
+      "弟は難しいとすぐあきらめる嫌いがある。"
+    ]
+  },
+  "hanabira:N1:176": {
+    "form": "いつまで + V(dictionary form) + のやら (wondering when it will ever end)",
+    "situation": "A person sighs to themselves or a friend about an unpleasant situation that keeps dragging on, unsure when it will finally end.",
+    "situationTags": [
+      "daily-actions"
+    ],
+    "examples": [
+      "この不況はいつまで続くのやら。",
+      "親の介護はいつまで続くのやら。",
+      "隣の工事の騒音はいつまで続くのやら。",
+      "部長の愚痴はいつまで続くのやら。"
+    ]
+  },
+  "hanabira:N1:177": {
+    "form": "N + が + V-potential (書ける・話せる・運べる・走れる・解ける)",
+    "situation": "A friend, teacher or coworker talks about or asks whether someone, or the speaker, can do something, such as speaking a language, carrying a load, running or solving a problem.",
+    "situationTags": [
+      "questions",
+      "daily-actions"
+    ],
+    "examples": [
+      "姉はピアノが上手に弾ける。",
+      "子どもでもこの漢字が読める。",
+      "一人でこの重い荷物が運べるか心配だ。",
+      "彼が十キロも走れるとは知らなかった。"
+    ]
+  },
+  "hanabira:N1:178": {
+    "form": "Clause (plain form, だ omitted after na-adj/noun) + かと思いきや、 + unexpected result (contrary to expectation)",
+    "situation": "A speaker tells a friend or colleague about something that turned out the opposite of what they had expected, such as a person's reaction or a result.",
+    "situationTags": [
+      "daily-actions"
+    ],
+    "examples": [
+      "新しい店は高いかと思いきや、意外に安かった。",
+      "弟は怒っているかと思いきや、笑っていた。",
+      "彼女は留学するかと思いきや、会社に残った。",
+      "日曜は暇かと思いきや、朝から仕事が入った。"
+    ]
+  },
+  "hanabira:N1:179": {
+    "form": "N + がゆえに + result (formal: because of N)",
+    "situation": "A narrator or speaker in a formal or literary tone explains that a noun (a cause, such as a mistake, an event, or an illness) led directly to a particular result.",
+    "situationTags": [
+      "reasons",
+      "daily-actions"
+    ],
+    "examples": [
+      "貧しさがゆえに、彼女は進学を諦めた。",
+      "彼の油断がゆえに、事故が起きた。",
+      "病気がゆえに、彼女は旅行を断った。"
+    ]
+  },
+  "hanabira:N1:180": {
+    "form": "N / V-dict. + がゆえの + N (a noun that exists because of a cause)",
+    "situation": "A narrator, writer or speaker in a formal or literary style describes a feeling, problem or result that exists because of a particular cause.",
+    "situationTags": [
+      "reasons"
+    ],
+    "examples": [
+      "若さがゆえの過ちを、彼は今も悔やんでいる。",
+      "貧しさがゆえの苦労を、母は決して語らなかった。",
+      "病気がゆえの苦労を、彼女は誰にも話さなかった。"
+    ]
+  },
+  "hanabira:N1:181": {
+    "form": "Noun₁ + から + Noun₂ + に至るまで (from X all the way to Y)",
+    "situation": "A speaker, such as a guide or a resident, stresses how widely something spreads, from one extreme to the other, when talking about people, places or daily life.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "この店では、食品から家具に至るまで、何でも買えます。",
+      "北から南に至るまで、日本中で雨が続いています。",
+      "子供から大人に至るまで、この歌を知っています。",
+      "予算から日程に至るまで、全部私が決めました。"
+    ]
+  },
+  "hanabira:N1:184": {
+    "form": "V-ない(stem)ず + にすんだ (する → せずにすんだ) (managed to avoid / didn't have to V)",
+    "situation": "A speaker looks back with relief on a troublesome, costly or unpleasant thing they feared having to do, and says that thanks to luck or someone's help they did not have to do it.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "傘を持っていたおかげで、濡れずにすんだ。",
+      "早く謝ったから、先生に叱られずにすんだ。",
+      "薬が効いて、病院へ行かずにすんだ。"
+    ]
+  },
+  "hanabira:N1:187": {
+    "form": "V-dictionary form + つもりで (with the intention of V)",
+    "situation": "A speaker explains the goal or mindset behind an action they take, such as a student, worker or parent saying what they are working toward.",
+    "situationTags": [
+      "plans",
+      "daily-actions"
+    ],
+    "examples": [
+      "彼女は留学するつもりで毎晩英語を勉強しています。",
+      "今日は早く帰るつもりで朝から仕事を急ぎました。",
+      "先生は学生を助けるつもりで丁寧に説明しました。",
+      "父は家族を守るつもりで一生懸命働いてきました。"
+    ]
+  },
+  "hanabira:N1:189": {
+    "form": "N + とあって (because of a special circumstance, a notable situation results)",
+    "situation": "A narrator or reporter explains why a place or people look unusual, because the day or event is special.",
+    "situationTags": [
+      "reasons",
+      "places"
+    ],
+    "examples": [
+      "日曜日とあって、店は人でいっぱいだ。",
+      "初めての試合とあって、彼は朝から緊張している。",
+      "人気の店とあって、昼は客が長く並んでいた。"
+    ]
+  },
+  "hanabira:N1:190": {
+    "form": "Plain form / Noun + とあれば (if it is a case of X, then I will do Y)",
+    "situation": "A person says it to explain that a special, compelling situation, such as a request from someone close, makes them ready to do something they would not normally do.",
+    "situationTags": [
+      "refusals",
+      "reasons"
+    ],
+    "examples": [
+      "子どもの命がかかっているとあれば、親は何でもするでしょう。",
+      "子供のためとあれば、どんな苦労も惜しみません。",
+      "友人の頼みとあれば、断るわけにはいきません。",
+      "彼女に会えるとあれば、遠くても行きます。",
+      "大切な人のためとあれば、手伝わずにいられますか？"
+    ]
+  },
+  "hanabira:N1:191": {
+    "form": "N + といえども + (contrast / exception) (even a N, still…)",
+    "situation": "A speaker firmly states in formal or serious speech that even a person of high status or special standing is not an exception to a rule or to human limits.",
+    "situationTags": [
+      "rules",
+      "refusals"
+    ],
+    "examples": [
+      "社長といえども、規則は守らなければなりません。",
+      "子供といえども、自分の言葉に責任を持つべきです。",
+      "法律の前では、大統領といえども例外ではありません。"
+    ]
+  },
+  "hanabira:N1:192": {
+    "form": "Noun / な-Adj stem + といったらありはしない (extreme exclamation)",
+    "situation": "A traveler or resident complains or marvels to a friend about how extreme a place is, such as a crowded station or an expensive city.",
+    "situationTags": [
+      "places",
+      "comparisons"
+    ],
+    "examples": [
+      "面接の前の緊張といったらありはしない。",
+      "朝の駅の混雑といったらありはしない。",
+      "隣の部屋の騒音といったらありはしない。",
+      "彼の態度の悪さといったらありはしない。"
+    ]
+  },
+  "hanabira:N1:194": {
+    "form": "い-Adj / な-Adj stem / N + の + Nominalized adj. + といったらない (extreme degree)",
+    "situation": "A speaker complains about, or is amazed by, something so extreme that words fail, such as telling a friend how awful or wonderful a thing was.",
+    "situationTags": [
+      "daily-actions",
+      "comparisons"
+    ],
+    "examples": [
+      "満員電車の中は苦しいといったらない。",
+      "試験に落ちて、悔しいといったらない。",
+      "彼の部屋の汚さといったらない。",
+      "この映画は退屈といったらない。"
+    ]
+  },
+  "hanabira:N1:195": {
+    "form": "V/Adj-casual/N・なAdj(＋だ) + ときている (piling on a bad situation)",
+    "situation": "A person complains to a friend or coworker, in casual speech, about someone or something that is bad in one way and, on top of that, bad in another.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "家賃は高いし、駅からも遠いときている。",
+      "朝から頭痛がするし、熱もあるときている。",
+      "彼は短気な上に、口も悪いときている。",
+      "この店は値段が高い上に、味もひどいときている。",
+      "今日は熱がある上に、財布まで忘れたときている。"
+    ]
+  },
+  "hanabira:N1:196": {
+    "form": "V-ている / N の / い-Adj / な-Adj な + ところを (just when; in spite of someone's situation)",
+    "situation": "A speaker describes how something interrupted or happened to someone in the middle of an activity, or politely thanks or apologizes to someone for troubling them while they are busy or resting.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "寝ているところを、電話で起こされてしまった。",
+      "お忙しいところを、お時間をいただきありがとうございます。",
+      "お休みのところを、急にお電話してすみません。",
+      "大変なところを、手伝ってくれてありがとう。"
+    ]
+  },
+  "hanabira:N1:197": {
+    "form": "V-plain / い-Adj / Noun・な-Adj + だ + とされる (is considered to be)",
+    "situation": "A museum guide or writer tells visitors or readers what is generally believed or accepted about a famous place, object, or tradition.",
+    "situationTags": [
+      "places",
+      "belongings"
+    ],
+    "examples": [
+      "この絵は日本で最も古い作品とされています。",
+      "この島の水は体にいいとされている。",
+      "この薬は子どもには危険だとされる。",
+      "この木は千年も生きるとされている。"
+    ]
+  },
+  "hanabira:N1:198": {
+    "form": "V-casual / い-Adj + としたところで; な-Adj / N + だとしたところで (even if ~, the result won't change)",
+    "situation": "A skeptical person tells a friend or colleague that even if a certain plan or condition were realized, it would still be pointless or make no real difference.",
+    "situationTags": [
+      "plans",
+      "reasons"
+    ],
+    "examples": [
+      "今から走るとしたところで、電車には間に合わない。",
+      "値段が安いとしたところで、使わなければ意味がない。",
+      "彼女が優秀だとしたところで、一人では無理だ。",
+      "相手が子供だとしたところで、嘘は許されない。"
+    ]
+  },
+  "hanabira:N1:199": {
+    "form": "Plain form (V / い-Adj) or N・な-Adj + だ + とすると、〜 (if we assume that…)",
+    "situation": "A speaker reasons aloud, in a meeting or in conversation, about what would follow if a certain assumption or uncertain fact were true.",
+    "situationTags": [
+      "questions",
+      "reasons"
+    ],
+    "examples": [
+      "今から出発するとすると、会議には間に合わないだろう。",
+      "彼の話が本当だとすると、犯人は別にいることになる。",
+      "費用が高いとすると、実現は難しいでしょう。",
+      "予算が半分になるとすると、計画を見直すべきですか？"
+    ]
+  },
+  "hanabira:N1:200": {
+    "form": "V-casual / い-Adj + とすれば; な-Adj / N + だとすれば (if we assume that..., then...)",
+    "situation": "A colleague or friend reasons aloud, assuming something might be true and then stating what follows from that assumption or what should be done.",
+    "situationTags": [
+      "plans",
+      "questions"
+    ],
+    "examples": [
+      "犯人が内部の人間だとすれば、動機は何だろう？",
+      "費用がそんなに高いとすれば、計画を見直すしかない。",
+      "この道が安全だとすれば、なぜ誰も通らないのか？"
+    ]
+  },
+  "hanabira:N1:201": {
+    "form": "V-casual / N + となったら (if it comes to ~, once it is decided that ~)",
+    "situation": "A person talks about a big decision or event that is becoming real, and says what they would do or think once things reach that stage.",
+    "situationTags": [
+      "plans",
+      "daily-actions"
+    ],
+    "examples": [
+      "引っ越すとなったら、まず荷物を減らします。",
+      "留学となったら、お金が一番心配ですね。",
+      "家を買うとなったら、どこに住みたいですか？"
+    ]
+  },
+  "hanabira:N1:202": {
+    "form": "V-casual / い-Adj + となると; な-Adj / N + だとなると (when it comes to…, if it becomes…)",
+    "situation": "A person talking with a friend or colleague about a plan or situation uses it to say what naturally follows, or what changes, once that situation becomes real.",
+    "situationTags": [
+      "plans"
+    ],
+    "examples": [
+      "一人で子どもを育てるとなると、お金が心配だ。",
+      "費用が高いとなると、諦める人も出てくる。",
+      "場所が不便だとなると、客は減るだろう。",
+      "料理となると、彼は人が変わったように張り切る。"
+    ]
+  },
+  "hanabira:N1:203": {
+    "form": "V-plain / い-Adj + となれば, な-Adj / N + だとなれば (if it comes to..., given that...)",
+    "situation": "A person says it when new information or a possible situation comes up and they decide what to do next, such as a colleague changing a plan after hearing the budget is tight.",
+    "situationTags": [
+      "plans",
+      "reasons"
+    ],
+    "examples": [
+      "彼女が来られないとなれば、会議は延期しよう。",
+      "費用が予想より高いとなれば、旅行はあきらめます。",
+      "駅からの道が不便だとなれば、車を買うほうがいい。",
+      "相手が社長だとなれば、失礼のないようにしよう。"
+    ]
+  },
+  "hanabira:N1:204": {
+    "form": "Plain form (V / い-adj / な-adj + だ / N + だ) + とのことだ (reporting hearsay)",
+    "situation": "A staff member passes on to a coworker or classmate, in a fairly formal way, information they were told by someone else, such as a boss, a teacher, or an announcement.",
+    "situationTags": [
+      "plans",
+      "daily-actions"
+    ],
+    "examples": [
+      "部長は今日、出張から戻らないとのことだ。",
+      "先生は風邪で今日の授業を休むとのことだ。",
+      "事故のため、電車は止まっているとのことだ。"
+    ]
+  },
+  "hanabira:N1:205": {
+    "form": "Noun / い-Adj / だ-な-Adj / V-casual + とはいえ、… (even though A, still B)",
+    "situation": "A writer or speaker admits that something is true, then adds a contrasting fact that limits it, such as saying it is spring but still cold.",
+    "situationTags": [
+      "comparisons"
+    ],
+    "examples": [
+      "仕事が忙しいとはいえ、休みは必要だ。",
+      "この町は便利だとはいえ、家賃が高すぎる。",
+      "約束したとはいえ、今日は行けない。"
+    ]
+  },
+  "hanabira:N1:206": {
+    "form": "V-casual / い-Adj + とみえて、〜; な-Adj / Noun + だとみえて、〜 (apparently ~, so ...)",
+    "situation": "A speaker explains what they infer from something they can see, such as a friend's behavior or a house's condition, by saying what the evidence suggests and then what is visible.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "部長は気分がいいとみえて、今日はよく笑っている。",
+      "彼女は料理が上手だとみえて、友達がよく食べに来る。",
+      "隣の人は留守だとみえて、何度呼んでも返事がない。"
+    ]
+  },
+  "hanabira:N1:207": {
+    "form": "V-casual / N + とみられる (it is thought that…)",
+    "situation": "A news reporter or analyst says it when stating a careful estimate of facts or causes that is not yet fully confirmed.",
+    "situationTags": [
+      "reasons",
+      "plans"
+    ],
+    "examples": [
+      "火事の原因はタバコの火とみられる。",
+      "この遺跡は千年前のものとみられている。",
+      "犯人はまだ町にいるとみられる。",
+      "社長は来年やめるとみられている。"
+    ]
+  },
+  "hanabira:N1:209": {
+    "form": "どんなに + V-volitional / い-Adj かろう / な-Adj だろう + が (no matter how much…, even if…)",
+    "situation": "A determined person tells a friend or family member that they will keep to their decision or plan, however hard, costly or unpleasant the circumstances may be.",
+    "situationTags": [
+      "plans",
+      "wishes"
+    ],
+    "examples": [
+      "どんなに反対されようが、私は夢をあきらめません。",
+      "どんなに高かろうが、この時計を買うつもりだ。",
+      "どんなに大変だろうが、最後まで続けます。"
+    ]
+  },
+  "hanabira:N1:210": {
+    "form": "Plain clause + と言わんばかりに + action (as if to say ~)",
+    "situation": "A narrator describes how someone's look or behavior clearly shows an unspoken message, such as a boss, a shop clerk or a pet that seems to say something without words.",
+    "situationTags": [
+      "daily-actions",
+      "refusals"
+    ],
+    "examples": [
+      "部長は帰れと言わんばかりに、時計を何度も見た。",
+      "犬は散歩に行きたいと言わんばかりに、ドアの前に座った。",
+      "彼は自分が一番だと言わんばかりに、胸を張って歩いた。",
+      "店員は早く出ていけと言わんばかりに、私をにらんだ。"
+    ]
+  },
+  "hanabira:N1:211": {
+    "form": "V-plain / 「quote」+ と言わんばかりの + Noun (an unspoken message shown by looks or manner)",
+    "situation": "A narrator describes someone's look, tone or attitude that clearly shows what they feel, even though the person never says it aloud.",
+    "situationTags": [
+      "daily-actions"
+    ],
+    "examples": [
+      "客は「早く帰れ」と言わんばかりの目で店員を見た。",
+      "彼女は「私は悪くない」と言わんばかりの態度で席に座った。",
+      "犬が「散歩に行こう」と言わんばかりの顔でこちらを見ている。"
+    ]
+  },
+  "hanabira:N1:212": {
+    "form": "N + ながらに (set phrases: 生まれながらに, 涙ながらに, 昔ながらに, 子供ながらに)",
+    "situation": "A narrator or speaker describes how someone or something stays in an unchanged state or manner, such as from birth, while crying, in the old way, or despite being a child.",
+    "situationTags": [
+      "places",
+      "daily-actions"
+    ],
+    "examples": [
+      "彼は涙ながらに母に謝った。",
+      "弟は生まれながらに足が速かった。",
+      "子供ながらに、家族を助けようと必死だった。"
+    ]
+  },
+  "hanabira:N1:213": {
+    "form": "V-ます stem / V-dictionary + ながらの + Noun (noun done while doing the action)",
+    "situation": "A teacher, parent, or writer comments on or warns about something done while doing another action, such as a meal, call, or talk.",
+    "situationTags": [
+      "daily-actions",
+      "rules"
+    ],
+    "examples": [
+      "食べながらの会話は、行儀が悪いと言われた。",
+      "泣きながらの訴えに、先生も心を打たれた。",
+      "歩きながらの食事は危ないので、やめてください。",
+      "運転しながらの電話は、法律で禁止されています。",
+      "泣きながらの別れは、今でも忘れられません。"
+    ]
+  },
+  "hanabira:N1:214": {
+    "form": "V-stem / い-Adj / な-Adj stem / N + ながらも (even though ~, despite ~)",
+    "situation": "A speaker describes someone, such as a friend, a family member or themselves, who does or achieves something even though a difficulty or a contrary fact would make that unlikely.",
+    "situationTags": [
+      "daily-actions",
+      "wishes"
+    ],
+    "examples": [
+      "彼は事情を知りながらも、何も言わなかった。",
+      "この部屋は狭いながらも、住みやすいです。",
+      "母は不安ながらも、私の留学に賛成してくれた。",
+      "彼女は新人ながらも、立派に責任を果たした。"
+    ]
+  },
+  "hanabira:N1:215": {
+    "form": "い-Adj くなくはない / N + がなくはない (it's not that it's impossible)",
+    "situation": "A speaker hesitantly admits that something is not entirely impossible or not completely untrue, for example when a friend asks if they could take a chance or consider an option.",
+    "situationTags": [
+      "plans",
+      "wishes"
+    ],
+    "examples": [
+      "この部屋は、狭くなくはない。",
+      "一人で暮らしてみたくなくはない。",
+      "今から準備すれば、勝てる見込みがなくはない。",
+      "この仕事は、面白くなくはない。"
+    ]
+  },
+  "hanabira:N1:216": {
+    "form": "V-ない + なくもない (not impossible; reluctant or tentative agreement)",
+    "situation": "A person says this when they are not eager but admit that something is possible, for example when they reluctantly agree to a request or partly understand someone's feelings.",
+    "situationTags": [
+      "plans",
+      "wishes"
+    ],
+    "examples": [
+      "条件次第では、その仕事を引き受けなくもない。",
+      "彼が怒る気持ちも、理解できなくもない。",
+      "君がそこまで頼むなら、手伝わなくもない。"
+    ]
+  },
+  "hanabira:N1:217": {
+    "form": "X + なら + X + なりに (if it is X, then in its own way as X)",
+    "situation": "A friend or coworker says this when accepting a limited or imperfect situation and pointing out that it still has its own good points or that one can do well within it.",
+    "situationTags": [
+      "comparisons"
+    ],
+    "examples": [
+      "給料が安いなら安いなりに、工夫して暮らしている。",
+      "子供なら子供なりに、悩みや苦労があるものだ。",
+      "お金がないならないなりに、楽しむ方法はある。"
+    ]
+  },
+  "hanabira:N1:218": {
+    "form": "V-dictionary form + には及ばない (no need to; not worth going that far)",
+    "situation": "A person tells a friend, colleague or family member that a certain action or level of effort is unnecessary, often to reassure them or to politely decline an excessive gesture.",
+    "situationTags": [
+      "refusals",
+      "reasons"
+    ],
+    "examples": [
+      "わざわざ空港まで迎えに来るには及ばないよ。",
+      "この程度の傷なら、病院へ行くには及ばない。",
+      "これくらい、お礼を言うには及ばない。",
+      "結果は明日わかるから、今から心配するには及ばない。"
+    ]
+  },
+  "hanabira:N1:219": {
+    "form": "V辞書形 + に堪えない (too unpleasant or painful to see, hear or read)",
+    "situation": "A person speaking or writing critically says they can't stand to watch, listen to or read something because it is so awful or painful.",
+    "situationTags": [
+      "reasons",
+      "daily-actions"
+    ],
+    "examples": [
+      "酔った客の悪口は、聞くに堪えない。",
+      "事故の映像は、あまりにひどくて見るに堪えない。",
+      "この記事は間違いだらけで、読むに堪えない。",
+      "あの下手な歌は聞くに堪えないと思わない？"
+    ]
+  },
+  "hanabira:N1:220": {
+    "form": "V-dictionary form / N + に堪える (worth doing; able to stand up to)",
+    "situation": "A book club member or critic tells a friend that a book, film, or performance is good enough to be worth reading, watching, or hearing, or that a thing is sturdy enough to stay in use.",
+    "situationTags": [
+      "daily-actions",
+      "questions"
+    ],
+    "examples": [
+      "この古い録音は、今でも聞くに堪える。",
+      "素人の作品だが、十分読むに堪える。",
+      "この本は何度でも読むに堪える。",
+      "この古い机はまだ使用に堪える。"
+    ]
+  },
+  "hanabira:N1:221": {
+    "form": "Noun + に耐える (耐えた / 耐えられる / 耐えることができます)",
+    "situation": "A teacher, engineer or friend says this when talking about a person who endures hardship, or about a thing that can withstand strong force.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "選手たちは長い練習に耐えた。",
+      "この機械は高い熱に耐えられる。",
+      "この箱は大きな力に耐えることができます。",
+      "彼は人々の批判に耐えた。"
+    ]
+  },
+  "hanabira:N1:222": {
+    "form": "V-dict / N + に至った (reached a final outcome or conclusion)",
+    "situation": "A narrator, news reporter or speaker explains at the end of a long process what final decision or result was finally reached.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "長い議論の末、会社は工場を閉鎖するに至った。",
+      "何度も話し合った結果、移転という決断に至った。",
+      "小さなミスが重大な事故に至った。"
+    ]
+  },
+  "hanabira:N1:223": {
+    "form": "V-dict / い-Adj / な-Adj・N + である + に越したことはない (it's best to...; nothing beats...)",
+    "situation": "A friend, coworker, or senior gives practical advice, saying it is wise to be prepared or to choose the ideal option, even if it is not strictly necessary.",
+    "situationTags": [
+      "plans",
+      "daily-actions"
+    ],
+    "examples": [
+      "雨が降りそうなので、傘を持っていくに越したことはない。",
+      "面接の前に、会社について調べておくに越したことはない。",
+      "部屋は広いに越したことはないが、家賃も大切だ。",
+      "発表の場所は、静かであるに越したことはない。"
+    ]
+  },
+  "hanabira:N1:224": {
+    "form": "Noun (想像・理解) + に難くない / 察するに難くない (not hard to imagine or understand)",
+    "situation": "A writer or narrator in a formal essay or news report says that a person's feelings or a result are easy to guess from the circumstances.",
+    "situationTags": [
+      "reasons"
+    ],
+    "examples": [
+      "母が息子の将来を案じる気持ちは察するに難くない。",
+      "台風が近づけば、試合が延期されることは想像に難くない。",
+      "試験に落ちた彼が落ち込んだことは想像に難くない。",
+      "母が私の将来を心配していることは理解に難くない。"
+    ]
+  },
+  "hanabira:N1:225": {
+    "form": "V/Adj-casual + のは + Noun + ぐらいのものだ (only that noun does or is it)",
+    "situation": "A person talks to a friend or coworker and says that, among everyone or everything around them, only one particular person or thing fits, often with a slightly critical or resigned tone.",
+    "situationTags": [
+      "comparisons",
+      "reasons"
+    ],
+    "examples": [
+      "こんな時間に開いているのはコンビニぐらいのものだ。",
+      "私の話を真面目に聞いてくれるのは祖母ぐらいのものだ。",
+      "私の失敗を笑わないでくれるのは親友ぐらいのものだ。",
+      "この古い車を大事に使っているのは祖父ぐらいのものだ。",
+      "難しい漢字の本を最後まで読めるのは先生ぐらいのものだ。"
+    ]
+  },
+  "hanabira:N1:226": {
+    "form": "V-ば + (past clause) + ものを (regret: 'if only you had…')",
+    "situation": "A person looks back on a missed chance and says, with regret or mild reproach, that things would have turned out better if someone had acted differently.",
+    "situationTags": [
+      "daily-actions",
+      "wishes"
+    ],
+    "examples": [
+      "言ってくれれば、手伝ったものを。",
+      "電話をくれれば、迎えに行ったものを。",
+      "素直に謝れば、許されたものを。",
+      "傘を持って行けば、ぬれなかったものを。"
+    ]
+  },
+  "hanabira:N1:228": {
+    "form": "N/Adj stem + びる (大人びる, 古びる, 田舎びる; often ～びている)",
+    "situation": "A speaker describes how a person, building or town looks or seems, as if it has taken on the quality of an adult, something old or the countryside.",
+    "situationTags": [
+      "places",
+      "comparisons"
+    ],
+    "examples": [
+      "祖父の家の門は古びているが、立派だ。",
+      "妹は最近、表情がずいぶん大人びている。",
+      "この町は店が少なく、田舎びている。",
+      "早く大人びる子もいれば、そうでない子もいる。"
+    ]
+  },
+  "hanabira:N1:231": {
+    "form": "N (time span) + ぶりに + V (first time in that long)",
+    "situation": "A speaker tells a friend or colleague that they have just done something for the first time in a long while, such as seeing a place or person again after a set number of years or weeks.",
+    "situationTags": [
+      "daily-actions",
+      "places"
+    ],
+    "examples": [
+      "二日ぶりに熱が下がった。",
+      "四日ぶりに晴れましたね。",
+      "十年ぶりに海へ行きました。",
+      "二週間ぶりに父から電話があった。",
+      "何年ぶりにこの町へ来ましたか？"
+    ]
+  },
+  "hanabira:N1:232": {
+    "form": "N + ぶる (ぶって / ぶっている / ぶるのはやめて)",
+    "situation": "A speaker criticizes or teases someone who is acting like a person they are not, such as a younger brother who acts grown-up or a coworker who plays the rich person.",
+    "situationTags": [
+      "daily-actions",
+      "comparisons"
+    ],
+    "examples": [
+      "弟は大人ぶって、砂糖を入れずにコーヒーを飲んだ。",
+      "先輩ぶって、私にあれこれ言わないでください。",
+      "彼は金持ちぶって、高い店ばかり選ぶ。",
+      "彼女は先生ぶって、私の文章を直した。"
+    ]
+  },
+  "hanabira:N1:233": {
+    "form": "N / V-dictionary + までだ (stating a firm limit: only up to, no further)",
+    "situation": "A person tells someone the exact point beyond which they cannot help, lend or allow anything more, such as a friend or staff member setting a clear limit.",
+    "situationTags": [
+      "refusals",
+      "rules"
+    ],
+    "examples": [
+      "兄が貸してくれるのは一万円までだ。",
+      "無料で駐車できるのは二時間までだ。",
+      "私が手伝えるのは今日までだ。",
+      "私の我慢もここまでだ。"
+    ]
+  },
+  "hanabira:N1:236": {
+    "form": "V-negative stem (ない minus ない; する→せ) + んがために (in order to V, formal/literary)",
+    "situation": "A speaker or narrator, in formal speech or writing, states the serious goal they are working toward and the effort or sacrifice they make for it.",
+    "situationTags": [
+      "wishes",
+      "reasons"
+    ],
+    "examples": [
+      "家族を守らんがために、彼は危険な仕事を選んだ。",
+      "真実を伝えんがために、記者は現地へ向かった。",
+      "夢を叶えんがために、彼女は故郷を離れた。",
+      "目標を達成せんがために、毎朝早く起きている。"
+    ]
+  },
+  "hanabira:N1:237": {
+    "form": "V-negative stem + んばかりに (as if about to V / as if to say V)",
+    "situation": "A narrator or speaker describes how someone looked or acted, as though they were about to do something or were silently saying something, such as a person showing annoyance without words.",
+    "situationTags": [
+      "daily-actions",
+      "refusals"
+    ],
+    "examples": [
+      "母は早く帰れと言わんばかりに時計を見た。",
+      "店員は迷惑だと言わんばかりに私をにらんだ。",
+      "彼は今にも倒れんばかりに疲れた顔をしていた。"
+    ]
+  },
+  "hanabira:N1:238": {
+    "form": "V-ても / N-が + 差し支えない(です) (it's no problem if...)",
+    "situation": "A manager or host politely tells someone that an action is fine and causes no inconvenience, or a visitor politely checks that it is fine.",
+    "situationTags": [
+      "permission",
+      "questions"
+    ],
+    "examples": [
+      "明日の会議は欠席しても差し支えないです。",
+      "この席に座っても差し支えないですか？",
+      "返事は急がなくても差し支えない。"
+    ]
+  },
+  "hanabira:N1:239": {
+    "form": "V-dict / V-た / Nの + 折に (on the occasion of ~, formal)",
+    "situation": "A polite speaker or letter writer refers to a particular occasion, such as a visit, meeting or move, when something was or will be done.",
+    "situationTags": [
+      "plans",
+      "places"
+    ],
+    "examples": [
+      "京都を訪れる折に、必ずこの店へ寄ります。",
+      "先日お会いした折に、その本をお借りしました。",
+      "卒業の折に、先生から辞書をいただきました。",
+      "引っ越しの折に、古い写真が出てきました。"
+    ]
+  },
+  "hanabira:N1:240": {
+    "form": "な-Adj 語幹 / Noun + 極まりない (utterly ~, extremely ~)",
+    "situation": "A speaker complains strongly to a friend or colleague about someone's rude behavior or an awful situation they just experienced.",
+    "situationTags": [
+      "reasons",
+      "questions"
+    ],
+    "examples": [
+      "夜中の工事は迷惑極まりない。",
+      "この会議は退屈極まりない。",
+      "約束もなく突然来るとは、失礼極まりない。",
+      "駅から遠くて、この店は不便極まりない。",
+      "この手続きの説明は、複雑極まりない。"
+    ]
+  },
+  "hanabira:N1:241": {
+    "form": "な-Adj stem / Noun (negative nuance) + 極まる (extremely ~)",
+    "situation": "A speaker, such as a customer, colleague or neighbor, uses it in formal or stern speech to complain that someone's behavior or a situation is extremely bad.",
+    "situationTags": [
+      "reasons",
+      "refusals"
+    ],
+    "examples": [
+      "夜中に何度も電話するのは迷惑極まる。",
+      "この道は雨の日は危険極まる。",
+      "その映画は長いだけで退屈極まる。"
+    ]
+  },
+  "hanabira:N1:242": {
+    "form": "N + が足りない (something is not enough)",
+    "situation": "A person tells others that there is not enough of something, such as money, people, or seasoning, when explaining a problem or asking for more.",
+    "situationTags": [
+      "daily-actions",
+      "reasons"
+    ],
+    "examples": [
+      "今月はお金が足りない。",
+      "このスープは塩が足りない。",
+      "椅子が足りないけど、どうする？"
+    ]
+  },
+  "hanabira:N1:243": {
+    "form": "Noun / V-dict. + に足る + Noun (worthy of ~, good enough to be ~)",
+    "situation": "A manager or colleague speaks formally to recommend a person, or to judge whether data or a claim is good enough to be trusted, valued or considered.",
+    "situationTags": [
+      "introductions",
+      "questions"
+    ],
+    "examples": [
+      "彼女は尊敬に足る先生だと思います。",
+      "この調査は参考に足る結果を出した。",
+      "彼の話は信じるに足るものですか？",
+      "今年は評価に足る成果を上げられなかった。"
+    ]
+  },
+  "hanabira:N1:244": {
+    "form": "い-Adj / な-Adj + な / N + の + 限りだ (I feel so ~, as ~ as can be)",
+    "situation": "A speaker tells a friend or colleague how intensely they feel about something that has just happened, such as sadness, regret, envy or embarrassment.",
+    "situationTags": [
+      "daily-actions",
+      "wishes"
+    ],
+    "examples": [
+      "親友が遠くへ引っ越してしまい、寂しい限りだ。",
+      "試合に負けてしまって、悔しい限りだ。",
+      "毎日楽しそうな彼女が、羨ましい限りだ。"
+    ]
+  }
+}
