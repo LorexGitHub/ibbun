@@ -16,7 +16,7 @@ One Aurora DSQL cluster in eu-north-1 holds the Content Graph, drafts, accounts 
 - **Authoring.** Only the Supervisor edits content, with tools that run on their own machines and write to the online database. The hosted app stays Learner-only.
 - **Publishing.** Drafts and live content share the database. Approval is what makes content visible to Learners, so there is no separate publish step.
 - **Simultaneous edits.** A content save or an Approval Decision is refused if the item changed since it was loaded. One import or link rebuild runs at a time across both machines. Learner progress is unchanged.
-- **Local work.** Local development stays on Postgres, and tools use the local database unless the online one is chosen. Changes that touch the database are also to be tested on a DSQL cluster without real content, once one exists ([#550](https://github.com/LorexGitHub/ibbun/issues/550)).
+- **Local work.** Local development stays on Postgres, and tools use the local database unless the online one is chosen. Changes that touch the database are tested on local Postgres only. On 2026-12-26 the owner dropped the planned tests on a DSQL cluster ([#550](https://github.com/LorexGitHub/ibbun/issues/550)), so the first run on DSQL is with real content ([#552](https://github.com/LorexGitHub/ibbun/issues/552)).
 - **Existing data.** Content is imported fresh from the original sources. Nothing is migrated from the old databases.
 - **Recovery and cost.** Point-in-time recovery covers 7 days. An email goes out when the database passes $5 in a month. At $10 the Supervisor acts. The $20 project limit is the final stop.
 
