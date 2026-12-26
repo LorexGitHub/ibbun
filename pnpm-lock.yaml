@@ -837,6 +837,9 @@ importers:
       '@ibbun/llm':
         specifier: workspace:*
         version: link:../../platform/llm
+      '@ibbun/nlp':
+        specifier: workspace:*
+        version: link:../../platform/nlp
       '@ibbun/progress':
         specifier: workspace:*
         version: link:../../core/progress

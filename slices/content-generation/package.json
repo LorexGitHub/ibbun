@@ -9,6 +9,7 @@
     "@ibbun/db": "workspace:*",
     "@ibbun/jobs": "workspace:*",
     "@ibbun/llm": "workspace:*",
+    "@ibbun/nlp": "workspace:*",
     "@ibbun/progress": "workspace:*",
     "@ibbun/shared": "workspace:*",
     "@ibbun/slice": "workspace:*",
