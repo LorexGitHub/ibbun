@@ -1,6 +1,6 @@
 # A showcase stage on AWS
 
-- Status: Accepted, with the stage design changed by [ADR 0018](0018-terraform-for-the-aws-stack.md) and [ADR 0019](0019-grammar-points-are-the-only-study-item.md). See "What changed since".
+- Status: Partly superseded by [ADR 0030](0030-aurora-dsql-as-the-one-online-database.md) (the database, the publish step and the content export). The stage design is also changed by [ADR 0018](0018-terraform-for-the-aws-stack.md) and [ADR 0019](0019-grammar-points-are-the-only-study-item.md). See "What changed since".
 - Date: 2026-11-14
 
 > **Changed 2026-11-30** by [ADR 0019](0019-grammar-points-are-the-only-study-item.md) and [ADR 0020](0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md): listening Practice Texts and Sentence Audio are gone, so the showcase stage needs no audio bucket and publishes no audio.
@@ -39,7 +39,8 @@ Idle cost is about $5. Aurora's awake hours are the only cost that grows with us
 
 - **ADR 0018 (Terraform).** The stage is Terraform in `infra/showcase`, not Alchemy, and its region is eu-north-1, not eu-central-1. The prices above are eu-central-1 list prices. Aurora and the IPv4 address cost the same in both regions, so the estimate stands. "Checked locally by `alchemy dev`" no longer applies: `alchemy dev` is gone, and the stack is checked by `terraform plan` and the smoke test against a deployed stage ([infrastructure.md](../infrastructure.md)).
 - **ADR 0019 (no audio).** The audio bucket is gone, so the stage has two S3 buckets (web app, exported content), not three. The stage publishes no audio. The listening Practice Text no longer exists, so a Learner's own requests touch only the API and Postgres, and the actions that reach anything else are the Batch Text after a Learn batch and the reading Practice Text.
-- **Unchanged.** The Learner-side-only showcase, `SHOWCASE=1`, the guest login, the content export, the $20 budget and the $10 alert.
+- **ADR 0030 (Aurora DSQL).** [ADR 0030](0030-aurora-dsql-as-the-one-online-database.md) replaces Aurora Serverless v2 and its costs, and the rejection of DSQL under Considered Options. Drafts and live content share one database, so the Supervisor no longer copies approved content to a separate one, and an Approval Decision reaches Learners without a publish. The content export to S3 is dropped; it was never built ([measurement](../research/content-export-measurement.md)). The 15 s wait was Aurora Serverless v2's; the wait on an idle DSQL cluster is not measured.
+- **Unchanged.** The Learner-side-only showcase, `SHOWCASE=1`, the guest login, the $20 budget and the $10 alert.
 
 ## Considered Options
 
