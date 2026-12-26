@@ -27,8 +27,8 @@ const BACKOFF_MS = 60_000;
 const LONGEST_WAIT_MS = 120_000;
 
 const waitAsked = (response: Response, attempt: number): number => {
-  const seconds = /^\d+$/.exec(response.headers.get("retry-after") ?? "");
-  return seconds ? Number(seconds[0]) * 1000 : BACKOFF_MS * attempt;
+  const asked = response.headers.get("retry-after");
+  return asked !== null && /^\d+$/.test(asked) ? Number(asked) * 1000 : BACKOFF_MS * attempt;
 };
 
 const waitBeforeRetry = (response: Response, attempt: number): number | null => {
@@ -48,7 +48,7 @@ export const patient = (fetchImpl: Fetch, wait: Wait = sleep): Fetch => async (i
     if (!response) continue;
     const ms = last ? null : waitBeforeRetry(response, attempt);
     if (ms === null) return response;
-    if (ms > 0) await wait(ms);
+    if (ms) await wait(ms);
   }
 };
 
