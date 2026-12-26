@@ -224,6 +224,15 @@ describe("createDb", () => {
     await db.$client.end();
   });
 
+  it.each([
+    ["", 5432],
+    [":6543", 6543],
+  ])("with an IAM region, connects to the port in the URL %j or else 5432", async (inUrl, port) => {
+    const db = createDb(`postgres://ibbun_app@abc.dsql.eu-north-1.on.aws${inUrl}/postgres`, { iamRegion: "eu-north-1" });
+    expect(db.$client.options.port).toBe(port);
+    await db.$client.end();
+  });
+
   it("takes the IAM region from DATABASE_IAM_REGION", async () => {
     vi.stubEnv("DATABASE_IAM_REGION", "eu-central-1");
     const targets: { region: string }[] = [];
