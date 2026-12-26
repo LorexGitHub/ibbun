@@ -1,8 +1,8 @@
-import { StudyItemId } from "@ibbun/shared";
+import type { StudyItemId } from "@ibbun/shared";
 import { describe, expect, it } from "vitest";
 import { groupBatchTextPoints } from "@ibbun/content-graph/jobs";
 
-const point = (n: number) => StudyItemId.parse(`00000000-0000-4000-8000-${String(n).padStart(12, "0")}`);
+const point = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}` as StudyItemId;
 const batchesOf = (...sizes: number[]) => {
   let next = 0;
   return sizes.map((size) => Array.from({ length: size }, () => point(next++)));

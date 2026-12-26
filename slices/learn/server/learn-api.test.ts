@@ -291,7 +291,7 @@ describe("the Batch Text cadence", () => {
   };
   const queued = async () => {
     const seen: { level: string; itemIds: string[] }[] = [];
-    await t.jobs.work([{ contract: BatchTextGenerate, handle: async (payload) => void seen.push(BatchTextGenerate.payload.parse(payload)) }]);
+    await t.jobs.work([{ contract: BatchTextGenerate, handle: async (payload) => void seen.push(parsed(BatchTextGenerate.payload, payload)) }]);
     await t.jobs.drain();
     return seen;
   };
