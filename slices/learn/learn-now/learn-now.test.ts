@@ -4,7 +4,7 @@ import { createFakeContentGraph, n5Fixture } from "@ibbun/content-graph/testing"
 import { createFakeLearners } from "@ibbun/learner/testing";
 import { createFakeLearningPath } from "@ibbun/learning-path/testing";
 import { createFakeJobs } from "@ibbun/jobs";
-import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
+import { createFakeLearnBatches, createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { StudyItemId, type LearnerId } from "@ibbun/shared";
 import { Batch, type CompleteRequest, type QuizPrompt } from "../contract.ts";
 import { parsed } from "../server/parsed.ts";
@@ -21,7 +21,7 @@ const setup = async () => {
   const learningPath = createFakeLearningPath({ contentGraph, progress });
   const learner = await learners.add({ email: "a@example.com" });
   const headers = sessions.signIn({ learnerId: learner.id, role: "learner" });
-  const api = createLearnApi({ sessions, learners, progress, contentGraph, learningPath, jobs: createFakeJobs(), texts: createFakeTexts(), now: () => NOW });
+  const api = createLearnApi({ sessions, learners, progress, contentGraph, learningPath, jobs: createFakeJobs(), texts: createFakeTexts(), learnBatches: createFakeLearnBatches(), now: () => NOW });
   const send = (method: string, path: string, body?: unknown) =>
     api.request(path, {
       method,
