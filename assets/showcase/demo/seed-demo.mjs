@@ -1,16 +1,16 @@
 // Seeds the promo's demo Learner with a believable two-week history, so Today shows a streak,
 // Reviews due and Known counts instead of zeros. Safe to run again: it makes a fresh Learner each run.
 // Run: node --env-file-if-exists=.env assets/showcase/demo/seed-demo.mjs  (prints the email)
-import { createDb } from "../../../platform/db/src/index.ts";
+import { openDatabaseTarget, splitOnlineFlag } from "../../../platform/db/src/index.ts";
 import { addLearner } from "../../../core/learner/src/learners.ts";
 import { hashPassword } from "../../../core/learner/src/password.ts";
 import { createProgress } from "../../../core/progress/src/index.ts";
 
 export const DEMO_PASSWORD = "ibbun-promo-demo-2026";
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL is not set");
-const db = createDb(url, { max: 2 });
+const { online, rest } = splitOnlineFlag(process.argv.slice(2));
+if (rest.length) throw new Error(`seed-demo takes no arguments except --online, got: ${rest.join(" ")}`);
+const db = openDatabaseTarget(process.env, { online, max: 2, label: "seed-demo" });
 const DAY = 86_400_000;
 const now = Date.now();
 

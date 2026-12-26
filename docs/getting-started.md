@@ -58,6 +58,16 @@ pnpm content:generate --level N5 [--learner <id>] [--points 20] [--clips 10] [--
 
 It opens every Generation Request the level still lacks and prints how many it opened per kind. The first run opens the Grammar Point fields. Once you have reviewed and approved those points, run it again for their Examples, explanations and dialogues, and, with `--learner`, that Learner's Batch Texts. A rerun never opens a request twice. For a small set, `--points 20` keeps the Grammar Point stages to the level's first 20 points.
 
+## Which database a command uses
+
+Every command that opens a database uses a local one and prints which before it writes, without the user name or password:
+
+```
+content:import: local (postgres://localhost:5432/ibbun)
+```
+
+To work on the online database, point `DATABASE_URL` at it and add `--online`, for example `pnpm content:import --online` or `pnpm --filter @ibbun/api start --online`. A URL on another machine without `--online` is refused, so a leftover variable cannot select it. `pnpm content:publish --online` reads the local `DATABASE_URL` and writes `TARGET_DATABASE_URL`.
+
 ## Optional settings
 
 | Variable                                    | What it does |

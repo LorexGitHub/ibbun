@@ -1,3 +1,4 @@
+import { resolveDatabaseTarget } from "@ibbun/db";
 import { DeleteMessageCommand, ReceiveMessageCommand, SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { createServer } from "node:http";
 import pg from "pg";
@@ -16,6 +17,7 @@ const { QUEUE_URL, LAMBDA_URL, CLAUDE_STUB_PORT, DATABASE_URL } = strict(Env, {
   CLAUDE_STUB_PORT: process.env.CLAUDE_STUB_PORT,
   DATABASE_URL: process.env.DATABASE_URL,
 });
+resolveDatabaseTarget(process.env, { online: false });
 const Invocation = z.looseObject({ batchItemFailures: z.array(z.unknown()).optional(), errorMessage: z.string().optional() });
 const Queued = z.looseObject({ name: z.string().min(1) });
 const Received = z.looseObject({ MessageId: z.string().min(1), Body: z.string().min(1), ReceiptHandle: z.string().min(1) });

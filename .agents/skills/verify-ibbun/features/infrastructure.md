@@ -7,6 +7,8 @@
 - **The showcase stage** (`infra/showcase`, modules in `infra/modules`): CloudFront, the web bucket, the API Lambda behind an `AWS_IAM` function URL, Aurora Serverless v2 and SSM.
 - **Build and deploy scripts** (`scripts/infra/`): `pnpm stack:build:api`, `pnpm stack:build`, `pnpm stack:deploy:web`.
 
+- **Database choice** (`platform/db/src/target.ts`, #550): the migration, import, publish, generate, pool, seed and Learner commands and the local API and worker use a database on this machine unless `--online` is passed, and print `<command>: local|online (url without credentials)` first. Check: `DATABASE_URL=postgres://u:secret@example.com/db node platform/db/src/cli.ts` exits with `refusing to use non-local DATABASE_URL` and never prints `secret`. The DSQL tests of #550 are not built.
+
 ## How to get to it (user POV)
 
 A Learner opens the stage's CloudFront URL (`terraform output url` in `infra/showcase`) and uses the app as everywhere.

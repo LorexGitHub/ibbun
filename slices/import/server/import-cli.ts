@@ -1,4 +1,4 @@
-import { createDb } from "@ibbun/db";
+import { openDatabaseTarget, splitOnlineFlag } from "@ibbun/db";
 import { connectGrammarSeed } from "../sources/grammar-seed/connect.ts";
 import { connectMatcherRuns } from "../sources/matcher-runs/connect.ts";
 import { holdImport } from "./held-content.ts";
@@ -7,10 +7,10 @@ import { DEFAULT_RAW_DIR } from "./import-server.ts";
 import { refreshes } from "./jobs.ts";
 import { rawFilesAt } from "./raw-files.ts";
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL is not set");
+const { online, rest } = splitOnlineFlag(process.argv.slice(2));
+if (rest.length) throw new Error(`content:import takes no arguments except --online, got: ${rest.join(" ")}`);
 
-const db = createDb(url, { max: 4 });
+const db = openDatabaseTarget(process.env, { online, max: 4, label: "content:import" });
 try {
   await holdImport(db, "pnpm content:import", ({ authoring, transact, snapshots, levels }) =>
     importEverything(

@@ -1,16 +1,14 @@
 import { parseArgs } from "node:util";
 import { createAuthoring } from "@ibbun/content-graph/authoring";
-import { createDb } from "@ibbun/db";
+import { openDatabaseTarget, splitOnlineFlag } from "@ibbun/db";
 import { createSqsJobsFromEnv } from "@ibbun/jobs";
 import { nextLevel } from "./next-level.ts";
 import { optionsOf, requestLevel } from "./request-level.ts";
 
-const { values } = parseArgs({ options: { level: { type: "string" }, learner: { type: "string" }, points: { type: "string" }, texts: { type: "string" } } });
+const { online, rest } = splitOnlineFlag(process.argv.slice(2));
+const { values } = parseArgs({ args: rest, options: { level: { type: "string" }, learner: { type: "string" }, points: { type: "string" }, texts: { type: "string" } } });
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL is not set");
-
-const db = createDb(url, { max: 4 });
+const db = openDatabaseTarget(process.env, { online, max: 4, label: "content:generate" });
 try {
   const auth = createAuthoring(db);
   const level = values.level ?? (await nextLevel(auth));
