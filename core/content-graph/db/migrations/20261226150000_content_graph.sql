@@ -1,54 +1,48 @@
--- The Content Graph (docs/content-graph.md). Runs with search_path content_graph.
--- Every record carries approval, retired and provenance_id; nothing is hard-deleted
--- except derived links (ADR 0002, ADR 0004).
-
 CREATE TABLE import_run (
   id uuid PRIMARY KEY,
   dataset text NOT NULL,
   upstream_version text NOT NULL,
   checksum text NOT NULL,
   status text NOT NULL,
-  counts jsonb NOT NULL DEFAULT '{}'
+  counts jsonb NOT NULL DEFAULT '{}',
+  applied_at timestamptz
 );
 
 CREATE TABLE provenance (
   id uuid PRIMARY KEY,
-  source jsonb NOT NULL CHECK (source->>'kind' IN ('import', 'derived', 'generated', 'authored')),
+  source jsonb NOT NULL CHECK (source->>'kind' IN ('import', 'derived', 'generated', 'authored', 'fixture')),
   licence text NOT NULL CHECK (licence IN (
     'edrdg', 'cc-by-sa-4.0', 'cc-by-sa-3.0', 'cc-by-2.0-fr', 'cc-by-4.0', 'cc-by',
     'bsd-3-clause', 'voicevox', 'cc0', 'ibbun')),
   author text,
   source_url text,
-  inputs uuid[] NOT NULL DEFAULT '{}'
+  inputs jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(inputs) = 'array')
 );
 
 CREATE DOMAIN approval AS text CHECK (VALUE IN ('draft', 'approved', 'rejected'));
 
 CREATE TABLE study_item (
   id uuid PRIMARY KEY,
-  type text NOT NULL CHECK (type IN ('kanji', 'word', 'grammar_point', 'listening_clip')),
+  type text NOT NULL CHECK (type IN ('grammar_point')),
   approval approval NOT NULL,
   retired boolean NOT NULL DEFAULT false,
   provenance_id uuid NOT NULL REFERENCES provenance
 );
 
 CREATE TABLE kanji (
-  study_item_id uuid PRIMARY KEY REFERENCES study_item,
+  id uuid PRIMARY KEY,
   literal text NOT NULL UNIQUE,
-  meanings text[] NOT NULL,
-  on_readings text[] NOT NULL,
-  kun_readings text[] NOT NULL,
   grade integer,
-  frequency integer,
-  stroke_count integer NOT NULL,
-  components text[] NOT NULL,
-  strokes text[] NOT NULL,
-  known_wrong_meanings jsonb NOT NULL DEFAULT '[]'
+  level text CHECK (level IN ('N5', 'N4', 'N3', 'N2', 'N1'))
 );
 
 CREATE TABLE word (
-  study_item_id uuid PRIMARY KEY REFERENCES study_item,
-  priority_tags text[] NOT NULL
+  id uuid PRIMARY KEY,
+  priority_tags jsonb NOT NULL CHECK (jsonb_typeof(priority_tags) = 'array'),
+  usually_kana boolean NOT NULL DEFAULT false,
+  approval approval NOT NULL,
+  retired boolean NOT NULL DEFAULT false,
+  provenance_id uuid NOT NULL REFERENCES provenance
 );
 
 CREATE TABLE word_form (
@@ -61,27 +55,25 @@ CREATE TABLE word_form (
   provenance_id uuid NOT NULL REFERENCES provenance
 );
 CREATE INDEX word_form_word ON word_form (word_id);
-CREATE INDEX word_form_text ON word_form (lower(text) text_pattern_ops);
 
 CREATE TABLE word_reading (
   id uuid PRIMARY KEY,
   word_id uuid NOT NULL REFERENCES word,
   position integer NOT NULL,
   text text NOT NULL,
-  pitch_accent integer[],
+  pitch_accent jsonb CHECK (jsonb_typeof(pitch_accent) = 'array'),
   approval approval NOT NULL,
   retired boolean NOT NULL DEFAULT false,
   provenance_id uuid NOT NULL REFERENCES provenance
 );
 CREATE INDEX word_reading_word ON word_reading (word_id);
-CREATE INDEX word_reading_text ON word_reading (lower(text) text_pattern_ops);
 
 CREATE TABLE word_sense (
   id uuid PRIMARY KEY,
   word_id uuid NOT NULL REFERENCES word,
   position integer NOT NULL,
-  parts_of_speech text[] NOT NULL,
-  glosses text[] NOT NULL,
+  parts_of_speech jsonb NOT NULL CHECK (jsonb_typeof(parts_of_speech) = 'array'),
+  glosses jsonb NOT NULL CHECK (jsonb_typeof(glosses) = 'array'),
   approval approval NOT NULL,
   retired boolean NOT NULL DEFAULT false,
   provenance_id uuid NOT NULL REFERENCES provenance
@@ -97,11 +89,6 @@ CREATE TABLE grammar_point (
   meaning text NOT NULL,
   notes text,
   matcher_rule jsonb
-);
-
-CREATE TABLE listening_clip (
-  study_item_id uuid PRIMARY KEY REFERENCES study_item,
-  kind text NOT NULL CHECK (kind IN ('sentence', 'dialogue'))
 );
 
 CREATE TABLE japanese_explanation (
@@ -122,8 +109,6 @@ CREATE TABLE sentence (
   text text NOT NULL,
   translation_en text,
   tokens jsonb NOT NULL DEFAULT '[]',
-  audio_key text,
-  audio_voice text,
   unlevelled_word_count integer NOT NULL DEFAULT 0,
   approval approval NOT NULL,
   retired boolean NOT NULL DEFAULT false,
@@ -169,20 +154,6 @@ CREATE TABLE example_answer (
 );
 CREATE INDEX example_answer_example ON example_answer (example_id);
 
--- Links. Derived ones arrive approved and are replaced on rebuild (ADR 0004).
-
-CREATE TABLE word_contains_kanji (
-  id uuid PRIMARY KEY,
-  word_id uuid NOT NULL REFERENCES word,
-  kanji_id uuid NOT NULL REFERENCES kanji,
-  position integer NOT NULL,
-  approval approval NOT NULL,
-  retired boolean NOT NULL DEFAULT false,
-  provenance_id uuid NOT NULL REFERENCES provenance
-);
-CREATE INDEX word_contains_kanji_word ON word_contains_kanji (word_id);
-CREATE INDEX word_contains_kanji_kanji ON word_contains_kanji (kanji_id);
-
 CREATE TABLE sentence_uses_word (
   id uuid PRIMARY KEY,
   sentence_id uuid NOT NULL REFERENCES sentence,
@@ -212,20 +183,6 @@ CREATE TABLE sentence_demonstrates_grammar (
 CREATE INDEX sentence_demonstrates_grammar_sentence ON sentence_demonstrates_grammar (sentence_id);
 CREATE INDEX sentence_demonstrates_grammar_point ON sentence_demonstrates_grammar (grammar_point_id);
 
-CREATE TABLE clip_voices_sentence (
-  id uuid PRIMARY KEY,
-  clip_id uuid NOT NULL REFERENCES listening_clip,
-  sentence_id uuid NOT NULL REFERENCES sentence,
-  position integer NOT NULL,
-  speaker text NOT NULL CHECK (speaker IN ('男', '女')),
-  voice text NOT NULL,
-  audio_key text,
-  approval approval NOT NULL,
-  retired boolean NOT NULL DEFAULT false,
-  provenance_id uuid NOT NULL REFERENCES provenance
-);
-CREATE INDEX clip_voices_sentence_clip ON clip_voices_sentence (clip_id);
-
 CREATE TABLE passage_contains_sentence (
   id uuid PRIMARY KEY,
   passage_id uuid NOT NULL REFERENCES reading_passage,
@@ -233,7 +190,8 @@ CREATE TABLE passage_contains_sentence (
   position integer NOT NULL,
   approval approval NOT NULL,
   retired boolean NOT NULL DEFAULT false,
-  provenance_id uuid NOT NULL REFERENCES provenance
+  provenance_id uuid NOT NULL REFERENCES provenance,
+  speaker text CHECK (speaker IN ('男', '女'))
 );
 CREATE INDEX passage_contains_sentence_passage ON passage_contains_sentence (passage_id);
 
@@ -282,7 +240,7 @@ CREATE INDEX override_record ON override (record_id);
 
 CREATE TABLE level_candidate (
   id uuid PRIMARY KEY,
-  study_item_id uuid NOT NULL REFERENCES study_item,
+  study_item_id uuid NOT NULL,
   level text NOT NULL CHECK (level IN ('N5', 'N4', 'N3', 'N2', 'N1')),
   kind text NOT NULL CHECK (kind IN ('editorial', 'list', 'derived')),
   approval approval NOT NULL,
@@ -292,9 +250,114 @@ CREATE TABLE level_candidate (
 CREATE INDEX level_candidate_item ON level_candidate (study_item_id);
 CREATE INDEX level_candidate_level ON level_candidate (level);
 
--- What search matches: every searchable text of a visible Study Item, after
--- overrides. src/read.ts searchTexts() is the same rule for the fake; the
--- contract tests hold the two together.
+CREATE TABLE level_process (
+  process text PRIMARY KEY,
+  version text NOT NULL,
+  provenance_id uuid NOT NULL REFERENCES provenance
+);
+
+CREATE TABLE computed_level (
+  record_id uuid PRIMARY KEY,
+  record_table text NOT NULL CHECK (record_table IN ('study_item', 'word', 'sentence', 'reading_passage')),
+  level text CHECK (level IN ('N5', 'N4', 'N3', 'N2', 'N1')),
+  unlevelled_word_count integer NOT NULL DEFAULT 0
+);
+CREATE INDEX computed_level_level ON computed_level (record_table, level);
+
+CREATE TABLE approval_decision (
+  id uuid PRIMARY KEY,
+  record_table text NOT NULL,
+  record_id uuid NOT NULL,
+  outcome text NOT NULL CHECK (outcome IN ('approved', 'rejected', 'escalated', 'retired')),
+  decider jsonb NOT NULL CHECK (decider->>'kind' IN ('reviewer', 'supervisor', 'derived')),
+  verdicts jsonb NOT NULL DEFAULT '[]',
+  reason text,
+  at timestamptz NOT NULL
+);
+CREATE INDEX approval_decision_record ON approval_decision (record_id, at);
+
+CREATE FUNCTION approval_decision_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'approval_decision is append-only';
+END $$;
+
+CREATE TRIGGER approval_decision_append_only BEFORE UPDATE OR DELETE ON approval_decision
+  FOR EACH ROW EXECUTE FUNCTION approval_decision_append_only();
+
+CREATE TABLE generation_request (
+  id uuid PRIMARY KEY,
+  target_id uuid NOT NULL,
+  kind text NOT NULL,
+  reason text NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  status text NOT NULL CHECK (status IN ('open', 'in review', 'done', 'failed'))
+);
+-- why: idempotent per (target, kind) while one is open
+CREATE UNIQUE INDEX generation_request_live ON generation_request (target_id, kind)
+  WHERE status IN ('open', 'in review');
+
+CREATE TABLE generation_run (
+  id uuid PRIMARY KEY,
+  request_id uuid NOT NULL REFERENCES generation_request,
+  model text NOT NULL,
+  prompt_template_version text NOT NULL,
+  inputs jsonb NOT NULL,
+  tokens integer NOT NULL,
+  cost double precision NOT NULL,
+  at timestamptz NOT NULL,
+  input_tokens integer,
+  output_tokens integer
+);
+
+CREATE TABLE queue_entry (
+  id uuid PRIMARY KEY,
+  reason text NOT NULL,
+  record_id uuid,
+  import_run_id uuid REFERENCES import_run,
+  generation_run_id uuid REFERENCES generation_run,
+  generation_request_id uuid REFERENCES generation_request,
+  detail jsonb,
+  resolved boolean NOT NULL DEFAULT false,
+  at timestamptz NOT NULL
+);
+CREATE INDEX queue_entry_open ON queue_entry (reason) WHERE NOT resolved;
+
+CREATE VIEW record_provenance AS
+  SELECT id AS record_id, provenance_id FROM study_item
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM word
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM word_form
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM word_reading
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM word_sense
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM japanese_explanation
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM sentence
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM reading_passage
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM example
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM example_answer
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM sentence_uses_word
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM sentence_demonstrates_grammar
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM passage_contains_sentence
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM grammar_relates_to
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM word_superseded_by
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM override
+  UNION ALL
+  SELECT id AS record_id, provenance_id FROM level_candidate;
+
+-- why: read.ts SEARCH_TEXTS is the same rule for the fake; the contract tests hold the two together
 CREATE VIEW search_text AS
 WITH applied AS (
   SELECT DISTINCT ON (record_id, field) record_id, field, value
@@ -303,19 +366,10 @@ WITH applied AS (
   ORDER BY record_id, field, id DESC
 ),
 base (study_item_id, record_id, field, value) AS (
-  SELECT word_id, id, 'text', to_jsonb(text) FROM word_form WHERE approval = 'approved' AND NOT retired
-  UNION ALL
-  SELECT word_id, id, 'text', to_jsonb(text) FROM word_reading WHERE approval = 'approved' AND NOT retired
-  UNION ALL
-  SELECT word_id, id, 'glosses', to_jsonb(glosses) FROM word_sense WHERE approval = 'approved' AND NOT retired
-  UNION ALL
   SELECT study_item_id, study_item_id, f.field, f.value
-  FROM kanji, LATERAL (VALUES
-    ('literal', to_jsonb(literal)), ('meanings', to_jsonb(meanings)),
-    ('onReadings', to_jsonb(on_readings)), ('kunReadings', to_jsonb(kun_readings))) f (field, value)
-  UNION ALL
-  SELECT study_item_id, study_item_id, f.field, f.value
-  FROM grammar_point, LATERAL (VALUES ('title', to_jsonb(title)), ('meaning', to_jsonb(meaning))) f (field, value)
+  FROM grammar_point, LATERAL (VALUES
+    ('title', to_jsonb(title)), ('meaning', to_jsonb(meaning)),
+    ('formTexts', (SELECT coalesce(jsonb_agg(form -> 'text'), '[]'::jsonb) FROM jsonb_array_elements(forms) AS form))) f (field, value)
 ),
 current AS (
   SELECT b.study_item_id, coalesce(a.value, b.value) AS value

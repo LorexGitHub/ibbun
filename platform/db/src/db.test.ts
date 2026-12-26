@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
@@ -152,29 +152,10 @@ describe("migrate and transaction, against Postgres", () => {
     expect(rows.map((r) => r.table_schema)).toEqual(["cram", "progress"]);
   });
 
-  it("counts a migration recorded under the project's old name as applied", async () => {
-    await db.$client.query("CREATE TABLE public.mojibun_migrations (id text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
-    await db.$client.query("INSERT INTO public.mojibun_migrations (id) VALUES ('old/1.sql')");
-    const m = migration("old/1.sql", "old", "CREATE TABLE never (id int)");
-    expect(await migrate(db.$client, [m, migration("old/2.sql", "old", "CREATE TABLE fresh (id int)")])).toEqual(["old/2.sql"]);
-    expect(await migrate(db.$client, [m])).toEqual([]);
-    await db.$client.query("DROP TABLE public.mojibun_migrations");
-  });
-
   it("applies nothing the second time", async () => {
     const m = migration("learner/1.sql", "learner", "CREATE TABLE accounts (id int)");
     expect(await migrate(db.$client, [m])).toEqual(["learner/1.sql"]);
     expect(await migrate(db.$client, [m])).toEqual([]);
-  });
-
-  it("rolls a failed migration back completely and names it", async () => {
-    const bad = migration("broken/1.sql", "broken", "CREATE TABLE half (id int); SELECT nope");
-    await expect(migrate(db.$client, [bad])).rejects.toThrow(/broken\/1\.sql/);
-    const { rows } = await db.$client.query("SELECT to_regclass('broken.half') AS t");
-    expect(rows[0].t).toBeNull();
-    expect(await migrate(db.$client, [migration("broken/1.sql", "broken", "CREATE TABLE half (id int)")])).toEqual([
-      "broken/1.sql",
-    ]);
   });
 
   it("commits a transaction that resolves and rolls back one that throws", async () => {
@@ -353,14 +334,11 @@ describe("the app role", () => {
     await expect(migrate(db.$client, [{ id: "x/1.sql", schema: 'a"; drop schema public; --', timestamp: "0", sql: "" }])).rejects.toThrow(/schema name/);
   });
 
-  it("reads and writes tables made before and after the grants, and cannot change the schema", async () => {
-    const grants = await readFile(new URL("../db/migrations/20261113120000_app_role.sql", import.meta.url), "utf8");
+  it("reads and writes the tables of every package, and cannot change the schema", async () => {
     const m = (id: string, schema: string, sql: string) => ({ id, schema, timestamp: "0", sql });
-    await migrate(db.$client, [
-      m("progress/1.sql", "progress", "CREATE TABLE before (id serial PRIMARY KEY, n int)"),
-      m("db/app_role.sql", "db", grants),
-      m("cram/1.sql", "cram", "CREATE TABLE after (id serial PRIMARY KEY, n int)"),
-    ]);
+    const table = (name: string) => `CREATE TABLE ${name} (id bigint GENERATED ALWAYS AS IDENTITY (CACHE 1) PRIMARY KEY, n int)`;
+    await migrate(db.$client, [m("progress/1.sql", "progress", table("before"))]);
+    await migrate(db.$client, [m("progress/1.sql", "progress", table("before")), m("cram/1.sql", "cram", table("after"))]);
     await asApp("INSERT INTO progress.before (n) VALUES (1)");
     await asApp("INSERT INTO cram.after (n) VALUES (2)");
     await asApp("UPDATE cram.after SET n = 3");

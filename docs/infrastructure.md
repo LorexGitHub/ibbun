@@ -9,7 +9,7 @@ The online database is decided but not built. [ADR 0030](adr/0030-aurora-dsql-as
 | | Decided (ADR 0030) | Built today |
 | --- | --- | --- |
 | Database | One Aurora DSQL cluster in eu-north-1 | `infra/modules/database` still describes Aurora Serverless v2, until [#551](https://github.com/LorexGitHub/ibbun/issues/551) |
-| Schema and migrations | Run on DSQL | Written for Postgres, with array columns and an advisory lock, until [#547](https://github.com/LorexGitHub/ibbun/issues/547) |
+| Schema and migrations | Run on DSQL | Written to DSQL's documented rules ([#547](https://github.com/LorexGitHub/ibbun/issues/547)) and run on local Postgres only, never on DSQL |
 | Content | Written straight to the online database, and visible once approved | `pnpm content:publish` copies approved content from the local database |
 | Recovery | Point-in-time recovery for 7 days | Aurora's automated backups, kept for 7 days |
 | Cost guard | Email when the database passes $5 in a month, action at $10, project limit at $20 | A $10 budget alert for the whole project and the $20 project limit, both set outside Terraform |

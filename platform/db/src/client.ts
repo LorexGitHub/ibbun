@@ -3,6 +3,7 @@ import { Signer } from "@aws-sdk/rds-signer";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { z } from "zod";
+import { retryConflicts } from "./conflict.ts";
 import { DatabaseUrl, parseOptions, parseTuningEnv } from "./env.ts";
 
 export type Db = NodePgDatabase & { $client: pg.Pool };
@@ -44,6 +45,12 @@ const iamAuth = (connectionString: string, region: string, sign: TokenSigner): p
   };
 };
 
+// why: a query outside a transaction is one of its own, so a conflict leaves nothing behind and it can always run again
+const retryingQueries = (pool: pg.Pool): pg.Pool => {
+  const query = pool.query.bind(pool) as (...args: unknown[]) => Promise<unknown>;
+  return Object.assign(pool, { query: (...args: unknown[]) => retryConflicts(() => query(...args)) });
+};
+
 export const createDb = (rawUrl: string, { signer = awsSigner, ...rawOptions }: DbOptions = {}): Db => {
   const urlParsed = DatabaseUrl.safeParse(rawUrl);
   if (!urlParsed.success) throw new Error(`invalid database URL: ${z.prettifyError(urlParsed.error)}`);
@@ -53,10 +60,12 @@ export const createDb = (rawUrl: string, { signer = awsSigner, ...rawOptions }: 
   // why: an explicit empty iamRegion turns IAM off even where DATABASE_IAM_REGION is set
   const region = rawOptions.iamRegion === undefined ? env.DATABASE_IAM_REGION : options.iamRegion || undefined;
   return drizzle(
-    new pg.Pool({
-      max: options.max ?? env.DATABASE_POOL_MAX ?? DEFAULT_POOL_MAX,
-      connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
-      ...(region ? iamAuth(connectionString, region, signer) : { connectionString }),
-    }),
+    retryingQueries(
+      new pg.Pool({
+        max: options.max ?? env.DATABASE_POOL_MAX ?? DEFAULT_POOL_MAX,
+        connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
+        ...(region ? iamAuth(connectionString, region, signer) : { connectionString }),
+      }),
+    ),
   );
 };

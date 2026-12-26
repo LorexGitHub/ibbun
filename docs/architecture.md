@@ -93,6 +93,9 @@ How slices interact:
 - **One Postgres schema per package**, for example `content_graph`, `progress`, `cram`.
 - **A slice may own private tables** in its schema. Once a second slice needs the data, the table moves into a core module.
 - **Migrations live in each package**, named with a timestamp prefix. The `db` runner collects them all and applies them in timestamp order, so two agents never edit the same migration file.
+- **Migrations must run on Aurora DSQL** ([ADR 0030](adr/0030-aurora-dsql-as-the-one-online-database.md)). The runner refuses a file that DSQL cannot run and says what to write instead, for example no array columns, no `DO` blocks, and new constraints as `NOT VALID`. It runs each schema change in its own transaction and saves its place after each statement, so an interrupted migration goes on where it stopped. If a statement fails, correct that statement or a later one and run it again; statements that already ran cannot be edited. The runner adds `ASYNC` to index builds on DSQL.
+- **A list goes in a `jsonb` column** when it is always read and written with its row. It gets its own table when something looks rows up by its elements.
+- **Conflicts:** DSQL ends one of two clashing transactions with SQLSTATE 40001. `transaction()` from `@ibbun/db` runs the whole transaction again, at most 6 times, so its body must reach the outside world only through `tx`: queue jobs, call services and send mail after it returns. Do not call `db.transaction` directly. Core code that a trial also loads in the browser imports it from `@ibbun/db/transaction`, because `@ibbun/db` brings in `pg`, which crashes there. Single queries are retried too.
 - **Transactions:** every core write function accepts an optional `tx`. Only slices open transactions; core never decides where one starts or ends.
 
 ## Registration

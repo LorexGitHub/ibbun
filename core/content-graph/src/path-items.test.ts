@@ -91,7 +91,7 @@ describe("pathItems, against Postgres", () => {
     await db.execute(sql`
       WITH entry AS (
         INSERT INTO content_graph.word (id, priority_tags, approval, retired, provenance_id)
-        SELECT gen_random_uuid(), '{}', 'approved', false, ${graph.provenance[0]!.id} FROM generate_series(1, ${DICTIONARY})
+        SELECT gen_random_uuid(), '[]', 'approved', false, ${graph.provenance[0]!.id} FROM generate_series(1, ${DICTIONARY})
         RETURNING id
       )
       INSERT INTO content_graph.word_form (id, word_id, position, text, approval, retired, provenance_id)

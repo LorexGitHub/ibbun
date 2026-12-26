@@ -1,6 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { ContentGraph } from "@ibbun/content-graph";
@@ -57,9 +55,9 @@ describe("a stored row that fails the schema", () => {
 
   it("is an error from the real store", async () => {
     const path = createLearningPath(pg.db, { contentGraph: graph, progress: createFakeProgress() });
-    for (const [seed, levels] of [["", "{N5}"], ["s", "{N5,N5}"], ["s", "{N9}"], ["s", "{N5:grammar_point}"]] as const) {
+    for (const [seed, levels] of [["", ["N5"]], ["s", ["N5", "N5"]], ["s", ["N9"]], ["s", ["N5:grammar_point"]], ["s", [5]]] as const) {
       const id = randomUUID();
-      await pg.db.execute(sql`INSERT INTO learning_path.learner_path (learner_id, seed, active_levels) VALUES (${id}, ${seed}, ${levels}::text[])`);
+      await pg.db.execute(sql`INSERT INTO learning_path.learner_path (learner_id, seed, active_levels) VALUES (${id}, ${seed}, ${JSON.stringify(levels)}::jsonb)`);
       await expect(path.activeLevels(id as LearnerId)).rejects.toThrow();
     }
   });
@@ -81,31 +79,5 @@ describe("a first read that races another writer", () => {
   it("falls back to its own seed's defaults when the row is still absent", async () => {
     const path = racing([null, null]);
     expect(await path.activeLevels(randomUUID() as LearnerId)).toEqual(["N5"]);
-  });
-});
-
-describe("the Active Levels migration", () => {
-  const pg = useLearningPathDb();
-  const migration = readFileSync(resolve(import.meta.dirname, "../db/migrations/20261201090000_learning_path_active_levels.sql"), "utf8");
-
-  it("rewrites saved Track keys, drops other types, and gives a Learner left with none N5", async () => {
-    await pg.db.execute(sql`ALTER TABLE learning_path.learner_path RENAME COLUMN active_levels TO active_tracks`);
-    const saved: Record<string, string[]> = {
-      grammar: ["N5:grammar_point", "N5:kanji", "N3:grammar_point"],
-      unordered: ["unlevelled:grammar_point", "N1:grammar_point", "N4:grammar_point"],
-      dropped: ["N5:kanji", "N4:word", "N2:listening_clip"],
-      empty: [],
-    };
-    const ids = Object.fromEntries(Object.keys(saved).map((name) => [name, randomUUID()]));
-    for (const [name, keys] of Object.entries(saved)) {
-      await pg.db.execute(sql`INSERT INTO learning_path.learner_path (learner_id, seed, active_tracks) VALUES (${ids[name]!}, 's', ${`{${keys.join(",")}}`}::text[])`);
-    }
-    await pg.db.execute(sql.raw(`SET search_path TO learning_path; ${migration}`));
-    const rows = await pg.db.execute<{ learner_id: string; active_levels: string[] }>(sql`SELECT learner_id, active_levels FROM learning_path.learner_path`);
-    const levels = (name: string) => rows.rows.find((r) => r.learner_id === ids[name])!.active_levels;
-    expect(levels("grammar")).toEqual(["N5", "N3"]);
-    expect(levels("unordered")).toEqual(["N4", "N1", "unlevelled"]);
-    expect(levels("dropped")).toEqual(["N5"]);
-    expect(levels("empty")).toEqual(["N5"]);
   });
 });
