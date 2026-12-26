@@ -1,87 +1,51 @@
 import { describe, expect, it } from "vitest";
-import { SNAPSHOT, tanosSource } from "./index.ts";
-import { LEVELS, fileOf, parseKanjiLevels } from "./parse.ts";
+import { SNAPSHOT, readKanjiLevels, tanosSource } from "./index.ts";
 
-const row = (kanji: string, id: number) =>
-  `<tr><td><a class="nounderline" href="/jlpt/skills/kanji/sentences/?kanjiid=${id}">${kanji} </a></td><td><a href="x"> ニチ </a></td><td><a href="x"> ひ </a></td><td><a href="x">day</a></td></tr>`;
-const page = (...kanji: string[]) =>
-  `<html><title>JLPT kanji list</title><table><tr><th>Kanji</th><th>Onyomi</th><th>Kunyomi</th><th>English</th></tr>\n${kanji.map((k, i) => row(k, i)).join("\n")}\n</table></html>`;
-const FILLER = { N5: "あ", N4: "い", N3: "う", N2: "え", N1: "お" };
-type Pages = Partial<Record<(typeof LEVELS)[number], string[]>>;
-const lists = (pages: Pages) => LEVELS.map((level) => ({ name: fileOf(level), text: page(...(pages[level] ?? [FILLER[level]])) }));
-const parse = (pages: Pages) => {
-  const lines: string[] = [];
-  return { records: parseKanjiLevels(lists(pages), (l) => lines.push(l)), lines };
-};
-const withN1 = (text: string) => () => parseKanjiLevels([...lists({}).slice(0, 4), { name: "n1.html", text }], () => {});
+const lists = { N5: "日一", N4: "会", N3: "政", N2: "堤", N1: "𠮟" };
 
-describe("parseKanjiLevels", () => {
-  it("gives each listed Kanji its level, easiest list first", () => {
-    const { records } = parse({ N5: ["日", "一"], N4: ["会"], N3: ["政"], N2: ["堤"], N1: ["亜"] });
-    expect(records).toEqual([
+describe("readKanjiLevels", () => {
+  it("gives each listed Kanji its level, easiest list first, also outside the BMP", () => {
+    expect(readKanjiLevels(lists)).toEqual([
       { key: "日", level: "N5" },
       { key: "一", level: "N5" },
       { key: "会", level: "N4" },
       { key: "政", level: "N3" },
       { key: "堤", level: "N2" },
-      { key: "亜", level: "N1" },
+      { key: "𠮟", level: "N1" },
     ]);
   });
 
-  it("keeps the easiest level for a Kanji on two lists and reports each collision", () => {
-    const { records, lines } = parse({ N5: ["日"], N4: ["会"], N3: ["会"], N2: ["日"] });
-    expect(records).toEqual([
-      { key: "日", level: "N5" },
-      { key: "会", level: "N4" },
-      { key: "お", level: "N1" },
-    ]);
-    expect(lines).toEqual(["会 is also listed at N3: kept N4", "日 is also listed at N2: kept N5"]);
+  it("refuses a Kanji on two lists", () => {
+    expect(() => readKanjiLevels({ ...lists, N1: "日" })).toThrow("must not repeat a Kanji");
   });
 
-  it("is quiet when a Kanji repeats within one list", () => {
-    const { records, lines } = parse({ N5: ["日", "日"] });
-    expect(records.filter((r) => r.key === "日")).toEqual([{ key: "日", level: "N5" }]);
-    expect(lines).toEqual([]);
-  });
-
-  it("fails the whole run on a missing file", () => {
-    expect(() => parseKanjiLevels(lists({}).slice(0, 4), () => {})).toThrow(/no n1\.html/);
-  });
-
-  it("fails on a page with no Kanji rows, so a changed page cannot half-apply", () => {
-    expect(withN1("<html>gone</html>")).toThrow(/n1\.html lists no Kanji/);
-  });
-
-  it("fails on a first cell that is not exactly one character", () => {
-    expect(withN1(page("日本"))).toThrow(/n1\.html row #1 \("日本"\) is not one character/);
-    expect(withN1(page(""))).toThrow(/is not one character/);
-  });
-
-  it("accepts a Kanji outside the BMP", () => {
-    expect(parse({ N1: ["𠮟"] }).records).toContainEqual({ key: "𠮟", level: "N1" });
+  it("refuses an empty list, a missing list and anything that is not a Kanji", () => {
+    expect(() => readKanjiLevels({ ...lists, N4: "" })).toThrow("must hold only Kanji");
+    expect(() => readKanjiLevels({ ...lists, N4: "会 う" })).toThrow("must hold only Kanji");
+    expect(() => readKanjiLevels({ ...lists, N4: undefined })).toThrow("kanji-levels.json");
   });
 });
 
 describe("tanosSource", () => {
-  const respond = (body: string, status = 200) => new Response(body, { status });
-
-  it("takes the archive snapshot as the one version and downloads the five pages from it", async () => {
-    const calls: string[] = [];
-    const source = tanosSource((async (url: string | URL | Request) => (calls.push(String(url)), respond(page("日")))) as typeof fetch, () => {});
+  it("holds the whole list of the one archive snapshot", async () => {
+    const source = tanosSource();
     expect(source.dataset).toBe("tanos");
     expect(await source.latest()).toBe(SNAPSHOT);
-    expect(calls).toEqual([]);
-    const files = await source.download(SNAPSHOT);
-    expect(files.map((f) => f.name)).toEqual(["n5.html", "n4.html", "n3.html", "n2.html", "n1.html"]);
-    expect(calls).toEqual([5, 4, 3, 2, 1].map((n) => `https://web.archive.org/web/${SNAPSHOT}id_/http://www.tanos.co.uk/jlpt/jlpt${n}/kanji/`));
-    expect(source.parse(files)).toEqual([{ key: "日", level: "N5" }]);
+    const records = await source.parse(await source.download(SNAPSHOT));
+    const count = (level: string) => records.filter((r) => r.level === level).length;
+    expect(["N5", "N4", "N3", "N2", "N1"].map(count)).toEqual([79, 166, 367, 367, 1232]);
+    expect(records).toContainEqual({ key: "食", level: "N5" });
+    expect(records).toContainEqual({ key: "会", level: "N4" });
   });
 
-  it("refuses a version it does not hold", async () => {
-    await expect(tanosSource((async () => respond("")) as typeof fetch, () => {}).download("2026")).rejects.toThrow(/only the 20200117222855 snapshot/);
+  it("keeps the list it holds as the raw file", async () => {
+    const [file, ...others] = await tanosSource().download(SNAPSHOT);
+    expect(others).toEqual([]);
+    expect(readKanjiLevels(JSON.parse(new TextDecoder().decode(file!.bytes)))).toHaveLength(2211);
   });
 
-  it("fails when the archive answers with an error", async () => {
-    await expect(tanosSource((async () => respond("no", 503)) as typeof fetch, () => {}).download(SNAPSHOT)).rejects.toThrow(/503/);
+  it("reads the same list when the kept raw files are the archive's old pages", async () => {
+    const records = await tanosSource().parse([{ name: "n5.html", bytes: new TextEncoder().encode("<html></html>") }]);
+    expect(records).toHaveLength(2211);
   });
 });

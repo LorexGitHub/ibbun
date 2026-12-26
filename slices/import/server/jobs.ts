@@ -28,7 +28,7 @@ export const refreshes = ({ SUDACHI_URL = "http://localhost:8000" }: { SUDACHI_U
   { source: kanjidicSource(download) as Source, cron: "0 12 * * *", monthly: true, home: "lambda" },
   { source: tatoebaSource(createSudachiNlp({ url: SUDACHI_URL }), download) as Source, cron: "0 12 * * 6,0", monthly: false, home: "fargate" },
   { source: yomitanSource(download) as Source, cron: "0 8 * * 1", monthly: false, home: "lambda" },
-  { source: tanosSource(download) as Source, cron: "0 13 * * *", monthly: false, home: "lambda" },
+  { source: tanosSource() as Source, cron: "0 13 * * *", monthly: false, home: "lambda" },
 ];
 
 const DAILY_STALENESS_CHECK = "0 7 * * *";

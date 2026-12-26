@@ -9,7 +9,7 @@ Decided in [#23](https://github.com/LorexGitHub/ibbun/issues/23). Terms follow [
 | JMdict, KANJIDIC2 (+ KRADFILE) | jmdict-simplified release (published every Monday) | Monthly, first Monday of the month | EDRDG licence: web dictionary servers must update at least monthly |
 | Tatoeba sentences, translations, `jpn_indices` | `downloads.tatoeba.org/exports` (Saturday 06:30 UTC) | Weekly, after the export | Sentence corrections and author credits |
 | yomitan-jlpt-vocab (Tanos Words → JMdict) | GitHub release | Checked weekly, applied only on a new release | Word Level Candidates ([jlpt-levels.md](jlpt-levels.md)) |
-| Tanos kanji lists | Wayback Machine snapshot `20200117222855` (tanos.co.uk is gone) | Once: tried daily until KANJIDIC2 is in, then never again | Kanji Level Candidates ([jlpt-levels.md](jlpt-levels.md)) |
+| Tanos kanji lists | In the repo, extracted from Wayback Machine snapshot `20200117222855` (tanos.co.uk is gone, and web.archive.org refuses Node) | Once: tried daily until KANJIDIC2 is in, then never again | Kanji Level Candidates ([jlpt-levels.md](jlpt-levels.md)) |
 
 Refreshes run as scheduled `worker` jobs (SQS) owned by the `import` slice. No human starts them.
 

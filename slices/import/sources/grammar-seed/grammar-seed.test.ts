@@ -7,7 +7,7 @@ import type { GrammarSources } from "./download.ts";
 import { downloadGrammarSources } from "./download.ts";
 import { japaneseTitle, parseHanabira } from "./hanabira.ts";
 import { grammarSeedJob, runGrammarSeed, type GrammarSeedDeps } from "./index.ts";
-import { parseTanos } from "./tanos.ts";
+import { readTanosPoints } from "./tanos.ts";
 import { withOffsets } from "./tokens.ts";
 
 const entry = (title: string, formation = "Noun + が + いちばん", examples = [{ jp: "寿司が一番好きです。", romaji: "x", en: "I like sushi the most." }]) => ({
@@ -60,17 +60,18 @@ describe("parseHanabira", () => {
   });
 });
 
-describe("parseTanos", () => {
-  const html = `<table><tr><td><a class="nounderline" href="/jlpt/skills/grammar/sentences/?grammarid=535">です</a></td></tr>
-<tr><td><a href="/x/?grammarid=538">に/へ</a></td></tr><tr><td><a href="/x?grammarid=9">A &amp; B</a></td></tr>
-<a href="/other">not grammar</a></table>`;
+describe("readTanosPoints", () => {
+  const point = { key: "535", level: "N5", title: "です" };
 
-  it("reads each linked grammar id and pattern, decoding entities, and nothing else", () => {
-    expect(parseTanos("N5", html)).toEqual([
-      { key: "535", level: "N5", title: "です" },
-      { key: "538", level: "N5", title: "に/へ" },
-      { key: "9", level: "N5", title: "A & B" },
-    ]);
+  it("reads each point", () => {
+    expect(readTanosPoints([point])).toEqual([point]);
+  });
+
+  it("refuses a repeated key, a blank title, an unknown level and an empty list", () => {
+    expect(() => readTanosPoints([point, point])).toThrow("must not repeat a key");
+    expect(() => readTanosPoints([{ ...point, title: " " }])).toThrow("title");
+    expect(() => readTanosPoints([{ ...point, level: "N6" }])).toThrow("level");
+    expect(() => readTanosPoints([])).toThrow("tanos-points.json");
   });
 });
 
@@ -90,7 +91,7 @@ const sources: GrammarSources = {
   hanabiraCommit: "abc123",
   tanosSnapshot: "2020",
   hanabira: parseHanabira("N5", JSON.stringify([entry("A が いちばん～ (A ga ichiban～)"), entry("ます", "V-ます")])),
-  tanos: parseTanos("N5", '<a href="/x?grammarid=1">～がいちばん</a>'),
+  tanos: [{ key: "1", level: "N5", title: "～がいちばん" }],
 };
 
 const world = () => {
@@ -214,31 +215,31 @@ describe("downloadGrammarSources", () => {
   const level = (n: string) => JSON.stringify([entry(`点${n}`)]);
   const answer = (url: string): Response => {
     if (url.startsWith(`https://raw.githubusercontent.com/tristcoil/hanabira.org-japanese-content/${COMMIT}/grammar_json/`)) return new Response(level(url.match(/_(N\d)_/)![1]!));
-    if (url.startsWith("https://web.archive.org/web/2020id_/http://www.tanos.co.uk/jlpt/jlpt")) return new Response(`<a href="/x?grammarid=${url.match(/jlpt(\d)/)![1]}">語</a>`);
     return new Response("nope", { status: 404 });
   };
 
-  it("reads the five hanabira level files at the reviewed commit and the five Tanos level pages", async () => {
+  it("reads the five hanabira level files at the reviewed commit and the Tanos points without asking the Wayback Machine", async () => {
     const urls: string[] = [];
     const got = await downloadGrammarSources(async (input) => (urls.push(String(input)), answer(String(input))));
     expect(got.hanabiraCommit).toBe(COMMIT);
     expect(got.hanabira.map((p) => [p.level, p.title])).toEqual([["N5", "点N5"], ["N4", "点N4"], ["N3", "点N3"], ["N2", "点N2"], ["N1", "点N1"]]);
-    expect(got.tanos.map((e) => [e.level, e.key])).toEqual([["N5", "5"], ["N4", "4"], ["N3", "3"], ["N2", "2"], ["N1", "1"]]);
-    expect(urls.some((u) => u.includes("usage"))).toBe(false);
+    expect(["N5", "N4", "N3", "N2", "N1"].map((l) => got.tanos.filter((e) => e.level === l).length)).toEqual([40, 50, 63, 63, 71]);
+    expect(got.tanos[0]).toEqual({ key: "535", level: "N5", title: "です" });
+    expect(urls).toHaveLength(5);
   });
 
-  it("asks again when the Wayback Machine drops a request or answers 503", async () => {
+  it("asks again when GitHub drops a request or answers 503", async () => {
     const asked = new Map<string, number>();
     const got = await downloadGrammarSources(async (input) => {
       const url = String(input);
       const nth = (asked.get(url) ?? 0) + 1;
       asked.set(url, nth);
-      if (url.includes("jlpt5") && nth === 1) throw new TypeError("fetch failed");
-      if (url.includes("jlpt4") && nth < 3) return new Response("busy", { status: 503 });
+      if (url.includes("_N5_") && nth === 1) throw new TypeError("fetch failed");
+      if (url.includes("_N4_") && nth < 3) return new Response("busy", { status: 503 });
       return answer(url);
     });
-    expect(got.tanos.map((e) => e.key)).toEqual(["5", "4", "3", "2", "1"]);
-    expect([...asked.values()].sort()).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 2, 3]);
+    expect(got.hanabira.map((p) => p.level)).toEqual(["N5", "N4", "N3", "N2", "N1"]);
+    expect([...asked.values()].sort()).toEqual([1, 1, 1, 2, 3]);
   });
 
   it("gives up after the third try, with the last failure", async () => {
@@ -255,9 +256,5 @@ describe("downloadGrammarSources", () => {
     let tries = 0;
     await expect(downloadGrammarSources(async (input) => (String(input).includes("_N5_") ? (tries++, new Response("", { status: 404 })) : answer(String(input))))).rejects.toThrow("404");
     expect(tries).toBe(1);
-  });
-
-  it("fails when a page is missing", async () => {
-    await expect(downloadGrammarSources(async (input) => (String(input).includes("jlpt1") ? new Response("", { status: 404 }) : answer(String(input))))).rejects.toThrow("404");
   });
 });
