@@ -32,7 +32,7 @@ const matchAfterGap = (pattern: MatcherPattern, p: number, gap: number, tokens: 
   return -1;
 };
 
-export const patternsOf = (rule: MatcherRule): MatcherPattern[] => [rule.pattern, ...(rule.or ?? [])];
+export const patternsOf = (rule: MatcherRule): MatcherPattern[] => [rule.pattern, ...(rule.or ? rule.or : [])];
 
 export const matchRule = (rule: MatcherRule, tokens: readonly Token[]): Span[] =>
   tokens.flatMap((first, i) => {
