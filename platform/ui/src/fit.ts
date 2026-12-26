@@ -26,8 +26,12 @@ export const useFit = <E extends HTMLElement>() => {
     refit();
     const resized = new ResizeObserver(refit);
     resized.observe(box.parentElement!);
-    void document.fonts?.ready.then(refit);
-    return () => resized.disconnect();
+    // why: fonts.ready can resolve before a slow stylesheet has added its fonts; loadingdone fires for each late one.
+    document.fonts?.addEventListener("loadingdone", refit);
+    return () => {
+      resized.disconnect();
+      document.fonts?.removeEventListener("loadingdone", refit);
+    };
   });
   return ref;
 };
