@@ -1,17 +1,21 @@
-output "endpoint" {
-  value = aws_rds_cluster.database.endpoint
+locals {
+  endpoint = aws_cloudformation_stack.database.outputs["Endpoint"]
 }
 
 output "url" {
   description = "DATABASE_URL for the app. No password: it signs in with an IAM token."
-  value       = "postgres://${var.app_role}@${aws_rds_cluster.database.endpoint}:5432/${var.database_name}"
+  value       = "postgres://ibbun_app@${local.endpoint}:5432/postgres"
 }
 
-output "connect_arn" {
-  description = "The resource for the API's `rds-db:connect` permission."
-  value       = "arn:aws:rds-db:${data.aws_vpc.default.region}:${split(":", aws_rds_cluster.database.arn)[4]}:dbuser:${aws_rds_cluster.database.cluster_resource_id}/${var.app_role}"
+output "admin_url" {
+  description = "DATABASE_URL for migrations, run with the migration role."
+  value       = "postgres://admin@${local.endpoint}:5432/postgres"
 }
 
-output "master_password_parameter" {
-  value = aws_ssm_parameter.master_password.name
+output "cluster_arn" {
+  value = aws_cloudformation_stack.database.outputs["Arn"]
+}
+
+output "migrate_role_arn" {
+  value = aws_iam_role.migrate.arn
 }

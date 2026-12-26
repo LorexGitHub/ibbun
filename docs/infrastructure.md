@@ -4,15 +4,15 @@ The AWS stack is Terraform, in `infra/` ([ADR 0018](adr/0018-terraform-for-the-a
 
 ## Decided and built
 
-The online database is decided but not built. [ADR 0030](adr/0030-aurora-dsql-as-the-one-online-database.md) chose Aurora DSQL without a trial, so nothing about it has been measured.
+The online database is Aurora DSQL ([ADR 0030](adr/0030-aurora-dsql-as-the-one-online-database.md)). It was chosen without a trial, and it is written in Terraform but nothing about it has been measured.
 
-| | Decided (ADR 0030) | Built today |
+| | Decided (ADR 0030) | In the code today |
 | --- | --- | --- |
-| Database | One Aurora DSQL cluster in eu-north-1 | `infra/modules/database` still describes Aurora Serverless v2, until [#551](https://github.com/LorexGitHub/ibbun/issues/551) |
+| Database | One Aurora DSQL cluster in eu-north-1 | `infra/modules/database`, with deletion protection. Check AWS or the Terraform state for whether it is applied |
 | Schema and migrations | Run on DSQL | Written to DSQL's documented rules ([#547](https://github.com/LorexGitHub/ibbun/issues/547)) and run on local Postgres only, never on DSQL |
 | Content | Written straight to the online database, and visible once approved | `pnpm content:publish` copies approved content from the local database |
-| Recovery | Point-in-time recovery for 7 days | Aurora's automated backups, kept for 7 days |
-| Cost guard | Email when the database passes $5 in a month, action at $10, project limit at $20 | A $10 budget alert for the whole project and the $20 project limit, both set outside Terraform |
+| Recovery | Point-in-time recovery for 7 days | `RecoveryPeriodInDays = 7` on the cluster |
+| Cost guard | Email when the database passes $5 in a month, action at $10, project limit at $20 | A budget on the DSQL service that emails at $5 and $10. A $10 budget for the whole project and the $20 project limit are set outside Terraform |
 
 The rest of this page describes what is built.
 
@@ -22,7 +22,7 @@ The rest of this page describes what is built.
 | --- | --- |
 | `infra/bootstrap` | The S3 bucket for every stage's Terraform state. Applied once by hand, with local state. |
 | `infra/showcase` | The showcase stage. Its state is `showcase/terraform.tfstate` in that bucket, locked with an S3 lock file. |
-| `infra/modules/database` | Aurora Serverless v2 for PostgreSQL, in the default VPC, with IAM authentication. To be replaced by Aurora DSQL (#551). |
+| `infra/modules/database` | The Aurora DSQL cluster (a CloudFormation stack, because `aws_dsql_cluster` cannot set the recovery period), the migration role, and the cost emails. |
 | `infra/modules/storage` | The web bucket. |
 | `infra/modules/api` | The API Lambda, its `AWS_IAM` function URL, its role, and the `AUTH_SECRET` SSM parameter. |
 | `infra/modules/cdn` | CloudFront: the web bucket by default, `/api/*` to the function URL (signed with origin access control), and the viewer-IP and single-page functions. |
@@ -31,11 +31,12 @@ The region is eu-north-1. Terraform takes the API bundle and the web build as in
 
 ## Deploy the showcase stage
 
-These steps still create Aurora Serverless v2, which ADR 0030 replaces. Do not deploy the stage before #551 is done.
+Read the plan before applying. The first apply of this module destroys the old Aurora database, its backups and its master password parameter. A stopped Aurora cluster cannot be deleted: wait until it is running.
 
-From the repository root, with AWS credentials for the project in the environment:
+From the repository root, with AWS credentials for the project in the environment and the address for the cost emails in `TF_VAR_cost_email` (never commit it):
 
 ```sh
+pnpm gen                              # writes the slice list the apps import
 pnpm stack:build:api                  # bundles apps/api/src/lambda.ts into apps/api/dist/lambda
 cd infra/showcase
 terraform init
@@ -47,9 +48,21 @@ pnpm stack:deploy:web                 # builds the web app in showcase mode, upl
 
 `stack:deploy:web` reads the bucket and distribution from `terraform output` in `infra/showcase`. The browser reads `SHOWCASE=1` at build time, which the script sets.
 
-Run `pnpm db:migrate` against Aurora with the owner's password (the SSM parameter named by the database module's `master_password_parameter` output) before the first request, and publish the content ([#284](https://github.com/LorexGitHub/ibbun/issues/284)); the database is empty until then. Open Cost Explorer after the first day.
+Migrate before the first request. The database is empty until then, and `DATABASE_APP_ROLE_ARN` is what lets the API sign in. In Git Bash, from the repository root:
 
-To remove the stage, run `terraform destroy` in `infra/showcase`.
+```sh
+(
+  out() { terraform -chdir=infra/showcase output -raw "$1"; }
+  export DATABASE_URL="$(out database_admin_url)" DATABASE_APP_ROLE_ARN="$(out api_role_arn)" DATABASE_IAM_REGION=eu-north-1
+  read -r id secret token <<< "$(aws sts assume-role --role-arn "$(out database_migrate_role_arn)" --role-session-name migrate \
+    --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
+  AWS_ACCESS_KEY_ID="$id" AWS_SECRET_ACCESS_KEY="$secret" AWS_SESSION_TOKEN="$token" pnpm db:migrate --online
+)
+```
+
+The migration role can do one thing: sign in to this cluster as `admin`. The API's role can only sign in as `ibbun_app`, which reads and writes rows and cannot change the schema. Loading content is [#552](https://github.com/LorexGitHub/ibbun/issues/552). Open Cost Explorer after the first day.
+
+To remove the stage, first turn off the cluster's deletion protection, then run `terraform destroy` in `infra/showcase`.
 
 ## Run the app locally
 

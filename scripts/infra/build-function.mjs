@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { build } from "esbuild";
@@ -24,10 +24,6 @@ const relativeAliases = {
     }
   },
 };
-
-// why: @ibbun/db reads ../certs from its own module, and Lambda's handler is app/index.handler, so certs/ sits beside app/.
-mkdirSync(resolve(out, "certs"), { recursive: true });
-copyFileSync(resolve(import.meta.dirname, "../../platform/db/certs/rds-global-bundle.pem"), resolve(out, "certs/rds-global-bundle.pem"));
 
 await build({
   entryPoints: [resolve(app, "src/lambda.ts")],

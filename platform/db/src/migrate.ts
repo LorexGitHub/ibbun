@@ -14,7 +14,7 @@ const CREATED_BY_ANOTHER = ["23505", "42P06", "42P07", "42710"];
 
 type Parsed = Migration & { statements: Statement[] };
 type Progress = { done: number; done_digest: string; running_digest: string | null };
-type Session = { client: pg.PoolClient; lock: MigrationLock; dialect: Dialect };
+type Session = { client: pg.PoolClient; lock: MigrationLock; dialect: Dialect; appRoleArn?: string };
 
 const digest = (statements: Statement[]) => createHash("sha256").update(JSON.stringify(statements.map((s) => s.text))).digest("hex");
 
@@ -159,7 +159,7 @@ const apply = async (session: Session, migration: Parsed) => {
 
 const applyPending = async (session: Session, migrations: Parsed[], create: (statement: string) => Promise<void>) => {
   const run = (statement: string) => retryConflicts(() => session.client.query(statement));
-  await createAppRole(run, create, session.dialect);
+  await createAppRole(run, create, session.dialect, session.appRoleArn);
   const done = await appliedIds(session.client);
   const pending = migrations.filter((m) => !done.has(m.id));
   for (const schema of new Set(pending.map((m) => m.schema))) await createSchema(run, create, schema);
@@ -171,7 +171,9 @@ const applyPending = async (session: Session, migrations: Parsed[], create: (sta
   return pending.map((m) => m.id);
 };
 
-export const migrate = async (pool: pg.Pool, migrations: Migration[], { lockWaitMs = LOCK_WAIT_MS } = {}): Promise<string[]> => {
+type MigrateOptions = { lockWaitMs?: number; appRoleArn?: string };
+
+export const migrate = async (pool: pg.Pool, migrations: Migration[], { lockWaitMs = LOCK_WAIT_MS, appRoleArn }: MigrateOptions = {}): Promise<string[]> => {
   const parsed = migrations.map(parse);
   const client = await pool.connect();
   // why: two first runs can create the same object at once, and Postgres then fails one of them even with IF NOT EXISTS
@@ -190,7 +192,7 @@ export const migrate = async (pool: pg.Pool, migrations: Migration[], { lockWait
     const lock = await lockMigrations(client, lockWaitMs);
     try {
       const onDsql = (await client.query("SELECT to_regclass('sys.jobs') AS jobs")).rows[0].jobs !== null;
-      return await applyPending({ client, lock, dialect: onDsql ? "dsql" : "postgres" }, parsed, create);
+      return await applyPending({ client, lock, dialect: onDsql ? "dsql" : "postgres", appRoleArn }, parsed, create);
     } finally {
       await lock.release().catch(() => undefined);
     }

@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CONNECT_TIMEOUT_MS, type TokenSigner } from "./client.ts";
-import { parseCliArgs, parseDbEnv } from "./env.ts";
+import { parseCliArgs, parseDbEnv, parseMigrateEnv } from "./env.ts";
 import { collectMigrations, createDb, migrate, parseMigrationFile, transaction, workspacePackageDirs, type Db } from "./index.ts";
 import { startTestPostgres, type TestPostgres } from "./testing.ts";
 
@@ -177,48 +177,68 @@ describe("createDb", () => {
 
   const poolOptions = (db: Db) => db.$client.options as typeof db.$client.options & { password?: unknown };
 
-  it("with an IAM region, signs a fresh token for every new connection and verifies TLS against the RDS CA", async () => {
+  const dsqlUrl = "postgres://ibbun_app@abc.dsql.eu-north-1.on.aws:5432/postgres";
+
+  it("with an IAM region, signs a fresh token for every new connection and verifies TLS against the public CAs", async () => {
     const targets: unknown[] = [];
     const signer: TokenSigner = async (target) => {
       targets.push(target);
       return `token-${targets.length}`;
     };
-    const db = createDb("postgres://ibbun_app@cluster.example.eu-central-1.rds.amazonaws.com:5432/ibbun", {
-      iamRegion: "eu-central-1",
-      signer,
-    });
+    const db = createDb(dsqlUrl, { iamRegion: "eu-north-1", signer });
     const password = poolOptions(db).password as () => Promise<string>;
     expect(await password()).toBe("token-1");
     expect(await password()).toBe("token-2");
-    expect(targets[0]).toEqual({
-      hostname: "cluster.example.eu-central-1.rds.amazonaws.com",
-      port: 5432,
-      username: "ibbun_app",
-      region: "eu-central-1",
-    });
-    const ssl = poolOptions(db).ssl as { ca: string; rejectUnauthorized: boolean };
-    expect(ssl.rejectUnauthorized).toBe(true);
-    expect(ssl.ca).toContain("BEGIN CERTIFICATE");
+    expect(targets[0]).toEqual({ hostname: "abc.dsql.eu-north-1.on.aws", username: "ibbun_app", region: "eu-north-1" });
+    expect(poolOptions(db).ssl).toEqual({ rejectUnauthorized: true });
+    await db.$client.end();
+  });
+
+  it("with an IAM region, replaces a connection before DSQL closes it at one hour", async () => {
+    const db = createDb(dsqlUrl, { iamRegion: "eu-north-1" });
+    const lifetime = db.$client.options.maxLifetimeSeconds!;
+    expect(lifetime).toBeGreaterThan(0);
+    expect(lifetime).toBeLessThan(3600);
+    await db.$client.end();
+  });
+
+  it.each([
+    ["admin", "DbConnectAdmin"],
+    ["ibbun_app", "DbConnect"],
+  ])("signs %s in to DSQL with a %s token that expires in minutes", async (user, action) => {
+    vi.stubEnv("AWS_ACCESS_KEY_ID", "test");
+    vi.stubEnv("AWS_SECRET_ACCESS_KEY", "test");
+    const db = createDb(`postgres://${user}@abc.dsql.eu-north-1.on.aws/postgres`, { iamRegion: "eu-north-1" });
+    const token = new URL(`https://${await (poolOptions(db).password as () => Promise<string>)()}`);
+    expect(token.hostname).toBe("abc.dsql.eu-north-1.on.aws");
+    expect(token.searchParams.get("Action")).toBe(action);
+    expect(Number(token.searchParams.get("X-Amz-Expires"))).toBeLessThanOrEqual(900);
     await db.$client.end();
   });
 
   it("with an IAM region, connects with the token even though the URL has no password", async () => {
-    const db = createDb("postgres://ibbun_app@cluster.example.eu-central-1.rds.amazonaws.com:5432/ibbun", {
-      iamRegion: "eu-central-1",
-      signer: async () => "token",
-    });
+    const db = createDb(dsqlUrl, { iamRegion: "eu-north-1", signer: async () => "token" });
     const client = new pg.Client(db.$client.options) as unknown as { password: () => Promise<string>; user: string; host: string; port: number; database: string };
     expect(await client.password()).toBe("token");
-    expect([client.user, client.host, client.port, client.database]).toEqual(["ibbun_app", "cluster.example.eu-central-1.rds.amazonaws.com", 5432, "ibbun"]);
+    expect([client.user, client.host, client.port, client.database]).toEqual(["ibbun_app", "abc.dsql.eu-north-1.on.aws", 5432, "postgres"]);
+    await db.$client.end();
+  });
+
+  it.each([
+    ["", 5432],
+    [":6543", 6543],
+  ])("with an IAM region, connects to the port in the URL %j or else 5432", async (inUrl, port) => {
+    const db = createDb(`postgres://ibbun_app@abc.dsql.eu-north-1.on.aws${inUrl}/postgres`, { iamRegion: "eu-north-1" });
+    expect(db.$client.options.port).toBe(port);
     await db.$client.end();
   });
 
   it("takes the IAM region from DATABASE_IAM_REGION", async () => {
     vi.stubEnv("DATABASE_IAM_REGION", "eu-central-1");
-    const targets: { port: number }[] = [];
-    const db = createDb("postgres://ibbun_app@h/ibbun", { signer: async (target) => (targets.push(target), "t") });
+    const targets: { region: string }[] = [];
+    const db = createDb("postgres://ibbun_app@h/postgres", { signer: async (target) => (targets.push(target), "t") });
     expect(await (poolOptions(db).password as () => Promise<string>)()).toBe("t");
-    expect(targets[0]!.port).toBe(5432);
+    expect(targets[0]!.region).toBe("eu-central-1");
     const off = createDb("postgres://ibbun:ibbun@h/ibbun", { iamRegion: "" });
     expect(poolOptions(off).password).toBeUndefined();
     await Promise.all([db.$client.end(), off.$client.end()]);
@@ -232,7 +252,7 @@ describe("createDb", () => {
     await db.$client.end();
   });
 
-  it("waits long enough for a paused Aurora to resume", async () => {
+  it("waits long enough for an idle cluster to wake", async () => {
     const db = createDb("postgres://ibbun:ibbun@localhost/ibbun");
     expect(db.$client.options.connectionTimeoutMillis).toBe(CONNECT_TIMEOUT_MS);
     expect(CONNECT_TIMEOUT_MS).toBeGreaterThanOrEqual(20_000);
@@ -280,6 +300,20 @@ describe("createDb", () => {
     const db = createDb("postgres://x:x@localhost/x");
     expect(db.$client.options.max).toBe(10);
     await db.$client.end();
+  });
+});
+
+describe("parseMigrateEnv", () => {
+  const good = { DATABASE_URL: "postgres://admin@h/postgres" };
+  const arn = "arn:aws:iam::123456789012:role/ibbun-showcase-api";
+
+  it("takes the IAM role the app signs in with", () => {
+    expect(parseMigrateEnv({ ...good, DATABASE_APP_ROLE_ARN: arn })).toEqual({ ...good, DATABASE_APP_ROLE_ARN: arn });
+    expect(parseMigrateEnv(good)).toEqual(good);
+  });
+
+  it.each(["", "ibbun-api", "arn:aws:iam::123456789012:user/x", `${arn}' ; DROP ROLE ibbun_app; --`])("rejects DATABASE_APP_ROLE_ARN=%j", (value) => {
+    expect(() => parseMigrateEnv({ ...good, DATABASE_APP_ROLE_ARN: value })).toThrow(/DATABASE_APP_ROLE_ARN/);
   });
 });
 
