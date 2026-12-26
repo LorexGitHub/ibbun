@@ -35,6 +35,10 @@ describe("Grammar Point pools", () => {
     expect(keys).not.toContain("hanabira:N4:69");
   });
 
+  it("cover the studyable N3 Grammar Points of the published hanabira list", () => {
+    expect(Object.keys(POINTS).filter((key) => key.startsWith("hanabira:N3:"))).toHaveLength(103);
+  });
+
   it("use no example sentence for two points", () => {
     const examples = Object.values(POINTS).flatMap((pool) => [...new Set(pool.examples)]);
     expect(examples.filter((example, i) => examples.indexOf(example) !== i)).toEqual([]);
