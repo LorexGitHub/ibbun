@@ -27,28 +27,22 @@ export type Store = {
 const matches = (row: object, where: object) =>
   Object.entries(where).every(([key, value]) => (row as Record<string, unknown>)[key] === value);
 
-const memoryVersions = (graph: Graph): Pick<Store, "version" | "versions" | "bumpVersion" | "forceBumpVersion"> => ({
-  version: async (recordId) => graph.recordVersion.find((r) => r.recordId === recordId)?.version ?? 1,
-  versions: async (recordIds) => {
-    const result = new Map(recordIds.map((id) => [id, 1]));
-    for (const row of graph.recordVersion) if (result.has(row.recordId)) result.set(row.recordId, row.version);
-    return result;
-  },
-  bumpVersion: async (recordId, expectedVersion) => {
+const memoryVersions = (graph: Graph): Pick<Store, "version" | "versions" | "bumpVersion" | "forceBumpVersion"> => {
+  const current = (recordId: string) => graph.recordVersion.find((r) => r.recordId === recordId)?.version ?? 1;
+  const bump = (recordId: string) => {
+    const version = current(recordId) + 1;
     const row = graph.recordVersion.find((r) => r.recordId === recordId);
-    const current = row?.version ?? 1;
-    if (current !== expectedVersion) return false;
-    if (row) row.version = current + 1;
-    else graph.recordVersion.push({ recordId, version: 2 });
-    return true;
-  },
-  forceBumpVersion: async (recordId) => {
-    const row = graph.recordVersion.find((r) => r.recordId === recordId);
-    if (row) return ++row.version;
-    graph.recordVersion.push({ recordId, version: 2 });
-    return 2;
-  },
-});
+    if (row) row.version = version;
+    else graph.recordVersion.push({ recordId, version });
+    return version;
+  };
+  return {
+    version: async (recordId) => current(recordId),
+    versions: async (recordIds) => new Map(recordIds.map((id) => [id, current(id)])),
+    bumpVersion: async (recordId, expectedVersion) => current(recordId) === expectedVersion && bump(recordId) > 0,
+    forceBumpVersion: async (recordId) => bump(recordId),
+  };
+};
 
 export const memoryStore = (graph: Graph): Store => {
   const store: Store = {
