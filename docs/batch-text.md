@@ -8,7 +8,7 @@ Batches are unique to each Learner, because order is shuffled per Learner ([lear
 
 ## When a Batch Text comes
 
-- **Trigger:** the Nth completed Learn batch since the Learner's last trigger. A batch is completed when its quiz passes. A Learn now batch counts like any other. The count lives in `progress`.
+- **Trigger:** the Nth completed Learn batch since the Learner's last trigger. A batch is completed when its quiz passes. A Learn now batch counts like any other. The count lives in `progress` (`learn_batches`), and starts at 0 for a Learner who studied before it existed.
 - **N** is the Learner preference `batchTextEvery`: **3** (default) or **5** ([accounts.md](accounts.md#learner-preferences)). A change applies to the count already running: a Learner already at or past the new N triggers on the next completed batch.
 - A batch that does not trigger ends on Today, with no text.
 - **The text set** covers every Grammar Point of the N batches. One trigger makes one or more Batch Texts.
@@ -21,7 +21,9 @@ More than 5 Grammar Points in one text makes forced, error-prone sentences ([ADR
 2. **Keep a batch together.** The points are taken batch by batch, in the order the Learner learned them, and cut where a text is full. A batch is split only where a cut falls inside it.
 3. **Fit one Setting.** A situation tag is the situation a Grammar Point needs, as given to the prompt ([Prompt recipe](#prompt-recipe)), and each tag fits a set of Settings (config). Where several groupings keep batches together equally well, take the one in which each text's tags fit one Setting best. A split batch gives up the points that fit the other text's Setting best.
 
-The grouping is one pure function, `groupBatchTextPoints(batches, tagsFor)`, in core `content-graph` next to the job contract, because `learn` calls it and can't import a slice. It returns each text's Grammar Point IDs in reading order. Its tests check the sizes for `T` from 1 to 25, and that no Grammar Point is dropped or repeated.
+Step 3 is not built yet: the situation tags live in `content-generation`, which `learn` can't import, so ties are cut with the longer texts first.
+
+The grouping is one pure function, `groupBatchTextPoints(batches)`, in core `content-graph` next to the job contract, because `learn` calls it and can't import a slice. It returns each text's Grammar Point IDs in reading order. Its tests check the sizes for `T` from 1 to 25, and that no Grammar Point is dropped or repeated.
 
 Each text has its own level: the hardest level among **its** Grammar Points, with Unlevelled counting as the hardest.
 
@@ -50,6 +52,7 @@ A text costs about $0.005 ($0.0033 for Kimi, $0.0016 for the review), so about $
 |---|---|---|
 | The passage, its Sentences and their links | `content-graph`, as a Reading Passage | Shared content, never deleted. Its Sentences can become Examples elsewhere, but only through their own approval |
 | The **Batch Text** record: Learner, JLPT Level (or Unlevelled), the text's Grammar Point IDs, the trigger it belongs to, the passage ID, its Confidence, and when it was read | `progress` | Learner data, so it stays out of the Content Graph. Additive change; `progress` → `content-graph` IDs is already allowed. A text with no read time is Unread |
+| Completed Learn batches: Learner, the points quizzed, time, and when they triggered | `progress` | Learner data. A batch with no trigger time counts toward the next set |
 | Lookups: Learner, text, the Word or Grammar Point opened, time | `progress` | Learner data, not Reviews |
 | Comprehension Marks: Learner, text, Grammar Point, ✓ or ✗, time | `progress` | Learner data, not Reviews |
 
