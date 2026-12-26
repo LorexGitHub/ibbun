@@ -5,7 +5,7 @@ import type { BatchTextGenerate } from "@ibbun/content-graph/jobs";
 import type { Jobs } from "@ibbun/jobs";
 import { learnersIn } from "@ibbun/learner/memory";
 import { learningPathIn } from "@ibbun/learning-path/memory";
-import { progressIn, textsIn } from "@ibbun/progress/memory";
+import { learnBatchesIn, progressIn, textsIn } from "@ibbun/progress/memory";
 import type { Memory } from "@ibbun/shared";
 import type { TrialContext, TrialPart } from "@ibbun/slice";
 import { createLearnApi } from "../server/learn-api.ts";
@@ -34,6 +34,7 @@ export const createTrialPart = async ({ memory, sessions }: TrialContext): Promi
         learningPath: learningPathIn(memory),
         jobs: cannedTexts(memory, now),
         texts: textsIn(memory),
+        learnBatches: learnBatchesIn(memory),
         now,
       }),
     ),

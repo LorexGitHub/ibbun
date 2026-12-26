@@ -1,12 +1,13 @@
 import type { Progress } from "@ibbun/progress";
 import type { LearnerId, StudyItemId } from "@ibbun/shared";
-import type { CompleteRequest, SkipRequest } from "../contract.ts";
+import type { CompleteRequest, CompleteResponse, SkipRequest } from "../contract.ts";
+import type { Cadence } from "./cadence.ts";
 import { gradeQuiz, recordQuiz, type Refusal } from "./complete.ts";
 import type { Teacher } from "./teach.ts";
 
 export type { Refusal };
 
-export const createActions = ({ teacher, progress, now }: { teacher: Teacher; progress: Progress; now: () => Date }) => {
+export const createActions = ({ teacher, progress, cadence, now }: { teacher: Teacher; progress: Progress; cadence: Cadence; now: () => Date }) => {
   const skip = async (learnerId: LearnerId, request: SkipRequest): Promise<{ studyItemId: StudyItemId } | { refusal: Refusal }> => {
     const { studyItemId, now: learnNow } = request;
     if (!(await teacher.isTaught(studyItemId))) return { refusal: { status: 404, message: "no such Study Item" } };
@@ -15,11 +16,12 @@ export const createActions = ({ teacher, progress, now }: { teacher: Teacher; pr
     return { studyItemId };
   };
 
-  const complete = async (learnerId: LearnerId, request: CompleteRequest): Promise<{ recorded: number } | { refusal: Refusal }> => {
+  const complete = async (learnerId: LearnerId, request: CompleteRequest): Promise<CompleteResponse | { refusal: Refusal }> => {
     const checked = await gradeQuiz(teacher.locate, request.answers);
     if ("refusal" in checked) return checked;
     await recordQuiz(progress, learnerId, checked.graded, now(), request.now === true);
-    return { recorded: checked.graded.length };
+    const learned = [...new Set(checked.graded.map((g) => g.answer.studyItemId))];
+    return { recorded: checked.graded.length, story: await cadence.completed(learnerId, learned) };
   };
 
   return { skip, complete };

@@ -2,7 +2,7 @@ import type { JlptLevel } from "@ibbun/shared";
 import { z } from "zod";
 import { parsed } from "../server/parsed.ts";
 import { levelQuery } from "@ibbun/ui";
-import { Batch, BatchTextStart, BatchTextStatus, CompleteResponse, LookupView, State, type CompleteRequest, type Level } from "../contract.ts";
+import { Batch, BatchTextStatus, CompleteResponse, LookupView, State, type CompleteRequest, type CompleteResponse as Completed, type Level } from "../contract.ts";
 
 const BASE = "/api/learn";
 
@@ -27,8 +27,7 @@ export type LearnApi = {
   now: (studyItemId: string) => Promise<Batch>;
   saveLevels: (levels: Level[]) => Promise<State>;
   skip: (studyItemId: string, now?: boolean) => Promise<void>;
-  complete: (request: CompleteRequest) => Promise<number>;
-  startText: (studyItemIds: string[]) => Promise<boolean>;
+  complete: (request: CompleteRequest) => Promise<Completed>;
   text: (studyItemIds: string[]) => Promise<BatchTextStatus>;
   markRead: (textId: string) => Promise<void>;
   lookUp: (wordId: string) => Promise<LookupView>;
@@ -40,8 +39,7 @@ export const learnApi: LearnApi = {
   now: async (studyItemId) => parsed(Batch, await call(`/now/${encodeURIComponent(studyItemId)}`)),
   saveLevels: async (levels) => parsed(State, await send("PUT", "/levels", { levels })),
   skip: async (studyItemId, now) => void (await send("POST", "/skip", { studyItemId, now })),
-  complete: async (request) => parsed(CompleteResponse, await send("POST", "/complete", request)).recorded,
-  startText: async (studyItemIds) => parsed(BatchTextStart, await send("POST", "/batch-text", { studyItemIds })).enqueued,
+  complete: async (request) => parsed(CompleteResponse, await send("POST", "/complete", request)),
   text: async (studyItemIds) => parsed(BatchTextStatus, await call(`/batch-text?ids=${encodeURIComponent(studyItemIds.join(","))}`)),
   markRead: async (textId) => void (await send("POST", "/batch-text/read", { textId })),
   lookUp: async (wordId) => parsed(LookupView, await send("POST", "/lookups", { wordId })),

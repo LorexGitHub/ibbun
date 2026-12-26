@@ -1,16 +1,13 @@
 import { Hono } from "hono";
 import { createAuthGuards, type AuthEnv, type SessionResolver } from "@ibbun/auth";
 import type { ContentGraph } from "@ibbun/content-graph";
-import { BatchTextGenerate } from "@ibbun/content-graph/jobs";
 import type { Jobs } from "@ibbun/jobs";
 import type { Learners } from "@ibbun/learner";
 import type { LearningPath } from "@ibbun/learning-path";
-import type { Progress, Texts } from "@ibbun/progress";
-import { isShowcase, StudyItemId, type JlptLevel, type LearnerId } from "@ibbun/shared";
+import type { LearnBatches, Progress, Texts } from "@ibbun/progress";
+import { StudyItemId, type JlptLevel, type LearnerId } from "@ibbun/shared";
 import {
-  BATCH_TEXT_LIMIT_24H,
   BatchTextQuery,
-  BatchTextRequest,
   CompleteRequest,
   LevelChange,
   LevelQuery,
@@ -24,7 +21,8 @@ import {
 import { createNowIds } from "../learn-now/now.ts";
 import { parseBody, parseParam, parseQuery } from "./input.ts";
 import { createActions, type Refusal } from "./actions.ts";
-import { batchLevel, lookupView, sameItems, textView } from "./reading.ts";
+import { createCadence } from "./cadence.ts";
+import { lookupView, sameItems, textView } from "./reading.ts";
 import { createTeacher } from "./teach.ts";
 
 export type LearnDeps = {
@@ -35,16 +33,22 @@ export type LearnDeps = {
   learningPath: LearningPath;
   jobs: Pick<Jobs, "enqueue">;
   texts: Texts;
+  learnBatches: LearnBatches;
   now: () => Date;
 };
 
-export const createLearnApi = ({ sessions, contentGraph, progress, learners, learningPath, jobs, texts, now }: LearnDeps) => {
+export const createLearnApi = ({ sessions, contentGraph, progress, learners, learningPath, jobs, texts, learnBatches, now }: LearnDeps) => {
   const { requireLearner } = createAuthGuards(sessions);
   const teacher = createTeacher(contentGraph);
+  const cadence = createCadence({ contentGraph, learners, learnBatches, texts, jobs, now });
 
   const state = async (learnerId: LearnerId): Promise<State> => {
-    const [activeLevels, { batchSize }] = await Promise.all([learningPath.activeLevels(learnerId), learners.preferences(learnerId)]);
-    return { activeLevels, batchSize };
+    const [activeLevels, { batchSize }, nextText] = await Promise.all([
+      learningPath.activeLevels(learnerId),
+      learners.preferences(learnerId),
+      cadence.next(learnerId),
+    ]);
+    return { activeLevels, batchSize, nextText };
   };
 
   const batchOf = async (learnerId: LearnerId, ids: StudyItemId[]): Promise<Batch> => {
@@ -67,7 +71,7 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
     return "refusal" in ids ? ids : batchOf(learnerId, ids);
   };
 
-  const { skip, complete } = createActions({ teacher, progress, now });
+  const { skip, complete } = createActions({ teacher, progress, cadence, now });
 
   return new Hono<AuthEnv>()
     .use(requireLearner())
@@ -82,16 +86,6 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
     .get("/batch", async (c) => {
       const query = parseQuery(c, LevelQuery);
       return "reject" in query ? query.reject : c.json(await batch(c.get("learner").learnerId, query.data.level));
-    })
-    .post("/batch-text", async (c) => {
-      const request = await parseBody(c, BatchTextRequest);
-      if ("reject" in request) return request.reject;
-      const { learnerId } = c.get("learner");
-      const { studyItemIds } = request.data;
-      const limited = (await texts.countLast24h(learnerId, "batch", now())) >= BATCH_TEXT_LIMIT_24H;
-      if (isShowcase(process.env.SHOWCASE) || limited || (await textOf(learnerId, studyItemIds))) return c.json({ enqueued: false });
-      await jobs.enqueue(BatchTextGenerate, { learnerId, level: await batchLevel(contentGraph, studyItemIds), itemIds: studyItemIds });
-      return c.json({ enqueued: true });
     })
     .get("/batch-text", async (c) => {
       const { learnerId } = c.get("learner");
@@ -137,6 +131,6 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
       const request = await parseBody(c, CompleteRequest);
       if ("reject" in request) return request.reject;
       const done = await complete(c.get("learner").learnerId, request.data);
-      return "refusal" in done ? c.json({ message: done.refusal.message }, done.refusal.status) : c.json({ recorded: done.recorded });
+      return "refusal" in done ? c.json({ message: done.refusal.message }, done.refusal.status) : c.json(done);
     });
 };
