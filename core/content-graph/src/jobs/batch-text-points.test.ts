@@ -1,6 +1,6 @@
 import type { StudyItemId } from "@ibbun/shared";
 import { describe, expect, it } from "vitest";
-import { groupBatchTextPoints } from "@ibbun/content-graph/jobs";
+import { groupBatchTextPoints } from "./batch-text-points.ts";
 
 const point = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}` as StudyItemId;
 const batchesOf = (...sizes: number[]) => {

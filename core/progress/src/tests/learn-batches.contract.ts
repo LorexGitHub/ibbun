@@ -47,6 +47,13 @@ export const learnBatchesContract = (make: () => Promise<LearnBatches>) => {
       expect(await sets(batches, l)).toEqual([ids.slice(1)]);
     });
 
+    it("compares a quiz with the last batch only, so points learned again later count", async () => {
+      const batches = await make();
+      const [l, first, second] = [learner(), points(2), points(2)];
+      for (const [i, studyItemIds] of [first, second, second, first].entries()) await batches.complete({ learnerId: l, studyItemIds, at: hour(i) });
+      expect(await sets(batches, l)).toEqual([first, second, first]);
+    });
+
     it("rejects a batch that is empty, repeats a point, is too big, has no offset or an unknown key", async () => {
       const batches = await make();
       const [l, [id]] = [learner(), points(1)];

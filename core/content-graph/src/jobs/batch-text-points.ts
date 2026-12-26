@@ -25,5 +25,5 @@ export const groupBatchTextPoints = (batches: readonly (readonly StudyItemId[])[
     });
   }
   const ends = best[larger]!;
-  return ends.map((end, i) => points.slice(ends[i - 1] ?? 0, end));
+  return ends.map((end, i) => points.slice(ends[i - 1], end));
 };

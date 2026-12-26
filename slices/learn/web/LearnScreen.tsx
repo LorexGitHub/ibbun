@@ -66,7 +66,6 @@ export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: Le
   const saveLevels = (levels: Level[]) => api.saveLevels(levels).then(load, (e: Error) => setFailed(e.message));
   const finished = (tally: Tally, story: StoryStart) => {
     setEnded({ tally, story });
-    setStarted(false);
     setNow(null);
     setLoaded(null);
     void load();
