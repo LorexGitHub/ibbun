@@ -9,3 +9,7 @@ output "function_arn" {
 output "function_url" {
   value = aws_lambda_function_url.api.function_url
 }
+
+output "role_arn" {
+  value = aws_iam_role.api.arn
+}

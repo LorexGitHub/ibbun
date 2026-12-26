@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { Signer } from "@aws-sdk/rds-signer";
+import { DsqlSigner } from "@aws-sdk/dsql-signer";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { z } from "zod";
@@ -10,7 +9,7 @@ export type Db = NodePgDatabase & { $client: pg.Pool };
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export type DbOrTx = Db | Tx;
 
-export type TokenSigner = (target: { hostname: string; port: number; username: string; region: string }) => Promise<string>;
+export type TokenSigner = (target: { hostname: string; username: string; region: string }) => Promise<string>;
 
 export type DbOptions = {
   max?: number;
@@ -18,30 +17,29 @@ export type DbOptions = {
   signer?: TokenSigner;
 };
 
-// why: a paused Aurora Serverless v2 takes about 15 s to accept a connection
+// why: an idle cluster, or a paused Aurora Serverless v2, can take many seconds to accept a connection
 const DEFAULT_POOL_MAX = 10;
 export const CONNECT_TIMEOUT_MS = 30_000;
+// why: seconds; DSQL closes a connection after 60 minutes
+const DSQL_CONNECTION_LIFETIME_S = 55 * 60;
 
-const awsSigner: TokenSigner = (target) => new Signer(target).getAuthToken();
-
-const rdsCa = () => readFileSync(new URL("../certs/rds-global-bundle.pem", import.meta.url), "utf8");
+const awsSigner: TokenSigner = ({ hostname, username, region }) => {
+  const signer = new DsqlSigner({ hostname, region });
+  return username === "admin" ? signer.getDbConnectAdminAuthToken() : signer.getDbConnectAuthToken();
+};
 
 // why: pg parses a connectionString over the rest of the config, and a URL without a password gives `password: ""`, which would replace the token
 const iamAuth = (connectionString: string, region: string, sign: TokenSigner): pg.PoolConfig => {
   const url = new URL(connectionString);
-  const target = {
-    hostname: url.hostname,
-    port: Number(url.port || 5432),
-    username: decodeURIComponent(url.username),
-    region,
-  };
+  const target = { hostname: url.hostname, username: decodeURIComponent(url.username), region };
   return {
     host: target.hostname,
-    port: target.port,
+    port: Number(url.port || 5432),
     user: target.username,
     database: decodeURIComponent(url.pathname.slice(1)),
     password: () => sign(target),
-    ssl: { ca: rdsCa(), rejectUnauthorized: true },
+    ssl: { rejectUnauthorized: true },
+    maxLifetimeSeconds: DSQL_CONNECTION_LIFETIME_S,
   };
 };
 

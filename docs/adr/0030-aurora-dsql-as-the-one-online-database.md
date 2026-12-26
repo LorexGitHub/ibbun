@@ -62,4 +62,4 @@ The list prices in eu-north-1 are $9.50 per million DPUs and $0.36 per GB-month,
 - Restoring to an earlier time creates a new cluster, and also rolls back Learner progress if the app switches to it.
 - Authoring on shared content needs an internet connection.
 - A problem that only DSQL shows can surface late, after the code has been changed for it. The first real check is when a cluster exists.
-- Terraform still describes Aurora Serverless v2 until [#551](https://github.com/LorexGitHub/ibbun/issues/551) replaces it. [infrastructure.md](../infrastructure.md) keeps what is decided apart from what is built.
+- Terraform describes the cluster since [#551](https://github.com/LorexGitHub/ibbun/issues/551). [infrastructure.md](../infrastructure.md) keeps what is decided apart from what is built.

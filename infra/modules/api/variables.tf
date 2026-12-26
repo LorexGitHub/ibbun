@@ -17,7 +17,7 @@ variable "database_url" {
   type = string
 }
 
-variable "database_connect_arn" {
+variable "database_cluster_arn" {
   type = string
 }
 

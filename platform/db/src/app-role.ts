@@ -5,13 +5,12 @@ type Create = (statement: string) => Promise<void>;
 
 const ROLE = "ibbun_app";
 
-export const createAppRole = async (run: Run, create: Create, dialect: Dialect): Promise<void> => {
-  const signsInWithIam = (await run("SELECT 1 FROM pg_roles WHERE rolname = 'rds_iam'")).rows.length > 0;
-  // why: only a local or CI Postgres gets a password; Aurora and DSQL sign in with IAM tokens
-  const password = signsInWithIam || dialect === "dsql" ? "" : ` PASSWORD '${ROLE}'`;
+export const createAppRole = async (run: Run, create: Create, dialect: Dialect, iamRole?: string): Promise<void> => {
+  // why: only a local or CI Postgres gets a password; DSQL signs in with IAM tokens
+  const password = dialect === "dsql" ? "" : ` PASSWORD '${ROLE}'`;
   // why: roles belong to the whole server, so another database may have made this one
   if (!(await run(`SELECT 1 FROM pg_roles WHERE rolname = '${ROLE}'`)).rows.length) await create(`CREATE ROLE ${ROLE} WITH LOGIN${password}`);
-  if (signsInWithIam) await run(`GRANT rds_iam TO ${ROLE}`);
+  if (dialect === "dsql" && iamRole) await run(`AWS IAM GRANT ${ROLE} TO '${iamRole}'`);
 };
 
 export const createSchema = async (run: Run, create: Create, schema: string): Promise<void> => {

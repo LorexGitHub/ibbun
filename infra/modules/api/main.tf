@@ -68,7 +68,7 @@ resource "aws_iam_role_policy" "api" {
         Resource  = "*"
         Condition = { StringEquals = { "kms:ViaService" = "ssm.${data.aws_region.current.region}.amazonaws.com" } }
       },
-      { Effect = "Allow", Action = ["rds-db:connect"], Resource = var.database_connect_arn },
+      { Effect = "Allow", Action = ["dsql:DbConnect"], Resource = var.database_cluster_arn },
     ]
   })
 }
@@ -82,7 +82,7 @@ resource "aws_lambda_function" "api" {
   runtime          = "nodejs24.x"
   architectures    = ["arm64"]
   memory_size      = 512
-  # A request after Aurora paused waits about 15 s for it to resume (ADR 0015).
+  # The first request to an idle database is slower.
   timeout = 30
 
   environment {

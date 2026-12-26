@@ -25,6 +25,8 @@ const TuningEnv = z.strictObject({
   DATABASE_IAM_REGION: IamRegion.optional(),
 });
 const DbEnv = TuningEnv.extend({ DATABASE_URL: DatabaseUrl });
+const IamRoleArn = z.string().max(2048).regex(/^arn:aws:iam::\d{12}:role\/[\w+=,.@/-]+$/, "must be an IAM role ARN");
+const MigrateEnv = DbEnv.extend({ DATABASE_APP_ROLE_ARN: IamRoleArn.optional() });
 
 export type DbEnv = z.infer<typeof DbEnv>;
 
@@ -41,6 +43,8 @@ const parseEnv = <S extends z.ZodType & { shape: object }>(schema: S, env: NodeJ
 };
 
 export const parseDbEnv = (env: NodeJS.ProcessEnv): DbEnv => parseEnv(DbEnv, env);
+
+export const parseMigrateEnv = (env: NodeJS.ProcessEnv) => parseEnv(MigrateEnv, env);
 
 export const parseTuningEnv = (env: NodeJS.ProcessEnv) => parseEnv(TuningEnv, env);
 

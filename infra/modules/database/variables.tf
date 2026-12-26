@@ -3,36 +3,12 @@ variable "name" {
   type        = string
 }
 
-variable "engine_version" {
-  type    = string
-  default = "17.11"
-}
-
-variable "database_name" {
-  type    = string
-  default = "ibbun"
-}
-
-variable "owner_role" {
-  description = "The master user, which owns the schema and runs migrations."
+variable "cost_email" {
+  description = "Gets an email when the database passes $5 and $10 in a month. Pass it as TF_VAR_cost_email; never commit it."
   type        = string
-  default     = "ibbun"
-}
-
-variable "app_role" {
-  description = "The role the app connects as, with IAM tokens."
-  type        = string
-  default     = "ibbun_app"
-}
-
-# Each ACU-hour costs $0.14. The cap keeps a runaway query from scaling up the bill.
-variable "max_acu" {
-  type    = number
-  default = 2
-}
-
-variable "password_version" {
-  description = "Bump to generate and set a new master password."
-  type        = number
-  default     = 1
+  sensitive   = true
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.cost_email))
+    error_message = "cost_email must be one email address."
+  }
 }
