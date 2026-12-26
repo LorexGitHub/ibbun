@@ -27,6 +27,29 @@ export type Store = {
 const matches = (row: object, where: object) =>
   Object.entries(where).every(([key, value]) => (row as Record<string, unknown>)[key] === value);
 
+const memoryVersions = (graph: Graph): Pick<Store, "version" | "versions" | "bumpVersion" | "forceBumpVersion"> => ({
+  version: async (recordId) => graph.recordVersion.find((r) => r.recordId === recordId)?.version ?? 1,
+  versions: async (recordIds) => {
+    const result = new Map(recordIds.map((id) => [id, 1]));
+    for (const row of graph.recordVersion) if (result.has(row.recordId)) result.set(row.recordId, row.version);
+    return result;
+  },
+  bumpVersion: async (recordId, expectedVersion) => {
+    const row = graph.recordVersion.find((r) => r.recordId === recordId);
+    const current = row?.version ?? 1;
+    if (current !== expectedVersion) return false;
+    if (row) row.version = current + 1;
+    else graph.recordVersion.push({ recordId, version: 2 });
+    return true;
+  },
+  forceBumpVersion: async (recordId) => {
+    const row = graph.recordVersion.find((r) => r.recordId === recordId);
+    if (row) return ++row.version;
+    graph.recordVersion.push({ recordId, version: 2 });
+    return 2;
+  },
+});
+
 export const memoryStore = (graph: Graph): Store => {
   const store: Store = {
     rows: async (name, where = {}) => graph[name].filter((row) => matches(row, where)).map((row) => structuredClone(row)) as never,
@@ -52,26 +75,7 @@ export const memoryStore = (graph: Graph): Store => {
       const rows = graph[name] as unknown as { id: string }[];
       for (let at = rows.length - 1; at >= 0; at--) if (ids.includes(rows[at]!.id)) rows.splice(at, 1);
     },
-    version: async (recordId) => graph.recordVersion.find((r) => r.recordId === recordId)?.version ?? 1,
-    versions: async (recordIds) => {
-      const result = new Map(recordIds.map((id) => [id, 1]));
-      for (const row of graph.recordVersion) if (result.has(row.recordId)) result.set(row.recordId, row.version);
-      return result;
-    },
-    bumpVersion: async (recordId, expectedVersion) => {
-      const row = graph.recordVersion.find((r) => r.recordId === recordId);
-      const current = row?.version ?? 1;
-      if (current !== expectedVersion) return false;
-      if (row) row.version = current + 1;
-      else graph.recordVersion.push({ recordId, version: 2 });
-      return true;
-    },
-    forceBumpVersion: async (recordId) => {
-      const row = graph.recordVersion.find((r) => r.recordId === recordId);
-      if (row) return ++row.version;
-      graph.recordVersion.push({ recordId, version: 2 });
-      return 2;
-    },
+    ...memoryVersions(graph),
     atomically: async (work) => {
       const before = structuredClone(graph);
       try {

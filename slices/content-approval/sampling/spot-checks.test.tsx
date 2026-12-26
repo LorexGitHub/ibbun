@@ -1,6 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { loadSpotChecks, queueReReview, resumeKind, sendVerdict, SpotChecksScreen, type KindReport, type SampleItem } from "./spot-checks.tsx";
+import { loadSpotChecks, queueReReview, resumeKind, sendVerdict, submitVerdict, SpotChecksScreen, type KindReport, type SampleItem } from "./spot-checks.tsx";
 import { routes } from "../web.tsx";
 
 const kind = (over: Partial<KindReport> = {}): KindReport => ({ kind: "example", paused: false, calibrationLeft: 0, sampled: 10, errorRate: 0.1, ...over });
@@ -87,6 +87,16 @@ describe("spot-check requests", () => {
     expect(await loadSpotChecks(reply(200, { kinds: [kind()], samples: [sample()] }))).toMatchObject({ samples: [{ id: "11111111-1111-4111-8111-111111111111" }] });
     expect((await loadSpotChecks(reply(403))).error).toBe("Supervisors only.");
     expect((await loadSpotChecks(reply(500))).error).toBe("Could not load the spot-checks.");
+  });
+
+  it("shows why a verdict was refused, on the reloaded list", async () => {
+    const list = { kinds: [kind()], samples: [sample()] };
+    const answering = (status: number, body: unknown) =>
+      vi.fn(async (url: string) => (url.endsWith("/verdict") ? new Response(JSON.stringify(body), { status }) : new Response(JSON.stringify(list)))) as unknown as typeof fetch;
+    const submit = (status: number, body: unknown) => submitVerdict(sample(), "reject", "", answering(status, body));
+    expect(await submit(409, { message: "example x changed since it was loaded" })).toMatchObject({ error: "example x changed since it was loaded", samples: [{ id: sample().id }] });
+    expect((await submit(500, "oops")).error).toBe("Could not save the verdict.");
+    expect((await submit(200, {})).error).toBeUndefined();
   });
 
   it("posts a verdict with its note, only when there is one", async () => {

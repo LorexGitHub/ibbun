@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { z } from "zod";
 import { Button, Card, Pill, State } from "@ibbun/ui";
 import { QueuedWire, readWire, SpotChecksWire, type KindReport, type SampleItem } from "../src/wire.ts";
 
@@ -165,11 +166,13 @@ export const queueReReview = async (filter: ReReviewFilter, send: typeof fetch =
   return body ? body.queued : null;
 };
 
-const verdictError = async (response: Response): Promise<string> => {
-  const body: unknown = await response.json().catch(() => undefined);
-  return body && typeof body === "object" && "message" in body && typeof body.message === "string"
-    ? body.message
-    : "Could not save the verdict.";
+const Refusal = z.strictObject({ message: z.string().min(1).max(2000) });
+
+export const submitVerdict = async (sample: SampleItem, verdict: "confirm" | "reject", note: string, send: typeof fetch = fetch): Promise<Loaded> => {
+  const response = await sendVerdict(sample.id, verdict, note, sample.versions, send);
+  const refusal = response.ok ? undefined : await readWire(response, Refusal);
+  const next = await loadSpotChecks(send);
+  return response.ok ? next : { ...next, error: refusal?.message ?? "Could not save the verdict." };
 };
 
 export const SpotChecksRoute = () => {
@@ -181,12 +184,7 @@ export const SpotChecksRoute = () => {
     <SpotChecksScreen
       {...loaded}
       queued={queued}
-      onVerdict={async (sample, verdict, note) => {
-        const response = await sendVerdict(sample.id, verdict, note, sample.versions);
-        const error = response.ok ? undefined : await verdictError(response);
-        const next = await loadSpotChecks();
-        setLoaded(error ? { ...next, error } : next);
-      }}
+      onVerdict={async (sample, verdict, note) => setLoaded(await submitVerdict(sample, verdict, note))}
       onResume={async (kind) => {
         await resumeKind(kind);
         await refresh();

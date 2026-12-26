@@ -4,7 +4,7 @@ import type { Progress } from "@ibbun/progress";
 import { tokenise } from "../../src/passages.ts";
 import type { BatchTextDraft } from "./draft.ts";
 
-export const checkBatchText = async (a: Authoring, nlp: Nlp, progress: Progress, draft: BatchTextDraft, versions?: Map<string, number>): Promise<Failure[]> => {
+export const checkBatchText = async (a: Authoring, nlp: Nlp, progress: Progress, draft: BatchTextDraft, versions: Map<string, number>): Promise<Failure[]> => {
   const sentences = await tokenise(a, nlp, draft.lines, versions);
   const known = new Set<string>(await progress.known(draft.learnerId));
   const unchecked = draft.unruled
