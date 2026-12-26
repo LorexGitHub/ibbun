@@ -26,9 +26,15 @@ variable "region" {
   default = "eu-north-1"
 }
 
+variable "cost_email" {
+  type      = string
+  sensitive = true
+}
+
 module "database" {
-  source = "../modules/database"
-  name   = "ibbun-showcase"
+  source     = "../modules/database"
+  name       = "ibbun-showcase"
+  cost_email = var.cost_email
 }
 
 module "storage" {
@@ -42,7 +48,7 @@ module "api" {
   build_dir            = "${path.root}/../../apps/api/dist/lambda"
   ssm_path             = "/ibbun-showcase/app"
   database_url         = module.database.url
-  database_connect_arn = module.database.connect_arn
+  database_cluster_arn = module.database.cluster_arn
 }
 
 module "cdn" {
@@ -76,4 +82,17 @@ output "web_bucket" {
 
 output "database_url" {
   value = module.database.url
+}
+
+output "database_admin_url" {
+  value = module.database.admin_url
+}
+
+output "database_migrate_role_arn" {
+  value = module.database.migrate_role_arn
+}
+
+output "api_role_arn" {
+  description = "Goes to migrations as DATABASE_APP_ROLE_ARN."
+  value       = module.api.role_arn
 }
