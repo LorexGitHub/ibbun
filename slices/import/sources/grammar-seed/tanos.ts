@@ -1,11 +1,16 @@
-import type { JlptLevel } from "@ibbun/shared";
+import { z } from "zod";
+import { JLPT_LEVELS, type JlptLevel } from "@ibbun/shared";
+import { parsed } from "../parsed.ts";
+import file from "./tanos-points.json" with { type: "json" };
 
 export type TanosEntry = { key: string; level: JlptLevel; title: string };
 
-const LINK = /<a[^>]*grammarid=(\d+)"[^>]*>([^<]+)<\/a>/g;
+const TanosPoints = z
+  .array(z.strictObject({ key: z.string().regex(/^\d{1,6}$/), level: z.enum(JLPT_LEVELS), title: z.string().max(200).regex(/^\S(.*\S)?$/u) }))
+  .min(1)
+  .max(2000)
+  .refine((points) => new Set(points.map((p) => p.key)).size === points.length, "must not repeat a key");
 
-const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
-const decode = (text: string) => text.replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity]!);
+export const readTanosPoints = (points: unknown): TanosEntry[] => parsed(TanosPoints, points, "tanos-points.json");
 
-export const parseTanos = (level: JlptLevel, html: string): TanosEntry[] =>
-  [...html.matchAll(LINK)].map(([, id, title]) => ({ key: id!, level, title: decode(title!).trim() }));
+export const tanosPoints = (): TanosEntry[] => readTanosPoints(file);

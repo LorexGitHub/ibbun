@@ -9,7 +9,7 @@ A merged list of N3–N1 Grammar Points from the two sources [licensing.md](../l
 | hanabira | CC BY 4.0, link to https://hanabira.org required | `grammar_json/grammar_ja_N3_full_alphabetical_0001.json`, `…_N2_…` and `…_N1_…` from https://github.com/tristcoil/hanabira.org-japanese-content at commit `1462bb37f0eb229fea58a18eb4855428bdbffa25` |
 | Jonathan Waller, Tanos | CC BY, version unstated ("credit my site", link back) | The grammar list pages in the 2020 Wayback snapshot: https://web.archive.org/web/2020id_/http://www.tanos.co.uk/jlpt/jlpt3/grammar/, `…/jlpt2/grammar/` and `…/jlpt1/grammar/` |
 
-These are the same files and URLs the import slice reads (`slices/import/sources/grammar-seed/download.ts`). The repo holds no raw copy, so they were downloaded on 2026-12-13. The Tanos N1/N2 "grammar usage" pages (Kanzen Master content) were not used, nor any textbook or Bunpro material.
+These are the same lists the import slice reads (`slices/import/sources/grammar-seed/download.ts`). They were downloaded on 2026-12-13; since #554 the Tanos entries are in the repo as `slices/import/sources/grammar-seed/tanos-points.json`. The Tanos N1/N2 "grammar usage" pages (Kanzen Master content) were not used, nor any textbook or Bunpro material.
 
 ## Levels are estimates
 

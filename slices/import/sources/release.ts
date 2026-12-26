@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { parsed } from "./parsed.ts";
 
@@ -19,15 +20,35 @@ export type Release = z.output<typeof Release>;
 
 export type Fetch = typeof fetch;
 
-const TRIES = 3;
+export type Wait = (ms: number) => Promise<unknown>;
 
-export const patient = (fetchImpl: Fetch): Fetch => async (input, init) => {
-  for (let left = TRIES - 1; ; left--) {
+const TRIES = 3;
+const BACKOFF_MS = 60_000;
+const LONGEST_WAIT_MS = 120_000;
+
+const waitAsked = (response: Response, attempt: number): number => {
+  const seconds = /^\d+$/.exec(response.headers.get("retry-after") ?? "");
+  return seconds ? Number(seconds[0]) * 1000 : BACKOFF_MS * attempt;
+};
+
+const waitBeforeRetry = (response: Response, attempt: number): number | null => {
+  if (response.status >= 500) return 0;
+  if (response.status !== 429) return null;
+  const ms = waitAsked(response, attempt);
+  return ms <= LONGEST_WAIT_MS ? ms : null;
+};
+
+export const patient = (fetchImpl: Fetch, wait: Wait = sleep): Fetch => async (input, init) => {
+  for (let attempt = 1; ; attempt++) {
+    const last = attempt === TRIES;
     const response = await fetchImpl(input, init).catch((failure: unknown) => {
-      if (left === 0) throw failure;
+      if (last) throw failure;
       return null;
     });
-    if (response && (response.status < 500 || left === 0)) return response;
+    if (!response) continue;
+    const ms = last ? null : waitBeforeRetry(response, attempt);
+    if (ms === null) return response;
+    if (ms > 0) await wait(ms);
   }
 };
 

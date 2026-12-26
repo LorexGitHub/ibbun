@@ -1,21 +1,28 @@
+import { z } from "zod";
+import { JLPT_LEVELS } from "@ibbun/shared";
 import type { Source } from "../../server/source.ts";
-import { get, type Fetch } from "../release.ts";
-import { LEVELS, fileOf, parseKanjiLevels } from "./parse.ts";
+import { parsed } from "../parsed.ts";
+import file from "./kanji-levels.json" with { type: "json" };
 
 export const SNAPSHOT = "20200117222855";
-const pageUrl = (level: string) => `https://web.archive.org/web/${SNAPSHOT}id_/http://www.tanos.co.uk/jlpt/jlpt${level.slice(1)}/kanji/`;
 
-export const tanosSource = (fetchImpl: Fetch = fetch, report: (line: string) => void = console.info): Source<"tanos"> => ({
+const Kanji = z.string().max(2000).regex(/^\p{Script=Han}+$/u, "must hold only Kanji");
+const KanjiLevels = z
+  .strictObject({ N5: Kanji, N4: Kanji, N3: Kanji, N2: Kanji, N1: Kanji })
+  .refine((lists) => {
+    const all = Object.values(lists).flatMap((list) => [...list]);
+    return new Set(all).size === all.length;
+  }, "must not repeat a Kanji");
+
+export const readKanjiLevels = (lists: unknown) => {
+  const levels = parsed(KanjiLevels, lists, "kanji-levels.json");
+  return JLPT_LEVELS.flatMap((level) => [...levels[level]].map((key) => ({ key, level })));
+};
+
+export const tanosSource = (): Source<"tanos"> => ({
   dataset: "tanos",
   latest: async () => SNAPSHOT,
-  download: async (version) => {
-    if (version !== SNAPSHOT) throw new Error(`only the ${SNAPSHOT} snapshot is held, not ${version}`);
-    return Promise.all(
-      LEVELS.map(async (level) => ({
-        name: fileOf(level),
-        bytes: new Uint8Array(await (await get(fetchImpl, pageUrl(level), "text/html")).arrayBuffer()),
-      })),
-    );
-  },
-  parse: (files) => parseKanjiLevels(files.map((f) => ({ name: f.name, text: new TextDecoder().decode(f.bytes) })), report),
+  download: async () => [{ name: "kanji-levels.json", bytes: new TextEncoder().encode(JSON.stringify(file)) }],
+  // why: older raw files hold this snapshot as HTML pages, so the files are not read back
+  parse: () => readKanjiLevels(file),
 });
