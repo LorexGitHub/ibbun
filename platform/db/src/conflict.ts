@@ -1,5 +1,4 @@
-import { setTimeout as sleep } from "node:timers/promises";
-
+// why: a trial loads this file in the browser, so nothing here may come from Node
 const SERIALIZATION_FAILURE = "40001";
 const BASE_DELAY_MS = 10;
 export const CONFLICT_ATTEMPTS = 6;
@@ -12,7 +11,8 @@ export const retryConflicts = async <T>(work: () => Promise<T>, attempts = CONFL
     return await work();
   } catch (error) {
     if (attempts <= 1 || !isConflict(error)) throw error;
-    await sleep(Math.random() * BASE_DELAY_MS * 2 ** (CONFLICT_ATTEMPTS - attempts));
+    const delay = Math.random() * BASE_DELAY_MS * 2 ** (CONFLICT_ATTEMPTS - attempts);
+    await new Promise((resolve) => setTimeout(resolve, delay));
     return retryConflicts(work, attempts - 1);
   }
 };

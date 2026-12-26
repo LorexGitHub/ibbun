@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, type SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
-import { transaction, type DbOrTx } from "@ibbun/db";
+import type { DbOrTx } from "@ibbun/db";
+import { transaction } from "@ibbun/db/transaction";
 import { tables, type Graph } from "../graph.ts";
 
 export type TableName = keyof Graph;
