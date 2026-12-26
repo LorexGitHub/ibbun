@@ -16,7 +16,7 @@ export type PassageDraft = {
   sentences: readonly { text: string; translationEn: string | null; speaker: "男" | "女" | null }[];
 };
 
-export const writePassageDraft = async (auth: Authoring, passageId: string, run: GenerationRun, inputs: string[], draft: PassageDraft) => {
+export const writePassageDraft = async (auth: Authoring, passageId: string, basedOn: number, run: GenerationRun, inputs: string[], draft: PassageDraft) => {
   const provenanceId = randomUUID();
   await auth.insert("provenance", [
     {
@@ -32,8 +32,10 @@ export const writePassageDraft = async (auth: Authoring, passageId: string, run:
   const passage = { title: draft.title, form: draft.form, comprehensionQuestions: draft.comprehensionQuestions, ...life };
   const [existing] = await auth.rows("readingPassage", { id: passageId });
   if (existing) {
-    await auth.update("readingPassage", { id: passageId }, passage);
-    await auth.update("passageContainsSentence", { passageId }, { retired: true });
+    await auth.update("readingPassage", { id: passageId }, passage, basedOn);
+    for (const link of await auth.rows("passageContainsSentence", { passageId })) {
+      await auth.update("passageContainsSentence", { id: link.id }, { retired: true }, await auth.version(link.id));
+    }
   } else {
     await auth.insert("readingPassage", [{ id: passageId, ...passage }]);
   }

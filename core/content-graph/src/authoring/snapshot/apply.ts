@@ -1,3 +1,4 @@
+import { VERSIONED_TABLES } from "../../input.ts";
 import type { Clock } from "../authoring.ts";
 import { rules } from "../authoring.ts";
 import type { Store } from "../store.ts";
@@ -54,10 +55,20 @@ const applyRecords = async <D extends Dataset>(ctx: RunCtx, dataset: D, records:
   await ctx.settleSuspensions();
 };
 
+const versionedStore = (tx: Store): Store => ({
+  ...tx,
+  update: async (name, where, patch) => {
+    const key = name === "grammarPoint" ? "studyItemId" : "id";
+    const recordId = VERSIONED_TABLES.has(name) ? (where as Record<string, unknown>)[key] : undefined;
+    if (typeof recordId === "string") await tx.forceBumpVersion(recordId);
+    await tx.update(name, where, patch);
+  },
+});
+
 const run = async <D extends Dataset>(tx: Store, clock: Clock, dataset: D, importRunId: string, info: Run, records: Records[D][], options: SnapshotOptions) => {
   await tx.insert("importRun", [{ id: importRunId, dataset, ...info, status: "applying", counts: {}, appliedAt: null }]);
   const { senseThreshold = 0.5 } = options;
-  const ctx = runContext(tx, clock, dataset, importRunId, senseThreshold);
+  const ctx = runContext(versionedStore(tx), clock, dataset, importRunId, senseThreshold);
   const ids = new Map((await tx.rows("sourceKey", { dataset })).map((k) => [k.upstreamKey, k.recordId]));
   const total = ids.size;
   await applyRecords(ctx, dataset, records, ids);

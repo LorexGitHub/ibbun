@@ -1,13 +1,18 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { createAuthGuards, type AuthEnv, type SessionResolver } from "@ibbun/auth";
-import type { Authoring, Row } from "@ibbun/content-graph/authoring";
+import { StaleVersionError, type Authoring, type Row } from "@ibbun/content-graph/authoring";
 import type { Rec } from "../src/drafts.ts";
 import { GenerationRunId, parseJsonBody, parseParam, parseQuery, requireNoBody, SampleId, Text } from "../src/http.ts";
+import { ExpectedVersionWire } from "../src/wire.ts";
 import type { Sampling } from "./sampler.ts";
 import { SAMPLE_KINDS, type Sample } from "./types.ts";
 
-const Verdict = z.strictObject({ verdict: z.enum(["confirm", "reject"]), note: Text(2000).optional() });
+const Verdict = z.strictObject({
+  verdict: z.enum(["confirm", "reject"]),
+  note: Text(2000).optional(),
+  expectedVersions: z.array(ExpectedVersionWire).min(1).max(200).refine((items) => new Set(items.map((x) => x.id)).size === items.length, "must not repeat a record id"),
+});
 const ReReview = z
   .strictObject({ generationRunId: GenerationRunId, rubricVersion: Text(100), model: Text(100) })
   .partial()
@@ -26,18 +31,23 @@ const preview = async (authoring: Authoring, { table, id }: Rec): Promise<Previe
   return sentence ? ofSentence(sentence) : { text: `${table} ${id}` };
 };
 
-const present = async (authoring: Authoring, s: Sample) => ({
-  id: s.id,
-  kind: s.kind,
-  reason: s.reason,
-  status: s.status,
-  record: s.primary,
-  model: s.model,
-  rubricVersion: s.rubricVersion,
-  note: s.note,
-  at: s.at.toISOString(),
-  ...(await preview(authoring, s.primary)),
-});
+const present = async (authoring: Authoring, s: Sample) => {
+  const versionMap = await authoring.versions(s.unit.map((rec) => rec.id));
+  const versions = s.unit.map(({ id }) => ({ id, version: versionMap.get(id)! }));
+  return {
+    id: s.id,
+    kind: s.kind,
+    reason: s.reason,
+    status: s.status,
+    record: s.primary,
+    versions,
+    model: s.model,
+    rubricVersion: s.rubricVersion,
+    note: s.note,
+    at: s.at.toISOString(),
+    ...(await preview(authoring, s.primary)),
+  };
+};
 
 export const createSamplingApi = ({ authoring, sampling, sessions }: { authoring: Authoring; sampling: Sampling; sessions: SessionResolver }): Hono => {
   const api = new Hono<AuthEnv>()
@@ -56,7 +66,15 @@ export const createSamplingApi = ({ authoring, sampling, sessions }: { authoring
       const sample = await sampling.sample(id.data);
       if (!sample) return c.json({ message: "no such sample" }, 404);
       if (sample.status !== "pending") return c.json({ message: "already settled" }, 409);
-      await sampling.verdict(sample.id, body.data.verdict, body.data.note ?? null);
+      const expectedVersions = new Map(body.data.expectedVersions.map(({ id, version }) => [id, version]));
+      const missing = sample.unit.find((rec) => !expectedVersions.has(rec.id));
+      if (missing) return c.json({ message: `missing expected version for ${missing.table} ${missing.id}` }, 400);
+      try {
+        await sampling.verdict(sample.id, body.data.verdict, body.data.note ?? null, expectedVersions);
+      } catch (error) {
+        if (error instanceof StaleVersionError) return c.json({ message: error.message }, 409);
+        throw error;
+      }
       return c.json({ settled: sample.id, kinds: await sampling.reports() });
     })
     .post("/kinds/:kind/resume", async (c) => {

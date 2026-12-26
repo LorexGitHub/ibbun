@@ -71,30 +71,38 @@ type Subject =
   | { kind: "override"; override: Row<"override"> }
   | { kind: "unit"; records: Rec[]; primary: Rec };
 
-type Prepared = { subject: Subject; values: Record<string, string> };
+type Prepared = { subject: Subject; versions: Map<string, number>; values: Record<string, string> };
+
+const exampleAtVersions = async (a: Authoring, example: Row<"example">, entry: QueueEntry) => {
+  const versions = await a.versions((await exampleDraft(a, example)).records.map((r) => r.id));
+  const [current] = await a.rows("example", { id: example.id });
+  return { versions, ...(await exampleFacts(a, current!, entry)) };
+};
 
 const unmatchedSenseFacts = async (a: Authoring, entry: QueueEntry): Promise<Prepared> => {
   const [example] = await a.rows("example", { id: entry.recordId! });
   if (example) {
-    const { draft, values } = await exampleFacts(a, example, entry);
-    return { subject: { kind: "unit", records: draft.records, primary: draft.primary }, values: { ...values, record: `Example ${example.id}` } };
+    const { draft, values, versions } = await exampleAtVersions(a, example, entry);
+    return { subject: { kind: "unit", records: draft.records, primary: draft.primary }, versions, values: { ...values, record: `Example ${example.id}` } };
   }
+  const versions = await a.versions([entry.recordId!]);
   const [explanation] = await a.rows("japaneseExplanation", { id: entry.recordId! });
   if (!explanation) throw new Error(`unmatched sense entry ${entry.id} names no Example or Japanese Explanation`);
   const primary: Rec = { table: "japaneseExplanation", id: explanation.id };
-  return { subject: { kind: "unit", records: [primary], primary }, values: { record: `Japanese Explanation ${explanation.id}`, text: explanation.text, detail: show(entry.detail) } };
+  return { subject: { kind: "unit", records: [primary], primary }, versions, values: { record: `Japanese Explanation ${explanation.id}`, text: explanation.text, detail: show(entry.detail) } };
 };
 
 const overrideFlagFacts = async (a: Authoring, entry: QueueEntry): Promise<Prepared> => {
+  const versions = await a.versions([detailOf(entry).overrideId]);
   const { override, values } = await overrideFacts(a, entry);
-  return { subject: { kind: "override", override }, values };
+  return { subject: { kind: "override", override }, versions, values };
 };
 
 const exampleFlagFacts = async (a: Authoring, entry: QueueEntry): Promise<Prepared> => {
   const [example] = await a.rows("example", { id: entry.recordId! });
   if (!example) throw new Error(`${entry.reason} entry ${entry.id} names no Example`);
-  const { draft, values } = await exampleFacts(a, example, entry);
-  return { subject: { kind: "unit", records: draft.records, primary: draft.primary }, values };
+  const { draft, values, versions } = await exampleAtVersions(a, example, entry);
+  return { subject: { kind: "unit", records: draft.records, primary: draft.primary }, versions, values };
 };
 
 const PREPARE: Record<RefreshReason, (a: Authoring, entry: QueueEntry) => Promise<Prepared>> = {
@@ -105,36 +113,41 @@ const PREPARE: Record<RefreshReason, (a: Authoring, entry: QueueEntry) => Promis
   "unmatched sense": unmatchedSenseFacts,
 };
 
-const retireOverride = (a: Authoring, override: Row<"override">) => a.update("override", { id: override.id }, { retired: true });
+const retireOverride = (a: Authoring, override: Row<"override">, expectedVersion: number) =>
+  a.update("override", { id: override.id }, { retired: true }, expectedVersion);
 
 const settle = (reason: RefreshReason, judgement: Judgement): Judgement => {
   if (judgement.outcome === "approved" && reason === "orphaned override") return { outcome: "escalated", reason: "moving an override to a new target is the supervisor's call" };
   return judgement;
 };
 
-const apply = async (a: Authoring, entry: QueueEntry, subject: Subject, judgement: Judgement, decider: Decider, verdicts: { criterion: string; pass: boolean; note: string }[]) => {
+const apply = async (a: Authoring, entry: QueueEntry, subject: Subject, versions: Map<string, number>, judgement: Judgement, decider: Decider, verdicts: { criterion: string; pass: boolean; note: string }[]) => {
   const outcome: DecisionOutcome = judgement.outcome;
   const reason = "reason" in judgement ? judgement.reason : undefined;
   if (judgement.outcome === "escalated") {
-    if (subject.kind === "unit") await a.decide({ recordTable: subject.primary.table, recordId: subject.primary.id, outcome, decider, reason, verdicts });
-    else await a.enqueue({ reason: "escalated", recordId: entry.recordId, importRunId: entry.importRunId, detail: { from: entry.reason, reason } });
+    if (subject.kind === "unit") {
+      await a.decide({ recordTable: subject.primary.table, recordId: subject.primary.id, expectedVersion: versions.get(subject.primary.id)!, outcome, decider, reason, verdicts });
+    } else await a.enqueue({ reason: "escalated", recordId: entry.recordId, importRunId: entry.importRunId, detail: { from: entry.reason, reason } });
   } else if (subject.kind === "unit") {
-    for (const { table, id } of subject.records) await a.decide({ recordTable: table, recordId: id, outcome, decider, reason, verdicts });
+    await a.decideUnit(
+      subject.records.map(({ table, id }) => ({ recordTable: table, recordId: id, expectedVersion: versions.get(id)!, outcome, decider, reason, verdicts })),
+    );
   } else if (subject.kind === "override") {
-    if (judgement.outcome === "approved") await a.update("override", { id: subject.override.id }, { state: "active" });
-    else await retireOverride(a, subject.override);
+    const expectedVersion = versions.get(subject.override.id)!;
+    if (judgement.outcome === "approved") await a.update("override", { id: subject.override.id }, { state: "active" }, expectedVersion);
+    else await retireOverride(a, subject.override, expectedVersion);
   }
   await a.resolve(entry.id);
 };
 
 export const reviewFlag = async (d: RefreshDeps, entry: QueueEntry, reason: RefreshReason) => {
   const rubric = rubricOf(reason);
-  const { subject, values } = await PREPARE[reason](d.authoring, entry);
+  const { subject, versions, values } = await PREPARE[reason](d.authoring, entry);
   const asked = await askReviewer(d.llm, `Judge the flag against every criterion. Rubric ${rubric.version}.`, fill(rubric.template, values));
   const verdicts = "answer" in asked ? asked.answer.verdicts.map((v) => ({ criterion: v.criterion, pass: v.pass, note: v.note })) : [];
   const judgement: Judgement = "answer" in asked ? settle(reason, judge(rubric.criteria, asked.answer, d.config.minConfidence)) : { outcome: "escalated", reason: asked.unusable };
   const decider: Decider = { kind: "reviewer", model: asked.model, rubricVersion: rubric.version };
-  await apply(d.authoring, entry, subject, judgement, decider, verdicts);
+  await apply(d.authoring, entry, subject, versions, judgement, decider, verdicts);
   return judgement;
 };
 

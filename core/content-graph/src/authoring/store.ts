@@ -1,8 +1,9 @@
-import { and, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { DbOrTx } from "@ibbun/db";
 import { transaction } from "@ibbun/db/transaction";
 import { tables, type Graph } from "../graph.ts";
+import { recordVersion } from "../schema.ts";
 
 export type TableName = keyof Graph;
 export type Row<N extends TableName> = Graph[N][number];
@@ -16,6 +17,10 @@ export type Store = {
   claim<N extends TableName>(name: N, where: Where<N>, patch: Partial<Row<N>>): Promise<boolean>;
   remove<N extends TableName>(name: N, where: Where<N>): Promise<void>;
   removeByIds<N extends TableName>(name: N, ids: string[]): Promise<void>;
+  version(recordId: string): Promise<number>;
+  versions(recordIds: readonly string[]): Promise<Map<string, number>>;
+  bumpVersion(recordId: string, expectedVersion: number): Promise<boolean>;
+  forceBumpVersion(recordId: string): Promise<number>;
   atomically<T>(work: (store: Store) => Promise<T>): Promise<T>;
 };
 
@@ -46,6 +51,26 @@ export const memoryStore = (graph: Graph): Store => {
     removeByIds: async (name, ids) => {
       const rows = graph[name] as unknown as { id: string }[];
       for (let at = rows.length - 1; at >= 0; at--) if (ids.includes(rows[at]!.id)) rows.splice(at, 1);
+    },
+    version: async (recordId) => graph.recordVersion.find((r) => r.recordId === recordId)?.version ?? 1,
+    versions: async (recordIds) => {
+      const result = new Map(recordIds.map((id) => [id, 1]));
+      for (const row of graph.recordVersion) if (result.has(row.recordId)) result.set(row.recordId, row.version);
+      return result;
+    },
+    bumpVersion: async (recordId, expectedVersion) => {
+      const row = graph.recordVersion.find((r) => r.recordId === recordId);
+      const current = row?.version ?? 1;
+      if (current !== expectedVersion) return false;
+      if (row) row.version = current + 1;
+      else graph.recordVersion.push({ recordId, version: 2 });
+      return true;
+    },
+    forceBumpVersion: async (recordId) => {
+      const row = graph.recordVersion.find((r) => r.recordId === recordId);
+      if (row) return ++row.version;
+      graph.recordVersion.push({ recordId, version: 2 });
+      return 2;
     },
     atomically: async (work) => {
       const before = structuredClone(graph);
@@ -91,6 +116,52 @@ export const postgresStore = (db: DbOrTx): Store => ({
   removeByIds: async (name, ids) => {
     const { id } = tables[name] as unknown as { id: PgColumn };
     if (ids.length) await db.delete(table(name)).where(inArray(id, ids));
+  },
+  version: async (recordId) => {
+    const [row] = await db.select({ version: recordVersion.version }).from(recordVersion).where(eq(recordVersion.recordId, recordId));
+    return row?.version ?? 1;
+  },
+  versions: async (recordIds) => {
+    const result = new Map(recordIds.map((id) => [id, 1]));
+    if (!recordIds.length) return result;
+    const rows = await db
+      .select({ recordId: recordVersion.recordId, version: recordVersion.version })
+      .from(recordVersion)
+      .where(inArray(recordVersion.recordId, [...new Set(recordIds)]));
+    for (const row of rows) result.set(row.recordId, row.version);
+    return result;
+  },
+  bumpVersion: async (recordId, expectedVersion) => {
+    // why: pre-existing records have no row yet, which represents version 1; insert-on-conflict checks and bumps atomically
+    if (expectedVersion === 1) {
+      const hit = await db
+        .insert(recordVersion)
+        .values({ recordId, version: 2 })
+        .onConflictDoUpdate({
+          target: recordVersion.recordId,
+          set: { version: sql`${recordVersion.version} + 1` },
+          setWhere: eq(recordVersion.version, 1),
+        })
+        .returning({ version: recordVersion.version });
+      return hit.length > 0;
+    }
+    const hit = await db
+      .update(recordVersion)
+      .set({ version: sql`${recordVersion.version} + 1` })
+      .where(and(eq(recordVersion.recordId, recordId), eq(recordVersion.version, expectedVersion)))
+      .returning({ version: recordVersion.version });
+    return hit.length > 0;
+  },
+  forceBumpVersion: async (recordId) => {
+    const [hit] = await db
+      .insert(recordVersion)
+      .values({ recordId, version: 2 })
+      .onConflictDoUpdate({
+        target: recordVersion.recordId,
+        set: { version: sql`${recordVersion.version} + 1` },
+      })
+      .returning({ version: recordVersion.version });
+    return hit!.version;
   },
   atomically: (work) => transaction(db, (tx) => work(postgresStore(tx))),
 });

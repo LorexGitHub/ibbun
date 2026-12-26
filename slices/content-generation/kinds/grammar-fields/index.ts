@@ -44,7 +44,7 @@ const tokenisedExamples = async (auth: Authoring, studyItemId: string) => {
   return sentences.flat().filter((s) => s.tokens.length > 0);
 };
 
-const write = async (auth: Authoring, studyItemId: string, recordIds: string[], fields: z.output<ReturnType<typeof fieldsFor>>, run: GenerationRun) => {
+const write = async (auth: Authoring, studyItemId: string, expectedVersion: number, recordIds: string[], fields: z.output<ReturnType<typeof fieldsFor>>, run: GenerationRun) => {
   await auth.insert("provenance", [
     {
       id: randomUUID(),
@@ -55,12 +55,13 @@ const write = async (auth: Authoring, studyItemId: string, recordIds: string[], 
       inputs: recordIds,
     },
   ]);
-  await auth.update("grammarPoint", { studyItemId }, fields);
+  await auth.update("grammarPoint", { studyItemId }, fields, expectedVersion);
 };
 
 export const grammarFields: Kind = {
   name: "grammar-fields",
   async plan(auth, request, feedback) {
+    const expectedVersion = await auth.version(request.targetId);
     const [item] = await auth.rows("studyItem", { id: request.targetId, type: "grammar_point", retired: false });
     const [point] = item ? await auth.rows("grammarPoint", { studyItemId: item.id }) : [];
     if (!item || !point) return null;
@@ -86,7 +87,7 @@ export const grammarFields: Kind = {
       ].join("\n"),
       output: fieldsFor(examples),
       inputs: [...facts, ...examples.map((s) => s.text)],
-      write: (output, run) => write(auth, item.id, [item.id, ...examples.map((s) => s.id)], output, run),
+      write: (output, run) => write(auth, item.id, expectedVersion, [item.id, ...examples.map((s) => s.id)], output, run),
     });
   },
 };

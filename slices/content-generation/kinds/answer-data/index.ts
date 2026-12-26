@@ -22,7 +22,7 @@ const outputFor = (accepted: ReadonlySet<string>) => {
 };
 type AnswerData = z.output<ReturnType<typeof outputFor>>;
 
-const write = async (auth: Authoring, exampleId: string, inputRecordIds: string[], output: AnswerData, run: GenerationRun) => {
+const write = async (auth: Authoring, exampleId: string, expectedVersion: number, inputRecordIds: string[], output: AnswerData, run: GenerationRun) => {
   const provenanceId = randomUUID();
   await auth.insert("provenance", [
     {
@@ -36,16 +36,17 @@ const write = async (auth: Authoring, exampleId: string, inputRecordIds: string[
   ]);
   const answer = (kind: "alternate" | "known_wrong", a: { written: string; reading: string | null }, message: string) =>
     ({ id: randomUUID(), exampleId, kind, written: a.written, reading: a.reading, message, approval: "draft", retired: false, provenanceId }) as const;
+  if (output.hint) await auth.update("example", { id: exampleId, hint: null }, { hint: output.hint }, expectedVersion);
   await auth.insert("exampleAnswer", [
     ...output.alternates.map((a) => answer("alternate", a, a.nudge)),
     ...output.knownWrong.map((a) => answer("known_wrong", a, a.explanation)),
   ]);
-  if (output.hint) await auth.update("example", { id: exampleId, hint: null }, { hint: output.hint });
 };
 
 export const answerData: Kind = {
   name: "answer_data",
   async plan(auth, request, feedback) {
+    const expectedVersion = await auth.version(request.targetId);
     const [example] = await auth.rows("example", { id: request.targetId, approval: "draft", retired: false });
     if (!example) return null;
     const [[sentence], accepted, subject] = await Promise.all([
@@ -72,7 +73,7 @@ export const answerData: Kind = {
       ].join("\n"),
       output: outputFor(new Set(accepted.flatMap((a) => [a.written, ...(a.reading ? [a.reading] : [])]))),
       inputs,
-      write: (output, run) => write(auth, example.id, [example.id, sentence.id, ...subject.recordIds], output, run),
+      write: (output, run) => write(auth, example.id, expectedVersion, [example.id, sentence.id, ...subject.recordIds], output, run),
     });
   },
 };

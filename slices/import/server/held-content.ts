@@ -15,6 +15,8 @@ export type ImportContent = {
 const READS: ReadonlySet<string> = new Set<keyof Authoring>([
   "rows",
   "pick",
+  "version",
+  "versions",
   "decisions",
   "approvalState",
   "kanjiFacts",

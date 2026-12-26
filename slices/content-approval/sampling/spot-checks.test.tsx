@@ -14,6 +14,7 @@ const sample = (over: Partial<SampleItem> = {}): SampleItem => ({
   model: "opus",
   rubricVersion: "v1",
   at: "2026-11-07T10:00:00Z",
+  versions: [{ id: "22222222-2222-4222-8222-222222222222", version: 3 }],
   text: "水を飲む。",
   translation: "I drink water.",
   ...over,
@@ -90,12 +91,12 @@ describe("spot-check requests", () => {
 
   it("posts a verdict with its note, only when there is one", async () => {
     const send = reply(200);
-    await sendVerdict("11111111-1111-4111-8111-111111111111", "reject", " wrong sense ", send);
-    await sendVerdict("11111111-1111-4111-8111-111111111111", "confirm", "  ", send);
+    await sendVerdict("11111111-1111-4111-8111-111111111111", "reject", " wrong sense ", sample().versions, send);
+    await sendVerdict("11111111-1111-4111-8111-111111111111", "confirm", "  ", sample().versions, send);
     const calls = (send as unknown as ReturnType<typeof vi.fn>).mock.calls as [string, RequestInit][];
     expect(calls[0]![0]).toBe("/api/content-approval/sampling/spot-checks/11111111-1111-4111-8111-111111111111/verdict");
-    expect(JSON.parse(calls[0]![1].body as string)).toEqual({ verdict: "reject", note: "wrong sense" });
-    expect(JSON.parse(calls[1]![1].body as string)).toEqual({ verdict: "confirm" });
+    expect(JSON.parse(calls[0]![1].body as string)).toEqual({ verdict: "reject", note: "wrong sense", expectedVersions: sample().versions });
+    expect(JSON.parse(calls[1]![1].body as string)).toEqual({ verdict: "confirm", expectedVersions: sample().versions });
   });
 
   it("resumes a kind and queues a re-review", async () => {

@@ -437,3 +437,20 @@ describe("content.review", () => {
     await expect(run(nothing)).rejects.toThrow(/explains nothing/);
   });
 });
+
+describe("a save made while the reviewer thinks", () => {
+  it("refuses the reviewer's decision, and a rerun leaves the Supervisor's", async () => {
+    const w = await world();
+    const supervise = async () =>
+      w.a.decide({ recordTable: "example", recordId: w.example, expectedVersion: await w.a.version(w.example), outcome: "rejected", decider: { kind: "supervisor" } });
+    let supervised: Promise<unknown> | undefined;
+    const answer = (call: FakeLlmCall) => {
+      supervised = supervise();
+      return approving()(call);
+    };
+    await expect(run(w, answer)).rejects.toThrow(/changed since it was loaded/);
+    await supervised;
+    await run(w).catch(() => {});
+    expect(w.graph.example.find((e) => e.id === w.example)!.approval).toBe("rejected");
+  });
+});

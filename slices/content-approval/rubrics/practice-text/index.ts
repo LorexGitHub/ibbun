@@ -26,8 +26,8 @@ export const practiceTextDrafts = async (a: Authoring, texts: Texts, runId: stri
   return [{ kind: "practice-text", ...unit, record, weakest, length: context.plan?.length }];
 };
 
-export const checkPracticeText = async (a: Authoring, nlp: Nlp, progress: Progress, draft: PracticeTextDraft): Promise<PracticeTextCheck> => {
-  const sentences = await tokenise(a, nlp, draft.lines);
+export const checkPracticeText = async (a: Authoring, nlp: Nlp, progress: Progress, draft: PracticeTextDraft, versions?: Map<string, number>): Promise<PracticeTextCheck> => {
+  const sentences = await tokenise(a, nlp, draft.lines, versions);
   const known = new Set<string>(await progress.known(draft.record.learnerId));
   const questions = draft.passage.form === "dialogue" ? questionFailures(draft.passage.comprehensionQuestions) : [];
   const failures = [

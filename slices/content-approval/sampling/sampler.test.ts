@@ -9,6 +9,17 @@ import { DEFAULT_SAMPLING, type SamplingConfig } from "./config.ts";
 import { createSampling, type Approval } from "./sampler.ts";
 import { createMemoryStore } from "./store.ts";
 
+import type { Authoring, Decision } from "@ibbun/content-graph/authoring";
+
+import type { Sampling } from "./sampler.ts";
+
+const verdictNow = async (sampling: Sampling, authoring: Authoring, id: string, decision: "confirm" | "reject", note: string | null = null) => {
+  const sample = await sampling.sample(id);
+  return sampling.verdict(id, decision, note, await authoring.versions((sample?.unit ?? []).map((r) => r.id)));
+};
+
+const decideNow = async (a: Authoring, decision: Omit<Decision, "expectedVersion">) => a.decide({ ...decision, expectedVersion: await a.version(decision.recordId) });
+
 const setup = (config: Partial<SamplingConfig> = {}, random = () => 0.99) => {
   const graph = emptyGraph();
   const authoring = createFakeAuthoring(graph);
@@ -36,7 +47,7 @@ const setup = (config: Partial<SamplingConfig> = {}, random = () => 0.99) => {
       { table: "example", id: exampleId },
     ] as const;
     const decider = { kind: "reviewer" as const, model: over.model ?? "opus", rubricVersion: over.rubricVersion ?? "v1" };
-    for (const { table, id } of unit) await authoring.decide({ recordTable: table, recordId: id, outcome: "approved", decider });
+    for (const { table, id } of unit) await decideNow(authoring, { recordTable: table, recordId: id, outcome: "approved", decider });
     return { exampleId, sentenceId, studyItemId, unit: [...unit], generationRunId, primary: { table: "example" as const, id: exampleId } };
   };
 
@@ -100,7 +111,7 @@ describe("a spot-check that rejects live content", () => {
     await s.sampling.admit(s.approval(e));
     const [sample] = await open(s);
 
-    await s.sampling.verdict(sample!.id, "reject", "wrong sense");
+    await verdictNow(s.sampling, s.authoring, sample!.id, "reject", "wrong sense");
 
     const example = s.graph.example.find((x) => x.id === e.exampleId)!;
     expect([example.approval, example.retired]).toEqual(["approved", true]);
@@ -113,7 +124,7 @@ describe("a spot-check that rejects live content", () => {
     const s = setup({ calibration: 1 });
     const e = await s.liveExample();
     await s.sampling.admit(s.approval(e));
-    await s.sampling.verdict((await open(s))[0]!.id, "reject");
+    await verdictNow(s.sampling, s.authoring, (await open(s))[0]!.id, "reject");
     const example = s.graph.example.find((x) => x.id === e.exampleId)!;
     expect([example.approval, example.retired]).toEqual(["rejected", false]);
     expect(s.graph.queueEntry.map((q) => q.reason)).toEqual(["suspended"]);
@@ -123,7 +134,7 @@ describe("a spot-check that rejects live content", () => {
     const s = setup({ calibration: 1 });
     const e = await s.liveExample();
     await s.sampling.admit(s.approval(e));
-    await s.sampling.verdict((await open(s))[0]!.id, "reject");
+    await verdictNow(s.sampling, s.authoring, (await open(s))[0]!.id, "reject");
     expect(s.graph.sentence.find((x) => x.id === e.sentenceId)!.approval).toBe("rejected");
     expect(s.graph.exampleAnswer[0]!.approval).toBe("rejected");
   });
@@ -133,7 +144,7 @@ describe("a spot-check that rejects live content", () => {
     const e = await s.liveExample();
     await s.meet(e.exampleId, e.studyItemId);
     await s.sampling.admit(s.approval(e, { primary: { table: "sentence", id: e.sentenceId } }));
-    await s.sampling.verdict((await open(s))[0]!.id, "reject");
+    await verdictNow(s.sampling, s.authoring, (await open(s))[0]!.id, "reject");
     expect(s.graph.sentence.find((x) => x.id === e.sentenceId)!.retired).toBe(true);
   });
 
@@ -154,7 +165,7 @@ describe("a spot-check that rejects live content", () => {
       const primary = { table: "japaneseExplanation" as const, id: x.id };
       await s.sampling.admit({ kind: "japanese-explanation", model: "opus", rubricVersion: "v1", primary, unit: [primary], requestId: randomUUID() });
     }
-    for (const sample of await open(s)) await s.sampling.verdict(sample.id, "reject");
+    for (const sample of await open(s)) await verdictNow(s.sampling, s.authoring, sample.id, "reject");
     expect(s.graph.japaneseExplanation.map((x) => [x.approval, x.retired])).toEqual([["approved", true], ["approved", true], ["rejected", false]]);
   });
 
@@ -167,7 +178,7 @@ describe("a spot-check that rejects live content", () => {
       const primary = { table: "japaneseExplanation" as const, id };
       await s.sampling.admit({ kind: "japanese-explanation", model: "opus", rubricVersion: "v1", primary, unit: [primary], requestId: randomUUID() });
     }
-    for (const sample of await open(s)) await s.sampling.verdict(sample.id, "reject");
+    for (const sample of await open(s)) await verdictNow(s.sampling, s.authoring, sample.id, "reject");
     expect(s.graph.japaneseExplanation.map((x) => [x.approval, x.retired])).toEqual([["rejected", false]]);
   });
 
@@ -178,16 +189,16 @@ describe("a spot-check that rejects live content", () => {
     s.graph.japaneseExplanation.push(broken);
     const primary = { table: "japaneseExplanation" as const, id: broken.id };
     await s.sampling.admit({ kind: "japanese-explanation", model: "opus", rubricVersion: "v1", primary, unit: [primary], requestId: randomUUID() });
-    await expect(s.sampling.verdict((await open(s))[0]!.id, "reject")).rejects.toThrow(`names not-an-id, which is no Study Item id`);
+    await expect(verdictNow(s.sampling, s.authoring, (await open(s))[0]!.id, "reject")).rejects.toThrow(`names not-an-id, which is no Study Item id`);
   });
 
   it("only settles a sample once", async () => {
     const s = setup({ calibration: 1 });
     await s.sampling.admit(s.approval(await s.liveExample()));
     const [sample] = await open(s);
-    await s.sampling.verdict(sample!.id, "confirm");
-    await expect(s.sampling.verdict(sample!.id, "reject")).rejects.toThrow(/already settled/);
-    await expect(s.sampling.verdict(randomUUID(), "confirm")).rejects.toThrow(/no sample/);
+    await verdictNow(s.sampling, s.authoring, sample!.id, "confirm");
+    await expect(verdictNow(s.sampling, s.authoring, sample!.id, "reject")).rejects.toThrow(/already settled/);
+    await expect(verdictNow(s.sampling, s.authoring, randomUUID(), "confirm")).rejects.toThrow(/no sample/);
   });
 });
 
@@ -195,7 +206,7 @@ describe("the running error rate", () => {
   const settle = async (s: ReturnType<typeof setup>, verdicts: ("confirm" | "reject")[]) => {
     for (const verdict of verdicts) {
       await s.sampling.admit(s.approval(await s.liveExample()));
-      await s.sampling.verdict((await open(s)).at(-1)!.id, verdict);
+      await verdictNow(s.sampling, s.authoring, (await open(s)).at(-1)!.id, verdict);
     }
   };
 
@@ -211,7 +222,7 @@ describe("the running error rate", () => {
     const s = setup({ calibration: 0 });
     const e = await s.liveExample();
     await s.sampling.reReview({ model: "opus" });
-    await s.sampling.verdict((await open(s))[0]!.id, "reject");
+    await verdictNow(s.sampling, s.authoring, (await open(s))[0]!.id, "reject");
     expect((await s.sampling.states())[0]!.paused).toBe(false);
   });
 
@@ -235,7 +246,7 @@ describe("the running error rate", () => {
       const draft = await s.liveExample();
       await s.sampling.admit(s.approval(draft));
       const held = (await open(s)).find((x) => x.reason === "held")!;
-      await s.sampling.verdict(held.id, "confirm", "fine");
+      await verdictNow(s.sampling, s.authoring, held.id, "confirm", "fine");
       expect(await s.authoring.decisions(draft.exampleId)).toMatchObject([{ outcome: "approved" }, { outcome: "approved", decider: { kind: "supervisor" }, reason: "fine" }]);
     });
 
@@ -245,7 +256,7 @@ describe("the running error rate", () => {
       await s.sampling.admit(s.approval(await s.liveExample(), { requestId: request.id }));
       await s.jobs.work([handler(ContentGenerate, async (p) => void s.generated.push(p))]);
       const held = (await open(s)).find((x) => x.reason === "held")!;
-      await s.sampling.verdict(held.id, "reject", "sense is off");
+      await verdictNow(s.sampling, s.authoring, held.id, "reject", "sense is off");
       await s.jobs.drain();
       expect(s.generated).toEqual([{ requestId: request.id, feedback: "sense is off" }]);
       expect(s.graph.generationRequest.find((r) => r.id === request.id)!.attempts).toBe(1);
@@ -271,7 +282,7 @@ describe("re-review", () => {
     const a = await s.liveExample({ run: runA, rubricVersion: "v1", model: "opus" });
     const b = await s.liveExample({ run: runB, rubricVersion: "v1", model: "opus" });
     const c = await s.liveExample({ run: runB, rubricVersion: "v2", model: "haiku" });
-    await s.authoring.decide({ recordTable: "example", recordId: b.exampleId, outcome: "retired", decider: { kind: "supervisor" } });
+    await decideNow(s.authoring, { recordTable: "example", recordId: b.exampleId, outcome: "retired", decider: { kind: "supervisor" } });
     const queued = async (filter: Parameters<typeof s.sampling.reReview>[0]) => {
       const before = (await open(s)).length;
       const count = await s.sampling.reReview(filter);
@@ -292,8 +303,8 @@ describe("re-review", () => {
     const explanation = { id: randomUUID(), wordSenseId: null, grammarPointId: randomUUID(), text: "のむ", ...life };
     s.graph.japaneseExplanation.push(explanation);
     const decider = { kind: "reviewer" as const, model: "opus", rubricVersion: "v1" };
-    await s.authoring.decide({ recordTable: "japaneseExplanation", recordId: explanation.id, outcome: "approved", decider });
-    await s.authoring.decide({ recordTable: "japaneseExplanation", recordId: randomUUID(), outcome: "rejected", decider });
+    await decideNow(s.authoring, { recordTable: "japaneseExplanation", recordId: explanation.id, outcome: "approved", decider });
+    await decideNow(s.authoring, { recordTable: "japaneseExplanation", recordId: randomUUID(), outcome: "rejected", decider });
     expect(await s.sampling.reReview({ model: "opus" })).toBe(1);
     expect((await open(s))[0]).toMatchObject({ kind: "japanese-explanation", reason: "re-review", unit: [{ table: "japaneseExplanation", id: explanation.id }] });
   });
