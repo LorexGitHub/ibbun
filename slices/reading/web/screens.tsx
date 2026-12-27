@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
-import { Loading, State, TableScreen, useLevelFilter } from "@ibbun/ui";
+import { useNavigate, useParams } from "react-router";
+import { Loading, State, TableScreen, useLeaveBy, useLevelFilter, type WayOut } from "@ibbun/ui";
 import type { EpisodeLists, MarkRequest, TextView } from "../contract.ts";
 import { loadBatchText, loadEpisodes, loadPassage, lookUp, markRead, saveMark } from "./api.ts";
 import { EpisodeList } from "./EpisodeList.tsx";
-import type { Finish } from "./Ending.tsx";
 import { TextReader } from "./TextReader.tsx";
 
 type Loaded<T> = { state: "loading" } | { state: "failed"; retry: () => void } | { state: "ready"; value: T };
@@ -42,17 +41,24 @@ export const EpisodesScreen = () => {
   return <Shown<EpisodeLists> loaded={useLoaded(() => loadEpisodes(level), `episodes:${level}`)}>{(lists) => <EpisodeList lists={lists} counted={level === undefined} />}</Shown>;
 };
 
-export const TextShown = ({ loaded, finish, onMark = null }: { loaded: Loaded<TextView>; finish: Finish; onMark?: ((mark: MarkRequest) => Promise<void>) | null }) => (
-  <Shown loaded={loaded}>{(text) => <TextReader text={text} onLookup={lookUp} onMark={onMark} finish={finish} />}</Shown>
-);
+const ALL_STORIES: WayOut = { to: "/reading", label: "All stories" };
+
+const nothingToSave = () => Promise.resolve();
+
+type TextShownProps = { loaded: Loaded<TextView>; way: WayOut; onMark?: ((mark: MarkRequest) => Promise<void>) | null; onRead?: () => Promise<unknown> };
+
+export const TextShown = ({ loaded, way, onMark = null, onRead = nothingToSave }: TextShownProps) => {
+  const navigate = useNavigate();
+  useLeaveBy(way);
+  return <Shown loaded={loaded}>{(text) => <TextReader text={text} onLookup={lookUp} onMark={onMark} onRead={onRead} onDone={() => navigate(way.to)} />}</Shown>;
+};
 
 export const BatchTextScreen = () => {
   const { id = "" } = useParams();
-  const finish: Finish = { read: () => markRead(id).then(({ next }) => next), back: { to: "/", label: "Back to Today" } };
-  return <TextShown loaded={useLoaded(() => loadBatchText(id), `batch:${id}`)} finish={finish} onMark={(mark) => saveMark(id, mark)} />;
+  return <TextShown loaded={useLoaded(() => loadBatchText(id), `batch:${id}`)} way={ALL_STORIES} onMark={(mark) => saveMark(id, mark)} onRead={() => markRead(id)} />;
 };
 
 export const PassageScreen = () => {
   const { id = "" } = useParams();
-  return <TextShown loaded={useLoaded(() => loadPassage(id), `passage:${id}`)} finish={{ read: () => Promise.resolve(null), back: { to: "/reading", label: "Back to Reading" } }} />;
+  return <TextShown loaded={useLoaded(() => loadPassage(id), `passage:${id}`)} way={ALL_STORIES} />;
 };

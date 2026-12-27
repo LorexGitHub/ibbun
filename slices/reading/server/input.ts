@@ -1,4 +1,5 @@
 import type { Context, HonoRequest } from "hono";
+import { StudyItemId } from "@ibbun/shared";
 import { z } from "zod";
 
 export const MAX_BODY_BYTES = 4096;
@@ -9,6 +10,7 @@ type Parsed<T> = { ok: true; data: T } | { ok: false; rejection: Rejection };
 export const NoQuery = z.strictObject({});
 export const NoParams = z.strictObject({});
 export const IdParams = z.strictObject({ id: z.uuid() });
+export const CardParams = z.strictObject({ id: StudyItemId });
 
 const check = <S extends z.ZodType>(schema: S, value: unknown): Parsed<z.infer<S>> => {
   const result = schema.safeParse(value);

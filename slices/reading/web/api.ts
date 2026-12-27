@@ -1,7 +1,7 @@
 import type { JlptLevel } from "@ibbun/shared";
 import { levelQuery } from "@ibbun/ui";
 import type { z } from "zod";
-import { EpisodeLists, LookupView, MarkRequest, ReadResult, TextView, type LookupRequest } from "../contract.ts";
+import { EpisodeLists, LookupView, MarkRequest, MetIn, ReadResult, TextView, type LookupRequest } from "../contract.ts";
 
 const BASE = "/api/reading";
 
@@ -18,6 +18,8 @@ export const accept = <S extends z.ZodType>(schema: S, value: unknown): z.infer<
 };
 
 export const loadEpisodes = async (level?: JlptLevel) => accept(EpisodeLists, await fetchJson(`/episodes${levelQuery(level)}`));
+
+export const loadMetIn = async (id: string) => accept(MetIn, await fetchJson(`/met/${id}`));
 
 export const loadBatchText = async (id: string) => accept(TextView, await fetchJson(`/batch-texts/${id}`));
 

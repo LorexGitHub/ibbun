@@ -178,12 +178,18 @@ describe("reading API", () => {
       expect(body.levels).toEqual([]);
     });
 
-    it("leads with the oldest Unread text's first Sentence and the cards of its own batch it uses", async () => {
+    it("leads with how the oldest Unread text opens, its first two Sentences", async () => {
       expect((await (await t.get("/episodes")).json()).lead).toBeNull();
       await t.batchText(2, "N5", PASSAGE, "2026-02-03T10:00:00Z");
       await t.batchText(1, "N4", PASSAGE, "2026-02-01T10:00:00Z");
       const { lead } = await (await t.get("/episodes")).json();
-      expect(lead).toEqual({ opening: "パンを食べる。", cards: [{ id: BATCH_POINT, pattern: "を食べる" }] });
+      expect(lead).toEqual({ opening: "パンを食べる。本を見る。" });
+    });
+
+    it("says after how many Learn batches a new text comes, as the Learner set it", async () => {
+      expect((await (await t.get("/episodes")).json()).every).toBe(3);
+      await t.learners.changePreferences(t.learner.id, { batchTextEvery: 5 });
+      expect((await (await t.get("/episodes")).json()).every).toBe(5);
     });
 
     it("leads with nothing once every text is read", async () => {
@@ -214,7 +220,7 @@ describe("reading API", () => {
       const body = async (level: string) => (await t.get(`/episodes?level=${level}`)).json();
       expect(await body("N4")).toMatchObject({ unread: [], levels: [{ level: "N4" }] });
       expect((await body("N5")).unread).toHaveLength(1);
-      expect(await body("N1")).toEqual({ lead: null, unread: [], levels: [] });
+      expect(await body("N1")).toEqual({ every: 3, lead: null, unread: [], levels: [] });
     });
 
     it.each(["N9", "n5", "", " N5", "N5 "])("answers 400 for the level %j instead of listing every level", async (level) => {
@@ -232,7 +238,7 @@ describe("reading API", () => {
 
     it("leaves out a Batch Text whose passage is not approved yet", async () => {
       await t.batchText(1, "N5", DRAFT_PASSAGE);
-      expect(await (await t.get("/episodes")).json()).toEqual({ lead: null, unread: [], levels: [] });
+      expect(await (await t.get("/episodes")).json()).toEqual({ every: 3, lead: null, unread: [], levels: [] });
     });
 
     it("shows a Learner only their own Batch Texts", async () => {
@@ -241,6 +247,40 @@ describe("reading API", () => {
       await t.texts.record({ kind: "batch", learnerId: other.id, passageId: PASSAGE, at: "2026-02-03T10:00:00Z", level: "N4", episode: 1, studyItemIds: [BATCH_POINT], episodeSummary: "", cast: ["x"] });
       const body = await (await t.get("/episodes")).json();
       expect(body.unread.map((e: { level: string }) => e.level)).toEqual(["N5"]);
+    });
+  });
+
+  describe("the texts a card was met in", () => {
+    const metIn = async (id: string) => (await t.get(`/met/${id}`)).json();
+
+    it("lists the Learner's texts that use it, newest first, whichever batch they came from", async () => {
+      const [first, second] = [await t.batchText(1, "N5", PASSAGE, "2026-02-01T10:00:00Z"), await t.batchText(2, "N4", PASSAGE, "2026-02-03T10:00:00Z")];
+      const texts = [
+        { id: second.id, episode: 2, title: "朝ごはん", at: "2026-02-03T10:00:00.000Z", level: "N4" },
+        { id: first.id, episode: 1, title: "朝ごはん", at: "2026-02-01T10:00:00.000Z", level: "N5" },
+      ];
+      expect(await metIn(BATCH_POINT)).toEqual({ texts });
+      expect(await metIn(EARLIER_POINT)).toEqual({ texts });
+    });
+
+    it("lists none for a card no text uses, a text still in draft, or another Learner's text", async () => {
+      await t.batchText(1, "N5", DRAFT_PASSAGE);
+      const other = await t.learners.add({ email: "b@example.com" });
+      await t.texts.record({ kind: "batch", learnerId: other.id, passageId: PASSAGE, at: "2026-02-03T10:00:00Z", level: "N4", episode: 1, studyItemIds: [BATCH_POINT], episodeSummary: "", cast: ["x"] });
+      expect(await metIn(BATCH_POINT)).toEqual({ texts: [] });
+      await t.batchText(2, "N5", PASSAGE);
+      const graph = buildGraph();
+      graph.sentenceDemonstratesGrammar.length = 0;
+      const unused = await setup(graph);
+      await unused.batchText(1, "N5", PASSAGE);
+      expect(await (await unused.get(`/met/${BATCH_POINT}`)).json()).toEqual({ texts: [] });
+    });
+
+    it("answers 400 for a malformed id or any query, 404 for a card that does not exist, 401 without a session", async () => {
+      expect((await t.get("/met/nope")).status).toBe(400);
+      expect((await t.get(`/met/${BATCH_POINT}?x=1`)).status).toBe(400);
+      expect((await t.get(`/met/${ID(999)}`)).status).toBe(404);
+      expect((await t.get(`/met/${BATCH_POINT}`, new Headers())).status).toBe(401);
     });
   });
 

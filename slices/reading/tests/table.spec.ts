@@ -6,8 +6,9 @@ const SIZES = [
   { width: 430, height: 800 },
   { width: 780, height: 340 },
   { width: 768, height: 1024 },
-  { width: 1280, height: 720 },
+  { width: 1280, height: 800 },
 ];
+const LOOKS = ["tatami", "indigo", "felt", "snow"].flatMap((palette) => ["light", "dark"].map((mode) => ({ palette, mode })));
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const [TEXT, NEXT, PASSAGE, WORD] = [ID(1), ID(2), ID(3), ID(4)] as const;
 const PATTERNS = ["より", "ながら", "てもいいですか", "といったらありはしない", "たい", "に限ったことではない"];
@@ -32,7 +33,7 @@ const LINES = Array.from({ length: 4 }, () => [
 const TITLE = "雨の日の駅前と小さな喫茶店";
 const text = {
   batchTextId: TEXT, confidence: "medium", marks: [], passageId: PASSAGE, title: TITLE, episode: { level: "N5", number: 4 },
-  cards: cards.slice(0, 5), credits: [], sentences: LINES.map((runs, i) => ({ id: ID(100 + i), runs })),
+  cards: cards.slice(0, 5), credits: [{ text: "Tatoeba", href: "https://tatoeba.org" }], sentences: LINES.map((runs, i) => ({ id: ID(100 + i), runs })),
 };
 const lookups = {
   word: { kind: "word", label: "雨", reading: "あめ", meanings: ["rain", "rainy weather", "the suit of rain in hanafuda"], level: "N5" },
@@ -40,7 +41,8 @@ const lookups = {
 };
 const story = (n: number, title: string) => ({ id: ID(200 + n), episode: n, title, at: "2026-12-20T10:00:00Z" });
 const lists = {
-  lead: { opening: "雨が降りそうだったので、たろうは駅前の小さな喫茶店に入って、しばらく本を読みました。", cards: cards.slice(0, 5) },
+  every: 3,
+  lead: { opening: "雨が降りそうだったので、たろうは駅前の小さな喫茶店に入って、しばらく本を読みました。家より静かで、本を読みながらコーヒーを飲む人が何人もいました。" },
   unread: [{ ...story(4, TITLE), id: TEXT, level: "N5" }, { ...story(5, "友だちの誕生日"), id: NEXT, level: "N5" }],
   levels: [
     { level: "N5", episodes: [story(1, "はじめての図書館で会った人"), story(2, "駅のホームで"), story(3, "夏休みの計画")] },
@@ -48,7 +50,8 @@ const lists = {
   ],
 };
 
-const open = async (page: Page, path: string) => {
+const open = async (page: Page, path: string, look = { palette: "tatami", mode: "light" }) => {
+  await page.addInitScript((theme) => localStorage.setItem("ibbun.theme", JSON.stringify(theme)), look);
   const sent: { path: string; body: unknown }[] = [];
   await page.route("**/api/reading/**", (route) => {
     const request = route.request();
@@ -64,6 +67,8 @@ const open = async (page: Page, path: string) => {
     return route.fulfill({ status: 404, json: { message: "no such text" } });
   });
   await page.goto(path);
+  await expect(page.locator("html")).toHaveAttribute("data-palette", look.palette);
+  await expect(page.locator("html")).toHaveAttribute("data-mode", look.mode);
   return sent;
 };
 
@@ -73,7 +78,7 @@ const problems = async (page: Page) => {
     const found: string[] = [];
     const bar = document.querySelector(".karuta-bar")!.getBoundingClientRect();
     const rail = document.querySelector(".rail")?.getBoundingClientRect();
-    for (const box of document.querySelectorAll(".karuta, .karuta-stage, .table-body, .reader-panel, .reader-card")) if (box.scrollWidth > box.clientWidth + 1) found.push(`${box.className} scrolls sideways`);
+    for (const box of document.querySelectorAll(".karuta, .karuta-stage, .table-body, .sheet-aside, .sheet-panel")) if (box.scrollWidth > box.clientWidth + 1) found.push(`${box.className} scrolls sideways`);
     for (const box of document.querySelectorAll(".karuta-stage, .mat-screen")) if (box.scrollTop + box.scrollLeft > 0) found.push(`${box.className} has slid`);
     const sheet = document.querySelector<HTMLElement>(".reading-sheet");
     if (sheet) {
@@ -83,10 +88,16 @@ const problems = async (page: Page) => {
       if (line < 18) found.push(`the text is set at ${line}px`);
       if ((upright ? sheet.clientHeight : sheet.clientWidth) < line * 11) found.push("a line holds under eleven characters");
     }
-    for (const fixed of document.querySelectorAll(".reading-ja, .story-about, .story-list a, .reader-card")) {
+    for (const fixed of document.querySelectorAll(".reading-ja, .story-about, .story-list a, .grab-card, .reader-found, .reader-word")) {
       if (fixed.scrollHeight > fixed.clientHeight + 2 || fixed.scrollWidth > fixed.clientWidth + 2) found.push(`cut: ${fixed.className} ${fixed.textContent}`);
     }
-    for (const card of document.querySelectorAll(".story-cards .grab-card")) if (card.getBoundingClientRect().width < 24) found.push(`the card ${card.textContent} is not to be seen`);
+    const title = document.querySelector(".session-title:not(:empty)");
+    if (title && (title.scrollWidth > title.clientWidth + 1 || title.getBoundingClientRect().bottom > bar.bottom + 1)) found.push(`the title is cut: ${title.textContent}`);
+    for (const box of document.querySelectorAll<HTMLElement>("main *")) {
+      const { overflowX, overflowY, borderLeftWidth, borderRightWidth } = getComputedStyle(box);
+      const scrolls = [overflowX, overflowY].some((o) => o === "auto" || o === "scroll");
+      if (scrolls && box.offsetWidth - box.clientWidth > parseFloat(borderLeftWidth) + parseFloat(borderRightWidth) + 1) found.push(`${box.className} shows a scrollbar`);
+    }
     const top = document.querySelector(".table-body, .sheet-place > *")!.getBoundingClientRect();
     if (top.top < bar.bottom - 1 && top.left < bar.right) found.push("the bar covers the screen");
     const panel = document.querySelector(".mat-panel")?.getBoundingClientRect();
@@ -101,58 +112,109 @@ const problems = async (page: Page) => {
   });
 };
 
+const faint = (page: Page) =>
+  page.evaluate(() => {
+    const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const rgb = (color: string) => {
+      canvas.clearRect(0, 0, 1, 1);
+      canvas.fillStyle = color;
+      canvas.fillRect(0, 0, 1, 1);
+      return [...canvas.getImageData(0, 0, 1, 1).data];
+    };
+    const light = ([r, g, b]: number[]) => {
+      const [x, y, z] = [r!, g!, b!].map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * x! + 0.7152 * y! + 0.0722 * z!;
+    };
+    const under = (el: Element | null): number[] => {
+      if (!el) return [255, 255, 255, 255];
+      const color = rgb(getComputedStyle(el).backgroundColor);
+      return color[3]! > 250 ? color : under(el.parentElement);
+    };
+    const found: string[] = [];
+    for (const el of document.querySelectorAll(".mat-screen *, .karuta-bar *")) {
+      const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+      if (!own || !el.checkVisibility()) continue;
+      const [a, b] = [light(rgb(getComputedStyle(el).color)), light(under(el))].sort((x, y) => y - x);
+      const ratio = (a! + 0.05) / (b! + 0.05);
+      if (ratio < 4.5) found.push(`${el.textContent!.slice(0, 30)}: ${ratio.toFixed(2)}`);
+    }
+    return found;
+  });
+
+const moving = (page: Page) =>
+  page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && Number(a.effect!.getComputedTiming().duration) > 10).map((a) => (a.effect as KeyframeEffect).target!.className));
+
 const SHOTS = process.env.READING_SHOTS;
+
+type Check = (step: string) => Promise<void>;
+
+const LEAD = `${TITLE} Episode 4, N5 Unread`;
+
+const stories = async (page: Page, check: Check) => {
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Read, 2 waiting" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: LEAD })).toBeVisible();
+  await check("1-list");
+  await page.getByRole("link", { name: "Practice Texts" }).click();
+  await expect(page.getByText("旅行のメモ")).toBeAttached();
+  await check("2-practice");
+};
+
+const reading = async (page: Page, check: Check) => {
+  const done = page.getByRole("button", { name: "Done", exact: true });
+  const sheet = page.getByRole("region", { name: TITLE });
+  await expect(sheet).toHaveAttribute("data-upright", "true");
+  await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeInViewport({ ratio: 1 });
+  for (const name of ["Furigana", "Set upright"]) await expect(page.getByRole("switch", { name })).toBeAttached();
+  await expect(done).toBeInViewport({ ratio: 1 });
+  await check("3-text");
+
+  const card = page.getByRole("region", { name: "Grammar Point" });
+  await sheet.getByRole("button", { name: PATTERNS[3]!, exact: true }).last().click();
+  await expect(card.getByText("Nothing is more")).toBeVisible();
+  await expect(sheet.locator('[aria-expanded="true"]')).toBeInViewport({ ratio: 1 });
+  await card.getByRole("button", { name: "Understood", exact: true }).click();
+  await expect(sheet.locator('[data-mark="understood"]')).toHaveCount(1);
+  await expect(card.getByRole("link", { name: "Learn now" })).toBeVisible();
+  await expect(done).toBeInViewport({ ratio: 1 });
+  await check("4-card");
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+
+  await sheet.getByRole("button", { name: "雨" }).first().click();
+  await expect(page.getByRole("region", { name: "Word", exact: true }).getByText("rainy weather")).toBeInViewport({ ratio: 1 });
+  await check("5-word");
+  await page.getByRole("button", { name: "Back to the cards" }).click();
+  await page.getByRole("button", { name: "Words in this text" }).click();
+  await check("6-words");
+  await page.getByRole("button", { name: "Back to the cards" }).click();
+};
+
+test.describe.configure({ timeout: 90_000 });
 
 for (const viewport of SIZES) {
   test.describe(`${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
 
-    const check = async (page: Page, step: string) => {
+    const checkOn = (page: Page) => async (step: string) => {
+      const found = await problems(page);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${step}-${viewport.width}.jpg`, type: "jpeg", quality: 85 });
-      expect.soft(await problems(page), step).toEqual([]);
+      expect.soft(found, step).toEqual([]);
     };
 
-    test("the stories fit, with Read on screen", async ({ page }) => {
+    test("the stories fit, and the one to read leads", async ({ page }) => {
       await open(page, "/reading");
-      await expect(page.getByRole("link", { name: "Read", exact: true })).toBeInViewport({ ratio: 1 });
-      await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Read, 2 waiting" })).toHaveAttribute("aria-current", "page");
-      await check(page, "1-list");
-      await page.getByRole("link", { name: "Practice Texts" }).click();
-      await expect(page.getByText("旅行のメモ")).toBeAttached();
-      await check(page, "2-practice");
+      await stories(page, checkOn(page));
     });
 
-    test("a text reads upright to its end, and every part of it can be tapped", async ({ page }) => {
+    test("a text reads upright, every part of it can be tapped, and one Done ends it", async ({ page }) => {
       const sent = await open(page, `/reading/texts/${TEXT}`);
-      const sheet = page.getByRole("region", { name: TITLE });
-      await expect(sheet).toHaveAttribute("data-upright", "true");
-      await check(page, "3-text");
-
-      const card = page.getByRole("region", { name: "Grammar Point" });
-      await page.getByRole("button", { name: PATTERNS[3]!, exact: true }).last().click();
-      await expect(card.getByText("Nothing is more")).toBeVisible();
-      await expect(sheet.locator('[aria-expanded="true"]')).toBeInViewport({ ratio: 1 });
-      for (const name of ["Understood", "Not understood"]) await expect(card.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
-      await expect(card.getByRole("link", { name: "Learn now" })).toBeInViewport({ ratio: 1 });
-      await card.getByRole("button", { name: "Understood", exact: true }).click();
-      await expect(sheet.locator('[data-mark="understood"]')).toHaveCount(1);
-      await check(page, "4-card");
-      await page.keyboard.press("Escape");
-      await expect(card).toHaveCount(0);
-      await expect(page).toHaveURL(new RegExp(TEXT));
-
-      await sheet.getByRole("button", { name: "雨" }).first().click();
-      await expect(page.getByRole("region", { name: "Word", exact: true }).getByText("rainy weather")).toBeInViewport({ ratio: 1 });
-      await check(page, "5-word");
-      await page.getByRole("button", { name: "Close" }).click();
-      await page.getByRole("button", { name: "Words", exact: true }).click();
-      await check(page, "6-words");
-
-      expect(sent.some(({ path }) => path.endsWith("/read"))).toBe(false);
-      await sheet.evaluate((el) => (el.scrollLeft = -el.scrollWidth));
-      await expect(page.getByRole("link", { name: "Next Unread" })).toBeInViewport({ ratio: 1 });
-      await expect(page.getByRole("link", { name: "Back to Today" })).toBeInViewport({ ratio: 1 });
-      await check(page, "7-end");
+      const check = checkOn(page);
+      await reading(page, check);
+      await page.getByRole("region", { name: TITLE }).evaluate((el) => (el.scrollLeft = -el.scrollWidth));
+      await check("7-end");
+      expect(sent.filter(({ path }) => path.endsWith("/read"))).toEqual([]);
+      await page.getByRole("button", { name: "Done", exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Stories written from your cards" })).toBeVisible();
       expect(sent.filter(({ path }) => path.endsWith("/read"))).toHaveLength(1);
     });
 
@@ -160,14 +222,37 @@ for (const viewport of SIZES) {
       await open(page, `/reading/texts/${TEXT}`);
       const sheet = page.getByRole("region", { name: TITLE });
       await sheet.evaluate((el) => (el.scrollLeft = -(el.scrollWidth - el.clientWidth) / 2));
-      await page.getByRole("button", { name: "Upright" }).click();
+      await page.getByRole("switch", { name: "Set upright" }).click();
       await expect(sheet).toHaveAttribute("data-upright", "false");
       const share = await sheet.evaluate((el) => el.scrollTop / (el.scrollHeight - el.clientHeight));
       expect(share).toBeGreaterThan(0.4);
       expect(share).toBeLessThan(0.6);
-      await check(page, "8-sideways");
+      await checkOn(page)("8-sideways");
       await page.reload();
       await expect(sheet).toHaveAttribute("data-upright", "false");
     });
   });
 }
+
+for (const look of LOOKS) {
+  test(`every text of the stories is readable in ${look.palette} ${look.mode}`, async ({ page }) => {
+    const check = async (step: string) => {
+      await page.waitForTimeout(600);
+      expect.soft(await faint(page), step).toEqual([]);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${step}-${look.palette}-${look.mode}.jpg`, type: "jpeg", quality: 85 });
+    };
+    await open(page, "/reading", look);
+    await stories(page, check);
+    await page.goto(`/reading/texts/${TEXT}`);
+    await reading(page, check);
+  });
+}
+
+test("nothing moves in the stories under reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const check = async (step: string) => expect(await moving(page), step).toEqual([]);
+  await open(page, "/reading");
+  await stories(page, check);
+  await page.goto(`/reading/texts/${TEXT}`);
+  await reading(page, check);
+});
