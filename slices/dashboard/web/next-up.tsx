@@ -13,12 +13,11 @@ const loadToday = async (): Promise<Today> => {
   return parsed.data;
 };
 
-const Episode = ({ next }: { next: Unread["next"] }) =>
+const Story = ({ next }: { next: Unread["next"] }) =>
   next && (
-    <Link className="slip slip-text" to={`/reading/texts/${next.id}`}>
-      <small>Episode {next.episode}, written for you</small>
+    <Link className="slip slip-story" to={`/reading/texts/${next.id}`}>
+      <small>Unread story</small>
       <strong lang={next.title ? "ja" : undefined}>{next.title || `Read episode ${next.episode}`}</strong>
-      {next.opening && <span lang="ja">{next.opening}</span>}
     </Link>
   );
 
@@ -41,11 +40,10 @@ export const NextUp = () => {
   if (!today) return null;
   return (
     <nav aria-label="Next up" className="slips">
-      <Episode next={today.unread.next} />
-      <Link className="slip" to="/learn">
+      <Story next={today.unread.next} />
+      <Link className="slip slip-learn" to="/learn">
         <small>{today.streakDays > 1 ? `${today.streakDays} days in a row` : "Next batch"}</small>
-        <strong>Learn {today.batchSize} new</strong>
-        <span>Grammar Points</span>
+        <strong>Learn {today.batchSize} new {today.batchSize === 1 ? "card" : "cards"}</strong>
       </Link>
     </nav>
   );

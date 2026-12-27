@@ -1,11 +1,15 @@
 // why: @vitest-environment happy-dom renders React
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render as draw, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
 import type { DueResponse, ReviewPrompt, SubmitResponse } from "../contract.ts";
-import { clearUntil, doorsAfter, tallied } from "./ending.ts";
+import { clearUntil, cramHref, fanned } from "./ending.ts";
 import { ReviewsScreen } from "./ReviewsScreen.tsx";
 import { parsed } from "../parse.ts";
+
+const render = (screen: ReactNode) => draw(screen, { wrapper: MemoryRouter });
 
 afterEach(cleanup);
 
@@ -30,25 +34,17 @@ describe("the line of fact when nothing is due", () => {
   });
 });
 
-describe("the count of a session", () => {
-  it("adds every answer and the right ones", () => {
-    const one = tallied({ done: 0, right: 0 }, true);
-    expect(one).toEqual({ done: 1, right: 1 });
-    expect(tallied(one, false)).toEqual({ done: 2, right: 1 });
-  });
-});
+describe("the cards of a session", () => {
+  const outcome = (n: number, passed: boolean) => ({ studyItemId: parsed(StudyItemId, `00000000-0000-4000-8000-0000000000${10 + n}`), pattern: String(n), passed });
 
-describe("the doors at the end", () => {
-  const hrefs = (lapses: string[]) => doorsAfter(lapses).map((d) => d.href);
-
-  it("offers Learn and Reading when nothing was missed", () => {
-    expect(hrefs([])).toEqual(["/learn", "/reading"]);
-    expect(doorsAfter([]).map((d) => d.label)).toEqual(["Learn", "Reading"]);
+  it("fans at most five, the missed ones first", () => {
+    const session = Array.from({ length: 12 }, (_, n) => outcome(n, n !== 11));
+    expect(fanned(session).map((o) => o.pattern)).toEqual(["11", "0", "1", "2", "3"]);
   });
 
-  it("puts Cram with the session's Lapses first after a miss", () => {
-    expect(hrefs([ID_A, ID_B])).toEqual([`/cram?items=${ID_A},${ID_B}`, "/learn", "/reading"]);
-    expect(doorsAfter([ID_A, ID_B])[0]).toMatchObject({ label: "Cram the Lapses", note: "2 from this session" });
+  it("go to Cram only when some were missed", () => {
+    expect(cramHref([outcome(1, true)])).toBeNull();
+    expect(cramHref([outcome(1, false), outcome(2, true), outcome(3, false)])).toBe("/cram?items=00000000-0000-4000-8000-000000000011,00000000-0000-4000-8000-000000000013");
   });
 });
 
@@ -75,19 +71,19 @@ describe("the end of the reviews screen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Next" }));
   };
 
-  it("says until when it is clear and offers Learn and Reading, never Come back later", async () => {
+  it("says until when it is clear and offers Learn, never Come back later", async () => {
     const later = new Date(Date.now() + 60_000);
     render(<ReviewsScreen load={async () => due([], later.toISOString())} ghosts={none} />);
-    expect(await screen.findByRole("heading", { name: "No Reviews are due." })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Nothing is due" })).toBeTruthy();
     expect(screen.getByText(clearUntil(later.toISOString(), new Date())!)).toBeTruthy();
-    expect(doors().map(([, href]) => href)).toEqual(["/learn", "/reading"]);
+    expect(doors()).toEqual([["Learn new cards", "/learn"]]);
     expect(screen.queryByText(/come back later/i)).toBeNull();
-    expect(screen.queryByText(/done,/)).toBeNull();
+    expect(screen.queryByText(/right first time/)).toBeNull();
   });
 
   it("shows no time when no Review is scheduled", async () => {
     render(<ReviewsScreen load={none} ghosts={none} />);
-    await screen.findByRole("heading", { name: "No Reviews are due." });
+    await screen.findByRole("heading", { name: "Nothing is due" });
     expect(screen.queryByText(/Clear until/)).toBeNull();
   });
 
@@ -103,24 +99,22 @@ describe("the end of the reviews screen", () => {
       />,
     );
     await answer("水");
-    await screen.findByText("2 / 2");
+    await waitFor(() => expect(document.querySelector(".review-count")!.textContent).toBe("1 due"));
     await answer("ちがう");
-    expect(await screen.findByRole("heading", { name: "Session complete." })).toBeTruthy();
-    expect(screen.getByText("2 done, 1 right")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Missed" })).toBeTruthy();
-    expect([...document.querySelectorAll(".grab")].map((card) => card.getAttribute("aria-label"))).toEqual(["を"]);
+    expect(await screen.findByRole("heading", { name: "Reviews done" })).toBeTruthy();
+    expect(screen.getByText("1 of 2 right first time.")).toBeTruthy();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(doors()).toEqual([
-      ["Cram the Lapses1 from this session", `/cram?items=${ID_B}`],
-      ["LearnNew Study Items", "/learn"],
-      ["ReadingStories from what you know", "/reading"],
+      ["Read a story", "/reading"],
+      ["Cram the Lapses", `/cram?items=${ID_B}`],
+      ["Back to Today", "/"],
     ]);
   });
 
-  it("offers Learn and Reading after a session with no miss", async () => {
+  it("offers no Cram after a session with no miss", async () => {
     render(<ReviewsScreen load={async () => due([prompt(ID_A, "a")])} submit={async () => verdict(true)} wrapUp={none} ghosts={none} />);
     await answer("水");
-    await screen.findByText("1 done, 1 right");
-    expect(screen.queryByRole("heading", { name: "Missed" })).toBeNull();
-    expect(doors().map(([, href]) => href)).toEqual(["/learn", "/reading"]);
+    await screen.findByText("1 of 1 right first time.");
+    expect(doors().map(([, href]) => href)).toEqual(["/reading", "/"]);
   });
 });
