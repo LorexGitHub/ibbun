@@ -2,7 +2,7 @@
 .card-box > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
 .card-box h1, .item h1 { font: 700 clamp(26px, 5dvh, 40px) / 1.2 var(--font-display); }
 .box-ways { display: flex; flex-wrap: wrap; gap: 0 18px; }
-.box-ways a, .item-back { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
+.box-ways a, .item-back { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: inherit; font-weight: 700; }
 .box-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-left: auto; }
 .box-tools .input { flex: 1 1 200px; min-width: 0; width: 230px; min-height: 44px; border: 0; border-radius: 0; background: var(--karuta-card); color: var(--karuta-on-card); font-size: 16px; }
 .box-tools .input::placeholder { color: color-mix(in oklab, var(--karuta-on-card), var(--karuta-card) 35%); opacity: 1; }
@@ -15,8 +15,9 @@
 .box-part h2 { padding: 0 18px; }
 .card-box h2 span { margin-left: 4px; font: 500 14px var(--font-body); }
 .box-cards, .shelf, .item-sentences, .item-links { margin: 0; padding: 0; list-style: none; }
-.box-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); padding-top: 10px; }
-.box-cards li { height: 138px; overflow: clip; border-bottom: 14px solid color-mix(in oklab, var(--karuta-lacquer), var(--karuta-on-card) 30%); }
+.box-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); padding: 10px 14px 0; }
+.box-cards { box-shadow: inset 0 -14px color-mix(in oklab, var(--karuta-lacquer), var(--karuta-on-card) 30%); }
+.box-cards li { height: 124px; margin-bottom: 14px; overflow: clip; }
 .held { position: relative; display: block; color: inherit; text-decoration: none; }
 .pattern-card { position: relative; display: block; transform-style: preserve-3d; }
 .pattern-front { display: block; box-shadow: 0 2px 7px var(--karuta-shade); backface-visibility: hidden; }
@@ -77,7 +78,8 @@
 @media (max-height: 500px) {
   .item { grid-template-columns: 130px minmax(0, 1fr); }
   .item > .pattern-card { width: 130px; }
-  .item-sentences li { grid-template-rows: 230px auto; }
+  .item-sentences { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .item-sentences li { grid-template-rows: 240px auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .card-box > header, .box-part, .box-new > h2, .item-about, .item-part, .box-cards .pattern-card { animation: none; }

@@ -5,8 +5,8 @@
 The locked system. Every screen shares it; change it on purpose. The reasoning is in [ADR 0014](../../docs/adr/0014-ma-visual-design.md) (type, buttons, logo, looks) and [ADR 0024](../../docs/adr/0024-tide-visual-design.md) (Tide: layout, navigation, motion), which supersedes Ma's layout.
 
 ## System
-- Layout, navigation and motion are Tide (below). Type, buttons, the logo and the five looks are kept from Ma ([ADR 0014](../../docs/adr/0014-ma-visual-design.md)): lots of room, Japanese editorial type.
-- Five looks, each light and dark: Ai 藍 (default), Shu 朱, Matcha 抹茶, Sakura 桜, Shiro / Kuro 白黒. The Learner picks one in Settings → Appearance.
+- Layout, navigation and motion are Tide (below). Type, buttons, the logo and the way looks work are kept from Ma ([ADR 0014](../../docs/adr/0014-ma-visual-design.md)): lots of room, Japanese editorial type.
+- Four looks, each light and dark: Tatami (default), Indigo, Red felt, Snow. The Learner picks one in Settings. `src/looks.test.ts` fails when a text of any look drops below 4.5 to 1.
 
 ## Tide
 - One sea behind the app. Each screen sets its level from its one number; screens without one hold still water.
@@ -17,11 +17,11 @@ The locked system. Every screen shares it; change it on purpose. The reasoning i
 - Below 640px of height or 480px of width the sea is a fixed bottom band holding the seabed; the number moves into the sky as plain ink type, the sky scrolls on its own, and a session screen keeps one primary action in the band (`Screen`'s `secondary` moves into the sky; `useBand()` says which layout is on).
 - No browser scrollbars: hide them and fade the edges.
 - Motion: navigating eases the level, never cuts; a correct Review sends a swell along the surface, a miss does not; Cram holds still water (凪); under reduced motion the sea is flat and the level jumps. No glow, particles, orbs or rings.
-- Kept from Ma: Shippori Mincho B1 and Instrument Sans, the buttons, the 文 seal, the five looks and per-device storage of the choice.
+- Kept from Ma: Shippori Mincho B1 and Instrument Sans, the buttons, the 文 seal, the looks and per-device storage of the choice.
 - Prototype: `apps/web/src/tide.prototype.html` on `prototype/tide`.
 
 ## Karuta
-The pieces for the screens that move first ([ADR 0029](../../docs/adr/0029-karuta-visual-design.md)). A screen opts in by standing inside `.karuta`, which sets its own daylight and lamplight colours, whatever look the Learner picked, and gives every `--color-*` token a karuta value.
+The pieces for the screens that move first ([ADR 0029](../../docs/adr/0029-karuta-visual-design.md)). A screen opts in by standing inside `.karuta`, which takes the mat, card and lacquer colours of the Learner's look and gives every `--color-*` token a karuta value.
 
 - `ReadingCard` holds a Sentence, upright, with `Gap` where the answer goes and `Filled` once it is there. `translation` is printed under it.
 - `GrabCard` prints a Grammar Point's pattern in one to three columns. The pattern comes from the server (`patternOf` in `@ibbun/content-graph/pattern`), never the title, which can hold English. The type sizes itself to the card, for the longest pattern in the data.
@@ -32,6 +32,8 @@ The pieces for the screens that move first ([ADR 0029](../../docs/adr/0029-karut
 - `ReadingSheet` sets a whole text on paper, upright and read leftwards, or sideways. It turns the mouse wheel into reading on, keeps the place when it is turned, and calls `onEnd` once when the end is reached. `useUpright` remembers the choice, `centreInSheet` brings a word to the middle, and `SheetScreen` lays the sheet beside a panel of fixed size. Tappable parts inside it are `TextButton`, a `span role="button"`: a real button cannot break over two columns. `Switch` turns a setting on or off in the panel.
 - `KarutaLayout` is the frame: a bar at the top, the screen, and the EDRDG footer. On a phone the screen fills the visible height and the footer is directly below it, one scroll away. `dock` takes the `Rail`. `apps/web` uses it for Today and for every screen of a nav entry with `look: "karuta"`.
 - `useHome` is how a widget on Today talks to the app: `resting` is true until the Learner starts, `beside` holds what other slices offer next, `begin(path)` turns Today into the session at that path, and `waiting({ path: count })` reports counts for the title and the rail. Outside Today it does nothing.
+- `Doors` and `usePassage` are the paper doors between places: they shut, the screen changes behind them, they open. The app decides what counts as another place.
+- Text stands on the mat in `--color-ink`, on a card in `--karuta-on-card` and on lacquer in `--karuta-on-lacquer`. Never mix them: on Red felt the ink of the mat is cream.
 - `useFit` makes type smaller, down to 15px, until it fits its box. `ReadingCard` uses it, so a long Sentence is never cut.
 
 ## Colour
@@ -44,6 +46,8 @@ The pieces for the screens that move first ([ADR 0029](../../docs/adr/0029-karut
 | `--p-accent` | The one strong colour: the primary button, the seal, links, focus, the path so far |
 | `--p-on-accent` | Text on the accent |
 | `--p-quiet` | Unreached dots and quiet edges |
+
+Each look also sets the karuta roles `--karuta-*`: mat, ink, card, on-card, edge, gold, lacquer, on-lacquer, act, on-act and miss.
 
 [`src/tokens.css`](src/tokens.css) derives every `--color-*` token from those five (paper steps, card, ink steps, rule, accent and its deep and ink). **Screens use the `--color-*` tokens, never a fixed colour,** so they follow every look in both modes. Growth (`--color-mint*`) and a wrong answer (`--color-error`) keep their hue in every look, because they carry meaning.
 

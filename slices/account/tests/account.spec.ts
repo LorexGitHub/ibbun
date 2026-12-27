@@ -98,7 +98,6 @@ test.describe("a visitor", () => {
     await expect(notice).toBeVisible();
 
     for (const [door, path] of [["Cards", "/browse"], ["Reading", "/reading"], ["Cram", "/cram"], ["Reviews", "/reviews"], ["Settings", "/settings"]] as const) {
-      if (await page.getByRole("link", { name: "Done", exact: true }).isVisible()) await page.getByRole("link", { name: "Done", exact: true }).click();
       await goTo(door);
       await expect(page).toHaveURL(new RegExp(`${path}$`));
     }

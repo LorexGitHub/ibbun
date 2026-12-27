@@ -28,9 +28,13 @@
 .karuta-bar .session-name b { font-size: 1.5em; line-height: 1; }
 .karuta-aside { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .karuta-aside > :is(.who, .where-to) { min-height: 44px; }
+.karuta-aside > .where-to { background: var(--karuta-card); color: var(--karuta-on-card); }
+.karuta-aside > .where-to kbd { color: inherit; }
 .karuta-aside > .who { width: 44px; height: 44px; }
 .karuta-bar .btn { min-height: 44px; }
 .karuta .app-footer { background: var(--karuta-lacquer); color: var(--karuta-on-lacquer); opacity: 1; padding-inline: 20px; }
+.karuta .app-footer .wrap { flex-wrap: nowrap; max-width: none; padding-inline: 0; }
+.karuta .app-footer p { max-width: none; }
 .karuta .btn--primary { background: var(--color-accent); color: var(--color-accent-ink); font-weight: 700; border-radius: 0; }
 .karuta .btn--primary:hover { background: var(--color-accent-deep); }
 

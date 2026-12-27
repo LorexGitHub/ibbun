@@ -145,7 +145,7 @@ Besides its own points, the text brings back **earlier items**: Grammar Points o
 Reading a text is a session ([ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md)).
 
 - It opens at the end of Learn, after the quiz. It is **skippable** and never blocks Reviews: the batch already went into Reviews when the quiz passed. A skipped or late text is **Unread**.
-- While a text is open the dock is hidden. The session ends on **Done for now**, which marks the text read and offers the next Unread text, or goes back to Today.
+- While a text is open the dock is hidden. The session ends on **Done**, which marks the text read and offers the next Unread text, or goes back to Today.
 - A text is read, never reviewed. It has no graded question, doesn't feed the scheduler and shows no grade. Marking a Grammar Point as Known from a text still counts.
 - The text's **Confidence** is shown: green, amber or red.
 - Each Grammar Point the text demonstrates is highlighted: the text's own points with a tinted fill, earlier items with a dotted underline.

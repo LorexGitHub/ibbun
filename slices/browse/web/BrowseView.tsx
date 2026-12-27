@@ -22,13 +22,6 @@ export const itemPath = (id: string) => `/browse/items/${id}`;
 
 const points = (n: number) => `${n} Grammar Point${n === 1 ? "" : "s"}`;
 
-export const tally = (tiles: Tile[]) =>
-  MASTERIES.slice(1)
-    .map(({ value, label }) => ({ label, count: tiles.filter((t) => t.mastery === value).length }))
-    .filter(({ count }) => count > 0)
-    .map(({ label, count }) => `${count} ${label}`)
-    .join(", ");
-
 const LEVEL_TABS = JLPT_LEVELS.map((level) => ({ value: level, label: level }));
 
 const LevelTabs = ({ level, onPick }: { level: JlptLevel; onPick: (level: JlptLevel) => void }) => (
@@ -91,7 +84,7 @@ type CountProps = { searching: boolean; level: JlptLevel; query: string; tiles: 
 
 const Count = ({ searching, level, query, tiles, onQuery }: CountProps) => {
   if (!searching) {
-    return <p className="box-count">{tiles.length === 0 ? `No Grammar Points at ${level} yet. Pick another level above.` : `${points(tiles.length)} at ${level}. ${tally(tiles) || "None started yet"}.`}</p>;
+    return <p className="box-count">{tiles.length === 0 ? `No Grammar Points at ${level} yet. Pick another level above.` : `${points(tiles.length)} at ${level}.`}</p>;
   }
   if (tiles.length === 0) {
     return (

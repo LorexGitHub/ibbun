@@ -1,7 +1,7 @@
 # ADR 0029: Karuta, sentences are read and Grammar Points are taken
 
 - Status: Accepted
-- Date: 2026-12-24
+- Date: 2026-12-24, amended 2026-12-27 (see [Amendment](#amendment-2026-12-27))
 - Supersedes: [ADR 0024](0024-tide-visual-design.md) (Tide), one screen at a time as each is rebuilt
 - Builds on: [ADR 0001](0001-fsrs-6-and-anki-style-mastery.md), [ADR 0020](0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md), [ADR 0027](0027-batch-text-every-n-learn-batches.md)
 
@@ -99,3 +99,16 @@ Build order, one pull request each:
 - A Learner's saved look is dropped. Light, dark or match my device is kept.
 - The browser tests that come with Reviews tap every card at each size, because a missed tap on a tilted card does not show in a unit test.
 - Not verified yet: a real phone, the tilt in Safari (Playwright's WebKit on Windows has no 3D), 3D speed and battery use, and a real Japanese IME.
+
+## Amendment, 2026-12-27
+
+The owner tried a second prototype of the whole app and chose the following. Where it differs from the text above, this section holds.
+
+- **Four looks**, each with a light and a dark version, chosen in Settings: Tatami (green, the default), Indigo, Red felt and Snow. They change the colour of the mat, the lacquer and the card edges, not the material. Every look sets the same roles in `platform/ui/src/palettes.css`, and `looks.test.ts` holds every text at 4.5 to 1 or more, also where the sun falls on the mat. A look saved before this becomes Tatami and keeps its light or dark.
+- **Paper doors** slide shut and open again when the Learner goes from one place to another (Today, Learn, Read, Cards and the rest). Moves inside a place have no doors. Under reduced motion there are none.
+- **Cards** (the Library) is a lacquer box with a part for Learning, Young and Mature. New cards lie face down under it. The pressed card flies to its page, turning over if it was face down, and flies back. The page leads with the card, then its meaning, then its Sentences. The texts it was met in are not shown yet: that needs data from `reading`.
+- **"Done"** is the one label for the way out of a session and for ending a text. "Done for now" and "I read it" go.
+- **A story is written and read on one screen.**
+- **No scrollbars are shown**, and text must fit its card.
+- **Login is a 3D box of cards** that opens as the Learner gets in, followed by the paper doors. This is the one screen with a canvas and a 3D library, loaded only there. Without WebGL, or under reduced motion, the same form stands on a still picture.
+- **The rest of the build order** goes to the branch `karuta-box` and reaches `main` in one pull request, so Learners never meet half of each design: Today and Reviews; Learn, the story and Reading; Cram; Placement and the level pages; Settings, login and sign-up; Credits, Approval and Import; then Tide is removed.

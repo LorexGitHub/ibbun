@@ -114,14 +114,14 @@ describe("the box of cards", () => {
     expect(ways.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["Your way up", "/level/n4"], ["Cram", "/cram"], ["Placement", "/placement"]]);
   });
 
-  it("counts the points and what has been started, lightest Mastery first", () => {
+  it("counts the points of the level", () => {
     view({ tiles: [tile({ mastery: "mature" }), tile({ id: id(2), mastery: "learning" }), tile({ id: id(3), mastery: "learning" }), tile({ id: id(4) })] });
-    expect(screen.getByText("4 Grammar Points at N5. 2 Learning, 1 Mature.")).toBeTruthy();
+    expect(screen.getByText("4 Grammar Points at N5.")).toBeTruthy();
   });
 
-  it("says a single point in the singular, and when none has been started", () => {
+  it("says a single point in the singular", () => {
     view();
-    expect(screen.getByText("1 Grammar Point at N5. None started yet.")).toBeTruthy();
+    expect(screen.getByText("1 Grammar Point at N5.")).toBeTruthy();
   });
 
   it("says when a level has no Grammar Points yet", () => {

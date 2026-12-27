@@ -61,7 +61,7 @@ Each external service has an adapter package with an interface and a fake: `nlp`
 | `reviews` | Learner | Review session, Wrap-Up, Ghosts |
 | `cram` | Learner | Choosing Grammar Points and practising without changing Mastery |
 | `placement` | Learner | The per-level Grammar Point ledger that makes points Known |
-| `browse` | Learner | Library: Grammar Point pages, search, level lists |
+| `browse` | Learner | Cards: the box of Grammar Points per level, their pages, search |
 | `reading` | Learner | The reading session, Unread texts, the Learner's past Batch Texts per level, tappable grammar and Lookups, Practice Texts and their Generate screen ([batch-text.md](batch-text.md)) |
 | `dashboard` | Learner | Due counts, Unread texts and Mastery by level |
 | `account` | Learner | Sign-up, verify, login, reset, sessions, account deletion and settings screens (the data lives in `learner`; [accounts.md](accounts.md)) |
