@@ -70,6 +70,8 @@ const frameOf = ({ karuta }: Standing, unknown: boolean) => {
   return karuta ? KarutaLayout : Layout;
 };
 
+const barOf = (title: ReactNode, levels: ReactNode) => (title || levels) && <>{title}{levels}</>;
+
 const LogInFirst = () => {
   const { pathname, search } = useLocation();
   return <Navigate replace to={`/login?next=${encodeURIComponent(pathname + search)}`} />;
@@ -136,7 +138,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   return (
     <TrialContext.Provider value={trial}>
       <MotionConfig reducedMotion="user">
-        <Frame notice={<TrialNotice />} nav={(title || levels) && <>{title}{levels}</>} aside={aside} dock={dockOf(standing, map)} {...(karuta && { shut })}>
+        <Frame notice={<TrialNotice />} nav={barOf(title, levels)} aside={aside} dock={dockOf(standing, map)} {...(karuta && { shut })}>
           <HomeContext value={home}>
             <Screens key={visit} shell={shell} who={who} session={session} showcase={showcase} at={at} />
           </HomeContext>
