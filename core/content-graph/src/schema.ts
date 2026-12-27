@@ -58,6 +58,12 @@ export const importRun = contentGraph.table("import_run", {
   appliedAt: timestamp("applied_at", { withTimezone: true }),
 });
 
+export const importProgress = contentGraph.table("import_progress", {
+  importRunId: uuid("import_run_id").primaryKey(),
+  done: integer("done").notNull(),
+  notes: jsonb("notes").$type<string[]>().notNull(),
+});
+
 export const provenance = contentGraph.table("provenance", {
   id: uuid("id").primaryKey(),
   source: jsonb("source").$type<Source>().notNull(),

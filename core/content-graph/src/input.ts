@@ -185,6 +185,7 @@ export const SnapshotOptions = z.strictObject({
   breaker: z.strictObject({ maxChangedShare: z.number().min(0).max(1), maxExamplesRedrafted: count, maxLevelChanges: count }).optional(),
   release: z.boolean().optional(),
   senseThreshold: z.number().min(0).max(1).optional(),
+  stepRows: z.number().int().min(1).max(1000).optional(),
 });
 
 export const KanjiText = text(10_000);

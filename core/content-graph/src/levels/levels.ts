@@ -47,24 +47,39 @@ const groupBy = <T>(rows: readonly T[], key: (row: T) => string) => {
 export const levels = (root: Store, clock: Clock = defaultClock): Levels => ({
   rebuild: async (changed) => {
     const parsed = changed === undefined ? undefined : parseInput(Changed, changed, "changed");
-    return root.atomically((store) => rebuild(store, clock, parsed));
+    return rebuild(root, clock, parsed);
   },
 });
 
-const processVersion = async (store: Store, clock: Clock) => {
+const outdated = async (store: Store) => (await store.rows("levelProcess", { process: PROCESS }))[0]?.version !== VERSION;
+
+const recordVersion = async (store: Store, clock: Clock) => {
   const [state] = await store.rows("levelProcess", { process: PROCESS });
-  if (state?.version === VERSION) return false;
+  if (state?.version === VERSION) return;
   const provenanceId = clock.newId();
   await store.insert("provenance", [
     { id: provenanceId, source: { kind: "derived", process: PROCESS, version: VERSION }, licence: "edrdg", author: null, sourceUrl: null, inputs: [] },
   ]);
   if (state) await store.update("levelProcess", { process: PROCESS }, { version: VERSION, provenanceId });
   else await store.insert("levelProcess", [{ process: PROCESS, version: VERSION, provenanceId }]);
-  return true;
+};
+
+type Write = (store: Store) => Promise<void>;
+
+const WRITES_PER_STEP = 500;
+
+const flush = async (root: Store, clock: Clock, writes: Write[]) => {
+  for (let at = 0; at < writes.length; at += WRITES_PER_STEP) {
+    await root.atomically(async (tx) => {
+      for (const write of writes.slice(at, at + WRITES_PER_STEP)) await write(tx);
+    });
+  }
+  await root.atomically((tx) => recordVersion(tx, clock));
 };
 
 type Ctx = {
   store: Store;
+  writes: Write[];
   clock: Clock;
   full: boolean;
   scope: Set<string>;
@@ -99,6 +114,7 @@ const context = (
   changedItems: readonly string[],
 ): Ctx => ({
   store,
+  writes: [],
   clock,
   full,
   scope: new Set(full ? items.map((i) => i.id) : changedItems),
@@ -110,13 +126,14 @@ const context = (
 });
 
 const rebuild = async (store: Store, clock: Clock, changed?: Changed): Promise<RebuildResult> => {
-  const full = (await processVersion(store, clock)) || !changed;
+  const full = (await outdated(store)) || !changed;
   const [grammarPoints, words, candidates, usesWord, demonstrates, inPassage, passages, cache, queue] = await load(store);
   const ctx = context(store, clock, full, [...grammarPoints, ...words], words, candidates, cache, changed?.studyItemIds || []);
   await levelStudyItems(ctx, queue);
   const sentenceLevel = levelOfSentences(ctx, usesWord, demonstrates);
   const touched = await levelSentences(ctx, sentenceLevel, [...usesWord, ...demonstrates], changed?.sentenceIds || []);
   await levelPassages(ctx, sentenceLevel, touched, groupBy(inPassage.filter(visible), (l) => l.passageId), passages.map((p) => p.id));
+  await flush(store, clock, ctx.writes);
   return ctx.result;
 };
 
@@ -125,8 +142,9 @@ const levelOf = (ctx: Ctx, id: string) => (ctx.live.has(id) ? currentLevel(ctx.b
 const write = async (ctx: Ctx, recordId: string, recordTable: LevelledTable, level: JlptLevel | null, unlevelledWordCount: number) => {
   const before = ctx.cached.get(recordId);
   if (before && before.level === level && before.unlevelledWordCount === unlevelledWordCount) return;
-  if (before) await ctx.store.update("computedLevel", { recordId }, { level, unlevelledWordCount });
-  else await ctx.store.insert("computedLevel", [{ recordId, recordTable, level, unlevelledWordCount }]);
+  ctx.writes.push((tx) =>
+    before ? tx.update("computedLevel", { recordId }, { level, unlevelledWordCount }) : tx.insert("computedLevel", [{ recordId, recordTable, level, unlevelledWordCount }]),
+  );
   ctx.cached.set(recordId, { recordId, recordTable, level, unlevelledWordCount });
   if (before?.level !== level) ctx.result.changedLevels++;
 };
@@ -140,9 +158,8 @@ const levelStudyItem = async (ctx: Ctx, id: string, queued: Set<string>) => {
     const key = JSON.stringify([id, detail]);
     if (queued.has(key)) continue;
     queued.add(key);
-    await ctx.store.insert("queueEntry", [
-      { id: ctx.clock.newId(), reason: "level disagreement", recordId: id, importRunId: null, generationRunId: null, generationRequestId: null, detail, resolved: false, at: ctx.clock.now() },
-    ]);
+    const entry = { id: ctx.clock.newId(), reason: "level disagreement" as const, recordId: id, importRunId: null, generationRunId: null, generationRequestId: null, detail, resolved: false, at: ctx.clock.now() };
+    ctx.writes.push((tx) => tx.insert("queueEntry", [entry]));
     ctx.result.disagreements++;
   }
 };
@@ -171,7 +188,7 @@ const levelSentences = async (ctx: Ctx, sentenceLevel: SentenceLevel, links: rea
   for (const s of sentences) {
     const { level, unlevelledWordCount } = sentenceLevel([s.id]);
     await write(ctx, s.id, "sentence", level, unlevelledWordCount);
-    if (s.unlevelledWordCount !== unlevelledWordCount) await ctx.store.update("sentence", { id: s.id }, { unlevelledWordCount });
+    if (s.unlevelledWordCount !== unlevelledWordCount) ctx.writes.push((tx) => tx.update("sentence", { id: s.id }, { unlevelledWordCount }));
   }
   return touched;
 };

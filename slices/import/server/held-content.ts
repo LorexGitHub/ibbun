@@ -34,12 +34,13 @@ const heldAuthoring = (db: Db, { transact }: Held): Authoring => {
     name,
     READS.has(name) ? call : (...args) => transact((tx) => methods(createAuthoring(tx))[name]!(...args)),
   ]);
-  return Object.fromEntries(held) as unknown as Authoring;
+  // why: an import runs in many transactions, each of which takes the hold itself
+  const { applySnapshot } = createAuthoring(db, undefined, transact);
+  return { ...(Object.fromEntries(held) as unknown as Authoring), applySnapshot };
 };
 
 const heldSnapshots = (db: Db, { transact }: Held): Snapshots => ({
-  ...postgresSnapshots(db),
-  apply: (...args) => transact((tx) => postgresSnapshots(tx).apply(...args)),
+  ...postgresSnapshots(db, transact),
   saveDiff: (...args) => transact((tx) => postgresSnapshots(tx).saveDiff(...args)),
 });
 
@@ -49,6 +50,6 @@ export const holdImport = <T>(db: Db, task: string, work: (content: ImportConten
       authoring: heldAuthoring(db, held),
       transact: (inner) => held.transact((tx) => inner(createAuthoring(tx))),
       snapshots: heldSnapshots(db, held),
-      levels: { rebuild: (changed) => held.transact((tx) => createLevels(tx).rebuild(changed)) },
+      levels: createLevels(db, undefined, held.transact),
     }),
   );

@@ -10,12 +10,12 @@ import { runImport, type ImportDeps } from "./run.ts";
 
 export type Everything = { imports: ImportDeps; refreshes: Refresh[]; grammarSeed: GrammarSeedDeps; matcherRuns: MatcherRunsDeps; levels: Levels };
 
+// why: a first import is released whatever the breaker says, and its preview would hold the whole dataset in memory
 const firstOrLater = async (imports: ImportDeps, source: Refresh["source"], say: (line: string) => void) => {
   const first = (await imports.authoring.rows("importRun", { dataset: source.dataset, status: "applied" })).length === 0;
-  const outcome = await runImport(imports, source);
-  if (!first || outcome.report.status !== "breaker tripped") return outcome;
-  say(`${source.dataset}: first import, released from the circuit breaker`);
-  return runImport(imports, source, { release: true });
+  const outcome = await runImport(imports, source, { release: first });
+  if (first) say(`${source.dataset}: first import, released from the circuit breaker`);
+  return outcome;
 };
 
 export const importEverything = async ({ imports, refreshes, grammarSeed, matcherRuns, levels }: Everything, say: (line: string) => void): Promise<void> => {

@@ -1,5 +1,5 @@
 import type { Row } from "../store.ts";
-import type { RunCtx } from "./run.ts";
+import { loadOnce, type RunCtx } from "./run.ts";
 import type { SentenceLink, SentenceRecord } from "./types.ts";
 
 type Index = {
@@ -39,8 +39,7 @@ const load = async ({ tx }: RunCtx): Promise<Index> => {
   };
 };
 
-const indexes = new WeakMap<RunCtx, Promise<Index>>();
-const indexOf = (ctx: RunCtx) => indexes.get(ctx) || indexes.set(ctx, load(ctx)).get(ctx)!;
+const indexOf = (ctx: RunCtx) => loadOnce(ctx.shared, "links", () => load(ctx));
 
 const wordOf = (index: Index, link: SentenceLink): string | null => {
   const byEntry = link.entry === null ? undefined : index.byEntry.get(link.entry);

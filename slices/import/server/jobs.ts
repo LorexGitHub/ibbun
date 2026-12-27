@@ -55,7 +55,8 @@ export const importJobs = ({ authoring, exclusively }: ImportJobDeps, list: Refr
       async ({ scheduled = false, release = false }) => {
         if (scheduled && monthly) {
           const live = await liveRun(authoring, source.dataset);
-          if (!monthlyRefreshDue(now(), live ? live.appliedAt : null)) return;
+          const interrupted = await authoring.rows("importRun", { dataset: source.dataset, status: "applying" });
+          if (!interrupted.length && !monthlyRefreshDue(now(), live ? live.appliedAt : null)) return;
         }
         if (home === "fargate" && tasks) {
           console.info(`import.${source.dataset}: Fargate task ${await tasks.start({ dataset: source.dataset, release })}`);

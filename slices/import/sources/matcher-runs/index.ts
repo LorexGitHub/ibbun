@@ -10,7 +10,7 @@ export type MatcherRunsReport = { proposed: number; requested: number };
 
 export const EXAMPLES_PER_GRAMMAR_POINT = 5;
 
-const LINKS_PER_INSERT = 5000;
+const LINKS_PER_INSERT = 1000;
 
 const PROCESS = { name: "matcher-run", version: "1" } as const;
 

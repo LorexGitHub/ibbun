@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
-import type { DbOrTx } from "@ibbun/db";
+import type { DbOrTx, Tx } from "@ibbun/db";
 import { transaction } from "@ibbun/db/transaction";
 import { tables, type Graph } from "../graph.ts";
 import { recordVersion } from "../schema.ts";
@@ -98,7 +98,9 @@ const condition = (name: TableName, where: object): SQL | undefined => {
 
 const table = (name: TableName) => tables[name] as PgTable;
 
-export const postgresStore = (db: DbOrTx): Store => ({
+export type Transact = <T>(work: (tx: Tx) => Promise<T>) => Promise<T>;
+
+export const postgresStore = (db: DbOrTx, transact: Transact = (work) => transaction(db, work)): Store => ({
   rows: async (name, where = {}) => (await db.select().from(table(name)).where(condition(name, where))) as never,
   pick: async (name, columns, where = {}) => {
     const all = tables[name] as unknown as Record<PropertyKey, PgColumn>;
@@ -161,5 +163,5 @@ export const postgresStore = (db: DbOrTx): Store => ({
       .returning({ version: recordVersion.version });
     return hit!.version;
   },
-  atomically: (work) => transaction(db, (tx) => work(postgresStore(tx))),
+  atomically: (work) => transact((tx) => work(postgresStore(tx))),
 });

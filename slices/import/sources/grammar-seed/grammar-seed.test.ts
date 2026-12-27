@@ -200,6 +200,24 @@ describe("runGrammarSeed", () => {
     expect(sizes()).toEqual(before);
   });
 
+  it.each([1, 2, 3, 4, 5, 6])("finishes what a run that died at write %i began, seeding each point once", async (dies) => {
+    const w = world();
+    let writes = 0;
+    w.deps.transact = async (work) => {
+      if (++writes === dies) throw new Error("killed");
+      return work(w.authoring);
+    };
+    await expect(runGrammarSeed(w.deps)).rejects.toThrow("killed");
+    expect(w.graph.importRun.filter((r) => r.status === "applied")).toEqual([]);
+    w.deps.transact = (work) => work(w.authoring);
+    expect(await runGrammarSeed(w.deps)).toBe(true);
+    expect(w.graph.grammarPoint.map((p) => p.title).sort()).toEqual(["A が いちばん～", "ます", "～がいちばん"]);
+    expect(w.graph.sentence).toHaveLength(2);
+    expect(w.graph.importRun.map((r) => r.status)).toEqual(["applied", "applied"]);
+    expect(w.graph.generationRequest).toHaveLength(2);
+    expect(w.graph.provenance).toHaveLength(2);
+  });
+
   it("runs as the import.grammar-seed job", async () => {
     const w = world();
     const jobs = createFakeJobs();

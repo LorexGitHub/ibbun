@@ -1,5 +1,5 @@
 import type { Row } from "../store.ts";
-import type { RunCtx } from "./run.ts";
+import { loadOnce, type RunCtx } from "./run.ts";
 import type { WiktionaryRecord } from "./types.ts";
 
 const pageUrl = (title: string) => `https://ja.wiktionary.org/wiki/${encodeURIComponent(title)}`;
@@ -18,11 +18,7 @@ const index = async (ctx: RunCtx): Promise<WordsByTitle> => {
   return words;
 };
 
-const indexes = new WeakMap<RunCtx, Promise<WordsByTitle>>();
-const wordsOf = async (ctx: RunCtx, title: string) => {
-  if (!indexes.has(ctx)) indexes.set(ctx, index(ctx));
-  return (await indexes.get(ctx)!).get(title) || [];
-};
+const wordsOf = async (ctx: RunCtx, title: string) => (await loadOnce(ctx.shared, "titles", () => index(ctx))).get(title) || [];
 
 const home = async (ctx: RunCtx, title: string) => {
   const words = await wordsOf(ctx, title);

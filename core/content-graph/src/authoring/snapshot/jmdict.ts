@@ -47,10 +47,19 @@ const unmatchSense = async (ctx: RunCtx, sense: Row<"wordSense">) => {
     await ctx.tx.update("japaneseExplanation", { id: e.id }, { approval: "draft" });
     await ctx.enqueue("unmatched sense", e.id, { senseId: sense.id });
   }
-  for (const l of await ctx.tx.rows("sentenceUsesWord", { senseId: sense.id })) {
-    await ctx.tx.update("sentenceUsesWord", { id: l.id }, { approval: "draft" });
-    await ctx.enqueue("unmatched sense", l.id, { senseId: sense.id });
-  }
+  for (const l of await pendingLinks(ctx, sense.id)) await redraftLink(ctx, l.id, sense.id);
+};
+
+const pendingLinks = async (ctx: RunCtx, senseId: string) => {
+  const links = await ctx.tx.rows("sentenceUsesWord", { senseId });
+  if (!links.length) return links;
+  const queued = new Set((await ctx.tx.rows("queueEntry", { importRunId: ctx.importRunId, reason: "unmatched sense" })).map((e) => e.recordId));
+  return links.filter((l) => !queued.has(l.id));
+};
+
+const redraftLink = async (ctx: RunCtx, id: string, senseId: string) => {
+  await ctx.tx.update("sentenceUsesWord", { id }, { approval: "draft" });
+  await ctx.enqueue("unmatched sense", id, { senseId });
 };
 
 const syncSenses = async (ctx: RunCtx, wordId: string, old: Row<"wordSense">[], next: WordRecord["senses"], life: Life) => {
@@ -75,7 +84,22 @@ const write = async (ctx: RunCtx, wordId: string, record: WordRecord, old: Await
   await syncSenses(ctx, wordId, old.senses, record.senses, l);
 };
 
+// why: a common sense has more links than one transaction may change, so they are redrafted in steps of their own first
+const redraftSomeLinks = async (ctx: RunCtx, wordId: string, record: WordRecord, limit: number) => {
+  const old = (await live(ctx, wordId)).senses;
+  const matches = matchSenses(old, record.senses, ctx.senseThreshold);
+  const pending: { id: string; senseId: string }[] = [];
+  for (const [i, sense] of old.entries()) {
+    if (!matches.includes(i)) for (const l of await pendingLinks(ctx, sense.id)) pending.push({ id: l.id, senseId: sense.id });
+  }
+  if (pending.length <= limit) return false;
+  for (const { id, senseId } of pending.slice(0, limit)) await redraftLink(ctx, id, senseId);
+  return true;
+};
+
 export const jmdict = {
+  prepare: redraftSomeLinks,
+
   add: async (ctx: RunCtx, record: WordRecord) => {
     const id = ctx.clock.newId();
     const l = await life(ctx);
