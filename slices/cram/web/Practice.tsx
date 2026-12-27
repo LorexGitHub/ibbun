@@ -7,7 +7,6 @@ import type { CramClient, Result } from "./client.ts";
 import { PracticeEnd, type Outcome } from "./PracticeEnd.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
 
-const nameOf = ({ pattern }: Choice) => pattern || "a card from your link";
 
 type Reply = { at: number; result: Result<Question> };
 
@@ -63,10 +62,10 @@ type Props = { items: Choice[]; client: CramClient; onMore: (practised: Choice[]
 const Run = ({ items, client, onMore }: Props) => {
   const [at, setAt] = useState(0);
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
-  const [skipped, setSkipped] = useState<string[]>([]);
+  const [skipped, setSkipped] = useState<Choice["pattern"][]>([]);
   const [down, setDown] = useState(false);
   const { result, retry } = useQuestion(items, at, client, (item) => {
-    setSkipped((now) => [...now, nameOf(item)]);
+    setSkipped((now) => [...now, item.pattern]);
     setAt((n) => n + 1);
   });
 

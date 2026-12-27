@@ -356,10 +356,20 @@ describe("the end", () => {
     expect(screen.getByText("No Sentence to practise yet for 山.")).toBeTruthy();
   });
 
+  it.each([
+    [["山", "川", "犬"], "山, 川, 犬"],
+    [["山", "川", "犬", "猫", "鳥"], "山, 川, 犬 and 2 more"],
+    [[null, "川"], "川 and 1 more"],
+    [[null], "1 card"],
+  ])("keeps the list of cards without a Sentence short: %j", async (patterns, said) => {
+    openCram(fakeClient({ question: async () => none }), { pathname: "/cram/practice", state: { items: patterns.map((pattern) => ({ id: ID_A, pattern })) } });
+    expect(await screen.findByText(`No Sentence to practise yet for ${said}.`)).toBeTruthy();
+  });
+
   it("says so when there was nothing to practise at all", async () => {
     openCram(fakeClient({ question: async () => none }), `/cram?items=${ID_A},${ID_B}`);
     expect(await screen.findByRole("heading", { name: "Nothing to practise" })).toBeTruthy();
-    expect(screen.getByText("No Sentence to practise yet for a card from your link, a card from your link.")).toBeTruthy();
+    expect(screen.getByText("No Sentence to practise yet for 2 cards.")).toBeTruthy();
     expect(screen.queryByText(/0 of 0/)).toBeNull();
     expect(fan()).toEqual([]);
     await press(/Choose others/);
