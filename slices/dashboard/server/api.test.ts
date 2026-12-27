@@ -3,7 +3,7 @@ import { createFakeSessionResolver } from "@ibbun/auth";
 import { createFakeContentGraph, n5Fixture } from "@ibbun/content-graph/testing";
 import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
-import { LevelPage, Today } from "../contract.ts";
+import { Today, WayUp } from "../contract.ts";
 import { createDashboardApi } from "./api.ts";
 import { parsedAs } from "./parsed-as.ts";
 
@@ -55,34 +55,25 @@ describe("GET /today query", () => {
   });
 });
 
-describe("GET /levels/:level", () => {
+describe("GET /levels", () => {
   it("refuses a request without a session", async () => {
     const { api } = setup();
-    expect((await api.request("/levels/n5")).status).toBe(401);
+    expect((await api.request("/levels")).status).toBe(401);
   });
 
-  it("answers one JLPT Level for the logged-in Learner", async () => {
+  it("answers the way up for the logged-in Learner", async () => {
     const { api, sessions, progress } = setup();
     await progress.record({ learnerId: mine, studyItemId: parsedAs(StudyItemId, Object.values(ids.grammar)[0]!), kind: "manual", passed: true, at: "2026-03-01T09:00:00Z" });
-    const headers = sessions.signIn({ learnerId: mine, role: "learner" });
-    const response = await api.request("/levels/N5", { headers });
+    const response = await api.request("/levels", { headers: sessions.signIn({ learnerId: mine, role: "learner" }) });
     expect(response.status).toBe(200);
-    const page = parsedAs(LevelPage, await response.json());
-    expect(page.level).toBe("N5");
-    expect(page.grammarPoint.known).toBe(1);
-    expect(page.due).toBe(1);
+    const { levels } = parsedAs(WayUp, await response.json());
+    expect(levels.map((l) => [l.level, l.known])).toEqual([["N5", 1], ["N4", 0], ["N3", 0], ["N2", 0], ["N1", 0]]);
   });
 
-  it.each(["n5", "n3", "N6", "N", "N55", "%20N5"])("answers 400 for the level %s", async (level) => {
+  it.each(["/levels?x=1", "/levels?level=N5&level=N5"])("answers 400 for the query of %s", async (path) => {
     const { api, sessions } = setup();
-    const response = await api.request(`/levels/${level}`, { headers: sessions.signIn({ learnerId: mine, role: "learner" }) });
+    const response = await api.request(path, { headers: sessions.signIn({ learnerId: mine, role: "learner" }) });
     expect(response.status).toBe(400);
     expect(Object.keys(await response.json())).toEqual(["message"]);
-  });
-
-  it.each(["/levels/N5?x=1", "/levels/N5?level=N5&level=N5"])("answers 400 for the query of %s", async (path) => {
-    const { api, sessions } = setup();
-    const headers = sessions.signIn({ learnerId: mine, role: "learner" });
-    expect((await api.request(path, { headers })).status).toBe(400);
   });
 });

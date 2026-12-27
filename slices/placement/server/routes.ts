@@ -3,6 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { createAuthGuards, type AuthEnv, type SessionResolver } from "@ibbun/auth";
 import type { ContentGraph } from "@ibbun/content-graph";
+import { patternOf } from "@ibbun/content-graph/pattern";
 import type { Progress } from "@ibbun/progress";
 import { JlptLevel, type LearnerId } from "@ibbun/shared";
 import { MAX_SUBMITTED_POINTS, PlacementSubmission, type PlacementItem, type PlacementList, type PlacementResult } from "../contract.ts";
@@ -39,18 +40,7 @@ export const createPlacementApi = ({ graph, progress, sessions, transact, now = 
   const levelItems = async (level: JlptLevel, learnerId: LearnerId): Promise<PlacementItem[]> => {
     const [points, known] = await Promise.all([graph.levelList(level, "grammar_point"), progress.known(learnerId)]);
     const knownIds = new Set(known);
-    return Promise.all(
-      points.map(async (point) => {
-        const first = (await graph.studyItem(point.id))?.examples[0];
-        return {
-          id: point.id,
-          pattern: point.label,
-          meaning: point.meaning ?? "",
-          example: first ? { text: first.sentence.text, target: first.target } : null,
-          known: knownIds.has(point.id),
-        };
-      }),
-    );
+    return points.map(({ id, label, meaning }) => ({ id, label, pattern: patternOf(label), meaning: meaning ?? "", known: knownIds.has(id) }));
   };
 
   return new Hono<AuthEnv>()

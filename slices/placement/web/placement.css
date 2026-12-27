@@ -1,105 +1,47 @@
-.placement {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-.tide-sky:has(.placement) > [data-tide="sky"] {
-  height: 100%;
-}
+.placement { display: grid; gap: 14px; min-width: 0; }
+.placement > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
+.placement h1 { font: 700 clamp(26px, 5dvh, 40px) / 1.2 var(--font-display); }
+.placement > header > a, .placement-all { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; text-underline-offset: 4px; }
+.placement > header > a { margin-left: auto; }
+.placement > header > p { flex-basis: 100%; }
+.placement-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
+.placement-all { padding: 0; border: 0; background: none; font: 700 16px var(--font-body); text-decoration: underline; cursor: pointer; }
+.placement-levels { display: flex; }
+.placement-levels > button { min-width: 44px; min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: inherit; font: 700 16px var(--font-body); cursor: pointer; }
+.placement-levels > [aria-pressed="true"] { border-color: var(--color-accent); }
 
-.placement-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  margin-block: var(--space-sm);
-}
+.placement-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 8px 6px; margin: 0; padding: 0; list-style: none; }
+/* why: a level can hold hundreds of cards, so the browser skips the ones off screen; the padding on .pick keeps a lifted card inside its clipped cell */
+.placement-shelf > li { content-visibility: auto; contain-intrinsic-size: auto 210px; }
+.pick { display: block; width: 100%; height: 100%; padding: 18px 8px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pick:focus-visible { outline-offset: -2px; }
+.pick-card { display: block; width: 92px; box-shadow: 0 2px 7px var(--karuta-shade); transition: translate 380ms var(--ease-out), rotate 380ms var(--ease-out), box-shadow 300ms; }
+.pick:hover .pick-card { translate: 0 -6px; }
+.pick[aria-pressed="true"] .pick-card { translate: 0 -10px; rotate: -3deg; box-shadow: 0 0 0 4px var(--karuta-gold), 0 12px 18px var(--karuta-shade); }
+.pick small { display: block; margin-top: 9px; font-size: 13px; line-height: 1.3; hyphens: auto; overflow-wrap: anywhere; }
 
-.placement-ledger {
-  flex: 1;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.placement-ledger li {
-  /* why: a level can hold hundreds of rows, so the browser skips the ones off screen */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 4.5rem;
-}
+/* why: a chosen card flies from the shelf into the panel, which would cut it off if it clipped */
+.mat-panel:has(> .placement-dock) { overflow: visible; }
+.placement-dock { display: flex; align-items: center; gap: 10px 18px; min-height: 52px; }
+.placement-dock > p { min-width: 0; }
+.placement-dock > .btn { flex: none; margin-left: auto; }
+.placement-dock > .btn:disabled, .placement-dock > .btn:disabled:hover { background: none; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; opacity: 1; }
+.placement-dock .key-mark { opacity: 1; }
+.placement-tray { display: flex; flex: none; padding-left: 10px; }
+.placement-tray > span { width: 36px; margin-left: -10px; }
 
-.placement-row {
-  display: grid;
-  grid-template-columns: 1.5rem 1fr;
-  column-gap: var(--space-xs);
-  width: 100%;
-  padding: var(--space-xs) var(--space-2xs);
-  border: 0;
-  border-bottom: 1px solid var(--color-rule);
-  background: none;
-  color: var(--color-ink);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  transition: opacity var(--dur-micro);
-}
-.placement-row > :not(.placement-tick) {
-  grid-column: 2;
-}
-.placement-row:hover:not(:disabled) .placement-pattern {
-  text-decoration: underline;
-}
-.placement-row[aria-pressed="true"] .placement-tick {
-  color: var(--color-accent);
-}
-.placement-row[data-known="true"] {
-  opacity: 0.5;
-  cursor: default;
-}
-.placement-tick {
-  grid-row: 1 / span 3;
-  font-weight: 600;
-}
-.placement-pattern {
-  font-family: var(--font-jp);
-  font-size: var(--text-lead);
-}
-.placement-meaning {
-  font-size: var(--text-xs);
-}
-.placement-example {
-  font-family: var(--font-jp);
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-}
-.placement-example u {
-  text-decoration-color: var(--color-accent);
-  text-decoration-thickness: 2px;
-}
+.placement > header > * { animation: ma-rise 480ms var(--ease-out) 60ms backwards; --rise: 26px; }
 
-.placement-count {
-  font: 600 var(--text-display) / 1.1 var(--font-display);
+@media (max-width: 860px) {
+  .placement { gap: 8px; }
+  .placement-shelf { grid-template-columns: repeat(auto-fill, minmax(77px, 1fr)); gap: 4px 6px; }
+  .pick { padding-inline: 4px; }
+  .pick-card { width: min(74px, 100%); }
 }
-
-/* why: a wrapped tray would grow the seabed into the list */
-.placement-bed {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  min-width: 0;
+@media (max-width: 500px) {
+  .placement-tray > :nth-last-child(n + 4) { display: none; }
 }
-.placement-tray {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  font-family: var(--font-jp);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .placement-row {
-    transition: none;
-  }
+  .placement > header > * { animation: none; }
+  .pick-card { transition: none; }
 }
