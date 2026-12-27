@@ -1,5 +1,5 @@
 import { PATTERNS } from "./art.ts";
-import { createScene } from "./scene.ts";
+import { createScene, type BoxScene } from "./scene.ts";
 import { readPaint } from "./textures.ts";
 
 export const FORM_LEAVES_MS = 350;
@@ -27,6 +27,19 @@ const paceGuard = () => {
   };
 };
 
+const turnByHand = (scene: Pick<BoxScene, "point" | "push">, host: HTMLElement, signal: AbortSignal) => {
+  let dragged: number | undefined;
+  const turnWith = (event: PointerEvent) => {
+    scene.point((event.clientX / innerWidth) * 2 - 1, (event.clientY / innerHeight) * 2 - 1);
+    if (dragged === undefined) return;
+    scene.push((event.clientX - dragged) * 0.045);
+    dragged = event.clientX;
+  };
+  addEventListener("pointermove", turnWith, { signal });
+  host.addEventListener("pointerdown", (event) => (dragged = event.clientX), { signal });
+  for (const end of ["pointerup", "pointercancel"]) addEventListener(end, () => (dragged = undefined), { signal });
+};
+
 export const openStage = async (canvas: HTMLCanvasElement, host: HTMLElement, form: HTMLElement): Promise<Stage> => {
   await fontsReady();
   const scene = createScene(canvas, readPaint(host), document.documentElement.dataset.mode === "dark", innerHeight > innerWidth);
@@ -34,7 +47,7 @@ export const openStage = async (canvas: HTMLCanvasElement, host: HTMLElement, fo
   const { signal } = listening;
   const tooSlow = paceGuard();
   let onward: (() => void) | undefined;
-  let [frame, last, dragged] = [0, performance.now(), undefined as number | undefined];
+  let [frame, last] = [0, performance.now()];
   let at: "form" | "leaving" | "arrived" = "form";
   const timers: ReturnType<typeof setTimeout>[] = [];
 
@@ -72,18 +85,9 @@ export const openStage = async (canvas: HTMLCanvasElement, host: HTMLElement, fo
     if (scene.left() || (at === "form" && tooSlow(tookMs))) stop();
   };
 
-  const turnWith = (event: PointerEvent) => {
-    scene.point((event.clientX / innerWidth) * 2 - 1, (event.clientY / innerHeight) * 2 - 1);
-    if (dragged === undefined) return;
-    scene.push((event.clientX - dragged) * 0.045);
-    dragged = event.clientX;
-  };
-
   canvas.addEventListener("webglcontextlost", hurry, { signal });
   addEventListener("resize", measure, { signal });
-  addEventListener("pointermove", turnWith, { signal });
-  host.addEventListener("pointerdown", (event) => (dragged = event.clientX), { signal });
-  for (const end of ["pointerup", "pointercancel"]) addEventListener(end, () => (dragged = undefined), { signal });
+  turnByHand(scene, host, signal);
   measure();
   resized.observe(form);
   host.append(canvas);

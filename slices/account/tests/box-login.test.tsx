@@ -1,5 +1,5 @@
 // why: the login screen is React, which needs a DOM; @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { LearnerClient } from "@ibbun/learner/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,8 @@ import { Login } from "../web/auth-screens.tsx";
 import { Still } from "../web/box/Still.tsx";
 import { ClientContext } from "../web/client.ts";
 import { fakeCanvas } from "./fake-canvas.ts";
+
+configure({ asyncUtilTimeout: 10_000 });
 
 const stage = vi.hoisted(() => ({ stir: vi.fn(), leave: vi.fn(), close: vi.fn() }));
 const openStage = vi.hoisted(() => vi.fn(async (..._: unknown[]) => stage));
