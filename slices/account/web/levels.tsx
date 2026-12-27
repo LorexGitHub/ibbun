@@ -31,12 +31,12 @@ export const ActiveLevelsSection = () => {
 
   return (
     <fieldset className="account-form" aria-label="Active Levels">
-      <p>Learn offers Grammar Points from these levels. Your progress in a level is kept when you turn it off.</p>
-      <div className="level-choices">
+      <h3>Active Levels</h3>
+      <div className="segments">
         {LEVELS.map((level) => {
           const on = levels.includes(level);
           return (
-            <label className="choice" key={level}>
+            <label key={level}>
               <input
                 type="checkbox"
                 checked={on}
@@ -51,6 +51,7 @@ export const ActiveLevelsSection = () => {
           );
         })}
       </div>
+      <p>Learn offers cards from these levels. Your progress stays when you turn one off.</p>
       <Notice outcome={outcome} />
     </fieldset>
   );
