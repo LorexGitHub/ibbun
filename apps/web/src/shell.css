@@ -8,6 +8,9 @@
 .level-link.active { color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-rule); }
 .go-to-key { background: transparent; color: var(--color-muted); box-shadow: inset 0 0 0 1px var(--color-rule); border-radius: 6px; height: 22px; padding: 0 6px; font-family: var(--font-body); }
 .session-name { display: inline-flex; align-items: center; gap: var(--space-sm); margin-left: var(--space-sm); font: 700 var(--text-title) var(--font-display); }
+.session-name > .session-title:not(:empty) { min-width: 0; line-height: 1.15; }
+.session-title :is(h1, h2) { margin: 0; font: inherit; }
+.session-name:has(> .session-title:not(:empty)) > :is(.jp, .session-label), .session-title:empty { display: none; }
 .session-name .session-count { margin-left: var(--space-xs); }
 .session-name .jp { font-size: 26px; color: var(--color-accent); }
 

@@ -1,5 +1,5 @@
 import type { NavEntry } from "@ibbun/slice";
-import { Rail, SessionCountSlot, type Home, type RailPlace, type Waiting } from "@ibbun/ui";
+import { Rail, SessionCountSlot, SessionTitleSlot, type Home, type RailPlace, type Waiting } from "@ibbun/ui";
 import { useCallback, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Link } from "react-router";
 import { entryAt, sessionAt, type Who } from "./places.ts";
@@ -27,13 +27,14 @@ export const TableTitle = ({ count = 0 }: { count?: number }) => (
 );
 
 export const SessionName = ({ session }: { session: NavEntry }) => (
-  <span className="session-name">
+  <div className="session-name">
     <span className="jp" lang="ja" aria-hidden>
       {session.glyph}
     </span>
-    {session.label}
+    <span className="session-label">{session.label}</span>
+    <SessionTitleSlot />
     <SessionCountSlot />
-  </span>
+  </div>
 );
 
 const inKaruta = (resting: boolean, entry: NavEntry | undefined) => resting || entry?.look === "karuta";
@@ -44,7 +45,7 @@ export const useTable = ({ nav, who, pathname, visit, beside }: At) => {
   const [begun, setBegun] = useState<{ visit: string; path: string }>();
   const [counts, setCounts] = useState<Waiting>({});
   const atTable = pathname === "/" && who.state === "in";
-  const session = sessionAt(nav, atTable && begun?.visit === visit ? begun.path : pathname);
+  const session = sessionAt(nav, who.state === "in" && begun?.visit === visit ? begun.path : pathname);
   const resting = atTable && !session;
   const place = entryAt(nav, pathname);
   const karuta = inKaruta(resting, session ?? place);

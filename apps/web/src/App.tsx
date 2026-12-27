@@ -1,5 +1,5 @@
 import type { NavEntry } from "@ibbun/slice";
-import { buttonClass, HomeContext, KarutaLayout, KeyMark, Layout, LevelFilter, onGoTo, TrialContext, useKey, useLevelFilter, usePassage, useSystemModeSync, type Waiting } from "@ibbun/ui";
+import { buttonClass, HomeContext, KarutaLayout, KeyMark, Layout, LevelFilter, onGoTo, TrialContext, useKey, useLevelFilter, usePassage, SlotContext, useSystemModeSync, WayOutContext, type Waiting, type WayOut } from "@ibbun/ui";
 import { MotionConfig } from "motion/react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, type Location } from "react-router";
@@ -37,12 +37,14 @@ const Home = ({ shell, who }: { shell: Shell; who: Who }) => {
   return <Slot shell={shell} name="home" />;
 };
 
-const Done = () => {
+const TODAY: WayOut = { to: "/", label: "Done" };
+
+const Leave = ({ way: { to, label } }: { way: WayOut }) => {
   const navigate = useNavigate();
-  useKey("Escape", () => navigate("/"));
+  useKey("Escape", () => navigate(to));
   return (
-    <Link className={buttonClass()} to="/" aria-keyshortcuts="Escape">
-      Done
+    <Link className={buttonClass()} to={to} aria-keyshortcuts="Escape">
+      {label}
       <KeyMark of="Escape" />
     </Link>
   );
@@ -77,9 +79,9 @@ const LogInFirst = () => {
   return <Navigate replace to={`/login?next=${encodeURIComponent(pathname + search)}`} />;
 };
 
-const Screens = ({ shell, who, session, showcase, at }: { shell: Shell; who: Who; session: NavEntry | undefined; showcase: boolean | undefined; at: Location }) => {
+const Screens = ({ shell, who, place, showcase, at }: { shell: Shell; who: Who; place: NavEntry | undefined; showcase: boolean | undefined; at: Location }) => {
   if (who.state === "loading" && showcase) return <WakingDatabase />;
-  if (session && who.state === "out") return <LogInFirst />;
+  if (place?.session && who.state === "out") return <LogInFirst />;
   return (
     <Routes location={at}>
       {shell.routes.map((r) => (
@@ -113,6 +115,8 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const nav = visibleTo(shell.nav, who);
   const beside = useMemo(() => <Slot shell={shell} name="home-beside" />, [shell]);
   const { session, resting, karuta, place, counts, home } = useTable({ nav, who, pathname, visit: key, beside });
+  const slot = useCallback((name: string) => <Slot shell={shell} name={name} />, [shell]);
+  const [way, setWay] = useState<WayOut | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useCallback(() => setMenuOpen(true), []);
   useCommandKey(openMenu);
@@ -127,7 +131,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const Frame = frameOf(standing, pathname === "/" && who.state === "loading" && !showcase);
   const title = titleOf(standing);
   const aside = session ? (
-    <Done />
+    <Leave way={way ?? TODAY} />
   ) : (
     <>
       <CommandTrigger onOpen={openMenu} />
@@ -140,7 +144,11 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
       <MotionConfig reducedMotion="user">
         <Frame notice={<TrialNotice />} nav={barOf(title, levels)} aside={aside} dock={dockOf(standing, map)} {...(karuta && { shut })}>
           <HomeContext value={home}>
-            <Screens key={visit} shell={shell} who={who} session={session} showcase={showcase} at={at} />
+            <WayOutContext value={setWay}>
+              <SlotContext value={slot}>
+                <Screens key={visit} shell={shell} who={who} place={place} showcase={showcase} at={at} />
+              </SlotContext>
+            </WayOutContext>
           </HomeContext>
         </Frame>
         <CommandMenu open={menuOpen} onOpenChange={setMenuOpen} nav={nav} who={who} onSignOut={signOut} />

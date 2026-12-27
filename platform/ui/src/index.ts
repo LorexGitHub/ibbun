@@ -6,7 +6,7 @@ export { SHUT_MS, usePassage } from "./doors.tsx";
 export { Mark } from "./mark.tsx";
 export { DOCK, inDockOrder, levelOf, STILL, type Water } from "./sea.ts";
 export { Screen, useSwell, useWater } from "./tide.tsx";
-export { SessionCount, SessionCountSlot } from "./session.tsx";
+export { SessionCount, SessionCountSlot, SessionTitle, SessionTitleSlot, SlotContext, useLeaveBy, WayOutContext, WidgetSlot, type WayOut } from "./session.tsx";
 export { onGoTo, openGoTo } from "./go-to.ts";
 export { HomeContext, useHome, type Home, type Waiting } from "./home.ts";
 export { TrialContext, useTrial, type Trial } from "./trial.ts";
