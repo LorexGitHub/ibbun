@@ -4,6 +4,7 @@ import * as t from "./schema.ts";
 
 export const tables = {
   importRun: t.importRun,
+  importProgress: t.importProgress,
   provenance: t.provenance,
   studyItem: t.studyItem,
   kanji: t.kanji,

@@ -55,7 +55,9 @@ describe("importing everything at once", () => {
     await w.run();
     expect(w.downloads).toEqual(["jmdict", "kanjidic"]);
     expect(w.said).toEqual([
+      "jmdict: first import, released from the circuit breaker",
       "jmdict v1: applied, 1 added, 0 changed, 0 retired",
+      "kanjidic: first import, released from the circuit breaker",
       "kanjidic v1: applied, 1 added, 0 changed, 0 retired",
       "grammar seed: seeded",
       "hanabira review: 0 Examples published on 0 Grammar Points, 0 repeats retired, 0 Matcher Rules set",
@@ -123,7 +125,7 @@ describe("importing everything at once", () => {
     return released;
   };
 
-  it("releases a dataset's first import when the circuit breaker holds it: there is no content yet to protect", async () => {
+  it("releases a dataset's first import without asking the circuit breaker: there is no content yet to protect", async () => {
     const w = world();
     const released = tripBreaker(w);
     await w.run();

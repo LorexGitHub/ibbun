@@ -53,20 +53,43 @@ const seedPoint = async (auth: Authoring, list: List, provenanceId: string, poin
   return id;
 };
 
-const seedList = async (auth: Authoring, list: List, source: SeedInput["hanabira"], now: Date): Promise<string[]> => {
-  const importRunId = randomUUID();
-  const counts = { added: source.points.length, sentences: source.points.reduce((n, p) => n + p.examples.length, 0) };
-  await auth.insert("importRun", [{ id: importRunId, dataset: list.runDataset, upstreamVersion: source.version, checksum: checksum(source.points), status: "applied", counts, appliedAt: now }]);
-  const provenanceId = randomUUID();
-  await auth.insert("provenance", [{ id: provenanceId, source: { kind: "import", importRunId }, licence: list.licence, author: null, sourceUrl: list.sourceUrl, inputs: [] }]);
+export type Transact = <T>(work: (authoring: Authoring) => Promise<T>) => Promise<T>;
+
+const provenanceIdOf = (importRunId: string) => {
+  const hex = createHash("sha256").update(importRunId).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+};
+
+const startList = (transact: Transact, list: List, source: SeedInput["hanabira"]) =>
+  transact(async (auth) => {
+    const [run] = await auth.rows("importRun", { dataset: list.runDataset });
+    if (run) return { run, provenanceId: provenanceIdOf(run.id) };
+    const importRunId = randomUUID();
+    const counts = { added: source.points.length, sentences: source.points.reduce((n, p) => n + p.examples.length, 0) };
+    const started = { id: importRunId, dataset: list.runDataset, upstreamVersion: source.version, checksum: checksum(source.points), status: "applying", counts, appliedAt: null };
+    await auth.insert("importRun", [started]);
+    const provenanceId = provenanceIdOf(importRunId);
+    await auth.insert("provenance", [{ id: provenanceId, source: { kind: "import", importRunId }, licence: list.licence, author: null, sourceUrl: list.sourceUrl, inputs: [] }]);
+    return { run: started, provenanceId };
+  });
+
+const seedList = async (transact: Transact, list: List, source: SeedInput["hanabira"]): Promise<string[]> => {
+  const { provenanceId } = await startList(transact, list, source);
+  const seeded = new Map((await transact((auth) => auth.rows("sourceKey", { dataset: list.dataset }))).map((k) => [k.upstreamKey, k.recordId]));
   const ids: string[] = [];
-  for (const point of source.points) ids.push(await seedPoint(auth, list, provenanceId, point));
+  for (const point of source.points) ids.push(seeded.get(point.key) || (await transact((auth) => seedPoint(auth, list, provenanceId, point))));
   return ids;
 };
 
-export const seedGrammar = async (auth: Authoring, input: SeedInput, now: Date = new Date()): Promise<string[] | null> => {
-  if ((await auth.rows("importRun", { dataset: HANABIRA.runDataset })).length) return null;
-  const hanabira = await seedList(auth, HANABIRA, input.hanabira, now);
-  await seedList(auth, TANOS, input.tanos, now);
+export const seedGrammar = async (transact: Transact, input: SeedInput): Promise<string[] | null> => {
+  const [run] = await transact((auth) => auth.rows("importRun", { dataset: HANABIRA.runDataset }));
+  if (run?.status === "applied") return null;
+  const hanabira = await seedList(transact, HANABIRA, input.hanabira);
+  await seedList(transact, TANOS, input.tanos);
   return hanabira;
 };
+
+export const finishSeed = (transact: Transact, now: Date = new Date()) =>
+  transact(async (auth) => {
+    for (const { runDataset } of [HANABIRA, TANOS]) await auth.update("importRun", { dataset: runDataset, status: "applying" }, { status: "applied", appliedAt: now });
+  });

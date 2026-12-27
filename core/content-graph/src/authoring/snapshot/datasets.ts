@@ -1,7 +1,7 @@
 import type { Row } from "../store.ts";
 import { replaceLinks } from "./links.ts";
 import { moveSpan } from "./match.ts";
-import { same, type RunCtx } from "./run.ts";
+import { loadOnce, same, type RunCtx } from "./run.ts";
 import type { KanjiRecord, SentenceRecord, UnidicRecord, WordLevelRecord } from "./types.ts";
 
 export const kanjidic = {
@@ -119,11 +119,7 @@ export const yomitan = {
 
 const UNIDIC_URL = "https://clrd.ninjal.ac.jp/unidic/";
 
-const bsdNotices = new WeakMap<RunCtx, Promise<string>>();
-const bsdNotice = (ctx: RunCtx) => {
-  if (!bsdNotices.has(ctx)) bsdNotices.set(ctx, ctx.provenance("bsd-3-clause", "National Institute for Japanese Language and Linguistics", UNIDIC_URL));
-  return bsdNotices.get(ctx)!;
-};
+const bsdNotice = (ctx: RunCtx) => ctx.runProvenance("unidic", "bsd-3-clause", "National Institute for Japanese Language and Linguistics", UNIDIC_URL);
 
 const toHiragana = (text: string) => text.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 
@@ -145,10 +141,8 @@ const readingsByKey = async (ctx: RunCtx) => {
   return keys;
 };
 
-const indexes = new WeakMap<RunCtx, ReturnType<typeof readingsByKey>>();
 const readingsOf = async (ctx: RunCtx, key: string) => {
-  if (!indexes.has(ctx)) indexes.set(ctx, readingsByKey(ctx));
-  const found = (await indexes.get(ctx)!).get(key);
+  const found = (await loadOnce(ctx.shared, "readings", () => readingsByKey(ctx))).get(key);
   return found ? [...new Set(found)] : [];
 };
 

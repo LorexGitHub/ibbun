@@ -36,7 +36,7 @@ const world = async () => {
   const graph = emptyGraph();
   const authoring = createFakeAuthoring(graph);
   const points = [point("N5:0", [SUSHI, RIVER, UNREAD]), point("N5:1", [SUSHI]), point("N5:2", [SUSHI])];
-  await seedGrammar(authoring, { hanabira: { version: "c", points }, tanos: { version: "2020", points: [] } });
+  await seedGrammar((work) => work(authoring), { hanabira: { version: "c", points }, tanos: { version: "2020", points: [] } });
   const idOf = (key: string) => graph.sourceKey.find((k) => k.upstreamKey === key)!.recordId;
   const sentenceOf = (text: string, key = "N5:0") => {
     const link = graph.sentenceDemonstratesGrammar.find((l) => l.grammarPointId === idOf(key) && graph.sentence.some((s) => s.id === l.sentenceId && s.text === text))!;

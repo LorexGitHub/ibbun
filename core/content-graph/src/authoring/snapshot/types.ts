@@ -57,6 +57,7 @@ export type SnapshotOptions = {
   breaker?: Breaker;
   release?: boolean;
   senseThreshold?: number;
+  stepRows?: number;
 };
 
 export const COUNT_KEYS = [

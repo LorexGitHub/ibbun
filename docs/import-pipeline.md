@@ -30,7 +30,7 @@ Every refresh, scheduled or replayed, is an **Import Run**: dataset, upstream ve
 
 1. **Stage.** Fetch the upstream files and parse them into a normalised snapshot in staging tables. Parsing is the `import` slice's only job.
 2. **Diff.** Compare the snapshot with the previous run's snapshot for the same dataset: keys added, changed and gone.
-3. **Apply.** One transaction per dataset, through `content-graph/authoring.applySnapshot(dataset, run, records)`. The rules below live in that core function, not in the slice.
+3. **Apply.** Many small transactions, through `content-graph/authoring.applySnapshot(dataset, run, records)`. The rules below live in that core function, not in the slice. See [Interrupted imports](#interrupted-imports).
 4. **Report.** What was added, changed and Retired, which overrides went Stale or Orphaned, which Examples went back to Draft, which Grammar Points were Suspended, and whether the breaker tripped. The report links into the Content Approval queue, filtered to the run. The supervisor spot-checks it.
 
 A rerun of the same upstream version changes nothing (idempotent).
@@ -48,6 +48,20 @@ Only one import or link rebuild runs at a time, across every machine that uses t
 
 - The normalised snapshot of the latest run per dataset, in Postgres. Diffing and override checks need it.
 - The raw upstream files of the last 3 runs per dataset, on a Docker volume, so a run can be replayed. Older raw files are deleted.
+
+## Interrupted imports
+
+Aurora DSQL allows 3,000 changed rows, 10 MiB and 5 minutes per transaction, so an import runs in steps of about 1,000 rows.
+
+- The circuit breaker judges the whole run first, from a preview that writes nothing. A first import is released, so it has no preview.
+- The Import Run is `applying` until its last step, which marks it `applied`. Each step commits its records together with its place in the run (`content_graph.import_progress`).
+- Running the same import again continues at that place. The breaker is not asked again.
+- If upstream has moved on, the new version supersedes the unfinished run and starts over. The rules skip what is already right.
+- A dataset is refused while the one it is built on is unfinished: Tatoeba and yomitan after JMdict, Tanos after KANJIDIC2.
+- The snapshot changes its version after its last records.
+- The level rebuild records its process version last. The grammar seed marks its two Import Runs `applied` last.
+
+**What Learners can see meanwhile.** Imported records arrive Approved, so a partly imported dataset shows new and changed records next to ones not yet updated. Records that upstream dropped stay visible, because retiring comes last. A record and its forms, readings, senses and links are written in one step, and a successor exists before anything points at it, so no link leads to a missing record. Levels are old or missing until the level rebuild. The credits page names every source but shows no new version for the unfinished one. An interrupted derived-link rebuild can leave some Word links missing until it runs again.
 
 ## Mapping upstream changes
 

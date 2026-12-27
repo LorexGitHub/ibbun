@@ -5,7 +5,7 @@ import { defineJob, handler, type JobHandler, type Jobs } from "@ibbun/jobs";
 import type { Nlp } from "@ibbun/nlp";
 import { downloadGrammarSources, type GrammarSources } from "./download.ts";
 import { publishHanabira } from "./publish.ts";
-import { seedGrammar, type SeedExample, type SeedPoint } from "./seed.ts";
+import { finishSeed, seedGrammar, type SeedExample, type SeedPoint } from "./seed.ts";
 import { mapLimited } from "../tatoeba/tokens.ts";
 import { withOffsets } from "./tokens.ts";
 
@@ -42,11 +42,10 @@ export const runGrammarSeed = async (deps: GrammarSeedDeps): Promise<boolean> =>
   const sources = await download();
   const hanabira = await mapLimited(sources.hanabira, TOKENIZE_CONCURRENCY, (point) => hanabiraPoint(deps.nlp, point));
   const tanos = sources.tanos.map(tanosPoint);
-  const ids = await deps.transact((authoring) =>
-    seedGrammar(authoring, { hanabira: { version: sources.hanabiraCommit, points: hanabira }, tanos: { version: sources.tanosSnapshot, points: tanos } }),
-  );
+  const ids = await seedGrammar(deps.transact, { hanabira: { version: sources.hanabiraCommit, points: hanabira }, tanos: { version: sources.tanosSnapshot, points: tanos } });
   if (!ids) return false;
   await proposeMerges(deps, ids);
+  await finishSeed(deps.transact);
   return true;
 };
 

@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Dataset, Records } from "@ibbun/content-graph/authoring";
-import { transaction, type DbOrTx } from "@ibbun/db";
+import { transaction, type DbOrTx, type Tx } from "@ibbun/db";
 import { runDiff, snapshot, snapshotRecord } from "../db/schema.ts";
 import type { Diff } from "./diff.ts";
 
@@ -18,9 +18,29 @@ export interface Snapshots {
 
 export const counted = (diff: Diff): Counted => ({ added: diff.added.length, changed: diff.changed.length, gone: diff.gone.length });
 
-const CHUNK = 1000;
+const STEP_ROWS = 1000;
+const STEP_BYTES = 4 * 1024 * 1024;
 
-export const postgresSnapshots = (db: DbOrTx): Snapshots => ({
+export const steps = <T>(items: T[]): T[][] => {
+  const all: T[][] = [];
+  let bytes = Number.POSITIVE_INFINITY;
+  for (const item of items) {
+    const size = Buffer.byteLength(JSON.stringify(item));
+    const last = all.at(-1);
+    if (!last || last.length === STEP_ROWS || bytes + size > STEP_BYTES) {
+      all.push([item]);
+      bytes = size;
+    } else {
+      last.push(item);
+      bytes += size;
+    }
+  }
+  return all;
+};
+
+type Transact = <T>(work: (tx: Tx) => Promise<T>) => Promise<T>;
+
+export const postgresSnapshots = (db: DbOrTx, transact: Transact = (work) => transaction(db, work)): Snapshots => ({
   async version(dataset) {
     const [head] = await db.select().from(snapshot).where(eq(snapshot.dataset, dataset));
     return head ? head.upstreamVersion : null;
@@ -28,20 +48,21 @@ export const postgresSnapshots = (db: DbOrTx): Snapshots => ({
 
   async latest(dataset) {
     const [head] = await db.select().from(snapshot).where(eq(snapshot.dataset, dataset));
-    if (!head) return null;
     const rows = await db.select().from(snapshotRecord).where(eq(snapshotRecord.dataset, dataset));
-    return { upstreamVersion: head.upstreamVersion, records: rows.map((r) => r.record) as never };
+    if (!head && !rows.length) return null;
+    return { upstreamVersion: head ? head.upstreamVersion : "", records: rows.map((r) => r.record) as never };
   },
 
-  apply: (dataset, upstreamVersion, changes) =>
-    transaction(db, async (tx) => {
-      if (changes.deletes.length) await tx.delete(snapshotRecord).where(and(eq(snapshotRecord.dataset, dataset), inArray(snapshotRecord.key, changes.deletes)));
-      for (let at = 0; at < changes.upserts.length; at += CHUNK) {
-        const rows = changes.upserts.slice(at, at + CHUNK).map((record) => ({ dataset, key: record.key, record }));
-        await tx.insert(snapshotRecord).values(rows).onConflictDoUpdate({ target: [snapshotRecord.dataset, snapshotRecord.key], set: { record: sql`excluded.record` } });
-      }
-      await tx.insert(snapshot).values({ dataset, upstreamVersion }).onConflictDoUpdate({ target: snapshot.dataset, set: { upstreamVersion } });
-    }),
+  apply: async (dataset, upstreamVersion, changes) => {
+    for (const keys of steps(changes.deletes)) {
+      await transact((tx) => tx.delete(snapshotRecord).where(and(eq(snapshotRecord.dataset, dataset), inArray(snapshotRecord.key, keys))));
+    }
+    for (const records of steps(changes.upserts)) {
+      const rows = records.map((record) => ({ dataset, key: record.key, record }));
+      await transact((tx) => tx.insert(snapshotRecord).values(rows).onConflictDoUpdate({ target: [snapshotRecord.dataset, snapshotRecord.key], set: { record: sql`excluded.record` } }));
+    }
+    await transact((tx) => tx.insert(snapshot).values({ dataset, upstreamVersion }).onConflictDoUpdate({ target: snapshot.dataset, set: { upstreamVersion } }));
+  },
 
   saveDiff: async (importRunId, diff) => {
     const counts = counted(diff);

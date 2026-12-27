@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { currentLevel as levelOf } from "../../levels/levels.ts";
 import type { Licence } from "../../schema.ts";
@@ -8,7 +9,22 @@ import { COUNT_KEYS, type Counts, type Dataset } from "./types.ts";
 
 export const same = isDeepStrictEqual;
 
-const base = (tx: Store, clock: Clock, dataset: Dataset, importRunId: string, senseThreshold: number) => {
+const derivedId = (seed: string) => {
+  const hex = createHash("sha256").update(seed).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+};
+
+export type Shared = Record<string, Promise<unknown>>;
+
+export const loadOnce = <T>(shared: Shared, name: string, load: () => Promise<T>): Promise<T> => {
+  if (!shared[name]) {
+    shared[name] = load();
+    shared[name].catch(() => delete shared[name]);
+  }
+  return shared[name] as Promise<T>;
+};
+
+const base = (tx: Store, clock: Clock, dataset: Dataset, importRunId: string, senseThreshold: number, shared: Shared) => {
   const r = rules(tx, clock, { importRunId });
   return {
     tx,
@@ -16,6 +32,7 @@ const base = (tx: Store, clock: Clock, dataset: Dataset, importRunId: string, se
     dataset,
     importRunId,
     senseThreshold,
+    shared,
     r,
     counts: Object.fromEntries(COUNT_KEYS.map((k) => [k, 0])) as Counts,
     notes: [] as string[],
@@ -35,6 +52,13 @@ const provenances = ({ tx, clock, importRunId }: Base) => {
     provenance: (licence: Licence, author: string | null = null, sourceUrl: string | null = null) =>
       insert({ kind: "import", importRunId }, licence, author, sourceUrl, []),
     derivedProvenance: (licence: Licence, inputs: string[]) => insert({ kind: "derived", process: "refresh", version: "1" }, licence, null, null, inputs),
+    runProvenance: async (name: string, licence: Licence, author: string, sourceUrl: string) => {
+      const id = derivedId(`${importRunId}:${name}`);
+      if (!(await tx.rows("provenance", { id })).length) {
+        await tx.insert("provenance", [{ id, source: { kind: "import", importRunId }, licence, author, sourceUrl, inputs: [] }]);
+      }
+      return id;
+    },
   };
 };
 
@@ -91,8 +115,8 @@ const countLevelLoss = async (b: Base, id: string, successor: string | null) => 
   if (!successor) b.counts.retiredLevelledWithoutSuccessor++;
 };
 
-export const runContext = (tx: Store, clock: Clock, dataset: Dataset, importRunId: string, senseThreshold: number) => {
-  const b = base(tx, clock, dataset, importRunId, senseThreshold);
+export const runContext = (tx: Store, clock: Clock, dataset: Dataset, importRunId: string, senseThreshold: number, shared: Shared) => {
+  const b = base(tx, clock, dataset, importRunId, senseThreshold, shared);
   const o = overrides(b);
   return {
     ...b,

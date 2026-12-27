@@ -605,6 +605,35 @@ const contract = (make: () => Promise<Harness>) => {
     });
   });
 
+  describe("a run split into steps", () => {
+    const linked = (key: string): SentenceRecord => ({ ...sentence(key, `食べる${key}`), links: [{ entry: "1", form: "食べる", reading: null, sense: 2, start: 0, end: 3 }] });
+
+    it("redrafts and queues every link of a sense that left, once each, though they do not fit one step", async () => {
+      await apply("jmdict", [taberu]);
+      await apply("tatoeba", [linked("10"), linked("11"), linked("12")]);
+      const oneSense = word("1", ["食べる"], ["たべる"], [[["v1"], ["to eat"]]]);
+      const report = await apply("jmdict", [oneSense], { ...LOOSE, stepRows: 1 });
+      expect(report).toMatchObject({ status: "applied", counts: { changed: 1, unmatchedSenses: 1 } });
+      expect((await h.a.rows("sentenceUsesWord")).map((l) => l.approval)).toEqual(["draft", "draft", "draft"]);
+      expect(await reasons(report.importRunId)).toEqual(["unmatched sense", "unmatched sense", "unmatched sense"]);
+      expect(await h.a.rows("importProgress")).toEqual([]);
+    });
+
+    it("counts across its steps as one step would", async () => {
+      await apply("jmdict", [taberu, nomu]);
+      const report = await apply("jmdict", [taberu, word("3", ["見る"], ["みる"], [[["v1"], ["to see"]]])], { ...LOOSE, stepRows: 1 });
+      expect(report.counts).toMatchObject({ added: 1, changed: 0, retired: 1 });
+    });
+
+    it("previews every record before the breaker holds it back, and writes none", async () => {
+      await apply("jmdict", [taberu]);
+      const report = await apply("jmdict", [word("1", ["食べる"], ["たべる"], [[["v1"], ["to eat"]]]), nomu], { breaker: { maxChangedShare: 0, maxExamplesRedrafted: 0, maxLevelChanges: 0 } });
+      expect(report).toMatchObject({ status: "breaker tripped", counts: { added: 1, changed: 1 } });
+      expect(await h.a.rows("word")).toHaveLength(1);
+      expect(await senses(await idOf("jmdict", "1"))).toHaveLength(2);
+    });
+  });
+
   describe("the circuit breaker", () => {
     it("applies nothing when a run would change too much, and queues it", async () => {
       await apply("jmdict", [taberu, nomu]);
