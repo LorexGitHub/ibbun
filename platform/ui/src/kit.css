@@ -98,9 +98,9 @@ rt { font-size: 0.5em; color: var(--color-ink-2); letter-spacing: 0; }
 .theme-look[aria-checked="true"] { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
 .theme-look-name { font-weight: 600; padding-inline: 4px; }
 .theme-look-note { font-size: var(--text-xs); color: var(--color-muted); padding-inline: 4px; }
-.swatch { display: flex; align-items: center; gap: 10px; height: 72px; padding: 0 14px; border-radius: 12px; background: var(--p-bg); color: var(--p-ink); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--p-ink) 12%, transparent); }
-.swatch-seal { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-seal); background: var(--p-accent); color: var(--p-on-accent); font-family: var(--font-jp); font-size: 17px; }
-.swatch-lines { flex: 1; height: 26px; background: linear-gradient(var(--p-ink) 0 0) 0 4px / 70% 3px no-repeat, linear-gradient(var(--p-quiet) 0 0) 0 13px / 45% 3px no-repeat, linear-gradient(var(--p-quiet) 0 0) 0 22px / 55% 3px no-repeat; opacity: 0.9; }
+.swatch { display: grid; place-items: center; height: 124px; overflow: hidden; border-left: 20px solid var(--karuta-lacquer); background: var(--karuta-mat); }
+.swatch-card { width: 58px; box-shadow: var(--karuta-shadow); transition: translate var(--dur-long) var(--ease-out), rotate var(--dur-long) var(--ease-out); }
+.theme-look:is(:hover, [aria-checked="true"]) .swatch-card { translate: 0 -6px; rotate: -4deg; }
 .theme-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; max-width: 360px; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px var(--color-rule); }
 .theme-mode { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; white-space: nowrap; border: 0; border-radius: var(--radius-pill); padding: 8px 10px; background: transparent; color: var(--color-ink-2); cursor: pointer; font-size: var(--text-sm); transition: background var(--dur-micro), color var(--dur-micro); }
 .theme-mode:hover { color: var(--color-ink); background: var(--color-paper-2); }

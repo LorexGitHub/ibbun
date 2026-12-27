@@ -9,7 +9,7 @@
 .reading .story-lead { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); height: clamp(250px, 42dvh, 400px); }
 .story-lead .reading-card { border-right: 0; box-shadow: none; }
 .story-lead .reading-ja { padding: 0.4em; }
-.story-about { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; min-width: 0; overflow: hidden; padding: 14px; background: var(--karuta-edge); color: var(--karuta-on-lacquer); }
+.story-about { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; min-width: 0; overflow: hidden; padding: 14px; background: var(--karuta-edge); color: var(--karuta-card); }
 .reading .story-about h3 { font: 700 clamp(19px, 3.6dvh, 36px) / 1.3 var(--font-display); word-break: auto-phrase; }
 .story-about > .btn { min-width: 112px; }
 .story-cards { display: flex; gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; }

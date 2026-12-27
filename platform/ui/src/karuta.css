@@ -1,29 +1,16 @@
 .karuta {
-  --p-bg: oklch(88% 0.055 101); --p-ink: oklch(21% 0.012 70); --p-accent: oklch(50% 0.17 32); --p-on-accent: oklch(98% 0.015 85); --p-quiet: oklch(68% 0.06 101);
-  --karuta-mat: oklch(78% 0.07 101); --karuta-card: oklch(96% 0.025 88); --karuta-on-card: oklch(21% 0.012 70); --karuta-edge: oklch(42% 0.08 160); --karuta-gold: oklch(84% 0.09 92);
-  --karuta-lacquer: oklch(26% 0.022 160); --karuta-on-lacquer: oklch(96% 0.025 88); --karuta-miss: oklch(50% 0.17 32);
-}
-[data-mode="dark"] .karuta {
-  --p-bg: oklch(23% 0.018 90); --p-ink: oklch(91% 0.025 85); --p-accent: oklch(58% 0.17 33); --p-on-accent: oklch(99% 0.01 85); --p-quiet: oklch(45% 0.03 95);
-  --karuta-mat: oklch(33% 0.035 98); --karuta-card: oklch(84% 0.05 82); --karuta-on-card: oklch(20% 0.012 70); --karuta-edge: oklch(38% 0.07 160); --karuta-gold: oklch(80% 0.09 88);
-  --karuta-lacquer: oklch(17% 0.015 160); --karuta-on-lacquer: oklch(91% 0.025 85); --karuta-miss: oklch(44% 0.17 31);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-mode]) .karuta {
-    --p-bg: oklch(23% 0.018 90); --p-ink: oklch(91% 0.025 85); --p-accent: oklch(58% 0.17 33); --p-on-accent: oklch(99% 0.01 85); --p-quiet: oklch(45% 0.03 95);
-    --karuta-mat: oklch(33% 0.035 98); --karuta-card: oklch(84% 0.05 82); --karuta-on-card: oklch(20% 0.012 70); --karuta-edge: oklch(38% 0.07 160); --karuta-gold: oklch(80% 0.09 88);
-    --karuta-lacquer: oklch(17% 0.015 160); --karuta-on-lacquer: oklch(91% 0.025 85); --karuta-miss: oklch(44% 0.17 31);
-  }
-}
-
-.karuta {
+  --p-bg: var(--karuta-mat); --p-ink: var(--karuta-ink); --p-accent: var(--karuta-act); --p-on-accent: var(--karuta-on-act);
   --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
+}
+.karuta, .swatch {
   --font-hand: "Klee One", "Klee", "Yu Kyokasho", "Hiragino Mincho ProN", serif;
   --karuta-side: color-mix(in oklab, var(--karuta-edge), var(--karuta-lacquer) 45%);
   --karuta-shade: color-mix(in oklab, var(--karuta-lacquer), transparent 62%);
   --karuta-light: color-mix(in oklab, var(--karuta-mat), var(--karuta-card) 34%);
   --karuta-straw: color-mix(in oklab, var(--karuta-mat), var(--karuta-lacquer) 9%);
   --karuta-shadow: 0 6px 16px color-mix(in oklab, var(--karuta-lacquer), transparent 78%);
+}
+.karuta {
   display: flex; flex-direction: row-reverse; height: 100dvh; overflow: hidden; background: var(--color-paper); color: var(--color-ink); font: 500 var(--text-md) / 1.5 var(--font-body);
 }
 .karuta > :not(.rail) { flex: 1; min-width: 0; min-height: 0; }

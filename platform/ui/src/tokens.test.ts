@@ -61,15 +61,15 @@ describe("tide.css", () => {
 
 describe("parseTheme", () => {
   it("reads a saved theme", () => {
-    expect(parseTheme('{"palette":"matcha","mode":"dark"}')).toEqual({ palette: "matcha", mode: "dark" });
+    expect(parseTheme('{"palette":"indigo","mode":"dark"}')).toEqual({ palette: "indigo", mode: "dark" });
   });
 
-  it.each(["1", "null", "[]", '{"palette":"ai"}', '{"palette":"ai","mode":"dark","extra":1}', '{"palette":"ai","shade":"dark"}', '{"tint":"ai","mode":"dark"}'])(
+  it.each(["1", "null", "[]", '{"palette":"snow"}', '{"palette":"snow","mode":"dark","extra":1}', '{"palette":"snow","shade":"dark"}', '{"tint":"snow","mode":"dark"}'])(
     "refuses %s as not a theme",
     (raw) => expect(() => parseTheme(raw)).toThrow("Saved theme is not a theme"),
   );
 
-  it.each(['{"palette":"neon","mode":"dark"}', '{"palette":"ai","mode":"sepia"}'])(
+  it.each(['{"palette":"neon","mode":"dark"}', '{"palette":"snow","mode":"sepia"}'])(
     "refuses %s as naming an unknown palette or mode",
     (raw) => expect(() => parseTheme(raw)).toThrow("Saved theme names an unknown palette or mode"),
   );
