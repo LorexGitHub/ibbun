@@ -89,7 +89,7 @@ const described = async (db: Db) => {
 
 class Killed extends Error {}
 
-describe("an import killed part way and run again", () => {
+describe.runIf(process.env.TEST_DATABASE_URL)("an import killed part way and run again, on a real Postgres", () => {
   let pg: TestPostgres;
   const open: Db[] = [];
 
@@ -150,7 +150,7 @@ describe("an import killed part way and run again", () => {
   }, 600_000);
 });
 
-describe("an interrupted import", () => {
+describe.runIf(process.env.TEST_DATABASE_URL)("an interrupted import, on a real Postgres", () => {
   let pg: TestPostgres;
   let db: Db;
   beforeAll(async () => {
