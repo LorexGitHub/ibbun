@@ -39,6 +39,7 @@
   .pick-card { width: min(74px, 100%); }
 }
 @media (max-width: 500px) {
+  .placement h1 { font-size: 24px; }
   .placement-tray > :nth-last-child(n + 4) { display: none; }
   .placement-dock > .btn { padding-inline: 16px; }
   .placement-dock .key-mark { display: none; }
