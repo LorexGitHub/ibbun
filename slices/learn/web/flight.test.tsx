@@ -11,7 +11,7 @@ describe("the path of a taken card", () => {
 
   test("starts at rest on the mat", () => expect(frames[0]).toEqual({ transform: "none", opacity: 1 }));
 
-  test("is lifted first", () => expect(frames[1]).toMatchObject({ transform: "translate(38px, -58px) scale(1.1)" }));
+  test("is lifted first", () => expect(frames[1]).toEqual({ offset: 0.36, transform: "translate(38px, -58px) scale(1.1)", opacity: 1 }));
 
   test("ends on the middle of the gap, at the gap's height", () => expect(frames[2]).toMatchObject({ transform: "translate(380px, -320px) scale(0.5)" }));
 });

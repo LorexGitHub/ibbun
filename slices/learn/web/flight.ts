@@ -20,8 +20,9 @@ export const path = (card: DOMRect, gap: DOMRect): Keyframe[] => {
 const fly = (screen: HTMLElement, typed: boolean) => {
   const card = screen.querySelector(".grab[data-raised]");
   const gap = screen.querySelector(".gap");
-  const from = card?.getBoundingClientRect();
-  if (!card || !gap || !from?.height || still()) return null;
+  if (!card || !gap || still()) return null;
+  const from = card.getBoundingClientRect();
+  if (from.height === 0) return null;
   return card.animate(path(from, gap.getBoundingClientRect()), { ...FLIGHT, delay: typed ? TURN_MS : 0 });
 };
 
