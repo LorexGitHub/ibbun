@@ -16,12 +16,23 @@ export type Stage = { stir: () => void; leave: (arrive: () => void) => void; clo
 const fontsReady = () =>
   Promise.race([document.fonts.load('600 60px "Klee One"', PATTERNS.flat().join("")), new Promise((done) => setTimeout(done, FONTS_WAIT_MS))]);
 
+const paceGuard = () => {
+  let [spent, drawn] = [0, 0];
+  return (tookMs: number) => {
+    if (spent >= TRIED_FOR_MS) return false;
+    // why: building the shaders and a tab in the background both make one long gap that says nothing about the pace.
+    spent += Math.min(LONGEST_COUNTED_MS, tookMs);
+    drawn += 1;
+    return spent >= TRIED_FOR_MS && drawn < FEWEST_FRAMES;
+  };
+};
+
 export const openStage = async (canvas: HTMLCanvasElement, host: HTMLElement, form: HTMLElement): Promise<Stage> => {
   await fontsReady();
   const scene = createScene(canvas, readPaint(host), document.documentElement.dataset.mode === "dark", innerHeight > innerWidth);
   const listening = new AbortController();
   const { signal } = listening;
-  let [spent, drawn] = [0, 0];
+  const tooSlow = paceGuard();
   let onward: (() => void) | undefined;
   let [frame, last, dragged] = [0, performance.now(), undefined as number | undefined];
   let at: "form" | "leaving" | "arrived" = "form";
@@ -53,20 +64,12 @@ export const openStage = async (canvas: HTMLCanvasElement, host: HTMLElement, fo
     arrive();
   };
 
-  const tooSlow = (tookMs: number) => {
-    if (spent >= TRIED_FOR_MS || at !== "form") return false;
-    // why: building the shaders and a tab in the background both make one long gap that says nothing about the pace.
-    spent += Math.min(LONGEST_COUNTED_MS, tookMs);
-    drawn += 1;
-    return spent >= TRIED_FOR_MS && drawn < FEWEST_FRAMES;
-  };
-
   const draw = (now: number) => {
     frame = requestAnimationFrame(draw);
     const tookMs = now - last;
     last = now;
     scene.step(Math.min(LONGEST_FRAME_S, tookMs / 1000));
-    if (scene.left() || tooSlow(tookMs)) stop();
+    if (scene.left() || (at === "form" && tooSlow(tookMs))) stop();
   };
 
   const turnWith = (event: PointerEvent) => {
