@@ -78,6 +78,13 @@ const sum = (a: Partial<Counts>, b: Counts) => Object.fromEntries(COUNT_KEYS.map
 
 type Job<D extends Dataset> = Work<D> & { importRunId: string; senseThreshold: number; stepRows: number; shared: Shared };
 
+const stillPreparing = async <D extends Dataset>(ctx: RunCtx, { dataset, ids, stepRows }: Job<D>, unit: Unit<Records[D]>) => {
+  const rule = RULES[dataset] as Rules<Records[D]>;
+  if (!rule.prepare || "gone" in unit) return false;
+  const id = ids.get(unit.record.key);
+  return id !== undefined && rule.prepare(ctx, id, unit.record, stepRows);
+};
+
 const step = <D extends Dataset>(s: Store, clock: Clock, job: Job<D>) =>
   s.atomically(async (tx) => {
     const { importRunId, units, stepRows } = job;
@@ -86,13 +93,9 @@ const step = <D extends Dataset>(s: Store, clock: Clock, job: Job<D>) =>
     const meter = metered(tx, stepRows);
     const ctx = runContext(versionedStore(meter.store), clock, job.dataset, importRunId, job.senseThreshold, job.shared);
     const added = new Map<string, string>();
-    const rule = RULES[job.dataset] as Rules<Records[D]>;
     let done = progress!.done;
-    while (done < units.length && !meter.full()) {
-      const unit = units[done]!;
-      const known = "record" in unit ? job.ids.get(unit.record.key) : undefined;
-      if ("record" in unit && known !== undefined && (await rule.prepare?.(ctx, known, unit.record, stepRows))) break;
-      await applyUnit(ctx, job, added, unit);
+    while (done < units.length && !meter.full() && !(await stillPreparing(ctx, job, units[done]!))) {
+      await applyUnit(ctx, job, added, units[done]!);
       done++;
     }
     await ctx.settleSuspensions();
