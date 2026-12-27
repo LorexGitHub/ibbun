@@ -122,7 +122,7 @@ describe("web shell", () => {
         <App shell={shell} initialWho={{ state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } }} />
       </StaticRouter>,
     );
-    expect(html).toContain("Done for now");
+    expect(html).toContain("Done");
     expect(html).not.toContain('href="/sample"');
     expect(html).not.toContain("/level/n5");
     expect(html).not.toContain('class="where-to"');
@@ -140,7 +140,7 @@ describe("web shell", () => {
     );
     expect(html).toContain('class="karuta"');
     expect(html).not.toContain("tide");
-    for (const part of ["Done for now", 'id="session-count"', "Electronic Dictionary Research and Development Group", 'href="/credits"']) expect(html).toContain(part);
+    for (const part of ["Done", 'id="session-count"', "Electronic Dictionary Research and Development Group", 'href="/credits"']) expect(html).toContain(part);
   });
 
   it("frames every screen with the EDRDG footer", async () => {

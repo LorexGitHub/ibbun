@@ -85,14 +85,14 @@ describe("Today as the karuta table", () => {
     expect(within(rail()!).getByRole("link", { name: "Today, 1 waiting" })).toBeTruthy();
   });
 
-  it("becomes the session once it begins, and is at rest again after Done for now", async () => {
+  it("becomes the session once it begins, and is at rest again after Done", async () => {
     open();
     await press("take");
     expect(screen.getByText("playing")).toBeTruthy();
     expect(screen.queryByText("next up")).toBeNull();
     expect(rail()).toBeNull();
     expect(screen.getByText("Reviews")).toBeTruthy();
-    await act(async () => void fireEvent.click(screen.getByRole("link", { name: /Done for now/ })));
+    await act(async () => void fireEvent.click(screen.getByRole("link", { name: /^Done/ })));
     expect(screen.getByText("at rest")).toBeTruthy();
     expect(rail()).toBeTruthy();
   });
@@ -101,7 +101,10 @@ describe("Today as the karuta table", () => {
     const { container } = open();
     await press("one");
     await act(async () => void fireEvent.click(within(rail()!).getByRole("link", { name: "Read, 2 waiting" })));
-    expect(screen.getByText("at /reading")).toBeTruthy();
+    expect(screen.getByText("at rest")).toBeTruthy();
+    expect(container.querySelector(".doors[data-shut]")).toBeTruthy();
+    expect(await screen.findByText("at /reading")).toBeTruthy();
+    expect(container.querySelector(".doors[data-shut]")).toBeNull();
     expect(container.querySelector(".karuta")).toBeTruthy();
     expect(within(rail()!).getAllByRole("link").map((a) => a.getAttribute("aria-current"))).toEqual([null, null, "page", null]);
     expect(within(rail()!).getByRole("link", { name: "Read, 2 waiting" })).toBeTruthy();
@@ -114,7 +117,7 @@ describe("Today as the karuta table", () => {
     expect(screen.getByText("at /reading/texts/7")).toBeTruthy();
     expect(container.querySelector(".karuta")).toBeTruthy();
     expect(rail()).toBeNull();
-    expect(screen.getByRole("link", { name: /Done for now/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Done/ })).toBeTruthy();
   });
 
   it("stands without the rail for a visitor on a karuta place", () => {
@@ -126,7 +129,7 @@ describe("Today as the karuta table", () => {
   it("goes to a place that has not moved yet in the old frame", async () => {
     const { container } = open();
     await act(async () => void fireEvent.click(within(rail()!).getByRole("link", { name: "Cards" })));
-    expect(screen.getByText("at /browse")).toBeTruthy();
+    expect(await screen.findByText("at /browse")).toBeTruthy();
     expect(container.querySelector(".tide-sea")).toBeTruthy();
     expect(container.querySelector(".karuta")).toBeNull();
   });

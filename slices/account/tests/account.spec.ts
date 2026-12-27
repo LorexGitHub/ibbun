@@ -93,12 +93,12 @@ test.describe("a visitor", () => {
     await page.getByRole("button", { name: "Start", exact: true }).click();
     await page.getByRole("button", { name: "Turn it over" }).click();
     await expect(page.getByRole("button", { name: "Mark as Known" })).toBeVisible();
-    await page.getByRole("link", { name: "Done for now" }).click();
+    await page.getByRole("link", { name: "Done", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(notice).toBeVisible();
 
     for (const [door, path] of [["Library", "/browse"], ["Reading", "/reading"], ["Cram", "/cram"], ["Reviews", "/reviews"], ["Settings", "/settings"]] as const) {
-      if (await page.getByRole("link", { name: "Done for now" }).isVisible()) await page.getByRole("link", { name: "Done for now" }).click();
+      if (await page.getByRole("link", { name: "Done", exact: true }).isVisible()) await page.getByRole("link", { name: "Done", exact: true }).click();
       await goTo(door);
       await expect(page).toHaveURL(new RegExp(`${path}$`));
     }

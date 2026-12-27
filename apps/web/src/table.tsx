@@ -11,6 +11,8 @@ const RAIL = [
   { href: "/browse", ja: "札箱", name: "Cards" },
 ] as const;
 
+export const roomAt = (pathname: string): string | undefined => RAIL.find(({ href }) => (href === "/" ? pathname === href : `${pathname}/`.startsWith(`${href}/`)))?.name;
+
 export const railPlaces = (nav: NavEntry[], counts: Waiting, at: string | undefined): RailPlace[] =>
   RAIL.filter(({ href }) => nav.some((entry) => entry.path === href)).map((place) => ({ ...place, count: counts[place.href], current: place.href === at }));
 

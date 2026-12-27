@@ -221,9 +221,9 @@ describe("Esc on a session screen", () => {
   };
   const where = () => screen.getByLabelText("where").textContent;
 
-  it("is Done for now: it shows on the link and leaves for Today", async () => {
+  it("is Done: it shows on the link and leaves for Today", async () => {
     await open("/drill");
-    const done = screen.getByRole("link", { name: "Done for now" });
+    const done = screen.getByRole("link", { name: "Done" });
     expect(done.querySelector("kbd")?.textContent).toBe("Esc");
     expect(done.getAttribute("aria-keyshortcuts")).toBe("Escape");
     fireEvent.keyDown(document.body, { key: "Escape" });

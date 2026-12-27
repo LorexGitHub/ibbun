@@ -14,7 +14,13 @@
   display: flex; flex-direction: row-reverse; height: 100dvh; overflow: hidden; background: var(--color-paper); color: var(--color-ink); font: 500 var(--text-md) / 1.5 var(--font-body);
 }
 .karuta > :not(.rail) { flex: 1; min-width: 0; min-height: 0; }
-.karuta-stage { display: flex; flex-direction: column; overflow: hidden auto; }
+.karuta-room { position: relative; overflow: clip; }
+.karuta-stage { display: flex; flex-direction: column; height: 100%; overflow: hidden auto; }
+.doors > span { position: absolute; z-index: 4; inset: 0 50% 0 0; border: 12px solid var(--karuta-edge); background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--karuta-on-card), transparent 96%) 0 1px, transparent 1px 7px), var(--karuta-card); box-shadow: 0 0 40px var(--karuta-shade); translate: -110%; visibility: hidden; transition: translate 400ms cubic-bezier(0.6, 0, 0.15, 1), visibility 0s 400ms; }
+.doors > span + span { inset: 0 0 0 50%; translate: 110%; }
+.doors > span::after { content: ""; position: absolute; top: 50%; right: 20px; width: 34px; height: 34px; border-radius: 50%; background: var(--karuta-edge); box-shadow: inset 0 0 0 4px var(--karuta-gold); }
+.doors > span + span::after { right: auto; left: 20px; }
+.doors[data-shut] > span { translate: 0; visibility: visible; transition: translate 230ms cubic-bezier(0.4, 0, 0.3, 1); }
 .karuta-main { position: relative; flex: 1; min-height: 0; }
 .karuta-bar { position: absolute; z-index: 1; inset: 0 0 auto; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: env(safe-area-inset-top) 14px 0; }
 .karuta-bar .session-name { margin: 0; font-size: 19px; }

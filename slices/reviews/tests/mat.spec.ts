@@ -106,7 +106,7 @@ for (const viewport of SIZES) {
       await page.waitForTimeout(500);
       expect(await problems(page)).toEqual([]);
       expect(taken).toEqual([cards[TARGET]!.studyItemId]);
-      await page.getByRole("link", { name: "Done for now" }).click();
+      await page.getByRole("link", { name: "Done", exact: true }).click();
       await expect(rail).toBeVisible();
     });
 
