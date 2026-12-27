@@ -32,7 +32,7 @@ const Asked = ({ prompt, a, preferences, filled }: { prompt: ReviewPrompt; a: An
   return (
     <ReadingCard translation={lines.length > 0 && lines.map(({ text, lang }) => <p key={text} lang={lang}>{text}</p>)}>
       {before}
-      {a.answered && filled ? <Filled verdict={a.answered.response.passed ? "right" : "miss"}>{target}</Filled> : <Gap />}
+      {filled && a.answered ? <Filled verdict={a.answered.response.passed ? "right" : "miss"}>{target}</Filled> : <Gap />}
       {after}
     </ReadingCard>
   );
@@ -100,17 +100,24 @@ const Meaning = ({ card }: { card: GrabCard }) => (
 
 const cardIn = (prompt: ReviewPrompt, id: StudyItemId | undefined) => prompt.cards.find((c) => c.studyItemId === id);
 
+const Said = ({ passed, target }: { passed: boolean; target: GrabCard | undefined }) => {
+  if (passed) return <strong>Right.</strong>;
+  return <strong>{target ? <>It was <span lang="ja">{target.pattern}</span>.</> : "Not quite."}</strong>;
+};
+
+const MissedWith = ({ prompt, taken, typed }: { prompt: ReviewPrompt; taken: StudyItemId | undefined; typed: string }) => {
+  const card = cardIn(prompt, taken);
+  if (card) return <Meaning card={card} />;
+  return typed !== "" && <p>You typed <b lang="ja">{typed}</b></p>;
+};
+
 const Verdict = ({ prompt, answered: { response, revealed, taken }, typed }: { prompt: ReviewPrompt; answered: Answered; typed: string }) => {
   const target = cardIn(prompt, prompt.studyItemId);
-  const wrong = response.passed ? undefined : cardIn(prompt, taken);
-  const said = target ? <>It was <span lang="ja">{target.pattern}</span>.</> : "Not quite.";
-  const missed = !response.passed && !revealed && typed !== "";
   return (
     <div role="status" className="review-verdict">
-      <strong>{response.passed ? "Right." : said}</strong>
+      <Said passed={response.passed} target={target} />
       {response.facets.map((f) => f.message && <p key={f.facet}>{f.message}</p>)}
-      {missed && <p>You typed <b lang="ja">{typed}</b></p>}
-      {wrong && <Meaning card={wrong} />}
+      {!response.passed && !revealed && <MissedWith prompt={prompt} taken={taken} typed={typed} />}
       {target && <Meaning card={target} />}
     </div>
   );
@@ -154,6 +161,8 @@ const Progress = ({ at }: { at: number }) => (
   </div>
 );
 
+const marked = (is: boolean) => is || undefined;
+
 type ReviewCardProps = {
   prompt: ReviewPrompt;
   preferences: Preferences;
@@ -171,11 +180,10 @@ export const ReviewCard = ({ prompt, preferences, submit, title, progress, flag 
   const { answered } = a;
   const typed = prompt.answer === "type" || down;
   const typing = typed && !answered;
-  const { screen, landed } = useFlight(answered, typed);
+  const { screen, landed, filled } = useFlight(answered, typed);
   const { leaving, leave } = useLeaving(() => answered && onDone(answered.response));
-  const filled = answered !== null && (landed || !answered.response.passed);
   return (
-    <div ref={screen} className="mat-screen review-play" data-resting={resting || undefined} data-field={typing || undefined} data-leaving={leaving || undefined}>
+    <div ref={screen} className="mat-screen review-play" data-resting={marked(resting)} data-field={marked(typing)} data-leaving={marked(leaving)}>
       <header className="review-head">
         <div className="review-title">{title}</div>
         {progress !== undefined && <Progress at={progress} />}

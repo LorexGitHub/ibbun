@@ -6,10 +6,11 @@ import type { Answered } from "./answering.ts";
 
 type Laid = { prompt: ReviewPrompt; answered: Answered | null; landed: boolean; down: boolean; onTake?: (id: StudyItemId) => void };
 
-const markOf = (asked: boolean, taken: boolean, { response }: Answered) => {
-  if (response.passed) return {};
-  return { "data-raised": asked || undefined, "data-missed": (taken && !asked) || undefined };
-};
+const marksOf = (asked: boolean, taken: boolean, { response: { passed } }: Answered) => ({
+  "data-asked": asked || undefined,
+  "data-raised": (asked && !passed) || undefined,
+  "data-missed": (taken && !asked) || undefined,
+});
 
 const Laid = ({ card, place, prompt, answered, landed, down, onTake }: Laid & { card: ReviewPrompt["cards"][number]; place: number }) => {
   const asked = card.studyItemId === prompt.studyItemId;
@@ -21,8 +22,7 @@ const Laid = ({ card, place, prompt, answered, landed, down, onTake }: Laid & { 
       className="laid-place"
       aria-label={down ? "Face-down card" : card.pattern}
       disabled={!onTake}
-      data-asked={(asked && answered !== null) || undefined}
-      {...(answered && markOf(asked, answered.taken === card.studyItemId, answered))}
+      {...(answered && marksOf(asked, answered.taken === card.studyItemId, answered))}
       style={style}
       onClick={() => onTake?.(card.studyItemId)}
     >

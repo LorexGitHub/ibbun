@@ -19,19 +19,24 @@ export const path = (card: DOMRect, gap: DOMRect): Keyframe[] => {
   ];
 };
 
+const launch = (screen: Element, delay: number): Animation | undefined => {
+  const card = screen.querySelector("[data-asked]")!;
+  const from = card.getBoundingClientRect();
+  if (from.height === 0 || still()) return undefined;
+  return card.animate(path(from, screen.querySelector(".gap")!.getBoundingClientRect()), { ...FLIGHT, delay });
+};
+
 export const useFlight = (answered: Answered | null, typed: boolean) => {
   const screen = useRef<HTMLDivElement>(null);
   const [landed, setLanded] = useState(false);
+  const passed = answered?.response.passed;
   useLayoutEffect(() => {
-    if (!answered?.response.passed) return;
-    const card = screen.current!.querySelector("[data-asked]");
-    const gap = screen.current!.querySelector(".gap");
-    const from = card?.getBoundingClientRect();
-    if (!card || !gap || !from?.height || still()) return setLanded(true);
-    const flight = card.animate(path(from, gap.getBoundingClientRect()), { ...FLIGHT, delay: typed ? TURN_MS : 0 });
-    flight.onfinish = () => setLanded(true);
-  }, [answered]);
-  return { screen, landed };
+    if (!passed) return;
+    const flight = launch(screen.current!, typed ? TURN_MS : 0);
+    if (flight) flight.onfinish = () => setLanded(true);
+    else setLanded(true);
+  }, [passed]);
+  return { screen, landed, filled: landed || passed === false };
 };
 
 export const useLeaving = (onGone: () => void) => {
