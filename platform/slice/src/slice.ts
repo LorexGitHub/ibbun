@@ -31,6 +31,7 @@ const isComponent = (v: unknown) => isFunction(v) || (typeof v === "object" && v
 const WebRouteSchema = z.strictObject({
   path: routePath,
   component: z.custom<ComponentType>(isComponent, "must be a component"),
+  look: z.literal("karuta").optional(),
 });
 const WidgetSchema = z.strictObject({
   slot: text(60),

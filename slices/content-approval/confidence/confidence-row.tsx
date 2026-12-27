@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Card, Loading } from "@ibbun/ui";
+import { Loading } from "@ibbun/ui";
 import { ConfidenceWire, RANGES, readWire, type ConfidenceReport, type Range } from "./wire.ts";
 
 export type Loaded = { report?: ConfidenceReport; error?: string };
@@ -29,22 +29,24 @@ const Shares = ({ report }: { report: ConfidenceReport }) => {
 };
 
 export const ConfidenceRow = ({ report, error, range, onRange }: { report?: ConfidenceReport; error?: string; range: Range; onRange: (next: Range) => void }) => (
-  <section aria-label="Batch Text Confidence">
+  <section className="approval-paper" aria-label="Batch Text Confidence">
     <h2>Batch Text Confidence</h2>
-    <label>
-      Range{" "}
-      <select value={range} onChange={(e) => RANGES.filter((r) => r === e.target.value).forEach(onRange)}>
-        {RANGES.map((r) => (
-          <option key={r} value={r}>
-            {RANGE_LABEL[r]}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className="approval-fields">
+      <label>
+        Range
+        <select value={range} onChange={(e) => RANGES.filter((r) => r === e.target.value).forEach(onRange)}>
+          {RANGES.map((r) => (
+            <option key={r} value={r}>
+              {RANGE_LABEL[r]}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
     {error && <p role="alert">{error}</p>}
     {!error && !report && <Loading />}
     {report && (
-      <Card>
+      <>
         <p>
           {`${report.confidence.texts} Batch Texts: `}
           <Shares report={report} />
@@ -56,7 +58,7 @@ export const ConfidenceRow = ({ report, error, range, onRange }: { report?: Conf
           <Role label="Reviewer" cost={report.cost.reviewer} />
         </ul>
         {report.cost.unsplitRuns > 0 && <p>{`${report.cost.unsplitRuns} runs from before input and output tokens were recorded are left out of the token counts.`}</p>}
-      </Card>
+      </>
     )}
   </section>
 );

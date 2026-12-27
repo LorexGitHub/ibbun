@@ -41,7 +41,7 @@ const shell: Shell = {
     entry("/reading", "Reading", { place: "practice", look: "karuta", session: ["/reading/texts/:id"] }),
     entry("/browse", "Library", { place: "library" }),
   ],
-  routes: ["/reading", "/reading/texts/:id", "/browse"].map((path) => ({ path, component: Where })),
+  routes: [...["/reading", "/reading/texts/:id", "/browse"].map((path) => ({ path, component: Where })), { path: "/credits", component: Where, look: "karuta" }],
   widgets: [
     { slot: "home", component: Game },
     { slot: "home-beside", component: () => <p>next up</p> },
@@ -124,6 +124,13 @@ describe("Today as the karuta table", () => {
     const { container } = open("/reading", { state: "out" });
     expect(container.querySelector(".karuta")).toBeTruthy();
     expect(rail()).toBeNull();
+  });
+
+  it("gives a page that is no place of its own the karuta frame when its route asks for it", () => {
+    const { container } = open("/credits");
+    expect(screen.getByText("at /credits")).toBeTruthy();
+    expect(container.querySelector(".karuta")).toBeTruthy();
+    expect(within(rail()!).queryByRole("link", { current: "page" })).toBeNull();
   });
 
   it("goes to a place that has not moved yet in the old frame", async () => {

@@ -1,17 +1,71 @@
-import { useCallback, useEffect, useState } from "react";
-import { Button, Card, Pill, State } from "@ibbun/ui";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import type { WebPart } from "@ibbun/slice";
+import { Button, State, TableScreen } from "@ibbun/ui";
 import { ConfidenceRoute } from "./confidence/confidence-row.tsx";
+import { useLeaving } from "./leaving.ts";
 import { SpotChecksRoute } from "./sampling/spot-checks.tsx";
 import { QueueWire, readWire, type QueueItem } from "./src/wire.ts";
+import "./approval.css";
 
 export type { QueueItem };
 export type Lane = QueueItem["lane"];
 export type Filter = { reason: string; lane: string };
 
 const LANE_NOTE: Record<Lane, string> = {
-  supervisor: "operational: goes straight to the supervisor",
-  reviewer: "content: the reviewer agent decides, the supervisor samples",
+  supervisor: "Operational: goes straight to the supervisor.",
+  reviewer: "Content: the reviewer agent decides, the supervisor samples.",
 };
+
+const REASON_IN_WORDS = new Map([
+  ["escalated", "Escalated by the reviewer"],
+  ["answer flag", "Answer flagged by a Learner"],
+]);
+
+const reasonName = (reason: string) => REASON_IN_WORDS.get(reason) ?? reason.charAt(0).toUpperCase() + reason.slice(1);
+
+const Entry = ({ item, leaving, onResolve }: { item: QueueItem; leaving: boolean; onResolve: (id: string) => void }) => (
+  <li data-leaving={leaving || undefined}>
+    <div>
+      <p>
+        <strong>{reasonName(item.reason)}</strong>
+      </p>
+      <p>{LANE_NOTE[item.lane]}</p>
+      <p>
+        {item.recordId && <>Record {item.recordId}. </>}
+        {item.generationRequestId && <>Generation Request {item.generationRequestId}. </>}
+        {new Date(item.at).toLocaleString()}
+      </p>
+      {item.detail != null && <pre>{JSON.stringify(item.detail, null, 2)}</pre>}
+    </div>
+    <Button variant="primary" disabled={leaving} onClick={() => onResolve(item.id)}>
+      Resolve
+    </Button>
+  </li>
+);
+
+const Filters = ({ reasons, filter, onFilter }: { reasons: string[]; filter: Filter; onFilter: (next: Filter) => void }) => (
+  <div className="approval-fields">
+    <label>
+      Reason
+      <select value={filter.reason} onChange={(e) => onFilter({ ...filter, reason: e.target.value })}>
+        <option value="">All</option>
+        {reasons.map((r) => (
+          <option key={r} value={r}>
+            {reasonName(r)}
+          </option>
+        ))}
+      </select>
+    </label>
+    <label>
+      Lane
+      <select value={filter.lane} onChange={(e) => onFilter({ ...filter, lane: e.target.value })}>
+        <option value="">All</option>
+        <option value="supervisor">Supervisor</option>
+        <option value="reviewer">Reviewer</option>
+      </select>
+    </label>
+  </div>
+);
 
 export const QueueScreen = ({
   items,
@@ -19,58 +73,40 @@ export const QueueScreen = ({
   filter,
   onFilter,
   onResolve,
+  leaving = [],
   error,
+  children,
 }: {
   items: QueueItem[];
   reasons: string[];
   filter: Filter;
   onFilter: (next: Filter) => void;
   onResolve: (id: string) => void;
+  leaving?: readonly string[];
   error?: string;
+  children?: ReactNode;
 }) => (
-  <section aria-label="Content Approval queue">
-    <h1>Content Approval queue</h1>
-    <p>
-      <a href="/admin/content-approval/spot-checks">Spot-checks</a>
-    </p>
-    <div className="row">
-      <label>
-        Reason{" "}
-        <select value={filter.reason} onChange={(e) => onFilter({ ...filter, reason: e.target.value })}>
-          <option value="">all</option>
-          {reasons.map((r) => (
-            <option key={r}>{r}</option>
+  <TableScreen>
+    <div className="approval">
+      <header>
+        <h1>Content Approval</h1>
+        <a href="/admin/content-approval/spot-checks">Spot-checks</a>
+        <p>Drafts wait here before a Learner sees them.</p>
+      </header>
+      <section className="approval-paper" aria-label="Content Approval queue">
+        <h2>Waiting for you</h2>
+        <Filters reasons={reasons} filter={filter} onFilter={onFilter} />
+        {error && <p role="alert">{error}</p>}
+        {!error && items.length === 0 && <State inline heading={3} title="Nothing is waiting." note="Escalated reviews and failed generation land here." />}
+        <ul>
+          {items.map((item) => (
+            <Entry key={item.id} item={item} leaving={leaving.includes(item.id)} onResolve={onResolve} />
           ))}
-        </select>
-      </label>
-      <label>
-        Lane{" "}
-        <select value={filter.lane} onChange={(e) => onFilter({ ...filter, lane: e.target.value })}>
-          <option value="">all</option>
-          <option value="supervisor">supervisor</option>
-          <option value="reviewer">reviewer</option>
-        </select>
-      </label>
+        </ul>
+      </section>
+      {children}
     </div>
-    {error && <p role="alert">{error}</p>}
-    {!error && items.length === 0 && <State inline heading={2} title="Nothing is waiting." note="Escalated reviews and failed generation land here." />}
-    <ul>
-      {items.map((item) => (
-        <li key={item.id}>
-          <Card>
-            <Pill ink={item.lane === "supervisor"}>{item.reason}</Pill> <small>{LANE_NOTE[item.lane]}</small>
-            <p>
-              {item.recordId && <>Record {item.recordId}. </>}
-              {item.generationRequestId && <>Generation Request {item.generationRequestId}. </>}
-              {new Date(item.at).toLocaleString()}
-            </p>
-            {item.detail != null && <pre>{JSON.stringify(item.detail, null, 2)}</pre>}
-            <Button onClick={() => onResolve(item.id)}>Resolve</Button>
-          </Card>
-        </li>
-      ))}
-    </ul>
-  </section>
+  </TableScreen>
 );
 
 type Loaded = { items: QueueItem[]; reasons: string[]; error?: string };
@@ -91,19 +127,20 @@ const QueueRoute = () => {
   const [loaded, setLoaded] = useState<Loaded>({ items: [], reasons: [] });
   const refresh = useCallback(() => loadQueue(filter).then(setLoaded), [filter]);
   useEffect(() => void refresh(), [refresh]);
-  const resolve = async (id: string) => {
-    await resolveEntry(id);
-    await refresh();
-  };
+  const { leaving, leave } = useLeaving(setLoaded);
+  const resolve = (id: string) =>
+    leave(id, async () => {
+      await resolveEntry(id);
+      return loadQueue(filter);
+    });
   return (
-    <>
+    <QueueScreen {...loaded} filter={filter} leaving={leaving} onFilter={setFilter} onResolve={resolve}>
       <ConfidenceRoute />
-      <QueueScreen {...loaded} filter={filter} onFilter={setFilter} onResolve={resolve} />
-    </>
+    </QueueScreen>
   );
 };
 
-export const routes = [
-  { path: "/admin/content-approval", component: QueueRoute },
-  { path: "/admin/content-approval/spot-checks", component: SpotChecksRoute },
+export const routes: NonNullable<WebPart["routes"]> = [
+  { path: "/admin/content-approval", component: QueueRoute, look: "karuta" },
+  { path: "/admin/content-approval/spot-checks", component: SpotChecksRoute, look: "karuta" },
 ];

@@ -112,7 +112,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const who = initialWho ?? fetched;
   const nav = visibleTo(shell.nav, who);
   const beside = useMemo(() => <Slot shell={shell} name="home-beside" />, [shell]);
-  const { session, resting, karuta, place, counts, home } = useTable({ nav, who, pathname, visit: key, beside });
+  const { session, resting, karuta, place, counts, home } = useTable({ nav, routes: shell.routes, who, pathname, visit: key, beside });
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useCallback(() => setMenuOpen(true), []);
   useCommandKey(openMenu);

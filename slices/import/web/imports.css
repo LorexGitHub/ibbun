@@ -1,0 +1,28 @@
+.imports { display: grid; gap: 22px; min-width: 0; max-width: 1080px; }
+.imports > header { display: grid; gap: 10px; }
+.imports h1 { font: 700 clamp(26px, 5dvh, 40px) / 1.2 var(--font-display); }
+.imports-paper { min-width: 0; padding: 18px 24px 24px; border-top: 8px solid var(--karuta-edge); background: var(--karuta-card); color: var(--karuta-on-card); box-shadow: var(--karuta-shadow); --color-muted: var(--karuta-on-card); --color-focus: var(--karuta-edge); --imports-line: color-mix(in oklab, var(--karuta-on-card), transparent 85%); }
+.imports table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.imports :is(th, td) { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--imports-line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.imports tbody th { min-width: 184px; }
+.imports td:nth-child(3) { min-width: 146px; }
+.imports th small { display: block; font-size: 14px; font-weight: 500; }
+.imports [data-held] td:nth-child(2), .imports [role="alert"] { color: var(--karuta-miss); font-weight: 700; }
+.imports-paper a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
+
+.imports > * { animation: ma-rise 480ms var(--ease-out) 60ms backwards; --rise: 26px; }
+
+@media (max-width: 860px) and (min-height: 501px) {
+  .imports-paper { padding: 16px; }
+}
+@media (max-width: 640px) {
+  .imports thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .imports tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 12px 0 4px; border-bottom: 1px solid var(--imports-line); }
+  .imports :is(tbody th, td, td:nth-child(3)) { min-width: 0; padding: 0; border: 0; }
+  .imports td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; }
+  .imports td:nth-child(3) { grid-area: 1 / 2; text-align: right; }
+  .imports td:nth-child(4) { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .imports > * { animation: none; }
+}

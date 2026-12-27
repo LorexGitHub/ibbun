@@ -1,0 +1,46 @@
+.approval { display: grid; gap: 22px; min-width: 0; max-width: 1080px; }
+.approval > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
+.approval > header p { flex-basis: 100%; }
+.approval h1 { font: 700 clamp(26px, 5dvh, 40px) / 1.2 var(--font-display); }
+.approval > header a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; margin-left: auto; color: inherit; font-weight: 700; }
+.approval-paper { display: grid; align-content: start; justify-items: start; gap: 12px; min-width: 0; padding: 18px 24px 24px; border-top: 8px solid var(--karuta-edge); background: var(--karuta-card); color: var(--karuta-on-card); box-shadow: var(--karuta-shadow); --color-ink: var(--karuta-on-card); --color-muted: var(--karuta-on-card); --color-focus: var(--karuta-edge); --color-error: var(--karuta-miss); --approval-line: color-mix(in oklab, var(--karuta-on-card), transparent 85%); }
+.approval-paper > * { max-width: 100%; }
+.approval-paper h2 { font: 700 22px / 1.3 var(--font-display); }
+.approval-paper .state h3 { font: 700 18px / 1.3 var(--font-display); }
+.approval-paper ul { justify-self: stretch; margin: 0; padding: 0; list-style: none; }
+.approval-paper :is([role="alert"], [data-paused]) { color: var(--karuta-miss); font-weight: 700; }
+.approval-paper .btn:not(.btn--primary) { padding: 0 24px; box-shadow: inset 0 0 0 1.5px currentColor; font-weight: 700; }
+.approval-paper .btn:not(.btn--primary):hover:enabled { box-shadow: inset 0 0 0 1.5px currentColor, inset 0 -4px 0 currentColor; }
+
+.approval-paper li:has(> div) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 18px; padding: 14px 0; border-top: 1px solid var(--approval-line); transition: opacity 280ms var(--ease-out), translate 280ms var(--ease-out); }
+.approval-paper li[data-leaving] { opacity: 0; translate: 60px; }
+.approval-paper li > div:first-child { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.approval-paper li [lang="ja"] { font: 500 22px / 1.6 var(--font-jp); }
+.approval-paper pre { margin: 4px 0; padding: 8px 12px; border-left: 4px solid var(--karuta-edge); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.approval-verdict { display: flex; flex-wrap: wrap; gap: 12px; }
+.approval-paper .btn { white-space: normal; }
+
+.approval-fields { display: flex; flex-wrap: wrap; justify-self: stretch; gap: 12px 18px; }
+.approval-fields label { flex: 0 1 260px; }
+.approval-fields :is(select, input) { width: 100%; }
+.approval-paper label { display: grid; gap: 4px; min-width: 0; max-width: 100%; font-size: 15px; font-weight: 700; }
+.approval-paper :is(select, input) { width: 260px; max-width: 100%; height: 46px; padding: 0 12px; border: 1.5px solid color-mix(in oklab, currentColor, transparent 45%); border-radius: 0; background: var(--karuta-card); color: inherit; font: 500 16px var(--font-body); }
+.approval-paper :is(select, input):focus-visible { outline: none; border-color: currentColor; box-shadow: inset 0 -3px 0 var(--karuta-act); }
+.approval-paper li input { width: 100%; }
+
+.approval > * { animation: ma-rise 480ms var(--ease-out) 60ms backwards; --rise: 26px; }
+
+@media (max-width: 860px) and (min-height: 501px) {
+  .approval-paper { padding: 16px; }
+  .approval-paper li:has(> div) { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .approval-paper li > div:first-child { justify-self: stretch; }
+}
+@media (max-width: 640px) {
+  .approval > header a { margin-left: 0; }
+  .approval-fields label { flex: 1 1 130px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .approval > * { animation: none; }
+  .approval-paper li:has(> div) { transition: none; }
+  .approval-paper li[data-leaving] { translate: none; }
+}

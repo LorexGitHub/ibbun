@@ -1,7 +1,7 @@
-import type { NavEntry } from "@ibbun/slice";
+import type { NavEntry, WebRoute } from "@ibbun/slice";
 import { Rail, SessionCountSlot, type Home, type RailPlace, type Waiting } from "@ibbun/ui";
 import { useCallback, useMemo, useState, type ComponentProps, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, matchPath } from "react-router";
 import { entryAt, sessionAt, type Who } from "./places.ts";
 
 const RAIL = [
@@ -36,18 +36,19 @@ export const SessionName = ({ session }: { session: NavEntry }) => (
   </span>
 );
 
-const inKaruta = (resting: boolean, entry: NavEntry | undefined) => resting || entry?.look === "karuta";
+const inKaruta = (routes: WebRoute[], pathname: string, entry: NavEntry | undefined) =>
+  [entry, routes.find(({ path }) => matchPath(path, pathname))].some((at) => at?.look === "karuta");
 
-type At = { nav: NavEntry[]; who: Who; pathname: string; visit: string; beside: ReactNode };
+type At = { nav: NavEntry[]; routes: WebRoute[]; who: Who; pathname: string; visit: string; beside: ReactNode };
 
-export const useTable = ({ nav, who, pathname, visit, beside }: At) => {
+export const useTable = ({ nav, routes, who, pathname, visit, beside }: At) => {
   const [begun, setBegun] = useState<{ visit: string; path: string }>();
   const [counts, setCounts] = useState<Waiting>({});
   const atTable = pathname === "/" && who.state === "in";
   const session = sessionAt(nav, atTable && begun?.visit === visit ? begun.path : pathname);
   const resting = atTable && !session;
   const place = entryAt(nav, pathname);
-  const karuta = inKaruta(resting, session ?? place);
+  const karuta = resting || inKaruta(routes, pathname, session ?? place);
   const begin = useCallback((path: string) => setBegun({ visit, path }), [visit]);
   const waiting = useCallback((more: Waiting) => setCounts((now) => ({ ...now, ...more })), []);
   const home = useMemo<Home>(() => ({ resting, beside: resting ? beside : null, begin, waiting }), [resting, beside, begin, waiting]);
