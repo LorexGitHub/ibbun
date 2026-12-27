@@ -74,13 +74,9 @@ const cardsOf = (paint: Paint, count: number) => {
   const paper = (map: THREE.Texture) => new THREE.MeshStandardMaterial({ map, roughness: 0.75, envMapIntensity: 0.35 });
   const side = new THREE.MeshStandardMaterial({ color: paint.edge, roughness: 0.85, envMapIntensity: 0.35 });
   const back = paper(backOf(paint));
-  const faces = new Map<readonly string[], THREE.Material>();
-  return Array.from({ length: count }, (_, i) => {
-    const pattern = patternAt(i);
-    const face = faces.get(pattern) ?? paper(faceOf(pattern, paint));
-    faces.set(pattern, face);
-    return solid(shape, [side, side, side, side, face, back]);
-  });
+  const patterns = Array.from({ length: count }, (_, i) => patternAt(i));
+  const faces = new Map([...new Set(patterns)].map((pattern) => [pattern, paper(faceOf(pattern, paint))]));
+  return patterns.map((pattern) => solid(shape, [side, side, side, side, faces.get(pattern)!, back]));
 };
 
 const sunOf = (power: number) => {
@@ -181,13 +177,15 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
   const materials = materialsOf(paint, power.shine, scene.environment);
   const [box, lid, floor, cards] = [tray(materials), lidOf(materials), floorOf(paint), cardsOf(paint, frame.cards)];
   const { deep, follow } = reflectionOf([box, lid, ...cards]);
-  const lamp = place(new THREE.PointLight("#ffcf86", 0, 4.5, 1.3), 0, 0.5, 0);
+  const lamp = place(new THREE.PointLight("#ffcf86", undefined, 4.5, 1.3), 0, 0.5, 0);
   scene.add(box, lid, floor, ...cards, deep, lamp, new THREE.HemisphereLight("#fff", night, power.sky), sunOf(power.sun), place(new THREE.DirectionalLight("#ffe2b0", 0.9), 5, 4, -7));
 
-  const camera = new THREE.PerspectiveCamera(frame.fov, 1, 0.1, 80);
+  const camera = new THREE.PerspectiveCamera(frame.fov, undefined, 0.1, 80);
   const pointer = { x: 0, y: 0, toX: 0, toY: 0 };
   const boosts = cards.map(() => 0);
-  let [clock, spin, speed, next, clear, height] = [0, 0, 0.16, 0, 0.5, 1];
+  let [clock, spin, speed, next] = [0, 0, 0.16, 0];
+  let clear: number;
+  let height: number;
   let out: { since: number; move: (seconds: number) => void } | undefined;
 
   const uncover = () => {
@@ -198,7 +196,7 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
   const rest = (seconds: number) => {
     speed = damp(speed, 0.16, seconds, 1.1);
     spin += speed * seconds;
-    const open = swing((clock - 0.35) / 1);
+    const open = swing(clock - 0.35);
     lid.position.set(open * frame.lid, lerp(BOX.height + 0.17, LID.height, smooth(open * 1.25 - 0.25)) + Math.sin(open * Math.PI) * 1.5, open * LID.lean);
     lid.rotation.z = open * LID.tilt;
     lamp.intensity = open * power.lamp;

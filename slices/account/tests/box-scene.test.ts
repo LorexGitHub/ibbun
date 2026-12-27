@@ -101,6 +101,7 @@ describe("the box as the owner approved it", () => {
     const [art, first, , , , , , , , long] = [drawings[0], ...drawings.slice(1)];
     expect([art, first, long, drawings.find((log) => log.some((line) => line.startsWith("arc")))!.slice(0, 40)]).toMatchSnapshot();
     expect(drawings.map((log) => log.length)).toMatchSnapshot();
+    expect(drawings.map((log) => log.filter((line) => /^(font|fillText)/.test(line)).join(" "))).toMatchSnapshot();
   });
 
   it.each([
@@ -225,6 +226,15 @@ describe("the way out", () => {
     expect(box.left()).toBe(true);
   });
 
+  it("is not over at the very end of its time, but right after it", () => {
+    const { box } = make();
+    box.leave();
+    box.step(LEAVE_S);
+    expect(box.left()).toBe(false);
+    box.step(0.001);
+    expect(box.left()).toBe(true);
+  });
+
   it("gives the graphics memory back", () => {
     const { box } = make();
     expect(drawn.freed).toEqual(["maker"]);
@@ -241,5 +251,7 @@ describe("the look's colours", () => {
     expect(readPaint(host)).toEqual(Object.fromEntries(["card", "on-card", "edge", "gold", "lacquer"].map((name) => [name, "rgb(10,20,30)"])));
     expect(drawings.at(-1)!.filter((line) => line.startsWith("fillStyle"))).toEqual([4, 7, 4, 4, 7].map((length) => `fillStyle=oklch(50% 0.1 ${length})`));
     expect(new Set(drawings.at(-1)!.filter((line) => line.startsWith("fillRect")))).toEqual(new Set(["fillRect(0 0 1 1)"]));
+    expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledWith("2d", { willReadFrequently: true });
+    expect(drawings.at(-1)!.filter((line) => line.startsWith("getImageData"))).toEqual(Array(5).fill("getImageData(0 0 1 1)"));
   });
 });

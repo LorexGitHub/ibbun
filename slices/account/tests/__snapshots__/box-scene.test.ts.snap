@@ -1292,6 +1292,45 @@ exports[`the box as the owner approved it > draws each face, the back and the pi
 ]
 `;
 
+exports[`the box as the owner approved it > draws each face, the back and the pine 3`] = `
+[
+  "",
+  "",
+  "font=600 110.33333333333333px "Klee One" fillText(な 145 91.67) fillText(が 145 202) fillText(ら 145 312.33)",
+  "font=600 82.75px "Klee One" fillText(こ 193 77.88) fillText(と 193 160.63) fillText(が 193 243.38) fillText(で 97.01 94.43) fillText(き 97.01 177.18) fillText(ま 97.01 259.93) fillText(す 97.01 342.68)",
+  "font=600 82.75px "Klee One" fillText(ま 145 77.88) fillText(し 145 160.63) fillText(ょ 145 243.38) fillText(う 145 326.13)",
+  "font=600 142px "Klee One" fillText(が 145 202)",
+  "font=600 92px "Klee One" fillText(た 198.36 156) fillText(り 198.36 248) fillText(た 91.64 174.4) fillText(り 91.64 266.4)",
+  "font=600 142px "Klee One" fillText(た 145 131) fillText(い 145 273)",
+  "font=600 92px "Klee One" fillText(つ 198.36 110) fillText(も 198.36 202) fillText(り 198.36 294) fillText(で 91.64 128.4) fillText(す 91.64 220.4)",
+  "font=600 82.75px "Klee One" fillText(ま 145 77.88) fillText(せ 145 160.63) fillText(ん 145 243.38) fillText(か 145 326.13)",
+  "font=600 142px "Klee One" fillText(だ 145 131) fillText(け 145 273)",
+  "font=600 142px "Klee One" fillText(と 145 131) fillText(き 145 273)",
+  "font=600 82.75px "Klee One" fillText(て 193 77.88) fillText(も 193 160.63) fillText(い 193 243.38) fillText(い 193 326.13) fillText(で 97.01 94.43) fillText(す 97.01 177.18) fillText(か 97.01 259.93)",
+  "font=600 142px "Klee One" fillText(し 145 131) fillText(か 145 273)",
+  "font=600 142px "Klee One" fillText(か 145 131) fillText(ら 145 273)",
+  "font=600 66.2px "Klee One" fillText(て 183.4 69.6) fillText(は 183.4 135.8) fillText(い 106.6 82.84) fillText(け 106.6 149.04) fillText(ま 106.6 215.24) fillText(せ 106.6 281.44) fillText(ん 106.6 347.64)",
+  "font=600 142px "Klee One" fillText(よ 145 131) fillText(り 145 273)",
+  "font=600 82.75px "Klee One" fillText(た 193 77.88) fillText(こ 193 160.63) fillText(と 193 243.38) fillText(が 193 326.13) fillText(あ 97.01 94.43) fillText(り 97.01 177.18) fillText(ま 97.01 259.93) fillText(す 97.01 342.68)",
+  "font=600 142px "Klee One" fillText(後 145 131) fillText(で 145 273)",
+  "font=600 82.75px "Klee One" fillText(で 145 77.88) fillText(し 145 160.63) fillText(ょ 145 243.38) fillText(う 145 326.13)",
+  "font=600 82.75px "Klee One" fillText(な 145 77.88) fillText(り 145 160.63) fillText(ま 145 243.38) fillText(す 145 326.13)",
+  "font=600 66.2px "Klee One" fillText(て 145 69.6) fillText(く 145 135.8) fillText(だ 145 202) fillText(さ 145 268.2) fillText(い 145 334.4)",
+  "font=600 110.33333333333333px "Klee One" fillText(ほ 145 91.67) fillText(し 145 202) fillText(い 145 312.33)",
+  "font=600 142px "Klee One" fillText(を 145 202)",
+  "font=600 66.2px "Klee One" fillText(な 183.4 69.6) fillText(け 183.4 135.8) fillText(れ 183.4 202) fillText(ば 183.4 268.2) fillText(な 106.6 82.84) fillText(り 106.6 149.04) fillText(ま 106.6 215.24) fillText(せ 106.6 281.44) fillText(ん 106.6 347.64)",
+  "font=600 142px "Klee One" fillText(ま 145 131) fillText(で 145 273)",
+  "font=600 142px "Klee One" fillText(の 145 131) fillText(で 145 273)",
+  "font=600 82.75px "Klee One" fillText(が 145 77.88) fillText(い 145 160.63) fillText(ま 145 243.38) fillText(す 145 326.13)",
+  "font=600 142px "Klee One" fillText(や 145 202)",
+  "font=600 82.75px "Klee One" fillText(す 145 77.88) fillText(ぎ 145 160.63) fillText(ま 145 243.38) fillText(す 145 326.13)",
+  "font=600 82.75px "Klee One" fillText(て 145 77.88) fillText(い 145 160.63) fillText(ま 145 243.38) fillText(す 145 326.13)",
+  "font=600 142px "Klee One" fillText(前 145 131) fillText(に 145 273)",
+  "font=600 142px "Klee One" fillText(は 145 202)",
+  "font=600 110.33333333333333px "Klee One" fillText(て 145 91.67) fillText(か 145 202) fillText(ら 145 312.33)",
+]
+`;
+
 exports[`the box as the owner approved it > has its parts, lights and materials by day 1`] = `
 [
   "Group at 0 0 0 facing 0 0 0 1 size 1 1 1",
