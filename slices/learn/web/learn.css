@@ -85,7 +85,7 @@
 [data-upright="false"] > .story-text li { --unwritten: inset(0 100% 0 0); }
 @keyframes story-write { from { clip-path: var(--unwritten); } to { clip-path: inset(-10%); } }
 .story-text [data-highlight="card"] { color: var(--karuta-edge); font-weight: 700; text-decoration: underline 2px; text-underline-offset: 0.22em; text-underline-position: right; }
-.story-text [role="button"]:hover { background: color-mix(in oklab, var(--karuta-gold), transparent 50%); }
+.story-text [role="button"]:hover { background: color-mix(in oklab, var(--karuta-gold), transparent 60%); color: var(--karuta-on-card); }
 .story-text .story-translate { margin-inline-start: 0.5em; padding: 0.3em; border: 1px solid var(--karuta-edge); color: var(--karuta-edge); font: 700 0.62em / 1 var(--font-body); vertical-align: middle; }
 .story-steps { display: grid; gap: 6px; max-width: 20em; margin: 0; padding: 0 0 0 1.4em; writing-mode: horizontal-tb; font: 500 16px / 1.5 var(--font-body); }
 p.story-steps { display: block; padding: 0; }

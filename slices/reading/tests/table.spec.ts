@@ -32,7 +32,7 @@ const LINES = Array.from({ length: 4 }, () => [
 
 const TITLE = "雨の日の駅前と小さな喫茶店";
 const text = {
-  batchTextId: TEXT, confidence: "medium", marks: [], passageId: PASSAGE, title: TITLE, episode: { level: "N5", number: 4 },
+  batchTextId: TEXT, confidence: "medium", marks: [{ grammarPointId: ID(10), occurrence: 0, mark: "not_understood" }, { grammarPointId: ID(11), occurrence: 0, mark: "understood" }], passageId: PASSAGE, title: TITLE, episode: { level: "N5", number: 4 },
   cards: cards.slice(0, 5), credits: [{ text: "Tatoeba", href: "https://tatoeba.org" }], sentences: LINES.map((runs, i) => ({ id: ID(100 + i), runs })),
 };
 const lookups = {
@@ -128,7 +128,9 @@ const faint = (page: Page) =>
     const under = (el: Element | null): number[] => {
       if (!el) return [255, 255, 255, 255];
       const color = rgb(getComputedStyle(el).backgroundColor);
-      return color[3]! > 250 ? color : under(el.parentElement);
+      if (color[3]! > 250) return color;
+      const below = under(el.parentElement);
+      return below.map((c, i) => (i === 3 ? 255 : c + (color[i]! - c) * (color[3]! / 255)));
     };
     const found: string[] = [];
     for (const el of document.querySelectorAll(".mat-screen *, .karuta-bar *")) {
@@ -173,7 +175,7 @@ const reading = async (page: Page, check: Check) => {
   await expect(card.getByText("Nothing is more")).toBeVisible();
   await expect(sheet.locator('[aria-expanded="true"]')).toBeInViewport({ ratio: 1 });
   await card.getByRole("button", { name: "Understood", exact: true }).click();
-  await expect(sheet.locator('[data-mark="understood"]')).toHaveCount(1);
+  await expect(sheet.locator('[data-mark="understood"]')).toHaveCount(2);
   await expect(card.getByRole("link", { name: "Learn now" })).toBeVisible();
   await expect(done).toBeInViewport({ ratio: 1 });
   await check("4-card");

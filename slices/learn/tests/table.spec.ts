@@ -122,7 +122,9 @@ const faint = (page: Page) =>
     const under = (el: Element | null): number[] => {
       if (!el) return [255, 255, 255, 255];
       const color = rgb(getComputedStyle(el).backgroundColor);
-      return color[3]! > 250 ? color : under(el.parentElement);
+      if (color[3]! > 250) return color;
+      const below = under(el.parentElement);
+      return below.map((c, i) => (i === 3 ? 255 : c + (color[i]! - c) * (color[3]! / 255)));
     };
     const found: string[] = [];
     for (const el of document.querySelectorAll(".mat-screen *, .karuta-bar *")) {

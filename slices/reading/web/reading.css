@@ -47,7 +47,7 @@
 .reader-text [data-grammar="batch"] { color: var(--karuta-edge); font-weight: 700; text-decoration-thickness: 2px; }
 .reader-text [data-mark="understood"] { background: color-mix(in oklab, var(--karuta-edge), transparent 84%); }
 .reader-text [data-mark="not_understood"] { background: color-mix(in oklab, var(--karuta-miss), transparent 84%); }
-.reader-text [role="button"]:hover, .reader-text [aria-expanded="true"] { background: color-mix(in oklab, var(--karuta-gold), transparent 50%); }
+.reader-text [role="button"]:hover, .reader-text [aria-expanded="true"] { background: color-mix(in oklab, var(--karuta-gold), transparent 60%); color: var(--karuta-on-card); }
 
 .reader-panel { display: flex; flex-direction: column; gap: inherit; }
 .reader-panel :is(ul, p) { margin: 0; }
