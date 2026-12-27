@@ -38,7 +38,7 @@
 
 .mat-screen.cram-play { grid-template: "head" auto "sentence" minmax(0, 1fr) "cards" minmax(0, 1.1fr) "panel" auto / minmax(0, 1fr); gap: 8px; padding: env(safe-area-inset-top) 14px calc(10px + env(safe-area-inset-bottom)); }
 .cram-head { grid-area: head; display: grid; align-content: start; }
-.cram-count { display: flex; align-items: baseline; align-content: center; gap: 0 10px; min-height: 48px; margin: 0; padding-right: 76px; font: 700 24px / 1.2 var(--font-display); }
+.cram-count { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 10px; min-height: 48px; margin: 0; padding-right: 76px; font: 700 24px / 1.2 var(--font-display); }
 .cram-count b { font-size: 32px; line-height: 1.2; }
 .karuta-main:has(.cram-play, .cram-over, .cram-waiting) .session-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .cram-progress { height: 3px; background: color-mix(in oklab, var(--karuta-ink), transparent 80%); }
