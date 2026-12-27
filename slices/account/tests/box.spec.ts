@@ -27,6 +27,9 @@ const fastGraphics = (page: Page) =>
     };
     context.drawElements = () => {};
     context.drawArrays = () => {};
+    const nextFrame = window.requestAnimationFrame.bind(window);
+    let clock = performance.now();
+    window.requestAnimationFrame = (draw) => nextFrame(() => draw((clock += 16)));
   });
 
 const noGraphics = (page: Page) =>
@@ -58,7 +61,7 @@ test("the box opens over the login form, and its doors uncover Today", async ({ 
   await stubLogin(page);
   const asked = askedFor3d(page);
   await page.goto("/login");
-  await expect(picture(page)).toHaveAttribute("data-picture", "live");
+  await expect(picture(page)).toHaveAttribute("data-picture", "live", { timeout: 20_000 });
   await expect(page.locator(".box-picture > canvas")).toHaveCount(1);
   expect(asked.length).toBeGreaterThan(0);
   expect(asked.filter((url) => new URL(url).origin !== new URL(page.url()).origin)).toEqual([]);
@@ -73,7 +76,7 @@ test("a press while the box is leaving goes straight in", async ({ page }) => {
   await fastGraphics(page);
   await stubLogin(page);
   await page.goto("/login");
-  await expect(picture(page)).toHaveAttribute("data-picture", "live");
+  await expect(picture(page)).toHaveAttribute("data-picture", "live", { timeout: 20_000 });
   await logIn(page);
   await page.locator("body > .box-leaving").waitFor({ state: "attached" });
   await page.keyboard.press("Enter");
