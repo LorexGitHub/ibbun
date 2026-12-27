@@ -6,16 +6,16 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const needsDoors = (from: string | undefined, to: string | undefined) => from !== undefined && to !== undefined && from !== to && !still();
 
-export const usePassage = <T,>(at: T, room: string | undefined): { shown: T; shut: boolean } => {
-  const [here, setHere] = useState({ at, room });
+export const usePassage = <T,>(at: T, room: string | undefined, from = room): { shown: T; shut: boolean } => {
+  const [here, setHere] = useState({ at, room: from });
   const [shut, setShut] = useState(false);
-  const wanted = useRef({ at, room });
+  const wanted = useRef({ at, room: from });
   useEffect(() => {
-    wanted.current = { at, room };
+    wanted.current = { at, room: from };
   });
   if (!shut && at !== here.at) {
     if (needsDoors(here.room, room)) setShut(true);
-    else setHere({ at, room });
+    else setHere({ at, room: from });
   }
   useEffect(() => {
     if (!shut) return;

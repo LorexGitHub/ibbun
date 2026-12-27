@@ -52,6 +52,16 @@ describe("usePassage", () => {
     expect(now()).toEqual({ shown: "/reading", shut: false });
   });
 
+  it("can count a screen as a place only on the way out of it, so nothing shuts on the way in", () => {
+    const { result, rerender } = renderHook(({ at, room, from }: { at: string; room?: string; from?: string }) => usePassage(at, room, from), { initialProps: { at: "/", room: "today" } as { at: string; room?: string; from?: string } });
+    rerender({ at: "/login", from: "log in" });
+    expect(result.current).toEqual({ shown: "/login", shut: false });
+    rerender({ at: "/reading", room: "read" });
+    expect(result.current).toEqual({ shown: "/login", shut: true });
+    act(() => void vi.advanceTimersByTime(SHUT_MS));
+    expect(result.current).toEqual({ shown: "/reading", shut: false });
+  });
+
   it("uses no doors under reduced motion", () => {
     calm(true);
     const { now, go } = walk("/", "today");
