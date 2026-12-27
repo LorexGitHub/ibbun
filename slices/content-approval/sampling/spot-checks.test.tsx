@@ -1,6 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { loadSpotChecks, queueReReview, resumeKind, sendVerdict, SpotChecksScreen, type KindReport, type SampleItem } from "./spot-checks.tsx";
+import { loadSpotChecks, queueReReview, resumeKind, sendVerdict, submitVerdict, SpotChecksScreen, type KindReport, type SampleItem } from "./spot-checks.tsx";
 import { routes } from "../web.tsx";
 
 const kind = (over: Partial<KindReport> = {}): KindReport => ({ kind: "example", paused: false, calibrationLeft: 0, sampled: 10, errorRate: 0.1, ...over });
@@ -14,6 +14,7 @@ const sample = (over: Partial<SampleItem> = {}): SampleItem => ({
   model: "opus",
   rubricVersion: "v1",
   at: "2026-11-07T10:00:00Z",
+  versions: [{ id: "22222222-2222-4222-8222-222222222222", version: 3 }],
   text: "水を飲む。",
   translation: "I drink water.",
   ...over,
@@ -88,14 +89,24 @@ describe("spot-check requests", () => {
     expect((await loadSpotChecks(reply(500))).error).toBe("Could not load the spot-checks.");
   });
 
+  it("shows why a verdict was refused, on the reloaded list", async () => {
+    const list = { kinds: [kind()], samples: [sample()] };
+    const answering = (status: number, body: unknown) =>
+      vi.fn(async (url: string) => (url.endsWith("/verdict") ? new Response(JSON.stringify(body), { status }) : new Response(JSON.stringify(list)))) as unknown as typeof fetch;
+    const submit = (status: number, body: unknown) => submitVerdict(sample(), "reject", "", answering(status, body));
+    expect(await submit(409, { message: "example x changed since it was loaded" })).toMatchObject({ error: "example x changed since it was loaded", samples: [{ id: sample().id }] });
+    expect((await submit(500, "oops")).error).toBe("Could not save the verdict.");
+    expect((await submit(200, {})).error).toBeUndefined();
+  });
+
   it("posts a verdict with its note, only when there is one", async () => {
     const send = reply(200);
-    await sendVerdict("11111111-1111-4111-8111-111111111111", "reject", " wrong sense ", send);
-    await sendVerdict("11111111-1111-4111-8111-111111111111", "confirm", "  ", send);
+    await sendVerdict("11111111-1111-4111-8111-111111111111", "reject", " wrong sense ", sample().versions, send);
+    await sendVerdict("11111111-1111-4111-8111-111111111111", "confirm", "  ", sample().versions, send);
     const calls = (send as unknown as ReturnType<typeof vi.fn>).mock.calls as [string, RequestInit][];
     expect(calls[0]![0]).toBe("/api/content-approval/sampling/spot-checks/11111111-1111-4111-8111-111111111111/verdict");
-    expect(JSON.parse(calls[0]![1].body as string)).toEqual({ verdict: "reject", note: "wrong sense" });
-    expect(JSON.parse(calls[1]![1].body as string)).toEqual({ verdict: "confirm" });
+    expect(JSON.parse(calls[0]![1].body as string)).toEqual({ verdict: "reject", note: "wrong sense", expectedVersions: sample().versions });
+    expect(JSON.parse(calls[1]![1].body as string)).toEqual({ verdict: "confirm", expectedVersions: sample().versions });
   });
 
   it("resumes a kind and queues a re-review", async () => {

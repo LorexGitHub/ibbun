@@ -260,10 +260,10 @@ const contract = (make: () => Promise<Harness>) => {
       it("waits for a Word that has no live sense, then takes the gloss on a later run", async () => {
         await apply("jmdict", [nomu]);
         const wordId = await levelled("2");
-        await h.a.update("wordSense", { wordId }, { retired: true });
+        for (const { id } of await h.a.rows("wordSense", { wordId })) await h.a.update("wordSense", { id }, { retired: true }, await h.a.version(id));
         expect((await apply("wiktionary-ja", [gloss("飲む#0.0", "飲む")])).counts).toMatchObject({ added: 0 });
         expect(await h.a.rows("generationRequest", { targetId: wordId })).toEqual([]);
-        await h.a.update("wordSense", { wordId }, { retired: false });
+        for (const { id } of await h.a.rows("wordSense", { wordId })) await h.a.update("wordSense", { id }, { retired: false }, await h.a.version(id));
         expect((await apply("wiktionary-ja", [gloss("飲む#0.0", "飲む")])).counts).toMatchObject({ added: 1 });
       });
 
@@ -281,7 +281,7 @@ const contract = (make: () => Promise<Harness>) => {
         await levelled("1");
         await apply("wiktionary-ja", [gloss("食べる#0.0", "食べる"), gloss("犬#0.0", "犬")]);
         const id = await idOf("wiktionary-ja", "食べる#0.0");
-        await h.a.update("japaneseExplanation", { id }, { approval: "approved" });
+        await h.a.update("japaneseExplanation", { id }, { approval: "approved" }, await h.a.version(id));
         expect((await apply("wiktionary-ja", [gloss("食べる#0.0", "食べる"), gloss("犬#0.0", "犬")])).counts).toMatchObject({ added: 0, changed: 0 });
         expect((await apply("wiktionary-ja", [gloss("食べる#0.0", "食べる", "新しい説明。")])).counts).toMatchObject({ changed: 1 });
         expect((await h.a.rows("japaneseExplanation", { id }))[0]).toMatchObject({ text: "新しい説明。", approval: "draft" });
@@ -501,8 +501,8 @@ const contract = (make: () => Promise<Harness>) => {
       const sentenceId = await idOf("tatoeba", "10");
       const item = await grammarPoint();
       const id = await exampleOn(item);
-      await h.a.update("example", { id }, { sentenceId, spanStart: span[0], spanEnd: span[1] });
-      await h.a.update("sentence", { id: sentenceId }, { approval: "approved" });
+      await h.a.update("example", { id }, { sentenceId, spanStart: span[0], spanEnd: span[1] }, await h.a.version(id));
+      await h.a.update("sentence", { id: sentenceId }, { approval: "approved" }, await h.a.version(sentenceId));
       return { id, item };
     };
 
@@ -627,7 +627,7 @@ const contract = (make: () => Promise<Harness>) => {
       await apply("tatoeba", [sentence("10", "飲む。")], LOOSE);
       const sentenceId = await idOf("tatoeba", "10");
       const id = await exampleOn(await grammarPoint());
-      await h.a.update("example", { id }, { sentenceId, spanStart: 0, spanEnd: 2 });
+      await h.a.update("example", { id }, { sentenceId, spanStart: 0, spanEnd: 2 }, await h.a.version(id));
       expect((await apply("tatoeba", [sentence("10", "飲む。", "Drink.")], { breaker: strict })).tripped).toEqual(["examples redrafted"]);
       expect((await h.a.rows("example", { id }))[0]!.approval).toBe("approved");
     });

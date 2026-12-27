@@ -23,7 +23,8 @@ export const createSampling = (deps: SamplingDeps) => {
 
   return {
     admit: (approval: Approval) => admit(c, approval),
-    verdict: (id: string, decision: "confirm" | "reject", note?: string | null) => verdict(c, id, decision, note),
+    verdict: (id: string, decision: "confirm" | "reject", note: string | null, expectedVersions: ReadonlyMap<string, number>) =>
+      verdict(c, id, decision, note, expectedVersions),
     resume: (kind: SampleKind) => resume(c, kind),
     reReview: (filter: ReReviewFilter) => reReview(c, filter),
     states,

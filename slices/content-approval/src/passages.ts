@@ -31,11 +31,13 @@ export const requestOfRun = async (a: Authoring, runId: string) => {
   return (await a.rows("generationRequest", { id: run!.requestId }))[0]!;
 };
 
-export const tokenise = async (a: Authoring, nlp: Nlp, lines: readonly PassageLine[]): Promise<CheckedSentence[]> => {
+export const tokenise = async (a: Authoring, nlp: Nlp, lines: readonly PassageLine[], versions: Map<string, number>): Promise<CheckedSentence[]> => {
   const checked: CheckedSentence[] = [];
   for (const { sentence } of lines) {
     const tokens = toStoredTokens(await nlp.tokenize(sentence.text));
-    await a.update("sentence", { id: sentence.id }, { tokens });
+    const version = versions.get(sentence.id)!;
+    await a.update("sentence", { id: sentence.id }, { tokens }, version);
+    versions.set(sentence.id, version + 1);
     checked.push(await checkedSentence(a, sentence, tokens));
   }
   return checked;

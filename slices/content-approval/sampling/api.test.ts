@@ -11,6 +11,15 @@ import { createSamplingApi } from "./api.ts";
 import { DEFAULT_SAMPLING } from "./config.ts";
 import { createSampling } from "./sampler.ts";
 import { createMemoryStore } from "./store.ts";
+import type { Authoring, Decision } from "@ibbun/content-graph/authoring";
+import type { Sampling } from "./sampler.ts";
+
+const verdictNow = async (sampling: Sampling, authoring: Authoring, id: string, decision: "confirm" | "reject", note: string | null = null) => {
+  const sample = await sampling.sample(id);
+  return sampling.verdict(id, decision, note, await authoring.versions((sample?.unit ?? []).map((r) => r.id)));
+};
+
+const decideNow = async (a: Authoring, decision: Omit<Decision, "expectedVersion">) => a.decide({ ...decision, expectedVersion: await a.version(decision.recordId) });
 
 const setup = async () => {
   const graph = emptyGraph();
@@ -65,7 +74,7 @@ describe("the spot-check API", () => {
     const { call, as } = await setup();
     const supervisor = as("supervisor");
     const [first] = (await wireOf(await call("GET", "/spot-checks", supervisor), SpotChecksWire)).samples;
-    await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { verdict: "confirm" });
+    await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { expectedVersions: first!.versions, verdict: "confirm" });
     const settled = await wireOf(await call("GET", "/spot-checks?status=confirmed", supervisor), SpotChecksWire);
     expect(settled.samples.map((s) => s.id)).toEqual([first!.id]);
     expect((await call("GET", "/spot-checks?status=nope", supervisor)).status).toBe(400);
@@ -75,7 +84,7 @@ describe("the spot-check API", () => {
     const { call, as, graph, exampleId } = await setup();
     const supervisor = as("supervisor");
     const [first] = (await wireOf(await call("GET", "/spot-checks", supervisor), SpotChecksWire)).samples;
-    const response = await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { verdict: "reject", note: "wrong sense" });
+    const response = await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { expectedVersions: first!.versions, verdict: "reject", note: "wrong sense" });
     const body = await wireOf(response, z.strictObject({ settled: z.uuid(), kinds: z.array(KindReportWire) }));
     expect(graph.example.find((e) => e.id === exampleId)!.approval).toBe("rejected");
     expect(body.kinds[0]).toMatchObject({ kind: "example", paused: true, errorRate: 1 });
@@ -85,10 +94,30 @@ describe("the spot-check API", () => {
     const { call, as } = await setup();
     const supervisor = as("supervisor");
     const [first] = (await wireOf(await call("GET", "/spot-checks", supervisor), SpotChecksWire)).samples;
-    expect((await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { verdict: "maybe" })).status).toBe(400);
-    expect((await call("POST", `/spot-checks/${randomUUID()}/verdict`, supervisor, { verdict: "confirm" })).status).toBe(404);
-    expect((await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { verdict: "confirm" })).status).toBe(200);
-    expect((await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { verdict: "confirm" })).status).toBe(409);
+    expect((await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { expectedVersions: first!.versions, verdict: "maybe" })).status).toBe(400);
+    expect((await call("POST", `/spot-checks/${randomUUID()}/verdict`, supervisor, { expectedVersions: first!.versions, verdict: "confirm" })).status).toBe(404);
+    expect((await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { expectedVersions: first!.versions, verdict: "confirm" })).status).toBe(200);
+    expect((await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { expectedVersions: first!.versions, verdict: "confirm" })).status).toBe(409);
+  });
+
+  it("answers 409 for a verdict on a record that changed since the list was loaded", async () => {
+    const { call, as, graph, authoring, exampleId } = await setup();
+    const supervisor = as("supervisor");
+    const [first] = (await wireOf(await call("GET", "/spot-checks", supervisor), SpotChecksWire)).samples;
+    await authoring.update("example", { id: exampleId }, { hint: "edited on the other machine" }, await authoring.version(exampleId));
+    const response = await call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, { expectedVersions: first!.versions, verdict: "reject" });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ message: expect.stringContaining("changed since it was loaded") });
+    expect(graph.example.find((e) => e.id === exampleId)!.approval).toBe("approved");
+  });
+
+  it("answers 400 for a verdict that leaves out a record's version", async () => {
+    const { call, as } = await setup();
+    const supervisor = as("supervisor");
+    const [first, second] = (await wireOf(await call("GET", "/spot-checks", supervisor), SpotChecksWire)).samples;
+    const post = (body: unknown) => call("POST", `/spot-checks/${first!.id}/verdict`, supervisor, body);
+    expect((await post({ verdict: "confirm" })).status).toBe(400);
+    expect((await post({ verdict: "confirm", expectedVersions: second!.versions })).status).toBe(400);
   });
 
   it("shows a record by its Sentence and says so when a record is gone", async () => {
@@ -102,10 +131,10 @@ describe("the spot-check API", () => {
   });
 
   it("resumes a paused kind", async () => {
-    const { call, as, sampling } = await setup();
+    const { call, as, authoring, sampling } = await setup();
     const supervisor = as("supervisor");
     const [first] = await sampling.samples({ status: "pending" });
-    await sampling.verdict(first!.id, "reject");
+    await verdictNow(sampling, authoring, first!.id, "reject");
     expect((await sampling.reports())[0]!.paused).toBe(true);
     const body = await wireOf(await call("POST", "/kinds/example/resume", supervisor), z.strictObject({ kinds: z.array(KindReportWire) }));
     expect(body.kinds[0]!.paused).toBe(false);
@@ -115,8 +144,8 @@ describe("the spot-check API", () => {
   it("queues a re-review by Generation Run, rubric version or model, and wants at least one", async () => {
     const { call, as, authoring, sampling, exampleId } = await setup();
     const supervisor = as("supervisor");
-    await sampling.verdict((await sampling.samples({ kind: "example" }))[0]!.id, "confirm");
-    await authoring.decide({ recordTable: "example", recordId: exampleId, outcome: "approved", decider: { kind: "reviewer", model: "opus", rubricVersion: "v1" } });
+    await verdictNow(sampling, authoring, (await sampling.samples({ kind: "example" }))[0]!.id, "confirm");
+    await decideNow(authoring, { recordTable: "example", recordId: exampleId, outcome: "approved", decider: { kind: "reviewer", model: "opus", rubricVersion: "v1" } });
     expect((await call("POST", "/re-reviews", supervisor, {})).status).toBe(400);
     expect((await call("POST", "/re-reviews", supervisor, null)).status).toBe(400);
     expect(await (await call("POST", "/re-reviews", supervisor, { rubricVersion: "v9" })).json()).toEqual({ queued: 0 });
@@ -131,10 +160,10 @@ describe("the spot-check API", () => {
     expect((await call("GET", "/spot-checks?status=pending&status=confirmed", supervisor)).status).toBe(400);
     expect((await call("GET", "/spot-checks?status=", supervisor)).status).toBe(400);
     expect((await call("GET", "/spot-checks?statu=pending", supervisor)).status).toBe(400);
-    expect((await call("POST", "/spot-checks/nope/verdict", supervisor, { verdict: "confirm" })).status).toBe(400);
-    expect((await call("POST", verdict, supervisor, { verdict: "confirm", extra: 1 })).status).toBe(400);
-    expect((await call("POST", verdict, supervisor, { verdict: "confirm", note: "   " })).status).toBe(400);
-    expect((await call("POST", verdict, supervisor, { verdict: "confirm", note: "x".repeat(2001) })).status).toBe(400);
+    expect((await call("POST", "/spot-checks/nope/verdict", supervisor, { expectedVersions: first!.versions, verdict: "confirm" })).status).toBe(400);
+    expect((await call("POST", verdict, supervisor, { expectedVersions: first!.versions, verdict: "confirm", extra: 1 })).status).toBe(400);
+    expect((await call("POST", verdict, supervisor, { expectedVersions: first!.versions, verdict: "confirm", note: "   " })).status).toBe(400);
+    expect((await call("POST", verdict, supervisor, { expectedVersions: first!.versions, verdict: "confirm", note: "x".repeat(2001) })).status).toBe(400);
     const notJson = await api.request(verdict, { method: "POST", headers: new Headers({ ...Object.fromEntries(supervisor), "content-type": "application/json" }), body: "{" });
     expect(notJson.status).toBe(400);
     expect(await notJson.json()).toEqual({ message: expect.any(String) });
@@ -146,8 +175,8 @@ describe("the spot-check API", () => {
     const [first] = (await wireOf(await call("GET", "/spot-checks", supervisor), SpotChecksWire)).samples;
     const send = (type: string, body: string) =>
       api.request(`/spot-checks/${first!.id}/verdict`, { method: "POST", headers: new Headers({ ...Object.fromEntries(supervisor), "content-type": type }), body });
-    expect((await send("text/plain", '{"verdict":"confirm"}')).status).toBe(415);
-    expect((await send("application/json", JSON.stringify({ verdict: "confirm", note: "x".repeat(5000) }))).status).toBe(413);
+    expect((await send("text/plain", JSON.stringify({ expectedVersions: first!.versions, verdict: "confirm" }))).status).toBe(415);
+    expect((await send("application/json", JSON.stringify({ expectedVersions: first!.versions, verdict: "confirm", note: "x".repeat(5000) }))).status).toBe(413);
   });
 
   it("refuses a resume with a body, and a re-review with unknown keys, a bad run id or blank values", async () => {

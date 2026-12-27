@@ -59,8 +59,8 @@ describe("content written under the Import Hold", () => {
 
   it.each<[string, (content: ImportContent) => Promise<unknown>]>([
     ["insert", (c) => c.authoring.insert("provenance", [provenance()])],
-    ["update", (c) => c.authoring.update("word", {}, { usuallyKana: true })],
-    ["decide", (c) => c.authoring.decide({ recordTable: "word", recordId: randomUUID(), outcome: "approved", decider: { kind: "supervisor" } })],
+    ["update", (c) => c.authoring.update("word", { id: randomUUID() }, { usuallyKana: true }, 1)],
+    ["decide", (c) => c.authoring.decide({ recordTable: "word", recordId: randomUUID(), expectedVersion: 1, outcome: "approved", decider: { kind: "supervisor" } })],
     ["requestGeneration", (c) => c.authoring.requestGeneration({ targetId: randomUUID(), kind: "examples", reason: "test" })],
     ["enqueue", (c) => c.authoring.enqueue({ reason: "suspended" })],
     ["removeDerivedLinks", (c) => c.authoring.removeDerivedLinks("sentenceUsesWord", [])],

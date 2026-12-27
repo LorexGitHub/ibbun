@@ -31,12 +31,19 @@ export const KindReportWire = z.strictObject({
 });
 export type KindReport = z.infer<typeof KindReportWire>;
 
+export const ExpectedVersionWire = z.strictObject({
+  id: Uuid,
+  version: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+});
+export type ExpectedVersion = z.infer<typeof ExpectedVersionWire>;
+
 export const SampleItemWire = z.strictObject({
   id: Uuid,
   kind: z.enum(SAMPLE_KINDS),
   reason: z.enum(["calibration", "random", "held", "re-review"]),
   status: z.enum(["pending", "confirmed", "rejected"]),
   record: z.strictObject({ table: Label, id: Uuid }),
+  versions: z.array(ExpectedVersionWire).min(1).max(200),
   model: Label.nullable(),
   rubricVersion: Label.nullable(),
   note: z.string().max(2000).nullable(),

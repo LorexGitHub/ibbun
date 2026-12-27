@@ -17,6 +17,8 @@ export const parseInput = <S extends z.ZodType>(schema: S, value: unknown, what:
 };
 
 export const Uuid = z.uuid();
+export const Version = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
+export const UuidList = z.array(Uuid).max(MAX_ROWS);
 export const text = (max = MAX_TEXT) => z.string().max(max).refine((v) => v.trim() !== "", "must not be blank");
 export const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const json = z.json().refine((v) => JSON.stringify(v).length <= MAX_JSON, "too large");
@@ -88,6 +90,8 @@ export const RECORD_TABLES = Object.entries(tables)
   .filter(([, table]) => ["id", "approval", "retired"].every((key) => key in getTableColumns(table)))
   .map(([name]) => name) as [string, ...string[]];
 
+export const VERSIONED_TABLES: ReadonlySet<string> = new Set([...RECORD_TABLES, "grammarPoint", "provenance"]);
+
 const Decider = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("reviewer"), model: text(200), rubricVersion: text(200) }),
   z.strictObject({ kind: z.literal("supervisor") }),
@@ -97,11 +101,14 @@ const Decider = z.discriminatedUnion("kind", [
 export const Decision = z.strictObject({
   recordTable: z.enum(RECORD_TABLES),
   recordId: Uuid,
+  expectedVersion: Version,
   outcome: z.enum(DECISION_OUTCOMES),
   decider: Decider,
   verdicts: z.array(z.strictObject({ criterion: text(500), pass: z.boolean(), note: text(2000).optional() })).max(100).optional(),
   reason: text(2000).nullable().optional(),
 });
+
+export const DecisionUnit = z.array(Decision).min(1).max(MAX_ROWS);
 
 export const GenerationRequestInput = z.strictObject({ targetId: Uuid, kind: text(100), reason: text(500) });
 

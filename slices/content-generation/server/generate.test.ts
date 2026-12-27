@@ -123,7 +123,7 @@ describe("content.generate for Example Sentences", () => {
   it("puts a Grammar Point's notes in the prompt", async () => {
     const prompts: string[] = [];
     const t = setup({ answer: (p) => (prompts.push(p), { sentences: [sentence("食べます。", "ます")] }) });
-    await t.auth.update("grammarPoint", { studyItemId: t.grammarId }, { notes: "Attaches to the verb stem." });
+    await t.auth.update("grammarPoint", { studyItemId: t.grammarId }, { notes: "Attaches to the verb stem." }, await t.auth.version(t.grammarId));
     await t.run(t.grammarId);
     expect(prompts[0]).toContain("Notes: Attaches to the verb stem.");
   });

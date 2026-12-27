@@ -17,11 +17,27 @@ export type RecordTable = {
 export type Decision = {
   recordTable: RecordTable;
   recordId: string;
+  expectedVersion: number;
   outcome: DecisionOutcome;
   decider: Decider;
   verdicts?: Verdict[];
   reason?: string | null;
 };
+
+export class StaleVersionError extends Error {
+  readonly recordTable: string;
+  readonly recordId: string;
+  readonly expectedVersion: number;
+  readonly currentVersion: number;
+  constructor(recordTable: string, recordId: string, expectedVersion: number, currentVersion: number) {
+    super(`${recordTable} ${recordId} changed since it was loaded (expected version ${expectedVersion}, now ${currentVersion}). Reload and try again.`);
+    this.name = "StaleVersionError";
+    this.recordTable = recordTable;
+    this.recordId = recordId;
+    this.expectedVersion = expectedVersion;
+    this.currentVersion = currentVersion;
+  }
+}
 
 export const DERIVED_LINK_TABLES = ["sentenceUsesWord", "wordSupersededBy"] as const;
 export type DerivedLinkTable = (typeof DERIVED_LINK_TABLES)[number];
@@ -42,10 +58,13 @@ const LIVE: GenerationStatus[] = ["open", "in review"];
 export type Authoring = {
   rows<N extends TableName>(name: N, where?: Where<N>): Promise<Row<N>[]>;
   pick<N extends TableName, K extends keyof Row<N>>(name: N, columns: K[], where?: Where<N>): Promise<Pick<Row<N>, K>[]>;
+  version(recordId: string): Promise<number>;
+  versions(recordIds: readonly string[]): Promise<Map<string, number>>;
   insert<N extends TableName>(name: N, rows: Row<N>[]): Promise<void>;
-  update<N extends TableName>(name: N, where: Where<N>, patch: Partial<Row<N>>): Promise<void>;
+  update<N extends TableName>(name: N, where: Where<N>, patch: Partial<Row<N>>, expectedVersion?: number): Promise<void>;
 
   decide(decision: Decision): Promise<ApprovalDecision>;
+  decideUnit(decisions: Decision[]): Promise<ApprovalDecision[]>;
   decisions(recordId: string): Promise<ApprovalDecision[]>;
   approvalState(recordId: string): Promise<DecisionOutcome | null>;
 
@@ -135,7 +154,14 @@ const afterExampleDecision = async (tx: Store, clock: Clock, exampleId: string, 
   await r.checkSuspension(example.studyItemId);
 };
 
-const decide = async (tx: Store, clock: Clock, { verdicts = [], reason = null, ...decision }: Decision): Promise<ApprovalDecision> => {
+const ensureVersion = async (tx: Store, recordTable: string, recordId: string, expectedVersion: number) => {
+  if (!(await tx.bumpVersion(recordId, expectedVersion))) {
+    throw new StaleVersionError(recordTable, recordId, expectedVersion, await tx.version(recordId));
+  }
+};
+
+const decide = async (tx: Store, clock: Clock, { verdicts = [], reason = null, expectedVersion, ...decision }: Decision): Promise<ApprovalDecision> => {
+  await ensureVersion(tx, decision.recordTable, decision.recordId, expectedVersion);
   const row: ApprovalDecision = {
     id: clock.newId(),
     recordTable: decision.recordTable,
@@ -198,6 +224,13 @@ const removeDerivedLinks = async (s: Store, name: DerivedLinkTable, ids: string[
   await s.removeByIds(name, links.map((row) => row.id));
 };
 
+const keyOf = (name: TableName, filter: object): string => {
+  const column = name === "grammarPoint" ? "studyItemId" : "id";
+  const value = (filter as Record<string, unknown>)[column];
+  if (typeof value !== "string") throw new TypeError(`invalid ${name} filter: a versioned save must name ${column}`);
+  return value;
+};
+
 export const authoring = (s: Store, clock: Clock = systemClock): Authoring => {
   const { enqueue, isSuspended } = rules(s, clock);
   const decisions: Authoring["decisions"] = async (recordId) => byTime(await s.rows("approvalDecision", { recordId }));
@@ -211,21 +244,37 @@ export const authoring = (s: Store, clock: Clock = systemClock): Authoring => {
       input.parseInput(input.columnsSchema(table(name)), columns, `${name} columns`);
       return s.pick(name, columns, where(name, filter));
     },
+    version: async (recordId) => s.version(id(recordId, "record id")),
+    versions: async (recordIds) => s.versions(input.parseInput(input.UuidList, recordIds, "record ids")),
     insert: async (name, rows) => {
       table(name);
       input.parseInput(z.array(input.rowSchema(name)).max(input.MAX_ROWS), rows, `${name} rows`);
       if (name === "provenance") for (const row of rows) parseLicence((row as Row<"provenance">).licence);
       await s.insert(name, rows);
     },
-    update: async (name, filter, patch) => {
+    update: async (name, filter, patch, expectedVersion) => {
       table(name);
       where(name, filter);
       input.parseInput(input.patchSchema(name), patch, `${name} patch`);
       if (name === "provenance" && "licence" in patch) parseLicence(patch.licence);
-      await s.update(name, filter, patch);
+      if (!input.VERSIONED_TABLES.has(name)) return s.update(name, filter, patch);
+      const recordId = keyOf(name, filter);
+      const version = input.parseInput(input.Version, expectedVersion, "expected version");
+      await s.atomically(async (tx) => {
+        await ensureVersion(tx, name, recordId, version);
+        await tx.update(name, filter, patch);
+      });
     },
 
     decide: async (decision) => s.atomically((tx) => decide(tx, clock, input.parseInput(input.Decision, decision, "decision") as Decision)),
+    decideUnit: async (batch) => {
+      const parsed = input.parseInput(input.DecisionUnit, batch, "decision unit") as Decision[];
+      return s.atomically(async (tx) => {
+        const applied: ApprovalDecision[] = [];
+        for (const decision of parsed) applied.push(await decide(tx, clock, decision));
+        return applied;
+      });
+    },
     decisions: async (recordId) => decisions(id(recordId, "record id")),
     approvalState: async (recordId) => {
       const latest = (await decisions(id(recordId, "record id"))).at(-1);

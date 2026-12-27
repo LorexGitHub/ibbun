@@ -86,7 +86,7 @@ describe("runMatchers", () => {
     const sentence = w.sentence(["食べる"]);
     await run();
     const [link] = await links();
-    await authoring.update("sentenceDemonstratesGrammar", { id: link!.id }, { approval });
+    await authoring.update("sentenceDemonstratesGrammar", { id: link!.id }, { approval }, await authoring.version(link!.id));
     expect((await run()).proposed).toBe(0);
     expect(await links()).toEqual([{ ...link, approval }]);
     expect(link).toMatchObject({ sentenceId: sentence, grammarPointId: point });
@@ -97,7 +97,7 @@ describe("runMatchers", () => {
     w.sentence(["食べる"]);
     await run();
     const [link] = await links();
-    await authoring.update("sentenceDemonstratesGrammar", { id: link!.id }, { retired: true });
+    await authoring.update("sentenceDemonstratesGrammar", { id: link!.id }, { retired: true }, await authoring.version(link!.id));
     expect((await run()).proposed).toBe(0);
   });
 

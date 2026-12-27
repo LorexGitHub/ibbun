@@ -70,7 +70,7 @@ export const reviewAnswerFlag = async (d: FlagDeps, entry: QueueEntry): Promise<
 
   const answerId = await addAcceptedAnswer(a, context.example.id, input);
   const reason = "reason" in judgement ? judgement.reason : undefined;
-  await a.decide({ recordTable: "exampleAnswer", recordId: answerId, outcome: judgement.outcome, decider, reason, verdicts });
+  await a.decide({ recordTable: "exampleAnswer", recordId: answerId, expectedVersion: 1, outcome: judgement.outcome, decider, reason, verdicts });
   await a.resolve(entry.id);
   return judgement;
 };

@@ -24,7 +24,9 @@ const describePoint = async (a: Authoring, studyItemId: string): Promise<string>
 
 const detailOf = (entry: QueueEntry): MergeDetail => entryDetail(MergeDetail, entry, `merge proposal ${entry.id} names no hanabira point and Tanos entry`);
 
-const applyMerge = async (a: Authoring, { hanabiraId, tanosId }: MergeDetail & { tanosId: string }, decider: Decider, verdicts: { criterion: string; pass: boolean; note: string }[]) => {
+const applyMerge = async (a: Authoring, { hanabiraId, tanosId }: MergeDetail & { tanosId: string }, decider: Decider, verdicts: { criterion: string; pass: boolean; note: string }[], tanosVersion: number) => {
+  const [tanos] = await a.rows("studyItem", { id: tanosId });
+  if (!tanos?.retired) await a.decide({ recordTable: "studyItem", recordId: tanosId, expectedVersion: tanosVersion, outcome: "retired", decider, verdicts });
   const have = new Set((await a.rows("levelCandidate", { studyItemId: hanabiraId, retired: false })).map((l) => l.level));
   for (const candidate of (await a.rows("levelCandidate", { studyItemId: tanosId, kind: "list", retired: false })).filter((l) => !have.has(l.level))) {
     const provenanceId = randomUUID();
@@ -32,14 +34,13 @@ const applyMerge = async (a: Authoring, { hanabiraId, tanosId }: MergeDetail & {
     await a.insert("levelCandidate", [{ id: randomUUID(), studyItemId: hanabiraId, level: candidate.level, kind: "list", approval: "approved", retired: false, provenanceId }]);
     have.add(candidate.level);
   }
-  const [tanos] = await a.rows("studyItem", { id: tanosId });
-  if (!tanos?.retired) await a.decide({ recordTable: "studyItem", recordId: tanosId, outcome: "retired", decider, verdicts });
 };
 
 const reviewMerge = async (d: MergeDeps, entry: QueueEntry): Promise<Judgement> => {
   const a = d.authoring;
   const detail = detailOf(entry);
   const rubric = rubricFor("proposals");
+  const tanosVersion = detail.tanosId === null ? 1 : await a.version(detail.tanosId);
   const asked = await askReviewer(
     d.llm,
     `Judge the proposal against every criterion. Rubric ${rubric.version}.`,
@@ -59,7 +60,7 @@ const reviewMerge = async (d: MergeDeps, entry: QueueEntry): Promise<Judgement> 
   const judgement = judge(rubric.criteria, asked.answer, d.config.minConfidence);
   const verdicts = asked.answer.verdicts.map((v) => ({ criterion: v.criterion, pass: v.pass, note: v.note }));
   const decider: Decider = { kind: "reviewer", model: asked.model, rubricVersion: rubric.version };
-  if (judgement.outcome === "approved" && detail.tanosId !== null) await applyMerge(a, { ...detail, tanosId: detail.tanosId }, decider, verdicts);
+  if (judgement.outcome === "approved" && detail.tanosId !== null) await applyMerge(a, { ...detail, tanosId: detail.tanosId }, decider, verdicts, tanosVersion);
   if (judgement.outcome === "escalated") await a.enqueue({ reason: "escalated", recordId: entry.recordId, detail: { from: entry.reason, reason: judgement.reason } });
   await a.resolve(entry.id);
   return judgement;

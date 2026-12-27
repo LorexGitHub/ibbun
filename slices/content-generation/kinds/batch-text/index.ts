@@ -45,6 +45,7 @@ const promptFor = (feedback: string | undefined, draft: BatchTextOutput | undefi
 const plan = async (auth: Authoring, request: GenerationRequest, feedback: string | undefined, { progress, texts, now, batchTextRetries }: Services, source: FeedbackSource = "checks") => {
   const context = contextOf(request.reason);
   if (!context) return null;
+  const basedOn = await auth.version(request.targetId);
   const batch = await subjects(auth, context.itemIds);
   const draft = feedback ? await draftOf(auth, request.targetId) : undefined;
   if (!batch.length || refused(context, request, feedback, source, draft, batchTextRetries)) return null;
@@ -70,7 +71,7 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
     output: BatchTextOutput,
     inputs: factsOf(used),
     async write({ title, text }, run) {
-      await writePassageDraft(auth, request.targetId, run, used.flatMap((s) => s.recordIds), {
+      await writePassageDraft(auth, request.targetId, basedOn, run, used.flatMap((s) => s.recordIds), {
         title,
         form: "prose",
         comprehensionQuestions: [],

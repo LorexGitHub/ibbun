@@ -246,3 +246,8 @@ export const levelCandidate = contentGraph.table("level_candidate", {
   kind: text("kind").$type<(typeof LEVEL_CANDIDATE_KINDS)[number]>().notNull(),
   ...lifecycle(),
 });
+
+export const recordVersion = contentGraph.table("record_version", {
+  recordId: uuid("record_id").primaryKey(),
+  version: integer("version").notNull(),
+});

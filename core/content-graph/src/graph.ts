@@ -25,6 +25,7 @@ export const tables = {
   sourceKey: t.sourceKey,
   override: t.override,
   levelCandidate: t.levelCandidate,
+  recordVersion: t.recordVersion,
   approvalDecision: a.approvalDecision,
   generationRequest: a.generationRequest,
   generationRun: a.generationRun,

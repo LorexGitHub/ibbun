@@ -52,6 +52,7 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
   const text = context && (await findText(services.texts, context));
   if (!text) return null;
 
+  const basedOn = await auth.version(request.targetId);
   const shape = form.shape(text);
   const weakest = await weakestKnown(auth, services, text, shape.weakest);
   await savePlan(auth, request, reasonOf({ ...context, plan: { givenIds: idsOf(weakest), length: lengthRange(shape.size) } }));
@@ -68,7 +69,7 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
     prompt,
     output: form.output,
     inputs: factsOf(weakest),
-    write: (output, run) => writePassageDraft(auth, request.targetId, run, weakest.flatMap((s) => s.recordIds), form.draft(output)),
+    write: (output, run) => writePassageDraft(auth, request.targetId, basedOn, run, weakest.flatMap((s) => s.recordIds), form.draft(output)),
   });
 };
 

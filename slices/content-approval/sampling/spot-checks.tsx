@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { z } from "zod";
 import { Button, Card, Pill, State } from "@ibbun/ui";
 import { QueuedWire, readWire, SpotChecksWire, type KindReport, type SampleItem } from "../src/wire.ts";
 
@@ -46,7 +47,7 @@ const SampleBody = ({ sample }: { sample: SampleItem }) => (
   </>
 );
 
-const SampleCard = ({ sample, onVerdict }: { sample: SampleItem; onVerdict: (id: string, verdict: "confirm" | "reject", note: string) => void }) => {
+const SampleCard = ({ sample, onVerdict }: { sample: SampleItem; onVerdict: (sample: SampleItem, verdict: "confirm" | "reject", note: string) => void }) => {
   const [note, setNote] = useState("");
   return (
     <li>
@@ -55,8 +56,8 @@ const SampleCard = ({ sample, onVerdict }: { sample: SampleItem; onVerdict: (id:
         <label>
           Note <input value={note} onChange={(e) => setNote(e.target.value)} />
         </label>{" "}
-        <Button onClick={() => onVerdict(sample.id, "confirm", note)}>{sample.reason === "held" ? "Approve" : "Looks right"}</Button>{" "}
-        <Button onClick={() => onVerdict(sample.id, "reject", note)}>Reject</Button>
+        <Button onClick={() => onVerdict(sample, "confirm", note)}>{sample.reason === "held" ? "Approve" : "Looks right"}</Button>{" "}
+        <Button onClick={() => onVerdict(sample, "reject", note)}>Reject</Button>
       </Card>
     </li>
   );
@@ -107,7 +108,7 @@ export const SpotChecksScreen = ({
   window?: number;
   queued?: number | null;
   error?: string;
-  onVerdict: (id: string, verdict: "confirm" | "reject", note: string) => void;
+  onVerdict: (sample: SampleItem, verdict: "confirm" | "reject", note: string) => void;
   onResume: (kind: KindReport["kind"]) => void;
   onReReview: (filter: ReReviewFilter) => void;
 }) => (
@@ -148,8 +149,14 @@ const post = (path: string, body: unknown, send: typeof fetch) =>
     ...(body !== undefined && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
   });
 
-export const sendVerdict = (id: string, verdict: "confirm" | "reject", note: string, send: typeof fetch = fetch) =>
-  post(`/spot-checks/${id}/verdict`, { verdict, ...(note.trim() !== "" && { note: note.trim() }) }, send);
+export const sendVerdict = (
+  id: string,
+  verdict: "confirm" | "reject",
+  note: string,
+  expectedVersions: SampleItem["versions"],
+  send: typeof fetch = fetch,
+) =>
+  post(`/spot-checks/${id}/verdict`, { verdict, ...(note.trim() !== "" && { note: note.trim() }), expectedVersions }, send);
 
 export const resumeKind = (kind: string, send: typeof fetch = fetch) => post(`/kinds/${kind}/resume`, undefined, send);
 
@@ -157,6 +164,15 @@ export const queueReReview = async (filter: ReReviewFilter, send: typeof fetch =
   const response = await post("/re-reviews", filter, send);
   const body = response.ok ? await readWire(response, QueuedWire) : undefined;
   return body ? body.queued : null;
+};
+
+const Refusal = z.strictObject({ message: z.string().min(1).max(2000) });
+
+export const submitVerdict = async (sample: SampleItem, verdict: "confirm" | "reject", note: string, send: typeof fetch = fetch): Promise<Loaded> => {
+  const response = await sendVerdict(sample.id, verdict, note, sample.versions, send);
+  const refusal = response.ok ? undefined : await readWire(response, Refusal);
+  const next = await loadSpotChecks(send);
+  return response.ok ? next : { ...next, error: refusal ? refusal.message : "Could not save the verdict." };
 };
 
 export const SpotChecksRoute = () => {
@@ -168,10 +184,7 @@ export const SpotChecksRoute = () => {
     <SpotChecksScreen
       {...loaded}
       queued={queued}
-      onVerdict={async (id, verdict, note) => {
-        await sendVerdict(id, verdict, note);
-        await refresh();
-      }}
+      onVerdict={async (sample, verdict, note) => setLoaded(await submitVerdict(sample, verdict, note))}
       onResume={async (kind) => {
         await resumeKind(kind);
         await refresh();

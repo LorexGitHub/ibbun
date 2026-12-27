@@ -1,12 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@ibbun/db";
+import { transaction } from "@ibbun/db/transaction";
 import { startTestPostgres, type TestPostgres } from "@ibbun/db/testing";
 import { emptyGraph, type Graph } from "../graph.ts";
 import type { Approval, Token } from "../schema.ts";
 import { createFakeAuthoring, migrateContentGraph, seedContentGraph } from "../testing.ts";
-import { createAuthoring, MAX_ATTEMPTS, type Authoring, type Clock, type MatcherRule } from "./index.ts";
+import { createAuthoring, MAX_ATTEMPTS, StaleVersionError, type Authoring, type Clock, type MatcherRule } from "./index.ts";
 import { memoryStore, postgresStore, type Store } from "./store.ts";
+
+import type { Decision } from "./index.ts";
+
+const decideNow = async (a: Authoring, decision: Omit<Decision, "expectedVersion">) => a.decide({ ...decision, expectedVersion: await a.version(decision.recordId) });
 
 const w0 = randomUUID();
 const supervisor = { kind: "supervisor" } as const;
@@ -99,7 +104,7 @@ const contract = (make: () => Promise<Harness>) => {
     it("reads draft and approved rows alike, and writes updates", async () => {
       const { a, item, examples } = await given("approved", "draft");
       expect((await a.rows("example", { studyItemId: item })).map((e) => e.id).sort()).toEqual([...examples].sort());
-      await a.update("example", { id: examples[1]! }, { hint: "eat" });
+      await a.update("example", { id: examples[1]! }, { hint: "eat" }, await a.version(examples[1]!));
       expect((await a.rows("example", { id: examples[1]! }))[0]).toMatchObject({ hint: "eat", approval: "draft" });
     });
 
@@ -168,7 +173,7 @@ const contract = (make: () => Promise<Harness>) => {
         const w = await given("draft");
         await expect(call(w.a, w)).rejects.toThrow(/invalid/);
       });
-    const base = (w: Awaited<ReturnType<typeof given>>) => ({ recordTable: "example" as const, recordId: w.examples[0]!, outcome: "approved" as const, decider: supervisor });
+    const base = (w: Awaited<ReturnType<typeof given>>) => ({ recordTable: "example" as const, recordId: w.examples[0]!, expectedVersion: 1, outcome: "approved" as const, decider: supervisor });
 
     rejects("rows: a table that does not exist", (a) => a.rows("nope" as never));
     rejects("rows: a filter column that does not exist", (a) => a.rows("example", { nope: 1 } as never));
@@ -179,9 +184,9 @@ const contract = (make: () => Promise<Harness>) => {
     rejects("insert: a null in a required column", (a, w) => a.insert("sentence", [{ ...w.graph.sentence[0]!, id: randomUUID(), text: null } as never]));
     rejects("insert: an id that is not a uuid", (a, w) => a.insert("sentence", [{ ...w.graph.sentence[0]!, id: "x" }]));
     rejects("insert: an approval outside the enum", (a, w) => a.insert("sentence", [{ ...w.graph.sentence[0]!, id: randomUUID(), approval: "maybe" as never }]));
-    rejects("update: an empty patch", (a, w) => a.update("example", { id: w.examples[0]! }, {}));
-    rejects("update: a patch with an unknown key", (a, w) => a.update("example", { id: w.examples[0]! }, { nope: 1 } as never));
-    rejects("update: a filter that is not a uuid", (a) => a.update("example", { id: "x" }, { hint: "h" }));
+    rejects("update: an empty patch", (a, w) => a.update("example", { id: w.examples[0]! }, {}, 1));
+    rejects("update: a patch with an unknown key", (a, w) => a.update("example", { id: w.examples[0]! }, { nope: 1 } as never, 1));
+    rejects("update: a filter that is not a uuid", (a) => a.update("example", { id: "x" }, { hint: "h" }, 1));
     rejects("decide: an unknown key", (a, w) => a.decide({ ...base(w), extra: 1 } as never));
     rejects("decide: a record table without approval state", (a, w) => a.decide({ ...base(w), recordTable: "queueEntry" } as never));
     rejects("decide: a record id that is not a uuid", (a, w) => a.decide({ ...base(w), recordId: "x" }));
@@ -229,8 +234,8 @@ const contract = (make: () => Promise<Harness>) => {
       const { a, examples } = await given("draft", "approved");
       const ex = examples[0]!;
       expect(await a.approvalState(ex)).toBeNull();
-      await a.decide({ recordTable: "example", recordId: ex, outcome: "rejected", decider: reviewer, reason: "unnatural", verdicts: [{ criterion: "natural", pass: false }] });
-      await a.decide({ recordTable: "example", recordId: ex, outcome: "approved", decider: supervisor });
+      await decideNow(a, { recordTable: "example", recordId: ex, outcome: "rejected", decider: reviewer, reason: "unnatural", verdicts: [{ criterion: "natural", pass: false }] });
+      await decideNow(a, { recordTable: "example", recordId: ex, outcome: "approved", decider: supervisor });
       expect((await a.decisions(ex)).map((d) => d.outcome)).toEqual(["rejected", "approved"]);
       expect((await a.decisions(ex))[0]).toMatchObject({ reason: "unnatural", decider: reviewer, verdicts: [{ criterion: "natural", pass: false }] });
       expect(await a.approvalState(ex)).toBe("approved");
@@ -239,27 +244,74 @@ const contract = (make: () => Promise<Harness>) => {
 
     it("keeps an escalated record a draft and queues it as escalated", async () => {
       const { a, examples } = await given("draft");
-      await a.decide({ recordTable: "example", recordId: examples[0]!, outcome: "escalated", decider: reviewer });
+      await decideNow(a, { recordTable: "example", recordId: examples[0]!, outcome: "escalated", decider: reviewer });
       expect((await a.rows("example", { id: examples[0]! }))[0]?.approval).toBe("draft");
       expect((await a.queue({ reason: "escalated" })).map((e) => e.recordId)).toContain(examples[0]);
     });
 
     it("retires a record without changing its approval", async () => {
       const { a, sentence } = await given();
-      await a.decide({ recordTable: "sentence", recordId: sentence, outcome: "retired", decider: supervisor });
+      await decideNow(a, { recordTable: "sentence", recordId: sentence, outcome: "retired", decider: supervisor });
       expect((await a.rows("sentence", { id: sentence }))[0]).toMatchObject({ approval: "approved", retired: true });
       expect(await a.approvalState(sentence)).toBe("retired");
+    });
+  });
+
+  describe("saves based on an old version", () => {
+    const approve = (recordId: string, expectedVersion: number) => ({ recordTable: "example" as const, recordId, expectedVersion, outcome: "approved" as const, decider: supervisor });
+
+    it("refuses an Approval Decision and writes nothing", async () => {
+      const { a, examples } = await given("draft");
+      const id = examples[0]!;
+      const seen = await a.version(id);
+      await a.update("example", { id }, { hint: "changed elsewhere" }, seen);
+      await expect(a.decide(approve(id, seen))).rejects.toThrow(/changed since it was loaded.*Reload/);
+      expect((await a.rows("example", { id }))[0]?.approval).toBe("draft");
+      expect(await a.decisions(id)).toEqual([]);
+    });
+
+    it("refuses a save after an Approval Decision and keeps the record", async () => {
+      const { a, examples } = await given("draft");
+      const id = examples[0]!;
+      const seen = await a.version(id);
+      await a.decide(approve(id, seen));
+      await expect(a.update("example", { id }, { hint: "late" }, seen)).rejects.toThrow(StaleVersionError);
+      expect((await a.rows("example", { id }))[0]?.hint).toBeNull();
+    });
+
+    it("refuses a save from a version that was already saved over once before", async () => {
+      const { a, examples } = await given("draft");
+      const id = examples[0]!;
+      await a.update("example", { id }, { hint: "one" }, 1);
+      await a.update("example", { id }, { hint: "two" }, 2);
+      await expect(a.update("example", { id }, { hint: "late" }, 2)).rejects.toThrow(StaleVersionError);
+      expect((await a.rows("example", { id }))[0]?.hint).toBe("two");
+      expect(await a.version(id)).toBe(3);
+    });
+
+    it("refuses a save that names no version", async () => {
+      const { a, examples } = await given("draft");
+      await expect(a.update("example", { id: examples[0]! }, { hint: "h" })).rejects.toThrow(/invalid expected version/);
+    });
+
+    it("applies none of a unit when one record is old", async () => {
+      const { a, examples } = await given("draft", "draft");
+      const [first, second] = examples as [string, string];
+      await a.update("example", { id: second }, { hint: "moved on" }, 1);
+      await expect(a.decideUnit([approve(first, 1), approve(second, 1)])).rejects.toThrow(StaleVersionError);
+      expect((await a.rows("example", { id: first }))[0]?.approval).toBe("draft");
+      expect(await a.version(first)).toBe(1);
     });
   });
 
   describe("Suspended Study Items", () => {
     it("suspends a Study Item whose last approved Example is retired, once, with one Generation Request", async () => {
       const { a, item, examples } = await given("approved", "approved");
-      await a.decide({ recordTable: "example", recordId: examples[0]!, outcome: "retired", decider: supervisor });
+      await decideNow(a, { recordTable: "example", recordId: examples[0]!, outcome: "retired", decider: supervisor });
       expect(await a.isSuspended(item)).toBe(false);
       expect((await a.rows("generationRequest", { targetId: item })).map((r) => r.reason)).toEqual(["example retired"]);
 
-      await a.decide({ recordTable: "example", recordId: examples[1]!, outcome: "retired", decider: supervisor });
+      await decideNow(a, { recordTable: "example", recordId: examples[1]!, outcome: "retired", decider: supervisor });
       expect(await a.isSuspended(item)).toBe(true);
       expect(await a.rows("generationRequest", { targetId: item })).toHaveLength(1);
       expect((await a.queue({ reason: "suspended" })).filter((e) => e.recordId === item)).toHaveLength(1);
@@ -271,7 +323,7 @@ const contract = (make: () => Promise<Harness>) => {
       const { a, item, examples } = await given("draft");
       expect(await a.checkSuspension(item)).toBe(true);
       expect((await a.rows("generationRequest", { targetId: item }))[0]).toMatchObject({ kind: "examples", reason: "suspended", status: "open" });
-      await a.decide({ recordTable: "example", recordId: examples[0]!, outcome: "approved", decider: reviewer });
+      await decideNow(a, { recordTable: "example", recordId: examples[0]!, outcome: "approved", decider: reviewer });
       expect(await a.isSuspended(item)).toBe(false);
       expect(await a.checkSuspension(item)).toBe(false);
     });
@@ -279,7 +331,7 @@ const contract = (make: () => Promise<Harness>) => {
     it("lifts the suspension with an approved Example alone, whatever its Japanese Explanation", async () => {
       const { a, item, examples } = await givenPoint({ examples: ["draft"], explanations: ["rejected"] });
       expect(await a.isSuspended(item)).toBe(true);
-      await a.decide({ recordTable: "example", recordId: examples[0]!, outcome: "approved", decider: reviewer });
+      await decideNow(a, { recordTable: "example", recordId: examples[0]!, outcome: "approved", decider: reviewer });
       expect(await a.isSuspended(item)).toBe(false);
       expect(await a.checkSuspension(item)).toBe(false);
       expect((await a.queue({ reason: "suspended" })).filter((e) => e.recordId === item)).toEqual([]);
@@ -289,25 +341,25 @@ const contract = (make: () => Promise<Harness>) => {
 
     it("does not suspend a Grammar Point that loses its Japanese Explanation", async () => {
       const { a, item, explanations } = await givenPoint({ examples: ["approved"], explanations: ["approved"] });
-      await a.decide({ recordTable: "japaneseExplanation", recordId: explanations[0]!, outcome: "retired", decider: supervisor });
+      await decideNow(a, { recordTable: "japaneseExplanation", recordId: explanations[0]!, outcome: "retired", decider: supervisor });
       expect(await a.isSuspended(item)).toBe(false);
       expect((await a.queue({ reason: "suspended" })).filter((e) => e.recordId === item)).toEqual([]);
     });
 
     it("asks for no top-up when a Japanese Explanation is approved, even while the point still lacks an Example", async () => {
       const { a, item, explanations } = await givenPoint({ examples: [], explanations: ["draft"] });
-      await a.decide({ recordTable: "japaneseExplanation", recordId: explanations[0]!, outcome: "approved", decider: reviewer });
+      await decideNow(a, { recordTable: "japaneseExplanation", recordId: explanations[0]!, outcome: "approved", decider: reviewer });
       expect(await a.rows("generationRequest", { targetId: item })).toEqual([]);
     });
 
     it("decides on a Japanese Explanation that is not there without failing", async () => {
       const { a } = await givenPoint({});
-      await expect(a.decide({ recordTable: "japaneseExplanation", recordId: randomUUID(), outcome: "rejected", decider: supervisor })).resolves.toBeDefined();
+      await expect(decideNow(a, { recordTable: "japaneseExplanation", recordId: randomUUID(), outcome: "rejected", decider: supervisor })).resolves.toBeDefined();
     });
 
     it("approves a Grammar Point that has no Japanese Explanation", async () => {
       const { a, item } = await givenPoint({});
-      await a.decide({ recordTable: "studyItem", recordId: item, outcome: "approved", decider: reviewer });
+      await decideNow(a, { recordTable: "studyItem", recordId: item, outcome: "approved", decider: reviewer });
       expect((await a.rows("studyItem", { id: item }))[0]?.approval).toBe("approved");
     });
   });
@@ -417,21 +469,21 @@ const contract = (make: () => Promise<Harness>) => {
     it("keeps a given verdict list as it was", async () => {
       const { a, examples } = await given("draft");
       const verdicts = [{ criterion: "natural", pass: true }];
-      const d = await a.decide({ recordTable: "example", recordId: examples[0]!, outcome: "approved", decider: supervisor, verdicts });
+      const d = await decideNow(a, { recordTable: "example", recordId: examples[0]!, outcome: "approved", decider: supervisor, verdicts });
       expect(d).toMatchObject({ verdicts });
     });
 
     it("records a decision on an Example that does not exist", async () => {
       const { a } = await given();
       const missing = randomUUID();
-      await a.decide({ recordTable: "example", recordId: missing, outcome: "retired", decider: supervisor });
+      await decideNow(a, { recordTable: "example", recordId: missing, outcome: "retired", decider: supervisor });
       expect(await a.approvalState(missing)).toBe("retired");
     });
 
     it("updates a provenance row without touching its licence", async () => {
       const { a, graph } = await given();
       const id = graph.provenance[0]!.id;
-      await a.update("provenance", { id }, { author: "me" });
+      await a.update("provenance", { id }, { author: "me" }, 1);
       expect((await a.rows("provenance", { id }))[0]?.author).toBe("me");
     });
 
@@ -564,6 +616,43 @@ describe("authoring, against Postgres", () => {
     graph: null,
     count: async () => (await postgresStore(db).rows("generationRequest")).length,
   }));
+
+  it.runIf(process.env.TEST_DATABASE_URL)("lets exactly one of two connections save from the same version", async () => {
+    const other = createDb(pg.url, { max: 1 });
+    try {
+      for (let round = 0; round < 25; round++) {
+        const w = world("draft");
+        await seedContentGraph(db, w.graph);
+        const id = w.examples[0]!;
+        const decide = (conn: Db) => createAuthoring(conn).decide({ recordTable: "example", recordId: id, expectedVersion: 1, outcome: "approved", decider: supervisor });
+        const results = await Promise.allSettled([decide(db), decide(other)]);
+        expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+        expect(results.find((r) => r.status === "rejected")).toMatchObject({ reason: expect.any(StaleVersionError) });
+        expect(await createAuthoring(db).decisions(id)).toHaveLength(1);
+      }
+    } finally {
+      await other.$client.end();
+    }
+  });
+
+  it.runIf(process.env.TEST_DATABASE_URL)("refuses the second connection when the first commits while it waits", async () => {
+    const other = createDb(pg.url, { max: 1 });
+    try {
+      const w = world("draft");
+      await seedContentGraph(db, w.graph);
+      const id = w.examples[0]!;
+      let waiting: Promise<unknown> | undefined;
+      await transaction(db, async (tx) => {
+        await createAuthoring(tx).update("example", { id }, { hint: "first" }, 1);
+        waiting = createAuthoring(other).update("example", { id }, { hint: "second" }, 1).catch((error: unknown) => error);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(await waiting).toBeInstanceOf(StaleVersionError);
+      expect((await createAuthoring(db).rows("example", { id }))[0]?.hint).toBe("first");
+    } finally {
+      await other.$client.end();
+    }
+  });
 
   it("refuses to change or delete an Approval Decision", async () => {
     await expect(db.execute("UPDATE content_graph.approval_decision SET reason = 'x'")).rejects.toThrow();

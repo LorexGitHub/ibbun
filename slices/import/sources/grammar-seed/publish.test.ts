@@ -7,6 +7,10 @@ import { hanabiraRules, type Rules } from "./rules.ts";
 import { hanabiraReview, parseReview } from "./review.ts";
 import { seedGrammar, type SeedPoint } from "./seed.ts";
 
+import type { Authoring, Decision } from "@ibbun/content-graph/authoring";
+
+const decideNow = async (a: Authoring, decision: Omit<Decision, "expectedVersion">) => a.decide({ ...decision, expectedVersion: await a.version(decision.recordId) });
+
 const SUSHI = "寿司が一番好きです。";
 const RIVER = "川が一番長いです。";
 const UNREAD = "山が一番高いです。";
@@ -38,7 +42,7 @@ const world = async () => {
     const link = graph.sentenceDemonstratesGrammar.find((l) => l.grammarPointId === idOf(key) && graph.sentence.some((s) => s.id === l.sentenceId && s.text === text))!;
     return { link, sentence: graph.sentence.find((s) => s.id === link.sentenceId)! };
   };
-  const supervise = (recordTable: RecordTable, recordId: string, outcome: "approved" | "rejected") => authoring.decide({ recordTable, recordId, outcome, decider: { kind: "supervisor" } });
+  const supervise = (recordTable: RecordTable, recordId: string, outcome: "approved" | "rejected") => decideNow(authoring, { recordTable, recordId, outcome, decider: { kind: "supervisor" } });
   const item = (key: string) => graph.studyItem.find((i) => i.id === idOf(key))!;
   return { graph, authoring, idOf, item, sentenceOf, supervise, publish: (rules: Rules = new Map()) => publishHanabira({ authoring, transact: (work) => work(authoring) }, review, rules) };
 };
@@ -98,7 +102,7 @@ describe("publishHanabira", () => {
   it("overrides the reviewer agent but never the supervisor", async () => {
     const w = await world();
     const reviewer = { kind: "reviewer", model: "m", rubricVersion: "1" } as const;
-    await w.authoring.decide({ recordTable: "sentenceDemonstratesGrammar", recordId: w.sentenceOf(SUSHI).link.id, outcome: "rejected", decider: reviewer });
+    await decideNow(w.authoring, { recordTable: "sentenceDemonstratesGrammar", recordId: w.sentenceOf(SUSHI).link.id, outcome: "rejected", decider: reviewer });
     await w.supervise("sentence", w.sentenceOf(RIVER).sentence.id, "rejected");
     await w.supervise("studyItem", w.idOf("N5:1"), "approved");
     expect(await w.publish()).toEqual({ points: 1, examples: 1, retired: 0, rules: 0, unmatched: [] });
@@ -117,7 +121,7 @@ describe("publishHanabira", () => {
   it("changes nothing the second time, even after an Example it published was retired", async () => {
     const w = await world();
     await w.publish();
-    await w.authoring.decide({ recordTable: "example", recordId: w.graph.example[0]!.id, outcome: "retired", decider: { kind: "supervisor" } });
+    await decideNow(w.authoring, { recordTable: "example", recordId: w.graph.example[0]!.id, outcome: "retired", decider: { kind: "supervisor" } });
     const before = structuredClone(w.graph);
     expect(await w.publish()).toEqual({ points: 0, examples: 0, retired: 0, rules: 0, unmatched: [] });
     expect(w.graph).toEqual(before);

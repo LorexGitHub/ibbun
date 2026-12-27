@@ -30,21 +30,36 @@ const metBy = async (c: Context, { table, id }: Rec): Promise<boolean> => {
   return item ? c.progress.met({ studyItemId: item }) : false;
 };
 
-const decideUnit = async (c: Context, unit: Rec[], outcome: DecisionOutcome, reason: string | null) => {
-  for (const { table, id } of unit) await c.authoring.decide({ recordTable: table, recordId: id, outcome, decider: SUPERVISOR, reason });
+const expectedFor = (unit: Rec[], expectedVersions: ReadonlyMap<string, number>, { table, id }: Rec): number => {
+  const version = expectedVersions.get(id);
+  if (version === undefined) throw new TypeError(`missing expected version for ${table} ${id} (unit has ${unit.length} records)`);
+  return version;
 };
 
-const takeDown = async (c: Context, s: Sample, reason: string | null) =>
-  decideUnit(c, s.unit, (await metBy(c, s.primary)) ? "retired" : "rejected", reason);
+const decideUnit = async (c: Context, unit: Rec[], expectedVersions: ReadonlyMap<string, number>, outcome: DecisionOutcome, reason: string | null) => {
+  await c.authoring.decideUnit(
+    unit.map((rec) => ({
+      recordTable: rec.table,
+      recordId: rec.id,
+      expectedVersion: expectedFor(unit, expectedVersions, rec),
+      outcome,
+      decider: SUPERVISOR,
+      reason,
+    })),
+  );
+};
 
-const rejectHeld = async (c: Context, s: Sample, reason: string | null) => {
-  await decideUnit(c, s.unit, "rejected", reason);
+const takeDown = async (c: Context, s: Sample, expectedVersions: ReadonlyMap<string, number>, reason: string | null) =>
+  decideUnit(c, s.unit, expectedVersions, (await metBy(c, s.primary)) ? "retired" : "rejected", reason);
+
+const rejectHeld = async (c: Context, s: Sample, expectedVersions: ReadonlyMap<string, number>, reason: string | null) => {
+  await decideUnit(c, s.unit, expectedVersions, "rejected", reason);
   if (s.requestId) await retry(c, s.requestId, [reason ?? "the supervisor rejected the draft"]);
 };
 
-const act = (c: Context, s: Sample, verdict: "confirm" | "reject", note: string | null) => {
-  if (s.reason === "held") return verdict === "confirm" ? decideUnit(c, s.unit, "approved", note) : rejectHeld(c, s, note);
-  return verdict === "reject" ? takeDown(c, s, note) : undefined;
+const act = (c: Context, s: Sample, verdict: "confirm" | "reject", note: string | null, expectedVersions: ReadonlyMap<string, number>) => {
+  if (s.reason === "held") return verdict === "confirm" ? decideUnit(c, s.unit, expectedVersions, "approved", note) : rejectHeld(c, s, expectedVersions, note);
+  return verdict === "reject" ? takeDown(c, s, expectedVersions, note) : undefined;
 };
 
 const pauseWhenFailing = async (c: Context, kind: SampleKind) => {
@@ -53,11 +68,17 @@ const pauseWhenFailing = async (c: Context, kind: SampleKind) => {
   if (!state.paused && exceedsThreshold(verdicts, c.config)) await c.store.saveState({ ...state, paused: true });
 };
 
-export const verdict = async (c: Context, id: string, decision: "confirm" | "reject", note: string | null = null) => {
+export const verdict = async (
+  c: Context,
+  id: string,
+  decision: "confirm" | "reject",
+  note: string | null = null,
+  expectedVersions: ReadonlyMap<string, number>,
+) => {
   const s = await c.store.get(id);
   if (!s) throw new Error(`no sample ${id}`);
   if (s.status !== "pending") throw new Error(`sample ${id} was already settled`);
-  await act(c, s, decision, note);
+  await act(c, s, decision, note, expectedVersions);
   await c.store.settle(id, decision === "confirm" ? "confirmed" : "rejected", note, c.now());
   await pauseWhenFailing(c, s.kind);
 };
