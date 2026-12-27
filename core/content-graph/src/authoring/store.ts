@@ -28,10 +28,14 @@ const matches = (row: object, where: object) =>
   Object.entries(where).every(([key, value]) => (row as Record<string, unknown>)[key] === value);
 
 const memoryVersions = (graph: Graph): Pick<Store, "version" | "versions" | "bumpVersion" | "forceBumpVersion"> => {
-  const current = (recordId: string) => graph.recordVersion.find((r) => r.recordId === recordId)?.version ?? 1;
+  const rowOf = (recordId: string) => graph.recordVersion.find((r) => r.recordId === recordId);
+  const current = (recordId: string) => {
+    const row = rowOf(recordId);
+    return row ? row.version : 1;
+  };
   const bump = (recordId: string) => {
     const version = current(recordId) + 1;
-    const row = graph.recordVersion.find((r) => r.recordId === recordId);
+    const row = rowOf(recordId);
     if (row) row.version = version;
     else graph.recordVersion.push({ recordId, version });
     return version;
@@ -39,7 +43,11 @@ const memoryVersions = (graph: Graph): Pick<Store, "version" | "versions" | "bum
   return {
     version: async (recordId) => current(recordId),
     versions: async (recordIds) => new Map(recordIds.map((id) => [id, current(id)])),
-    bumpVersion: async (recordId, expectedVersion) => current(recordId) === expectedVersion && bump(recordId) > 0,
+    bumpVersion: async (recordId, expectedVersion) => {
+      if (current(recordId) !== expectedVersion) return false;
+      bump(recordId);
+      return true;
+    },
     forceBumpVersion: async (recordId) => bump(recordId),
   };
 };
@@ -115,13 +123,9 @@ export const postgresStore = (db: DbOrTx): Store => ({
     const { id } = tables[name] as unknown as { id: PgColumn };
     if (ids.length) await db.delete(table(name)).where(inArray(id, ids));
   },
-  version: async (recordId) => {
-    const [row] = await db.select({ version: recordVersion.version }).from(recordVersion).where(eq(recordVersion.recordId, recordId));
-    return row?.version ?? 1;
-  },
+  version: async (recordId) => (await postgresStore(db).versions([recordId])).get(recordId)!,
   versions: async (recordIds) => {
     const result = new Map(recordIds.map((id) => [id, 1]));
-    if (!recordIds.length) return result;
     const rows = await db
       .select({ recordId: recordVersion.recordId, version: recordVersion.version })
       .from(recordVersion)
@@ -130,16 +134,12 @@ export const postgresStore = (db: DbOrTx): Store => ({
     return result;
   },
   bumpVersion: async (recordId, expectedVersion) => {
-    // why: pre-existing records have no row yet, which represents version 1; insert-on-conflict checks and bumps atomically
+    // why: pre-existing records have no row yet, which represents version 1; inserting the row checks and bumps atomically
     if (expectedVersion === 1) {
       const hit = await db
         .insert(recordVersion)
         .values({ recordId, version: 2 })
-        .onConflictDoUpdate({
-          target: recordVersion.recordId,
-          set: { version: sql`${recordVersion.version} + 1` },
-          setWhere: eq(recordVersion.version, 1),
-        })
+        .onConflictDoNothing()
         .returning({ version: recordVersion.version });
       return hit.length > 0;
     }

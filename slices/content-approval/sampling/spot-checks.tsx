@@ -172,7 +172,7 @@ export const submitVerdict = async (sample: SampleItem, verdict: "confirm" | "re
   const response = await sendVerdict(sample.id, verdict, note, sample.versions, send);
   const refusal = response.ok ? undefined : await readWire(response, Refusal);
   const next = await loadSpotChecks(send);
-  return response.ok ? next : { ...next, error: refusal?.message ?? "Could not save the verdict." };
+  return response.ok ? next : { ...next, error: refusal ? refusal.message : "Could not save the verdict." };
 };
 
 export const SpotChecksRoute = () => {

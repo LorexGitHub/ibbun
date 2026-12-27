@@ -58,8 +58,7 @@ const applyRecords = async <D extends Dataset>(ctx: RunCtx, dataset: D, records:
 const versionedStore = (tx: Store): Store => ({
   ...tx,
   update: async (name, where, patch) => {
-    const key = name === "grammarPoint" ? "studyItemId" : "id";
-    const recordId = VERSIONED_TABLES.has(name) ? (where as Record<string, unknown>)[key] : undefined;
+    const recordId = VERSIONED_TABLES.has(name) ? (where as { id?: unknown }).id : undefined;
     if (typeof recordId === "string") await tx.forceBumpVersion(recordId);
     await tx.update(name, where, patch);
   },

@@ -279,6 +279,16 @@ const contract = (make: () => Promise<Harness>) => {
       expect((await a.rows("example", { id }))[0]?.hint).toBeNull();
     });
 
+    it("refuses a save from a version that was already saved over once before", async () => {
+      const { a, examples } = await given("draft");
+      const id = examples[0]!;
+      await a.update("example", { id }, { hint: "one" }, 1);
+      await a.update("example", { id }, { hint: "two" }, 2);
+      await expect(a.update("example", { id }, { hint: "late" }, 2)).rejects.toThrow(StaleVersionError);
+      expect((await a.rows("example", { id }))[0]?.hint).toBe("two");
+      expect(await a.version(id)).toBe(3);
+    });
+
     it("refuses a save that names no version", async () => {
       const { a, examples } = await given("draft");
       await expect(a.update("example", { id: examples[0]! }, { hint: "h" })).rejects.toThrow(/invalid expected version/);

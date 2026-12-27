@@ -249,5 +249,5 @@ export const levelCandidate = contentGraph.table("level_candidate", {
 
 export const recordVersion = contentGraph.table("record_version", {
   recordId: uuid("record_id").primaryKey(),
-  version: integer("version").notNull().default(1),
+  version: integer("version").notNull(),
 });
