@@ -97,18 +97,34 @@ const After = ({ prompt, answered, onNext }: { prompt: QuizPrompt; answered: Ans
   </>
 );
 
+const verdictOf = (answered: Answered | null) => {
+  if (!answered) return undefined;
+  return answered.passed ? "right" : "miss";
+};
+
+const missedIn = (answered: Answered) => (answered.passed ? undefined : answered.taken?.studyItemId);
+
+type OnMatProps = { prompt: QuizPrompt; answered: Answered | null; landed: boolean; down: boolean; onTake: (card: GrabCard) => void };
+
+const OnMat = ({ prompt, answered, landed, down, onTake }: OnMatProps) => {
+  const cards = matOf(prompt, landed);
+  if (answered) return <Mat cards={cards} raised={prompt.studyItemId} missed={missedIn(answered)} faceDown={down} />;
+  const take = (id: string) => prompt.cards.filter((c) => c.studyItemId === id).forEach(onTake);
+  return <Mat cards={cards} onTake={down ? undefined : take} faceDown={down} />;
+};
+
 export const QuestionCard = ({ prompt, preferences, down, onTurn, progress, failed, onDone }: Props) => {
   const q = useQuestion(prompt, preferences.convertRomaji, onDone);
   const { answered } = q;
-  const { screen, landed } = useFlight(answered?.passed === true, down);
-  const take = (id: string) => prompt.cards.filter((c) => c.studyItemId === id).forEach(q.take);
+  const verdict = verdictOf(answered);
+  const { screen, landed } = useFlight(verdict === "right", down);
   return (
-    <div ref={screen} className="quiz" data-verdict={answered ? (answered.passed ? "right" : "miss") : undefined}>
+    <div ref={screen} className="quiz" data-verdict={verdict}>
       <MatScreen
         typing={down && !answered}
         heading={progress}
-        sentence={<Sentence prompt={prompt} answered={answered} filled={landed || answered?.passed === false} preferences={preferences} />}
-        mat={<Mat cards={matOf(prompt, landed)} onTake={down || answered ? undefined : take} raised={answered ? prompt.studyItemId : undefined} missed={answered && !answered.passed ? answered.taken?.studyItemId : undefined} faceDown={down} />}
+        sentence={<Sentence prompt={prompt} answered={answered} filled={landed || verdict === "miss"} preferences={preferences} />}
+        mat={<OnMat prompt={prompt} answered={answered} landed={landed} down={down} onTake={q.take} />}
         panel={
           <div className="quiz-panel">
             {failed && <p role="alert">{failed}</p>}

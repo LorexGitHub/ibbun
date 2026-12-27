@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, ReadingSheet, SessionTitle, SheetPanel, SheetScreen, useLeaveBy, useUpright } from "@ibbun/ui";
-import { BATCH_TEXT_WAIT_MS, type StoryCard } from "../contract.ts";
+import { BATCH_TEXT_WAIT_MS, type StoryCard, type TextView } from "../contract.ts";
 import type { LearnApi } from "./learn-client.ts";
 import { Answer, AtRest, type Shown } from "./StoryAside.tsx";
 import { StoryLines, StorySteps, type Tap } from "./StorySheet.tsx";
@@ -9,6 +9,8 @@ import { useBatchText, type Waited } from "./use-batch-text.ts";
 const POLL_MS = 1_000;
 const WRITING = "Writing your story";
 const ALL_STORIES = { to: "/reading", label: "All stories" };
+
+const titleOf = (text: TextView | null) => text?.title ?? WRITING;
 
 const isBeingWritten = ({ status }: Waited) => status === "writing" || status === "checking";
 
@@ -25,6 +27,12 @@ const useAnswer = (api: LearnApi, cards: StoryCard[]) => {
   return { shown, touched, tap, back: () => setShown(null) };
 };
 
+const Title = ({ text }: { text: TextView | null }) => (
+  <SessionTitle>
+    <h1 lang={text ? "ja" : undefined}>{titleOf(text)}</h1>
+  </SessionTitle>
+);
+
 type Props = { api: LearnApi; cards: StoryCard[]; onDone: () => void; waitMs?: number; pollMs?: number };
 
 export const ReadingStep = ({ api, cards, onDone, waitMs = BATCH_TEXT_WAIT_MS, pollMs = POLL_MS }: Props) => {
@@ -35,15 +43,12 @@ export const ReadingStep = ({ api, cards, onDone, waitMs = BATCH_TEXT_WAIT_MS, p
   const { shown, touched, tap, back } = useAnswer(api, cards);
   useLeaveBy(isBeingWritten(waited) ? null : ALL_STORIES);
   const finish = () => (waited.status === "ready" ? void api.markRead(waited.textId).then(onDone, onDone) : onDone());
-  const title = text?.title ?? WRITING;
   return (
     <>
-      <SessionTitle>
-        <h1 lang={text ? "ja" : undefined}>{title}</h1>
-      </SessionTitle>
+      <Title text={text} />
       <SheetScreen
         sheet={
-          <ReadingSheet label={title} upright={upright[0]}>
+          <ReadingSheet label={titleOf(text)} upright={upright[0]}>
             {text ? <StoryLines text={text} furigana={furigana[0]} onTap={tap} /> : <StorySteps status={waited.status} />}
           </ReadingSheet>
         }

@@ -17,16 +17,21 @@ export const path = (card: DOMRect, gap: DOMRect): Keyframe[] => {
   ];
 };
 
+const fly = (screen: HTMLElement, typed: boolean) => {
+  const card = screen.querySelector(".grab[data-raised]");
+  const gap = screen.querySelector(".gap");
+  const from = card?.getBoundingClientRect();
+  if (!card || !gap || !from?.height || still()) return null;
+  return card.animate(path(from, gap.getBoundingClientRect()), { ...FLIGHT, delay: typed ? TURN_MS : 0 });
+};
+
 export const useFlight = (flying: boolean, typed: boolean) => {
   const screen = useRef<HTMLDivElement>(null);
   const [landed, setLanded] = useState(false);
   useLayoutEffect(() => {
     if (!flying) return;
-    const card = screen.current!.querySelector(".grab[data-raised]");
-    const gap = screen.current!.querySelector(".gap");
-    const from = card?.getBoundingClientRect();
-    if (!card || !gap || !from?.height || still()) return setLanded(true);
-    const flight = card.animate(path(from, gap.getBoundingClientRect()), { ...FLIGHT, delay: typed ? TURN_MS : 0 });
+    const flight = fly(screen.current!, typed);
+    if (!flight) return setLanded(true);
     flight.onfinish = () => setLanded(true);
     return () => flight.cancel();
   }, [flying]);
