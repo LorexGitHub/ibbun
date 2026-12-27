@@ -27,8 +27,8 @@ export const WrapUp = ({ misses, load, submit, onFinish }: { misses: Miss[]; loa
     );
   }, [head]);
 
-  if (failed) return <p role="alert">{failed}</p>;
-  if (!head || !asking) return null;
+  if (failed) return <div className="mat-screen review-waiting"><p role="alert">{failed}</p></div>;
+  if (!head || !asking) return <div className="mat-screen" />;
   const answered = ({ passed }: SubmitResponse) => setQueue((now) => afterAnswer(now, asking.prompt.exampleId, passed));
   const title = (
     <>

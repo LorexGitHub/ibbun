@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { levelQuery, Loading, Mat, MatScreen, useHome, useLevelFilter } from "@ibbun/ui";
+import { levelQuery, Loading, useHome, useLevelFilter } from "@ibbun/ui";
 import type { JlptLevel } from "@ibbun/shared";
-import { DueResponse, SubmitResponse, type AnswerKind, type GrabCard, type ReviewPrompt, type SubmitRequest } from "../contract.ts";
+import { DueResponse, SubmitResponse, type AnswerKind, type ReviewPrompt, type SubmitRequest } from "../contract.ts";
 import { WrapUp, type LoadWrapUp, type Miss } from "../wrap-up/WrapUp.tsx";
-import { clearUntil, doorsAfter, tallied, type Tally } from "./ending.ts";
+import type { Outcome } from "./ending.ts";
+import { Ending } from "./SessionEnd.tsx";
 import { parsed } from "../parse.ts";
 import { useBegin } from "./begin.ts";
 import { FaceDownProvider } from "./face-down.tsx";
@@ -26,8 +27,6 @@ export const submitAnswer: SubmitAs = async (request: SubmitRequest) =>
 
 const asKind = (submit: SubmitAs, kind: AnswerKind): Submit => (request) => submit({ ...request, kind });
 
-const MAT_PLACES = 8;
-
 type Phase = "reviews" | "wrap-up" | "ghosts" | "done";
 
 const Ghosts = ({ load, submit, onFinish }: { load: () => Promise<DueResponse>; submit: SubmitAs; onFinish: () => void }) => {
@@ -38,7 +37,7 @@ const Ghosts = ({ load, submit, onFinish }: { load: () => Promise<DueResponse>; 
       () => onFinish(),
     );
   }, [load]);
-  if (!ghosts) return null;
+  if (!ghosts) return <div className="mat-screen" />;
   const title = (
     <>
       <h2>Ghosts</h2>
@@ -48,48 +47,7 @@ const Ghosts = ({ load, submit, onFinish }: { load: () => Promise<DueResponse>; 
   return <Run prompts={ghosts.reviews} preferences={ghosts.preferences} submit={asKind(submit, "ghost")} title={title} onFinish={onFinish} />;
 };
 
-const factOf = (tally: Tally, nextDue: DueResponse["nextDue"], atHome: boolean) => {
-  if (tally.done) return `${tally.done} done, ${tally.right} right`;
-  return clearUntil(nextDue, new Date()) ?? (atHome && "Learn a batch and its Reviews will come due here.");
-};
-
-const Ending = ({ tally, missed, nextDue }: { tally: Tally; missed: GrabCard[]; nextDue: DueResponse["nextDue"] }) => {
-  const { beside } = useHome();
-  const fact = factOf(tally, nextDue, beside !== null);
-  return (
-    <MatScreen
-      heading={
-        missed.length > 0 && (
-          <>
-            <h2>Missed</h2>
-            <p>They come back in a few hours.</p>
-          </>
-        )
-      }
-      sentence={
-        <section className="ending">
-          <h2>{tally.done ? "Session complete." : "No Reviews are due."}</h2>
-          {fact && <p className="ending-fact">{fact}</p>}
-        </section>
-      }
-      mat={<Mat cards={missed.slice(0, MAT_PLACES).map(({ studyItemId, pattern }) => ({ id: studyItemId, pattern }))} />}
-      panel={
-        beside ?? (
-          <nav aria-label="Where next" className="doors">
-            {doorsAfter(missed.map((card) => card.studyItemId)).map((door) => (
-              <a key={door.href} className="door" href={door.href}>
-                <strong>{door.label}</strong>
-                <span>{door.note}</span>
-              </a>
-            ))}
-          </nav>
-        )
-      }
-    />
-  );
-};
-
-const Waiting = ({ children }: { children: ReactNode }) => <div className="review-waiting">{children}</div>;
+const Waiting = ({ children }: { children: ReactNode }) => <div className="mat-screen review-waiting">{children}</div>;
 
 type Loaders = {
   load?: (level?: JlptLevel) => Promise<DueResponse>;
@@ -102,7 +60,8 @@ const LIVE = { load: loadDue, submit: submitAnswer, wrapUp: loadWrapUp, ghosts: 
 
 const missOf = (prompt: ReviewPrompt): Miss => ({ studyItemId: prompt.studyItemId, asked: [prompt.exampleId], answer: prompt.answer });
 
-const cardOf = (prompt: ReviewPrompt): GrabCard[] => prompt.cards.filter((card) => card.studyItemId === prompt.studyItemId);
+const outcomeOf = ({ studyItemId, cards }: ReviewPrompt, { passed }: SubmitResponse): Outcome[] =>
+  cards.flatMap((card) => (card.studyItemId === studyItemId ? [{ studyItemId, pattern: card.pattern, passed }] : []));
 
 export const ReviewsScreen = (props: Loaders) => {
   const level = useLevelFilter();
@@ -121,8 +80,7 @@ const Session = ({ level, ...props }: Loaders & { level: JlptLevel | undefined }
   const { data: due, failed } = useLoaded(load);
   const [phase, setPhase] = useState<Phase>("reviews");
   const [misses, setMisses] = useState<Miss[]>([]);
-  const [missed, setMissed] = useState<GrabCard[]>([]);
-  const [tally, setTally] = useState<Tally>({ done: 0, right: 0 });
+  const [outcomes, setOutcomes] = useState<Outcome[]>([]);
 
   useEffect(() => {
     if (due) waiting({ "/": due.reviews.length });
@@ -139,17 +97,15 @@ const Session = ({ level, ...props }: Loaders & { level: JlptLevel | undefined }
         preferences={due.preferences}
         submit={asKind(submit, "srs")}
         onResult={(prompt, result) => {
-          setTally((now) => tallied(now, result.passed));
-          if (result.passed) return;
-          setMisses((now) => [...now, missOf(prompt)]);
-          setMissed((now) => [...now, ...cardOf(prompt)]);
+          setOutcomes((now) => [...now, ...outcomeOf(prompt, result)]);
+          if (!result.passed) setMisses((now) => [...now, missOf(prompt)]);
         }}
         onFinish={next("wrap-up")}
       />
     ),
     "wrap-up": <WrapUp misses={misses} load={loaders.wrapUp} submit={asKind(submit, "wrap-up")} onFinish={next("ghosts")} />,
     ghosts: <Ghosts load={loaders.ghosts} submit={submit} onFinish={next("done")} />,
-    done: <Ending tally={tally} missed={missed} nextDue={due.nextDue} />,
+    done: <Ending outcomes={outcomes} nextDue={due.nextDue} />,
   };
   return (
     <FaceDownProvider>

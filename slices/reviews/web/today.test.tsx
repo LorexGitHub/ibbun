@@ -1,5 +1,7 @@
 // why: @vitest-environment happy-dom renders React
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render as draw, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router";
 import { HomeContext } from "@ibbun/ui";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +10,8 @@ import type { AnswerMode, DueResponse, ReviewPrompt } from "../contract.ts";
 import { parsed } from "../parse.ts";
 import { widgets } from "./index.ts";
 import { ReviewsScreen } from "./ReviewsScreen.tsx";
+
+const render = (screen: ReactNode) => draw(screen, { wrapper: MemoryRouter });
 
 afterEach(cleanup);
 
@@ -54,7 +58,7 @@ describe("Reviews on Today", () => {
     await screen.findByRole("button", { name: "より" });
     expect(screen.getByText("next up")).toBeTruthy();
     await waitFor(() => expect(waiting).toHaveBeenCalledWith({ "/": 2 }));
-    expect(screen.queryByText("1 / 2")).toBeNull();
+    expect(screen.queryByText("2")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Reviews" })).toBeNull();
     expect(begin).not.toHaveBeenCalled();
   });
@@ -62,10 +66,10 @@ describe("Reviews on Today", () => {
   it("becomes the session when a card is taken: the count shows and what is next steps away", async () => {
     const { begin } = today([prompt("a"), prompt("b")]);
     await press("より");
-    expect((await screen.findByRole("status")).textContent).toContain("Correct");
+    expect((await screen.findByRole("status")).textContent).toContain("Right.");
     expect(begin).toHaveBeenCalledWith("/reviews");
     expect(screen.queryByText("next up")).toBeNull();
-    expect(screen.getByText("1 / 2")).toBeTruthy();
+    expect(screen.getByText("2")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Reviews" })).toBeTruthy();
   });
 
@@ -87,7 +91,7 @@ describe("Reviews on Today", () => {
 
   it("puts what is next in the panel when nothing is due", async () => {
     const { begin, waiting } = today([]);
-    await screen.findByRole("heading", { name: "No Reviews are due." });
+    await screen.findByRole("heading", { name: "Nothing is due" });
     expect(screen.getByText("Learn a batch and its Reviews will come due here.")).toBeTruthy();
     expect(screen.getByText("next up")).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Where next" })).toBeNull();
@@ -99,8 +103,8 @@ describe("Reviews on Today", () => {
     today([prompt("a")]);
     await press("より");
     await press("Next");
-    await screen.findByRole("heading", { name: "Session complete." });
-    expect(screen.getByText("1 done, 1 right")).toBeTruthy();
+    await screen.findByRole("heading", { name: "Reviews done" });
+    expect(screen.getByText("1 of 1 right first time.")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Where next" })).toBeTruthy();
   });
 

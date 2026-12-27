@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { SessionCount, useHome } from "@ibbun/ui";
+import { useHome } from "@ibbun/ui";
 import type { DueResponse, ReviewPrompt, SubmitResponse } from "../contract.ts";
 import { ReviewCard, type Submit } from "./ReviewCard.tsx";
 
@@ -21,10 +21,20 @@ export const Run = (props: {
     if (at + 1 < prompts.length) setAt(at + 1);
     else onFinish();
   };
+  const count = (
+    <p className="review-count">
+      <b>{prompts.length - at}</b> due
+    </p>
+  );
   return (
-    <>
-      {!resting && <SessionCount at={at + 1} of={prompts.length} />}
-      <ReviewCard key={prompt.exampleId + at} prompt={prompt} preferences={preferences} submit={submit} title={title} onDone={done} />
-    </>
+    <ReviewCard
+      key={prompt.exampleId + at}
+      prompt={prompt}
+      preferences={preferences}
+      submit={submit}
+      title={title || (!resting && count)}
+      progress={at / prompts.length}
+      onDone={done}
+    />
   );
 };
