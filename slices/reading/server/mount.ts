@@ -12,7 +12,10 @@ export const lazyApi = (make: () => Fetchable) => {
     const app = (built ??= make());
     const url = new URL(c.req.url);
     url.pathname = url.pathname.replace(MOUNT, "") || "/";
-    return app.fetch(new Request(url, c.req.raw));
+    const { method, headers, body, signal } = c.req.raw;
+    // why: the Node server's request is not a native one, and Node 26 refuses to copy it whole; a streamed body needs duplex.
+    const init: RequestInit & { duplex: "half" } = { method, headers, body, signal, duplex: "half" };
+    return app.fetch(new Request(url, init));
   });
 };
 
