@@ -7,6 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { App } from "./App.tsx";
 import type { Who } from "./places.ts";
 import type { Shell } from "./slices.ts";
+import { leftFrom, roomAt } from "./table.tsx";
 
 const learner: Who = { state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } };
 
@@ -139,12 +140,20 @@ describe("Today as the karuta table", () => {
     expect(screen.getByText("at rest")).toBeTruthy();
   });
 
-  it("paints no frame while it is not known who is there, and the old one for a visitor", () => {
+  it("paints no frame while it is not known who is there, and the table without a rail for a visitor", () => {
     const { container, unmount } = open("/", { state: "loading" });
     expect(container.querySelector(".karuta, .tide-sea")).toBeNull();
     unmount();
     const visitor = open("/", { state: "out" }).container;
-    expect(visitor.querySelector(".tide-sea")).toBeTruthy();
+    expect([".karuta", ".tide-sea", ".rail"].map((part) => Boolean(visitor.querySelector(part)))).toEqual([true, false, false]);
     expect(screen.queryByText("at rest")).toBeNull();
+  });
+});
+
+describe("the doors' rooms", () => {
+  it("counts the login screen as a place only on the way out", () => {
+    expect([roomAt("/login"), leftFrom("/login")]).toEqual([undefined, "Log in"]);
+    expect([roomAt("/browse"), leftFrom("/browse")]).toEqual(["Cards", "Cards"]);
+    expect(leftFrom("/signup")).toBeUndefined();
   });
 });

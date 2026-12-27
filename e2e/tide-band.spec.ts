@@ -7,7 +7,7 @@ const landscape = { name: "phone landscape", width: 844, height: 390 };
 for (const { name, width, height } of [phone, landscape]) {
   test(`${name} ${width}x${height}: the sea is a fixed band under a sky that scrolls on its own`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/");
+    await page.goto("/credits");
     const stage = page.locator(".app-main");
     await expect(stage).toBeVisible();
 
@@ -36,7 +36,7 @@ for (const { name, width, height } of [phone, landscape]) {
 
 test("a window that is tall and wide keeps the whole sea behind a stage that ends at the bottom", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/");
+  await page.goto("/credits");
   const main = (await page.locator(".app-main").boundingBox())!;
   const bed = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".app")!).getPropertyValue("--tide-bed")) * parseFloat(getComputedStyle(document.documentElement).fontSize));
   expect(main.y + main.height).toBeCloseTo(800 - bed, 0);

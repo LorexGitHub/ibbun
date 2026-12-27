@@ -90,6 +90,21 @@ describe("web shell", () => {
     expect(home({ state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } })).not.toContain("the way in");
   });
 
+  it("frames the welcome and a route that asks for it as karuta, and no other route", async () => {
+    const door: Slice = {
+      name: "door",
+      web: async () => ({ routes: [{ path: "/door", component: () => <p>door</p>, look: "karuta" }, { path: "/plain", component: () => <p>plain</p> }] }),
+    };
+    const shell = await buildShell(discoverSlices({ ...modules, door: { default: door } }));
+    const at = (location: string) =>
+      renderToString(
+        <StaticRouter location={location}>
+          <App shell={shell} initialWho={{ state: "out" }} />
+        </StaticRouter>,
+      );
+    expect(["/", "/door", "/plain"].map((path) => at(path).includes('class="karuta"'))).toEqual([true, true, false]);
+  });
+
   it("keeps its own line for a visitor when no slice registered a welcome", async () => {
     const shell = await buildShell(discoverSlices(modules));
     const html = renderToString(
