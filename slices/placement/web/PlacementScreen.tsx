@@ -72,7 +72,7 @@ export const PlacementScreen = () => {
     change({ saving: true, message: null });
     const saved = await saveChoice(level, [...desk.chosen]).catch(() => false);
     if (visit.current !== mine) return;
-    if (!saved) return change({ saving: false, message: "Placement could not save your cards." });
+    if (!saved) return change({ saving: false, message: "Not saved. Try again." });
     await sweepAway(chosenCards());
     if (visit.current === mine) navigate(`/browse?level=${level.toLowerCase()}`);
   };

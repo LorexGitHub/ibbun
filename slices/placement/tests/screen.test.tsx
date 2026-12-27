@@ -183,7 +183,7 @@ describe("the Placement level", () => {
     serve([200, list], [500, {}]);
     await pick("〜です");
     press("Mark as Known");
-    await screen.findByText("Placement could not save your cards.");
+    await screen.findByText("Not saved. Try again.");
     press("N4");
     expect(screen.getByText("Loading N4…")).toBeTruthy();
     expect(count()).toBe("Nothing chosen yet");
@@ -229,7 +229,7 @@ describe("marking as Known", () => {
     serve([200, list], save);
     await pick("〜です");
     press("Mark as Known");
-    await screen.findByText("Placement could not save your cards.");
+    await screen.findByText("Not saved. Try again.");
     expect([where(), tray(), button("Mark as Known").disabled]).toEqual(["/placement", ["です"], false]);
     await pick("〜は");
     expect(count()).toBe("2 chosen");
@@ -240,7 +240,7 @@ describe("marking as Known", () => {
     start();
     await pick("〜です");
     press("Mark as Known");
-    expect(await screen.findByText("Placement could not save your cards.")).toBeTruthy();
+    expect(await screen.findByText("Not saved. Try again.")).toBeTruthy();
   });
 
   const heldSave = () => {

@@ -106,7 +106,7 @@ for (const viewport of SIZES) {
       expect(await problems(page)).toEqual([]);
       await expect(page.getByRole("button", { name: "Mark as Known" })).toBeInViewport({ ratio: 1 });
       await page.getByRole("button", { name: "Mark as Known" }).click();
-      await expect(page.getByRole("status")).toHaveText("Placement could not save your cards.");
+      await expect(page.getByRole("status")).toHaveText("Not saved. Try again.");
       expect(await problems(page)).toEqual([]);
     });
   });
