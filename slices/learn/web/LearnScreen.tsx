@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { buttonClass, Loading, State as Shown, TableScreen, useLevelFilter } from "@ibbun/ui";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { buttonClass, Loading, State as Shown, TableScreen, useHome, useLevelFilter } from "@ibbun/ui";
 import type { Batch, Level, State, StoryStart } from "../contract.ts";
 import type { Tally } from "./batch-view.ts";
 import { learnApi, type LearnApi } from "./learn-client.ts";
@@ -7,6 +7,9 @@ import { Session } from "./Session.tsx";
 import { StartPage } from "./StartPage.tsx";
 import { Ending } from "./TallyScreen.tsx";
 import "./learn.css";
+
+const PLACE = "/learn";
+const SESSION = "/learn/batch";
 
 const nowFromUrl = () => new URLSearchParams(globalThis.location.search).get("now");
 
@@ -57,6 +60,9 @@ export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: Le
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const level = useLevelFilter();
+  const { begin } = useHome();
+  const studying = now !== null || ended !== null || started;
+  useLayoutEffect(() => begin(studying ? SESSION : PLACE), [begin, studying]);
   const load = useCallback(
     () => Promise.all([api.state(), api.batch(level)]).then(([state, batch]) => setLoaded({ state, batch }), (e: Error) => setFailed(e.message)),
     [api, level],
