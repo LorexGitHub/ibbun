@@ -1,5 +1,7 @@
 // why: @vitest-environment happy-dom renders React
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as draw, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
 import type { DueResponse, ReviewPrompt, SubmitRequest, SubmitResponse } from "../contract.ts";
@@ -7,6 +9,8 @@ import { ReviewCard } from "./ReviewCard.tsx";
 import { loadDue, ReviewsScreen, submitAnswer } from "./ReviewsScreen.tsx";
 import { notAnswers, shownByDefault } from "./check.ts";
 import { parsed } from "../parse.ts";
+
+const render = (screen: ReactNode) => draw(screen, { wrapper: MemoryRouter });
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
@@ -69,9 +73,9 @@ describe("a cloze Review", () => {
     await waitFor(() => expect(submit).toHaveBeenCalledOnce());
     expect(lastRequest(submit)).toMatchObject({ exampleId: "ex-1", revealed: false, hintsOpened: [], facets: [{ facet: "cloze", input: "みず", attempts: [] }] });
     expect(typeof lastRequest(submit).timeToAnswerMs).toBe("number");
-    expect((await screen.findByRole("status")).textContent).toContain("Correct");
+    expect((await screen.findByRole("status")).textContent).toContain("Right.");
     press("Next");
-    expect(onDone).toHaveBeenCalledOnce();
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
   });
 
   it("converts romaji to kana as it is typed when the preference is on", async () => {
@@ -104,12 +108,12 @@ describe("a cloze Review", () => {
     expect(lastRequest(submit).facets[0]!.attempts).toEqual(["お水"]);
   });
 
-  it("has no Undo once answered: the input is locked and only Next is left", async () => {
+  it("has no Undo once answered: the field goes and only Next is left", async () => {
     mount();
     type("Answer", "みず");
     press("Check");
     await screen.findByRole("status");
-    expect((screen.getByLabelText("Answer") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByLabelText("Answer")).toBeNull();
     expect(screen.queryByRole("button", { name: /check|undo|show answer/i })).toBeNull();
   });
 
@@ -130,12 +134,12 @@ describe("a cloze Review", () => {
     mount();
     type("Answer", "みず");
     press("Check");
-    expect((await screen.findByRole("status")).textContent).toBe("Correctを marks the object");
+    expect((await screen.findByRole("status")).textContent).toBe("Right.を marks the object");
     cleanup();
     mount(cloze, prefs(), { passed: false, facets: [{ facet: "cloze", outcome: "fail", message: "close, but no" }] });
     type("Answer", "みず");
     press("Check");
-    expect((await screen.findByRole("status")).textContent).toBe("Not quiteclose, but noを marks the object");
+    expect((await screen.findByRole("status")).textContent).toBe("It was を.close, but noYou typed みずを marks the object");
   });
 
   it("marks the language of the lines under the Sentence", () => {
@@ -266,7 +270,7 @@ describe("Reviews opened for one level", () => {
     history.replaceState(null, "", "/reviews?level=n3");
     const load = vi.fn(async () => due([]));
     render(<ReviewsScreen load={load} ghosts={async () => due([])} />);
-    expect(await screen.findByText(/No Reviews are due/)).toBeTruthy();
+    expect(await screen.findByText(/Nothing is due/)).toBeTruthy();
     expect(load).toHaveBeenCalledWith("N3");
 
     load.mockImplementation(async () => due([cloze]));
@@ -276,7 +280,7 @@ describe("Reviews opened for one level", () => {
     });
     expect(await screen.findByRole("textbox")).toBeTruthy();
     expect(load).toHaveBeenLastCalledWith(undefined);
-    expect(screen.queryByText(/No Reviews are due/)).toBeNull();
+    expect(screen.queryByText(/Nothing is due/)).toBeNull();
   });
 });
 
@@ -314,31 +318,31 @@ describe("the reviews screen", () => {
 
   it("says so when nothing is due", async () => {
     render(<ReviewsScreen load={async () => due([])} ghosts={async () => due([])} />);
-    expect(await screen.findByRole("heading", { name: "No Reviews are due." })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Nothing is due" })).toBeTruthy();
   });
 
   it("goes from the last Review to the end of the session without asking for Listening Clips", async () => {
     const fetched = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetched);
     render(<ReviewsScreen load={async () => due([cloze])} submit={async () => PASS} ghosts={async () => due([])} />);
-    await screen.findByText("1 / 1");
+    await screen.findByText("1");
     type("Answer", "みず");
     press("Check");
     await screen.findByRole("status");
     press("Next");
-    expect(await screen.findByRole("heading", { name: "Session complete." })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Reviews done" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Listening" })).toBeNull();
     expect(fetched).not.toHaveBeenCalledWith(expect.stringContaining("listening"), expect.anything());
   });
 
   it("walks through the due Reviews one by one", async () => {
     render(<ReviewsScreen load={async () => due([cloze, { ...cloze, exampleId: "ex-2" }])} submit={async () => PASS} ghosts={async () => due([])} />);
-    expect(await screen.findByText("1 / 2")).toBeTruthy();
+    expect(await screen.findByText("2")).toBeTruthy();
     type("Answer", "みず");
     press("Check");
     await screen.findByRole("status");
     press("Next");
-    expect(await screen.findByText("2 / 2")).toBeTruthy();
+    expect(await screen.findByText("1")).toBeTruthy();
   });
 
   it("names the session with a heading even though the header shows its name", async () => {
@@ -369,7 +373,7 @@ describe("Reviews by keyboard", () => {
     expect(submit).toHaveBeenCalledOnce();
     expect(markOn("Next")).toBe("↵");
     key("Enter");
-    expect(onDone).toHaveBeenCalledWith(PASS);
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(PASS));
   });
 
   it("leaves Enter on Hint to Hint, and a digit in the answer to the answer", () => {

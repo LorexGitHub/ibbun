@@ -82,9 +82,9 @@ describe("Today as the karuta table", () => {
   it("puts the counts a slice reports in the title and on the rail, and keeps the others", async () => {
     open();
     await press("three");
-    expect(title()).toBe("3 cards to take");
+    expect(title()).toBe("3 due");
     await press("one");
-    expect(title()).toBe("1 card to take");
+    expect(title()).toBe("1 due");
     expect(within(rail()!).getByRole("link", { name: "Read, 2 waiting" })).toBeTruthy();
     expect(within(rail()!).getByRole("link", { name: "Today, 1 waiting" })).toBeTruthy();
   });
