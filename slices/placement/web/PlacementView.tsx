@@ -73,7 +73,7 @@ type DockProps = Pick<PlacementViewProps, "chosen" | "message" | "saving" | "onS
 
 const Dock = ({ open, chosen, message, saving, lifted, onSubmit }: DockProps) => {
   const byId = new Map(open.map((item) => [item.id as string, item]));
-  const last = [...chosen].slice(-TRAY).flatMap((id) => byId.get(id) ?? []);
+  const last = [...chosen].slice(-TRAY).flatMap((id) => byId.get(id) || []);
   return (
     <div className="placement-dock">
       {last.length > 0 && (
@@ -83,7 +83,7 @@ const Dock = ({ open, chosen, message, saving, lifted, onSubmit }: DockProps) =>
           ))}
         </div>
       )}
-      <p role="status">{message ?? (chosen.size ? `${chosen.size} chosen` : "Nothing chosen yet")}</p>
+      <p role="status">{message || (chosen.size ? `${chosen.size} chosen` : "Nothing chosen yet")}</p>
       <Button variant="primary" hotkey="Enter" disabled={chosen.size === 0 || saving} aria-busy={saving} onClick={onSubmit}>
         {saving ? "Saving…" : "Mark as Known"}
       </Button>

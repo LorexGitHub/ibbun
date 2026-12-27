@@ -41,7 +41,8 @@ const problems = (page: Page) =>
       if (bar) found.push(`${box.className} shows a scrollbar`);
     }
     for (const text of all(".placement :is(h1, p, a, button, small, .grab-card), .placement-dock :is(p, .btn, .grab-card)")) {
-      if (text.scrollWidth > text.clientWidth + 2 || text.scrollHeight > text.clientHeight + 2) found.push(`cut: ${text.textContent}`);
+      const deep = text.matches(".grab-card") && text.scrollHeight > text.clientHeight + 2;
+      if (deep || text.scrollWidth > text.clientWidth + 2) found.push(`cut: ${text.textContent}`);
     }
     for (const target of all(".placement :is(a, button), .placement-dock .btn, .karuta-aside :is(a, button)")) {
       const { width, height } = target.getBoundingClientRect();

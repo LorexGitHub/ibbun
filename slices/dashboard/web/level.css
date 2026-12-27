@@ -23,6 +23,7 @@
   .way-card { width: 50px; }
   .way-doors { grid-column: 1 / -1; }
 }
+@media (max-width: 500px) { .way-up > header > a { margin-left: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .way-up > header > *, .way { animation: none; }
 }

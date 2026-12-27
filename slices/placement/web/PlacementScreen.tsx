@@ -17,8 +17,8 @@ const NOT_LOADED: Shown = { state: "failed", message: "Placement could not load 
 const fetchList = async (level: JlptLevel): Promise<Shown> => {
   const res = await fetch(`/api/placement/${level}`);
   if (res.status === 401) return { state: "failed", message: "Log in to use Placement." };
-  const parsed = res.ok ? PlacementList.safeParse(await res.json()) : null;
-  return parsed?.success ? { state: "ready", items: parsed.data.items } : NOT_LOADED;
+  const parsed = PlacementList.safeParse(await res.json());
+  return parsed.success ? { state: "ready", items: parsed.data.items } : NOT_LOADED;
 };
 
 const saveChoice = async (level: JlptLevel, studyItemIds: string[]): Promise<boolean> => {

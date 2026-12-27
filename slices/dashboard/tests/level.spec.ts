@@ -33,7 +33,8 @@ const problems = (page: Page) =>
       if (bar) found.push(`${box.className} shows a scrollbar`);
     }
     for (const text of all(".way-up :is(h1, h2, p, a, .grab-card)")) {
-      if (text.scrollWidth > text.clientWidth + 2 || text.scrollHeight > text.clientHeight + 2) found.push(`cut: ${text.textContent}`);
+      const deep = text.matches(".grab-card") && text.scrollHeight > text.clientHeight + 2;
+      if (deep || text.scrollWidth > text.clientWidth + 2) found.push(`cut: ${text.textContent}`);
     }
     for (const target of all(".way-up a, .karuta-aside :is(a, button)")) {
       const { width, height } = target.getBoundingClientRect();

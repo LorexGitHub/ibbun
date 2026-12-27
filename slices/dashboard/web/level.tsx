@@ -30,7 +30,12 @@ const Doors = ({ level }: { level: JlptLevel }) => {
 const Way = ({ step, here }: { step: LevelStep; here: boolean }) => {
   const box = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    if (here) box.current!.scrollIntoView({ block: "nearest" });
+    if (!here) return;
+    const show = () => box.current!.scrollIntoView({ block: "nearest" });
+    show();
+    // why: a font that arrives after the first paint makes lines wrap and pushes the box out of view again.
+    document.fonts?.addEventListener("loadingdone", show, { once: true });
+    return () => document.fonts?.removeEventListener("loadingdone", show);
   }, [here]);
   return (
     <li ref={box} className="way" aria-current={here || undefined}>

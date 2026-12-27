@@ -126,6 +126,9 @@ describe("placement", () => {
     const body = JSON.stringify({ studyItemIds: [id] });
     expect((await s.raw("N5", { body, contentType: "text/plain" })).status).toBe(415);
     expect((await s.raw("N5", { body })).status).toBe(415);
+    expect((await s.raw("N5", { body, contentType: "application/jsonp" })).status).toBe(415);
+    expect((await s.api.request("/N5", { method: "POST", headers: s.headers, body: new TextEncoder().encode(body) })).status).toBe(415);
+    expect((await s.raw("N5", { body, contentType: "Application/JSON" })).status).toBe(200);
     expect((await s.raw("N5", { body: "{", contentType: "application/json" })).status).toBe(400);
     expect((await s.raw("N5", { body, contentType: "application/json; charset=utf-8" })).status).toBe(200);
   });

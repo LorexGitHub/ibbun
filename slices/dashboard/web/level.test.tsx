@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "./index.ts";
 
 const step = (level: string, over = {}) => ({ level, total: 80, known: 0, textsRead: 0, started: false, ...over });
-const levels = [step("N5", { known: 62, textsRead: 2, started: true }), step("N4", { total: 4, known: 1, textsRead: 1, started: true }), step("N3", { started: true }), step("N2"), step("N1", { total: 0 })];
+const levels = [step("N5", { known: 62, textsRead: 2, started: true }), step("N4", { total: 4, known: 1, textsRead: 1, started: true }), step("N3", { started: true }), step("N2", { total: 1 }), step("N1", { total: 0 })];
 
 const shown = vi.fn();
 const answer = (status: number, body?: unknown) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
@@ -73,6 +73,7 @@ describe("the way up", () => {
     const all = await boxes();
     const ways = (box: HTMLElement) => within(box).queryAllByRole("link").map((a) => [a.textContent, a.getAttribute("aria-label"), a.getAttribute("href")]);
     expect(ways(all[1]!)).toEqual([["Learn", "Learn N4", "/learn?level=n4"], ["Placement", "Placement N4", "/placement?level=n4"]]);
+    expect(ways(all[3]!)).toHaveLength(2);
     expect(ways(all[4]!)).toEqual([]);
   });
 
@@ -86,6 +87,26 @@ describe("the way up", () => {
     expect(await marked()).toEqual([null, null, "true", null, null]);
     expect(shown.mock.calls).toEqual([["N4"], ["N3"]]);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("brings the level into view again once when a late font has moved it, and not after the Learner has gone on", async () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, "fonts", { value: fonts, configurable: true });
+    const arrive = () => fonts.dispatchEvent(new Event("loadingdone"));
+    answer(200, { levels });
+    open("/level/n4");
+    await boxes();
+    arrive();
+    arrive();
+    expect(shown.mock.calls).toEqual([["N4"], ["N4"]]);
+    cleanup();
+    open("/level/n4");
+    await boxes();
+    fireEvent.click(screen.getByRole("link", { name: "to N3" }));
+    shown.mockClear();
+    arrive();
+    expect(shown.mock.calls).toEqual([["N3"]]);
+    Reflect.deleteProperty(document, "fonts");
   });
 
   it("leads back to the cards", async () => {

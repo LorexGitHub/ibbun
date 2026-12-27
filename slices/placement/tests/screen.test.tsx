@@ -92,7 +92,7 @@ describe("the Placement shelf", () => {
   it("chooses a card on a tap, lays it in the tray, and lets it go on a second tap", async () => {
     serve();
     const is = await card("〜です");
-    expect([count(), tray()]).toEqual(["Nothing chosen yet", []]);
+    expect([count(), document.querySelector(".placement-tray")]).toEqual(["Nothing chosen yet", null]);
     expect(button("Mark as Known").disabled).toBe(true);
     fireEvent.click(is);
     expect(is.getAttribute("aria-pressed")).toBe("true");
@@ -132,6 +132,13 @@ describe("the whole level at once", () => {
     expect(pressed("I know all of these")).toBe("false");
     press("I know all of these");
     expect(count()).toBe("2 chosen");
+  });
+
+  it("is offered for a single card", async () => {
+    serve([200, { level: "N5", items: [list.items[0]] }]);
+    await card("〜です");
+    press("I know all of these");
+    expect(count()).toBe("1 chosen");
   });
 
   it("says so, and offers nothing to choose, once the whole level is Known", async () => {
@@ -371,6 +378,16 @@ describe("the cards' motion", () => {
     press("Mark as Known");
     await vi.waitFor(() => expect(where()).toBe("/browse?level=n5"));
     expect(animate).not.toHaveBeenCalled();
+  });
+
+  it("sweeps a card of which one line is still in sight", async () => {
+    serve();
+    await card("〜です");
+    press("I know all of these");
+    place(new DOMRect(0, -127, 92, 128));
+    press("Mark as Known");
+    await vi.waitFor(() => expect(where()).toBe("/browse?level=n5"));
+    expect(animate).toHaveBeenCalledTimes(2);
   });
 
   it("starts the fifteenth card and those after it together", async () => {
