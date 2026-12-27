@@ -3,11 +3,11 @@ import { expect, test } from "@playwright/test";
 test("a Learner lands on Today, where the first Review and what is next wait", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^(Today|\d+ cards? to take)$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^(Today|\d+ due)$/);
   const places = page.getByRole("navigation", { name: "Main" }).getByRole("link");
   await expect(places).toHaveText([/Today/, /Learn/, /Read/, /Cards/]);
-  await expect(page.getByRole("button", { name: "Show answer" }).or(page.getByRole("heading", { name: "No Reviews are due." }))).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Next up" }).getByRole("link", { name: /Learn \d+ new/ })).toHaveAttribute("href", "/learn");
+  await expect(page.getByRole("button", { name: "Show answer" }).or(page.getByRole("heading", { name: "Nothing is due" }))).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Next up" }).getByRole("link", { name: /Learn \d+ new cards?/ })).toHaveAttribute("href", "/learn");
 });
 
 test("a Learner opens a JLPT Level's page and finds its progress and its doors", async ({ page }) => {

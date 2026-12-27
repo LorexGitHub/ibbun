@@ -1,11 +1,13 @@
 import type { FormEvent, ReactNode } from "react";
-import { Button, Filled, Gap, Input, KanaInput, Mat, MatScreen, ReadingCard, useHome } from "@ibbun/ui";
+import { Button, Filled, Gap, Input, KanaInput, ReadingCard, useHome } from "@ibbun/ui";
 import type { StudyItemId } from "@ibbun/shared";
 import type { Facet, GrabCard, ReviewPrompt, SubmitResponse } from "../contract.ts";
 import { FlagButton, flagAnswer, flaggableFacet, type Flag } from "../flags/FlagButton.tsx";
 import { useAnswering, type Answered, type Answering, type Preferences, type Submit } from "./answering.ts";
 import { shownByDefault, typedFor, type PromptFacet } from "./check.ts";
 import { useFaceDown } from "./face-down.tsx";
+import { useFlight, useLeaving } from "./flight.ts";
+import { LaidCards } from "./LaidCards.tsx";
 import { useBegin } from "./begin.ts";
 
 export type { Submit } from "./answering.ts";
@@ -24,23 +26,23 @@ const linesOf = (prompt: ReviewPrompt, a: Answering, preferences: Preferences): 
   return lines.flatMap(([text, lang, show]) => (show && text ? [{ text, lang }] : []));
 };
 
-const Asked = ({ prompt, a, preferences }: { prompt: ReviewPrompt; a: Answering; preferences: Preferences }) => {
+const Asked = ({ prompt, a, preferences, filled }: { prompt: ReviewPrompt; a: Answering; preferences: Preferences; filled: boolean }) => {
   const { before, target, after } = prompt.sentence;
   const lines = linesOf(prompt, a, preferences);
   return (
     <ReadingCard translation={lines.length > 0 && lines.map(({ text, lang }) => <p key={text} lang={lang}>{text}</p>)}>
       {before}
-      {a.answered ? <Filled verdict={a.answered.response.passed ? "right" : "miss"}>{target}</Filled> : <Gap />}
+      {filled && a.answered ? <Filled verdict={a.answered.response.passed ? "right" : "miss"}>{target}</Filled> : <Gap />}
       {after}
     </ReadingCard>
   );
 };
 
-const FacetInput = (props: { facet: PromptFacet; value: string; convertRomaji: boolean; disabled: boolean; onChange: (value: string) => void }) => {
-  const { facet, value, convertRomaji, disabled, onChange } = props;
+const FacetInput = (props: { facet: PromptFacet; value: string; convertRomaji: boolean; placeholder: string; onChange: (value: string) => void }) => {
+  const { facet, value, convertRomaji, placeholder, onChange } = props;
   const { resting } = useHome();
   const begin = useBegin();
-  const common = { "aria-label": LABEL[facet.facet], value, disabled, autoFocus: !resting, onFocus: begin, autoCapitalize: "off", spellCheck: false, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
+  const common = { "aria-label": LABEL[facet.facet], value, placeholder, autoFocus: !resting, onFocus: begin, autoCapitalize: "off", spellCheck: false, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
   return convertRomaji ? <KanaInput ime="hiragana" {...common} /> : <Input {...common} lang="ja" autoComplete="off" />;
 };
 
@@ -52,14 +54,12 @@ const Typed = ({ prompt, a, convertRomaji }: { prompt: ReviewPrompt; a: Answerin
   return (
     <form className="review-typed" onSubmit={check}>
       {prompt.facets.map((facet) => (
-        <FacetInput key={facet.facet} facet={facet} value={typedFor(a.inputs, facet.facet)} convertRomaji={convertRomaji} disabled={a.answered !== null} onChange={(value) => a.type(facet.facet, value)} />
+        <FacetInput key={facet.facet} facet={facet} value={typedFor(a.inputs, facet.facet)} convertRomaji={convertRomaji} placeholder={prompt.answer === "type" ? "Type it: you know this one" : "Type the missing part"} onChange={(value) => a.type(facet.facet, value)} />
       ))}
-      {!a.answered && (
-        <Button variant="primary" type="submit" hotkey="Enter" disabled={a.busy}>
-          Check
-        </Button>
-      )}
-      {Object.entries(a.notes).map(([facet, note]) => !a.answered && <p key={facet} role="alert">{note}</p>)}
+      <Button variant="primary" type="submit" hotkey="Enter" disabled={a.busy}>
+        Check
+      </Button>
+      {Object.entries(a.notes).map(([facet, note]) => <p key={facet} role="alert">{note}</p>)}
     </form>
   );
 };
@@ -100,71 +100,105 @@ const Meaning = ({ card }: { card: GrabCard }) => (
 
 const cardIn = (prompt: ReviewPrompt, id: StudyItemId | undefined) => prompt.cards.find((c) => c.studyItemId === id);
 
-const Verdict = ({ prompt, answered: { response, taken } }: { prompt: ReviewPrompt; answered: Answered }) => {
+const Said = ({ passed, target }: { passed: boolean; target: GrabCard | undefined }) => {
+  if (passed) return <strong>Right.</strong>;
+  return <strong>{target ? <>It was <span lang="ja">{target.pattern}</span>.</> : "Not quite."}</strong>;
+};
+
+const MissedWith = ({ prompt, taken, typed }: { prompt: ReviewPrompt; taken: StudyItemId | undefined; typed: string }) => {
+  const card = cardIn(prompt, taken);
+  if (card) return <Meaning card={card} />;
+  return typed !== "" && <p>You typed <b lang="ja">{typed}</b></p>;
+};
+
+const Verdict = ({ prompt, answered: { response, revealed, taken }, typed }: { prompt: ReviewPrompt; answered: Answered; typed: string }) => {
   const target = cardIn(prompt, prompt.studyItemId);
-  const wrong = response.passed ? undefined : cardIn(prompt, taken);
   return (
     <div role="status" className="review-verdict">
-      <strong>{response.passed ? "Correct" : "Not quite"}</strong>
+      <Said passed={response.passed} target={target} />
       {response.facets.map((f) => f.message && <p key={f.facet}>{f.message}</p>)}
-      {wrong && <Meaning card={wrong} />}
+      {!response.passed && !revealed && <MissedWith prompt={prompt} taken={taken} typed={typed} />}
       {target && <Meaning card={target} />}
     </div>
   );
 };
 
-const After = (props: { prompt: ReviewPrompt; preferences: Preferences; a: Answering; answered: Answered; flag: Flag; onDone: () => void }) => {
-  const { prompt, preferences, a, answered, flag, onDone } = props;
+type Done = { prompt: ReviewPrompt; preferences: Preferences; a: Answering; answered: Answered; flag: Flag; leaving: boolean; onNext: () => void };
+
+const After = ({ prompt, preferences, a, answered, flag, leaving, onNext }: Done) => {
   const flagged = flaggableFacet(answered.response, answered.revealed);
   const explained = shownByDefault(preferences.explanations, prompt.japaneseExplanation).explanation || a.opened.includes("explanation");
   return (
-    <>
-      <Verdict prompt={prompt} answered={answered} />
-      <div className="review-after">
-        <div className="review-more">
-          {prompt.japaneseExplanation && !explained && <Button onClick={() => a.open("explanation")}>Explanation</Button>}
-          {flagged && <FlagButton request={{ studyItemId: prompt.studyItemId, exampleId: prompt.exampleId, facet: flagged }} flag={flag} />}
-        </div>
-        <Button variant="primary" hotkey="Enter" onClick={onDone}>
-          Next
-        </Button>
+    <div className="review-after">
+      <Verdict prompt={prompt} answered={answered} typed={typedFor(a.inputs, "cloze")} />
+      <div className="review-more">
+        {prompt.japaneseExplanation && !explained && <Button onClick={() => a.open("explanation")}>Explanation</Button>}
+        {flagged && <FlagButton request={{ studyItemId: prompt.studyItemId, exampleId: prompt.exampleId, facet: flagged }} flag={flag} />}
       </div>
+      <Button variant="primary" hotkey="Enter" disabled={leaving} onClick={onNext}>
+        Next
+      </Button>
+    </div>
+  );
+};
+
+const Before = ({ prompt, preferences, a, typing }: { prompt: ReviewPrompt; preferences: Preferences; a: Answering; typing: boolean }) => {
+  const { resting, beside } = useHome();
+  return (
+    <>
+      {typing && <Typed prompt={prompt} a={a} convertRomaji={preferences.convertRomaji} />}
+      {a.failed && <p role="alert">{a.failed}</p>}
+      {!typing && !resting && <p className="review-ask">Take the card that fits.</p>}
+      <Helps prompt={prompt} preferences={preferences} a={a} />
+      {beside && <div className="review-beside">{beside}</div>}
     </>
   );
 };
 
-const cardsOf = (prompt: ReviewPrompt, answered: Answered | null) => {
-  const swept = answered?.response.passed ? answered.taken : undefined;
-  return prompt.cards.map(({ studyItemId, pattern }) => (studyItemId === swept ? null : { id: studyItemId, pattern }));
+const Progress = ({ at }: { at: number }) => (
+  <div className="review-progress" aria-hidden="true">
+    <i style={{ scale: `${at} 1` }} />
+  </div>
+);
+
+const marked = (is: boolean) => is || undefined;
+
+type ReviewCardProps = {
+  prompt: ReviewPrompt;
+  preferences: Preferences;
+  submit: Submit;
+  title?: ReactNode;
+  progress?: number;
+  flag?: Flag;
+  onDone: (result: SubmitResponse) => void;
 };
 
-type ReviewCardProps = { prompt: ReviewPrompt; preferences: Preferences; submit: Submit; title?: ReactNode; flag?: Flag; onDone: (result: SubmitResponse) => void };
-
-export const ReviewCard = ({ prompt, preferences, submit, title, flag = flagAnswer, onDone }: ReviewCardProps) => {
+export const ReviewCard = ({ prompt, preferences, submit, title, progress, flag = flagAnswer, onDone }: ReviewCardProps) => {
   const a = useAnswering(prompt, preferences, submit);
   const { down } = useFaceDown();
-  const { beside } = useHome();
-  const typing = prompt.answer === "type" || down;
+  const { resting } = useHome();
   const { answered } = a;
-  const taking = typing || answered ? undefined : (id: string) => a.take(prompt.cards.find((c) => c.studyItemId === id)!.studyItemId);
+  const typed = prompt.answer === "type" || down;
+  const typing = typed && !answered;
+  const { screen, landed, filled } = useFlight(answered, typed);
+  const { leaving, leave } = useLeaving(() => answered && onDone(answered.response));
   return (
-    <MatScreen
-      typing={typing && !answered}
-      beside={beside}
-      heading={title}
-      sentence={<Asked prompt={prompt} a={a} preferences={preferences} />}
-      mat={<Mat cards={cardsOf(prompt, answered)} onTake={taking} raised={answered ? prompt.studyItemId : undefined} faceDown={typing} />}
-      panel={
-        <div className="review-panel">
-          {typing && <Typed prompt={prompt} a={a} convertRomaji={preferences.convertRomaji} />}
-          {a.failed && <p role="alert">{a.failed}</p>}
-          {answered ? (
-            <After prompt={prompt} preferences={preferences} a={a} answered={answered} flag={flag} onDone={() => onDone(answered.response)} />
-          ) : (
-            <Helps prompt={prompt} preferences={preferences} a={a} />
-          )}
-        </div>
-      }
-    />
+    <div ref={screen} className="mat-screen review-play" data-resting={marked(resting)} data-field={marked(typing)} data-leaving={marked(leaving)}>
+      <header className="review-head">
+        <div className="review-title">{title}</div>
+        {progress !== undefined && <Progress at={progress} />}
+      </header>
+      <div className="review-sentence">
+        <Asked prompt={prompt} a={a} preferences={preferences} filled={filled} />
+      </div>
+      <LaidCards prompt={prompt} answered={answered} landed={landed} down={typing} onTake={typed || answered ? undefined : a.take} />
+      <div className="review-panel" key={answered ? "after" : "before"}>
+        {answered ? (
+          <After prompt={prompt} preferences={preferences} a={a} answered={answered} flag={flag} leaving={leaving} onNext={leave} />
+        ) : (
+          <Before prompt={prompt} preferences={preferences} a={a} typing={typing} />
+        )}
+      </div>
+    </div>
   );
 };
