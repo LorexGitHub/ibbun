@@ -43,9 +43,9 @@ afterEach(() => {
   Reflect.deleteProperty(Element.prototype, "animate");
 });
 
-const open = (answer: AnswerMode, passed = true) => {
+const open = (answer: AnswerMode, passed = true, progress?: number) => {
   const onDone = vi.fn();
-  render(<ReviewCard prompt={prompt(answer)} preferences={{ convertRomaji: false, explanations: "english" }} submit={async () => ({ passed, facets: [{ facet: "cloze", outcome: passed ? "pass" : "fail" }] })} onDone={onDone} />);
+  render(<ReviewCard prompt={prompt(answer)} preferences={{ convertRomaji: false, explanations: "english" }} submit={async () => ({ passed, facets: [{ facet: "cloze", outcome: passed ? "pass" : "fail" }] })} onDone={onDone} progress={progress} />);
   return onDone;
 };
 const card = (name: string) => screen.queryByRole("button", { name });
@@ -85,8 +85,10 @@ describe("a right card", () => {
   it("turns over with the others before it flies when the answer was typed", async () => {
     open("type");
     expect(screen.getAllByRole("button", { name: "Face-down card" })).toHaveLength(2);
+    expect(document.querySelectorAll("[data-down]")).toHaveLength(2);
     await typeIt();
     expect(screen.queryByRole("button", { name: "Face-down card" })).toBeNull();
+    expect(document.querySelectorAll("[data-down]")).toHaveLength(0);
     expect(flights[0]!.options.delay).toBe(420);
   });
 
@@ -110,6 +112,29 @@ describe("a miss", () => {
     expect(card("まで")!.hasAttribute("data-raised")).toBe(false);
     expect(card("より")!.hasAttribute("data-raised")).toBe(true);
     expect(card("より")!.hasAttribute("data-missed")).toBe(false);
+  });
+});
+
+describe("Show answer", () => {
+  it("raises the right card and marks no other as missed", async () => {
+    open("tap", false);
+    await take("Show answer");
+    expect(card("より")!.hasAttribute("data-raised")).toBe(true);
+    expect(document.querySelectorAll("[data-missed]")).toHaveLength(0);
+  });
+});
+
+describe("the line that shows how far the Learner is", () => {
+  const line = () => document.querySelector<HTMLElement>(".review-progress i");
+
+  it("is as long as the part done", () => {
+    open("tap", true, 0.25);
+    expect(line()!.style.getPropertyValue("scale")).toBe("0.25 1");
+  });
+
+  it("is absent where nothing counts it", () => {
+    open("tap");
+    expect(line()).toBeNull();
   });
 });
 

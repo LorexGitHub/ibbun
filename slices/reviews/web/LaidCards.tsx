@@ -24,7 +24,7 @@ const Laid = ({ card, place, prompt, answered, landed, down, onTake }: Laid & { 
       disabled={!onTake}
       {...(answered && marksOf(asked, answered.taken === card.studyItemId, answered))}
       style={style}
-      onClick={() => onTake?.(card.studyItemId)}
+      onClick={onTake && (() => onTake(card.studyItemId))}
     >
       <span className="laid-card" data-down={down || undefined}>
         <span className="laid-front">
