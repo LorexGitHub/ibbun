@@ -38,9 +38,9 @@ export const useLanding = (ref: RefObject<HTMLElement | null>, id: string, down:
     const card = ref.current;
     if (!from || !card) return;
     left = undefined;
-    card.scrollIntoView?.({ block: "nearest" });
+    card.scrollIntoView({ block: "nearest" });
     const to = card.getBoundingClientRect();
     if (still() || to.width === 0) return;
-    card.animate?.(path(from.box, to, from.down !== down), FLIGHT);
+    card.animate(path(from.box, to, from.down !== down), FLIGHT);
   }, [ref, id, down]);
 };

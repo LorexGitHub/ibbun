@@ -11,7 +11,7 @@ What each screen does, and which ones are still being rebuilt for the pivot to g
 | Placement | Mark the Grammar Points of a JLPT Level you already know, so they skip Learn. | Rebuilt in [#362](https://github.com/LorexGitHub/ibbun/issues/362) |
 | Cram | Extra practice on Grammar Points you pick. Cram never changes your schedule. | Rebuilt in [#350](https://github.com/LorexGitHub/ibbun/issues/350) |
 | Cards | Every Grammar Point, with its Examples and links. | Rebuilt in [#363](https://github.com/LorexGitHub/ibbun/issues/363) |
-| Settings | Appearance (five looks, light or dark), your account, your Active Levels and your study preferences. | Rebuilt in [#355](https://github.com/LorexGitHub/ibbun/issues/355) |
+| Settings | Appearance (four looks, light or dark), your account, your Active Levels and your study preferences. | Rebuilt in [#355](https://github.com/LorexGitHub/ibbun/issues/355) |
 | Approval | Supervisor only: the Content Approval queue for generated content. | Done |
 | Import | Supervisor only: reports on Import Runs from the open datasets. | Done |
 

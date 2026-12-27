@@ -207,6 +207,20 @@ describe("BrowseScreen", () => {
     expect(screen.queryByRole("link", { name: /^〜は/ })).toBeNull();
   });
 
+  it("keeps the level last picked when an earlier answer arrives late", async () => {
+    let late: (answer: Response) => void = () => {};
+    const json = (body: unknown) => new Response(JSON.stringify(body));
+    vi.stubGlobal("fetch", vi.fn((url: string) => (url.endsWith("/N5") ? new Promise<Response>((answer) => (late = answer)) : Promise.resolve(json(answers["/api/browse/levels/N4"][1])))));
+    browse();
+    fireEvent.click(screen.getByRole("tab", { name: "N4" }));
+    await screen.findByRole("link", { name: /^〜ている/ });
+    await act(async () => {
+      late(json(answers["/api/browse/levels/N5"][1]));
+      await new Promise((settled) => setTimeout(settled, 20));
+    });
+    expect(screen.getByRole("link", { name: /^〜ている/ })).toBeTruthy();
+  });
+
   it("starts at the level in the address, and follows the level filter when it moves", async () => {
     serve(answers);
     visit("/browse?level=n3");

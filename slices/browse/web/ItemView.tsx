@@ -28,7 +28,7 @@ export const cramHref = (id: string) => `/cram?items=${encodeURIComponent(id)}`;
 
 const heroIn = (link: HTMLElement) => link.closest(".item")!.querySelector(".pattern-card")!;
 
-const Frame = ({ card, panel, children }: { card: Flying; panel?: ReactNode; children: ReactNode }) => (
+const Frame = ({ card, panel, children }: { card: Omit<Flying, "down">; panel?: ReactNode; children: ReactNode }) => (
   <TableScreen panel={panel}>
     <article aria-labelledby="item-title" className="item">
       <Link className="item-back" to="/browse" onClick={(e) => leave({ ...card, down: false }, heroIn(e.currentTarget))}>
@@ -90,7 +90,7 @@ const RelatedCards = ({ related }: { related: ItemPage["related"] }) => (
 );
 
 export const ItemView = ({ page }: { page: ItemPage }) => (
-  <Frame card={{ id: page.id, pattern: page.detail.pattern, down: false }} panel={<Actions page={page} />}>
+  <Frame card={{ id: page.id, pattern: page.detail.pattern }} panel={<Actions page={page} />}>
     <div className="item-about">
       <h1 id="item-title" lang="ja">
         {page.detail.title}

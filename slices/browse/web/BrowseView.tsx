@@ -38,7 +38,7 @@ const isDown = (tile: Tile) => tile.mastery === "new";
 
 const cardIn = (link: HTMLElement) => link.querySelector(".pattern-card")!;
 
-const Held = ({ tile, level }: { tile: Tile; level: boolean }) => {
+const Held = ({ tile, level }: { tile: Tile; level: boolean | undefined }) => {
   const down = isDown(tile);
   return (
     <li>
@@ -53,7 +53,7 @@ const Held = ({ tile, level }: { tile: Tile; level: boolean }) => {
   );
 };
 
-const Cards = ({ name, tiles, level = false, box = false }: { name: string; tiles: Tile[]; level?: boolean; box?: boolean }) => (
+const Cards = ({ name, tiles, level, box }: { name: string; tiles: Tile[]; level?: boolean; box?: boolean }) => (
   <ul aria-label={name} className={box ? "box-cards" : "shelf"}>
     {tiles.map((tile) => (
       <Held key={tile.id} tile={tile} level={level} />

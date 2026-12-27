@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { path } from "../web/flight.ts";
+import { leave, path } from "../web/flight.ts";
+import { PatternCard } from "../web/PatternCard.tsx";
 import { BrowseScreen, ItemScreen } from "../web/screens.tsx";
 
 const ID = "00000058-0000-7000-8000-000000000001";
@@ -61,6 +62,7 @@ describe("a card on its way", () => {
     fireEvent.click(screen.getByRole("link", { name: "Back to your cards" }));
     await screen.findByRole("link", { name: /^〜は/ });
     expect(flown).toHaveBeenCalledTimes(2);
+    expect(start(1)).toContain("rotateY(180deg)");
   });
 
   it("does not fly under reduced motion", async () => {
@@ -72,7 +74,49 @@ describe("a card on its way", () => {
   });
 });
 
+describe("a card that has not just left", () => {
+  const arriveAfter = (ms: number) => {
+    const clock = vi.spyOn(performance, "now").mockReturnValue(-10_000);
+    leave({ id: ID, pattern: "は", down: false }, document.body);
+    clock.mockReturnValue(-10_000 + ms);
+    render(<PatternCard id={ID} pattern="は" />);
+  };
+
+  it("still flies just before three seconds", () => {
+    arriveAfter(2_999);
+    expect(flown).toHaveBeenCalledTimes(1);
+  });
+
+  it("lies still from three seconds on", () => {
+    arriveAfter(3_000);
+    expect(flown).not.toHaveBeenCalled();
+  });
+
+  it("does not fly to a place that has no size", async () => {
+    box();
+    const link = await screen.findByRole("link", { name: /^〜は/ });
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 0, 0));
+    fireEvent.click(link);
+    await screen.findByRole("heading", { name: "〜は" });
+    expect(flown).not.toHaveBeenCalled();
+  });
+});
+
 describe("path", () => {
+  const over = (from: DOMRect, to: DOMRect, turned: boolean) => path(from, to, turned)[1]!;
+
+  it("rises on the way, most of the turn done and a little of the way and the size", () => {
+    const keyframe = over(new DOMRect(0, 60, 100, 140), new DOMRect(300, 160, 200, 280), true);
+    expect(keyframe.offset).toBe(0.32);
+    expect(keyframe.transform).toBe("perspective(1400px) translate(-308px, -220px) scale(0.61) rotateY(144deg)");
+  });
+
+  it("rises at least 20px and at most 80px", () => {
+    const same = (top: number) => over(new DOMRect(0, top, 100, 100), new DOMRect(0, top, 100, 100), false).transform;
+    expect(same(0)).toContain("translate(0px, -20px)");
+    expect(same(600)).toContain("translate(0px, -80px)");
+  });
+
   it("starts where the card was, at its size, and ends in its new place", () => {
     const [from, , to] = path(new DOMRect(0, 0, 100, 140), new DOMRect(300, 100, 200, 280), false);
     expect(from!.transform).toBe("perspective(1400px) translate(-350px, -170px) scale(0.5) rotateY(0deg)");
