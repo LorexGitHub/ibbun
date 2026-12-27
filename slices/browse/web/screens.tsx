@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useParams } from "react-router";
 import { StudyItemId } from "@ibbun/shared";
-import { Loading, useLevelFilter } from "@ibbun/ui";
+import { Loading, TableScreen, useLevelFilter } from "@ibbun/ui";
 import { ItemPage, LevelList, SearchResults, type JlptLevel, type Tile } from "../contract.ts";
 import { BrowseView } from "./BrowseView.tsx";
-import { ItemView } from "./ItemView.tsx";
+import { carried } from "./flight.ts";
+import { ItemOpening, ItemView } from "./ItemView.tsx";
 
 type Loaded<T> = { state: "loading" } | { state: "failed"; status?: number } | { state: "ready"; value: T };
 
@@ -29,15 +30,29 @@ const useApi = <T,>(url: string, parse: (json: unknown) => T | null): Loaded<T> 
   return loaded?.url === url ? loaded.result : { state: "loading" };
 };
 
-const loadFailure = (status?: number) => (status === 401 ? "Log in to open the Library." : "The Library could not load this.");
+const loadFailure = (status?: number) => (status === 401 ? "Log in to open your cards." : "Your cards could not load.");
+
+const NO_SUCH = "There is no such Grammar Point.";
+
+const Told = ({ children }: { children: ReactNode }) => <TableScreen>{children}</TableScreen>;
+
+const Missing = ({ children }: { children: string }) => (
+  <Told>
+    <p role="status">{children}</p>
+    <p>
+      <Link to="/browse">Back to your cards</Link>
+    </p>
+  </Told>
+);
 
 const Item = ({ id }: { id: StudyItemId }) => {
   const loaded = useApi(`/api/browse/items/${id}`, (json) => {
     const page = ItemPage.safeParse(json);
     return page.success ? page.data : null;
   });
-  if (loaded.state === "loading") return <Loading />;
-  if (loaded.state === "failed") return <p role="status">{loaded.status === 404 ? "There is no such Grammar Point." : loadFailure(loaded.status)}</p>;
+  const [card] = useState(() => carried(id));
+  if (loaded.state === "loading") return card ? <ItemOpening card={card} /> : <Told><Loading /></Told>;
+  if (loaded.state === "failed") return <Missing>{loaded.status === 404 ? NO_SUCH : loadFailure(loaded.status)}</Missing>;
   return <ItemView page={loaded.value} />;
 };
 
@@ -72,5 +87,5 @@ export const BrowseScreen = () => {
 
 export const ItemScreen = () => {
   const id = StudyItemId.safeParse(useParams().id);
-  return id.success ? <Item id={id.data} /> : <p role="status">There is no such Grammar Point.</p>;
+  return id.success ? <Item key={id.data} id={id.data} /> : <Missing>{NO_SUCH}</Missing>;
 };

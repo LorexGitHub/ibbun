@@ -24,7 +24,7 @@ export type Summary = z.infer<typeof Summary>;
 export const Mastery = z.enum(["new", "learning", "young", "mature", "relearning"]);
 export type Mastery = z.infer<typeof Mastery>;
 
-export const Tile = Summary.extend({ mastery: Mastery });
+export const Tile = Summary.extend({ pattern: Text.min(1), mastery: Mastery });
 export type Tile = z.infer<typeof Tile>;
 
 export const LevelList = z.strictObject({ level: JlptLevel, items: z.array(Tile).max(Rows) });
@@ -38,6 +38,7 @@ export type Credit = z.infer<typeof Credit>;
 
 export const Detail = z.strictObject({
   title: Text.min(1),
+  pattern: Text.min(1),
   forms: z.array(z.strictObject({ text: Text, register: z.enum(["casual", "polite"]) })).max(Rows),
   formation: z.array(Text).max(Rows),
   register: z.enum(["casual", "neutral", "polite", "formal"]),

@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { createAuthGuards, type AuthEnv, type SessionResolver } from "@ibbun/auth";
 import type { ContentGraph, StudyItemSummary } from "@ibbun/content-graph";
+import { patternOf } from "@ibbun/content-graph/pattern";
 import type { LearningPath } from "@ibbun/learning-path";
 import type { Progress } from "@ibbun/progress";
 import type { LearnerId } from "@ibbun/shared";
@@ -22,7 +23,7 @@ export const createBrowseApi = ({ contentGraph, learningPath, progress, sessions
     const mastery = new Map((await progress.items(learnerId)).map((p) => [p.studyItemId, { mastery: p.mastery }]));
     return found.flatMap((item) => {
       const summary = summaryOf(item);
-      return summary ? [{ ...summary, mastery: "new" as const, ...mastery.get(item.id) }] : [];
+      return summary ? [{ ...summary, pattern: patternOf(summary.label), mastery: "new" as const, ...mastery.get(item.id) }] : [];
     });
   };
 
