@@ -1,5 +1,5 @@
 import type { Example, StudyItemPage } from "@ibbun/content-graph";
-import type { FacetName, Question, QuestionFacet } from "../contract.ts";
+import type { FacetName, GrabCard, Question, QuestionFacet } from "../contract.ts";
 
 export const facetsFor = (example: Example): QuestionFacet[] => [
   {
@@ -11,11 +11,9 @@ export const facetsFor = (example: Example): QuestionFacet[] => [
 
 export const answerDataFor = (example: Example): Map<FacetName, QuestionFacet["answerData"]> => new Map(facetsFor(example).map((f) => [f.facet, f.answerData]));
 
-const nextExample = (examples: Example[], after?: string): Example | undefined => examples[(examples.findIndex((e) => e.id === after) + 1) % examples.length];
+export const exampleAfter = ({ examples }: StudyItemPage, after?: string): Example | undefined => examples[(examples.findIndex((e) => e.id === after) + 1) % examples.length];
 
-export const questionFor = ({ item, examples }: StudyItemPage, after?: string): Question | null => {
-  const example = nextExample(examples, after);
-  if (item.type !== "grammar_point" || !example) return null;
+export const questionFor = ({ item }: StudyItemPage, example: Example, cards: GrabCard[]): Question => {
   const { text, translationEn } = example.sentence;
   const { start, end } = example.target;
   return {
@@ -25,5 +23,6 @@ export const questionFor = ({ item, examples }: StudyItemPage, after?: string): 
     translationEn,
     hint: example.hint,
     facets: facetsFor(example),
+    cards,
   };
 };

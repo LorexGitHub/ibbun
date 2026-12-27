@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createFakeSessionResolver } from "@ibbun/auth";
 import { createFakeContentGraph, n5Fixture } from "@ibbun/content-graph/testing";
 import { createFakeProgress } from "@ibbun/progress/testing";
-import { LearnerId } from "@ibbun/shared";
+import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { z } from "zod";
 import { createCramApi } from "./api.ts";
 import { MAX_SUBMISSION_BYTES, Verdict, type Question } from "../contract.ts";
@@ -59,6 +59,7 @@ describe("GET /items", () => {
     const items = await (await get("/items?level=N5")).json();
     expect(items).toHaveLength(10);
     expect(items.every((i: { type: string }) => i.type === "grammar_point")).toBe(true);
+    expect(items.find((i: { id: string }) => i.id === ids.grammar["〜です"])).toMatchObject({ label: "〜です", pattern: "です" });
   });
 
   it("searches Grammar Points by meaning, and leaves Words and Kanji out of the results", async () => {
@@ -293,6 +294,61 @@ describe("POST /answers", () => {
     const res = await raw("application/json", JSON.stringify({ ...(await submission("です")), padding: "x".repeat(MAX_SUBMISSION_BYTES) }));
     expect(res.status).toBe(413);
     expect(await res.json()).toEqual({ message: expect.any(String) });
+  });
+});
+
+describe("the cards on the mat", () => {
+  const desu = ids.grammar["〜です"]!;
+  const taking = async (taken: string, extra: object = {}) => {
+    const { studyItemId, exampleId } = await question(desu);
+    return { studyItemId, exampleId, facets: [{ facet: "japanese", input: "" }], attempts: [], hintsOpened: [], revealed: false, taken, ...extra };
+  };
+
+  it("are the asked Grammar Point's and others of its level, the same ones all day", async () => {
+    const { cards } = await question(desu);
+    expect(cards.filter((c) => c.studyItemId === desu)).toEqual([{ studyItemId: desu, pattern: "です", meaning: expect.any(String) }]);
+    expect(cards.length).toBeGreaterThan(1);
+    expect(cards.length).toBeLessThanOrEqual(8);
+    expect((await question(desu)).cards).toEqual(cards);
+  });
+
+  it("come first from what the Learner has met", async () => {
+    const points: { id: StudyItemId }[] = await (await get("/items?level=N5")).json();
+    const last = points.at(-1)!.id;
+    const matsWithLast = async () => (await Promise.all(points.map(({ id }) => question(id)))).filter(({ cards }) => cards.some((c) => c.studyItemId === last)).length;
+    const unmet = await matsWithLast();
+    await progress.record({ learnerId, studyItemId: last, kind: "learn", passed: true, at: "2026-11-01T09:00:00.000Z" });
+    expect(await matsWithLast()).toBeGreaterThan(unmet);
+  });
+
+  it("pass the asked card and log it as tapped, with the schedule left alone", async () => {
+    expect(await verdictOf(await post("/answers", await taking(desu)))).toEqual({ status: "graded", passed: true, results: [{ facet: "japanese", outcome: "pass" }] });
+    expect(await progress.log(learnerId)).toMatchObject([{ kind: "cram", passed: true, answeredBy: "tap", facets: [{ facet: "japanese", rawInput: "です", normalisedInput: "です", outcome: "pass" }] }]);
+    expect(await progress.items(learnerId)).toEqual([]);
+  });
+
+  it("fail any other card and log which one was taken", async () => {
+    const other = (await question(desu)).cards.find((c) => c.studyItemId !== desu)!;
+    expect(await verdictOf(await post("/answers", await taking(other.studyItemId)))).toMatchObject({ status: "graded", passed: false });
+    expect(await progress.log(learnerId)).toMatchObject([{ passed: false, answeredBy: "tap", facets: [{ rawInput: other.pattern, outcome: "fail" }] }]);
+  });
+
+  it("leave a typed answer logged as typed, and a revealed one as neither", async () => {
+    const { taken: _, ...typed } = await taking(desu, { facets: [{ facet: "japanese", input: "です" }] });
+    await post("/answers", typed);
+    await post("/answers", { ...typed, revealed: true });
+    expect((await progress.log(learnerId)).map((r) => r.answeredBy)).toEqual(["type", undefined]);
+  });
+
+  it("answer 404 for a card that is not a Grammar Point's", async () => {
+    for (const taken of [MISSING, ids.words["山"]!]) expect((await post("/answers", await taking(taken))).status).toBe(404);
+    expect(await progress.log(learnerId)).toEqual([]);
+  });
+
+  it("answer 400 for a taken card with a typed answer, with a reveal, or with an id that is none", async () => {
+    const typed = await taking(desu, { facets: [{ facet: "japanese", input: "です" }] });
+    for (const body of [typed, await taking(desu, { revealed: true }), await taking("nope")]) expect((await post("/answers", body)).status).toBe(400);
+    expect(await progress.log(learnerId)).toEqual([]);
   });
 });
 
