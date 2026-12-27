@@ -1,9 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { Link } from "react-router";
 import { JLPT_LEVELS, type JlptLevel } from "@ibbun/shared";
-import { Button, buttonClass, Input, Pill, useLevelFilter } from "@ibbun/ui";
-import type { CramItem, CramMastery, ItemQuery } from "../contract.ts";
+import { Button, GrabCard, Input, Loading, TableScreen, useLevelFilter } from "@ibbun/ui";
+import { MAX_QUERY_LENGTH, type CramItem, type CramMastery, type ItemQuery } from "../contract.ts";
+import type { Choice } from "./choice.ts";
 import type { CramClient } from "./client.ts";
-import "./cram.css";
+import { useLanding, type Lifted } from "./flight.ts";
 
 const MASTERIES: { value: CramMastery | ""; label: string }[] = [
   { value: "", label: "Any Mastery" },
@@ -14,128 +16,111 @@ const MASTERIES: { value: CramMastery | ""; label: string }[] = [
   { value: "relearning", label: "Relearning" },
 ];
 
-const masteryName = (mastery: CramMastery) => MASTERIES.find((m) => m.value === mastery)!.label;
-
-const gloss = (item: CramItem) => [item.reading, item.meaning].filter(Boolean).join(" · ");
-
 type Filter = { level: JlptLevel; mastery: CramMastery | ""; search: string };
 
-export const queryFor = ({ level, mastery, search }: Filter): ItemQuery => ({
-  ...(search.trim() ? { q: search.trim() } : { level }),
-  mastery: mastery || undefined,
+const isSearch = ({ search }: Filter) => search.trim() !== "";
+
+export const queryFor = (filter: Filter): ItemQuery => ({
+  ...(isSearch(filter) ? { q: filter.search.trim() } : { level: filter.level }),
+  mastery: filter.mastery || undefined,
 });
 
-const Chooser = <T extends string>({ name, value, options, onChange }: { name: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }) => (
-  <select aria-label={name} value={value} onChange={(e) => onChange(e.target.value as T)}>
-    {options.map((o) => (
-      <option key={o.value} value={o.value}>
-        {o.label}
-      </option>
+const Levels = ({ level, onLevel }: { level: JlptLevel; onLevel: (level: JlptLevel) => void }) => (
+  <div role="group" aria-label="JLPT Level" className="cram-levels">
+    {JLPT_LEVELS.map((l) => (
+      <button key={l} type="button" aria-pressed={l === level} onClick={() => onLevel(l)}>
+        {l}
+      </button>
     ))}
-  </select>
+  </div>
 );
 
-const LEVELS = JLPT_LEVELS.map((level) => ({ value: level, label: level }));
+const Filters = ({ filter, onFilter }: { filter: Filter; onFilter: (change: Partial<Filter>) => void }) => (
+  <>
+    {!isSearch(filter) && <Levels level={filter.level} onLevel={(level) => onFilter({ level })} />}
+    <div role="search" className="cram-filters">
+      <Input type="search" aria-label="Search" placeholder="Pattern or meaning" maxLength={MAX_QUERY_LENGTH} value={filter.search} onChange={(e) => onFilter({ search: e.target.value })} />
+      <select className="cram-mastery" aria-label="Mastery" value={filter.mastery} onChange={(e) => onFilter({ mastery: MASTERIES[e.target.selectedIndex]!.value })}>
+        {MASTERIES.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </div>
+  </>
+);
 
-const Filters = ({ filter, onChange }: { filter: Filter; onChange: (filter: Filter) => void }) => {
-  const [typed, setTyped] = useState(filter.search);
-  const find = (event: FormEvent) => {
-    event.preventDefault();
-    onChange({ ...filter, search: typed });
-  };
-  return (
-    <form role="search" className="cram-filters" onSubmit={find}>
-      <Chooser name="Level" value={filter.level} options={LEVELS} onChange={(level) => onChange({ ...filter, level })} />
-      <Chooser name="Mastery" value={filter.mastery} options={MASTERIES} onChange={(mastery) => onChange({ ...filter, mastery })} />
-      <Input type="search" aria-label="Search" placeholder="Search every level, then Enter" value={typed} onChange={(e) => setTyped(e.target.value)} />
-    </form>
-  );
-};
+type Chosen = ReadonlyMap<string, Choice>;
 
-type Choice = Map<string, CramItem>;
-
-const useBasket = () => {
-  const [chosen, setChosen] = useState<Choice>(new Map());
+const useChosen = (before: Choice[]) => {
+  const [chosen, setChosen] = useState<Chosen>(() => new Map(before.map((c) => [c.id, c])));
   return {
     chosen,
-    toggle: (item: CramItem) =>
+    toggle: ({ id, pattern }: CramItem) =>
       setChosen((now) => {
         const next = new Map(now);
-        if (!next.delete(item.id)) next.set(item.id, item);
+        if (!next.delete(id)) next.set(id, { id, pattern });
         return next;
       }),
-    add: (items: CramItem[]) => setChosen((now) => new Map([...now, ...items.map((i): [string, CramItem] => [i.id, i])])),
+    add: (items: CramItem[]) => setChosen((now) => new Map([...now, ...items.map(({ id, pattern }): [string, Choice] => [id, { id, pattern }])])),
     clear: () => setChosen(new Map()),
   };
 };
 
-const Choices = ({ shown, chosen, toggle }: { shown: CramItem[]; chosen: Choice; toggle: (item: CramItem) => void }) => (
-  <ul aria-label="Study Items" className="cram-list">
-    {shown.map((item) => (
-      <li key={item.id}>
-        <label>
-          <input type="checkbox" checked={chosen.has(item.id)} onChange={() => toggle(item)} />
-          <span className="jp" lang="ja">
-            {item.label}
-          </span>
-          <span className="cram-gloss">{gloss(item)}</span>
-          <Pill>{masteryName(item.mastery)}</Pill>
-        </label>
-      </li>
-    ))}
-  </ul>
+const DEALT_IN_TURN = 14;
+
+const Pick = ({ item, place, chosen, onPick }: { item: CramItem; place: number; chosen: boolean; onPick: (box: DOMRect) => void }) => (
+  <li style={{ animationDelay: `${80 + Math.min(place, DEALT_IN_TURN) * 26}ms` }}>
+    <button type="button" className="cram-pick" aria-pressed={chosen} onClick={(e) => onPick(e.currentTarget.querySelector(".cram-pick-card")!.getBoundingClientRect())}>
+      <span className="cram-pick-card" aria-hidden="true">
+        <GrabCard pattern={item.pattern} />
+      </span>
+      <span lang="ja" className="visually-hidden">{item.label}</span> <small>{item.meaning}</small>
+    </button>
+  </li>
 );
 
-const NothingMatches = () => (
-  <p className="muted">
-    Nothing matches. Try another level, Mastery or search word, or look it up in the Library.{" "}
-    <a className={buttonClass()} href="/browse">
-      Open the Library
-    </a>
-  </p>
-);
+const TRAY = 8;
 
-type BasketProps = { chosen: Choice; toggle: (item: CramItem) => void; clear: () => void; onStart: (items: CramItem[]) => void };
+const Mini = ({ id, pattern, lifted }: { id: string; pattern: string; lifted: RefObject<Lifted | null> }) => {
+  const card = useRef<HTMLSpanElement>(null);
+  useLanding(card, id, lifted);
+  return (
+    <span ref={card}>
+      <GrabCard pattern={pattern} />
+    </span>
+  );
+};
 
-const Basket = ({ chosen, toggle, clear, onStart }: BasketProps) => (
-  <aside aria-label="Basket" className="cram-basket">
-    <h2>
-      Basket <span className="muted">{chosen.size}</span>
-    </h2>
-    {chosen.size ? (
-      <ul aria-label="Chosen">
-        {[...chosen.values()].map((item) => (
-          <li key={item.id}>
-            <span className="jp" lang="ja">
-              {item.label}
-            </span>
-            <button type="button" aria-label={`Remove ${item.label}`} onClick={() => toggle(item)}>
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
-    ) : (
-      <p className="muted">Tick anything in the list. It waits here while you look for more.</p>
+const Dock = ({ chosen, lifted, onStart }: { chosen: Chosen; lifted: RefObject<Lifted | null>; onStart: () => void }) => (
+  <div className="cram-dock">
+    {chosen.size > 0 && (
+      <div className="cram-tray" aria-hidden="true">
+        {[...chosen.values()].slice(-TRAY).map(({ id, pattern }) => pattern && <Mini key={id} id={id} pattern={pattern} lifted={lifted} />)}
+      </div>
     )}
-    <Button variant="primary" big disabled={!chosen.size} onClick={() => onStart([...chosen.values()])}>
-      Practise {chosen.size} {chosen.size === 1 ? "item" : "items"}
+    <p role="status">{chosen.size > 0 ? `${chosen.size} chosen` : "Nothing chosen yet"}</p>
+    <Button variant="primary" hotkey="Enter" disabled={chosen.size === 0} onClick={onStart}>
+      Practise
     </Button>
-    <Button onClick={clear} disabled={!chosen.size}>
-      Clear
-    </Button>
-  </aside>
+  </div>
 );
+
+const nothingAt = (filter: Filter) => {
+  if (isSearch(filter)) return `No card matches “${filter.search.trim()}”.`;
+  return filter.mastery ? `No ${MASTERIES.find((m) => m.value === filter.mastery)!.label} cards at ${filter.level}.` : `No cards at ${filter.level} yet.`;
+};
 
 const useItems = (client: CramClient, filter: Filter) => {
-  const [shown, setShown] = useState<CramItem[]>([]);
+  const [shown, setShown] = useState<CramItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
     void client.items(queryFor(filter)).then((result) => {
       if (!current) return;
       setError(result.ok ? null : result.message);
-      if (result.ok) setShown(result.data);
+      setShown(result.ok ? result.data : null);
     });
     return () => {
       current = false;
@@ -146,37 +131,56 @@ const useItems = (client: CramClient, filter: Filter) => {
 
 const useFilter = () => {
   const inAddress = useLevelFilter();
-  const [filter, setFilter] = useState<Filter>({ level: inAddress ? inAddress : "N5", mastery: "", search: "" });
+  const [filter, setFilter] = useState<Filter>({ level: inAddress || "N5", mastery: "", search: "" });
   useEffect(() => {
     if (inAddress) setFilter((now) => ({ ...now, level: inAddress }));
   }, [inAddress]);
-  return [filter, setFilter] as const;
+  return [filter, (change: Partial<Filter>) => setFilter((now) => ({ ...now, ...change }))] as const;
 };
 
-export const Picker = ({ client, onStart }: { client: CramClient; onStart: (items: CramItem[]) => void }) => {
-  const [filter, setFilter] = useFilter();
+type PickerProps = { client: CramClient; problem: string | null; before: Choice[]; onStart: (items: Choice[]) => void };
+
+export const Picker = ({ client, problem, before, onStart }: PickerProps) => {
+  const [filter, onFilter] = useFilter();
   const { shown, error } = useItems(client, filter);
-  const { chosen, toggle, add, clear } = useBasket();
+  const { chosen, toggle, add, clear } = useChosen(before);
+  const lifted = useRef<Lifted | null>(null);
+  const pick = (item: CramItem) => (box: DOMRect) => {
+    lifted.current = chosen.has(item.id) ? null : { id: item.id, box };
+    toggle(item);
+  };
 
   return (
-    <div className="cram-picker">
-      <header>
-        <h1>Cram</h1>
-        <p className="muted">Pick any Grammar Points to practise, including ones you have not unlocked. Cram never changes your Mastery or statistics.</p>
-      </header>
-      <section aria-label="Choose" className="cram-choose">
-        <Filters filter={filter} onChange={setFilter} />
+    <TableScreen panel={<Dock chosen={chosen} lifted={lifted} onStart={() => onStart([...chosen.values()])} />}>
+      <section aria-labelledby="cram-title" className="cram">
+        <header>
+          <h1 id="cram-title">Cram</h1>
+          <Link to="/browse">Back to your cards</Link>
+          <p>Pick any cards to practise. Your schedule stays as it is.</p>
+        </header>
+        {problem && <p role="alert">{problem}</p>}
+        <div className="cram-tools">
+          <Filters filter={filter} onFilter={onFilter} />
+          <div className="cram-all">
+            <Button disabled={!shown?.length} onClick={() => add(shown!)}>
+              Choose all
+            </Button>
+            <Button disabled={chosen.size === 0} onClick={clear}>
+              Clear
+            </Button>
+          </div>
+        </div>
         {error && <p role="alert">{error}</p>}
-        <p className="cram-shown">
-          <span className="muted">{shown.length} shown</span>
-          <Button onClick={() => add(shown)} disabled={!shown.length}>
-            Choose all shown
-          </Button>
-        </p>
-        <Choices shown={shown} chosen={chosen} toggle={toggle} />
-        {!shown.length && !error && <NothingMatches />}
+        {!shown && !error && <Loading />}
+        {shown?.length === 0 && <p>{nothingAt(filter)}</p>}
+        {shown && shown.length > 0 && (
+          <ul className="cram-shelf" aria-label="Cards to choose">
+            {shown.map((item, place) => (
+              <Pick key={item.id} item={item} place={place} chosen={chosen.has(item.id)} onPick={pick(item)} />
+            ))}
+          </ul>
+        )}
       </section>
-      <Basket chosen={chosen} toggle={toggle} clear={clear} onStart={onStart} />
-    </div>
+    </TableScreen>
   );
 };

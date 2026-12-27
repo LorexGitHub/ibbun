@@ -5,20 +5,22 @@ import { Link } from "react-router";
 import { entryAt, sessionAt, type Who } from "./places.ts";
 
 const RAIL = [
-  { href: "/", ja: "今日", name: "Today" },
-  { href: "/learn", ja: "習う", name: "Learn" },
-  { href: "/reading", ja: "読む", name: "Read" },
-  { href: "/browse", ja: "札箱", name: "Cards" },
+  { href: "/", ja: "今日", name: "Today", holds: [] },
+  { href: "/learn", ja: "習う", name: "Learn", holds: ["/learn"] },
+  { href: "/reading", ja: "読む", name: "Read", holds: ["/reading"] },
+  { href: "/browse", ja: "札箱", name: "Cards", holds: ["/browse", "/cram"] },
 ] as const;
 
-export const roomAt = (pathname: string): string | undefined => RAIL.find(({ href }) => (href === "/" ? pathname === href : `${pathname}/`.startsWith(`${href}/`)))?.name;
+export const roomAt = (pathname: string): string | undefined => RAIL.find(({ href, holds }) => pathname === href || holds.some((path) => `${pathname}/`.startsWith(`${path}/`)))?.name;
 
-export const railPlaces = (nav: NavEntry[], counts: Waiting, at: string | undefined): RailPlace[] =>
-  RAIL.filter(({ href }) => nav.some((entry) => entry.path === href)).map((place) => ({ ...place, count: counts[place.href], current: place.href === at }));
+export const picksOwnLevel = (pathname: string) => roomAt(pathname) === "Cards";
+
+export const railPlaces = (nav: NavEntry[], counts: Waiting, pathname: string): RailPlace[] =>
+  RAIL.filter(({ href }) => nav.some((entry) => entry.path === href)).map(({ href, ja, name }) => ({ href, ja, name, count: counts[href], current: name === roomAt(pathname) }));
 
 const RouterLink = ({ href, ...rest }: ComponentProps<"a"> & { href: string }) => <Link to={href} {...rest} />;
 
-export const TableRail = ({ nav, counts, at }: { nav: NavEntry[]; counts: Waiting; at: string | undefined }) => <Rail places={railPlaces(nav, counts, at)} link={RouterLink} />;
+export const TableRail = ({ nav, counts, at }: { nav: NavEntry[]; counts: Waiting; at: string }) => <Rail places={railPlaces(nav, counts, at)} link={RouterLink} />;
 
 export const TableTitle = ({ count = 0 }: { count?: number }) => (
   <h1 className="session-name">
@@ -51,5 +53,5 @@ export const useTable = ({ nav, who, pathname, visit, beside }: At) => {
   const begin = useCallback((path: string) => setBegun({ visit, path }), [visit]);
   const waiting = useCallback((more: Waiting) => setCounts((now) => ({ ...now, ...more })), []);
   const home = useMemo<Home>(() => ({ resting, beside: resting ? beside : null, begin, waiting }), [resting, beside, begin, waiting]);
-  return { session, resting, karuta, place, counts, home };
+  return { session, resting, karuta, counts, home };
 };
