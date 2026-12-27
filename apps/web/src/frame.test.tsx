@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { SessionTitle, useHome, useLeaveBy, WidgetSlot } from "@ibbun/ui";
 import type { NavEntry } from "@ibbun/slice";
+import { useLayoutEffect, useState } from "react";
 import { MemoryRouter, useLocation, useParams } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App.tsx";
@@ -21,8 +22,16 @@ const entry = (path: string, label: string, over: Partial<NavEntry> = {}): NavEn
 
 const Learn = () => {
   const { begin, resting } = useHome();
+  const [now, setNow] = useState(false);
+  useLayoutEffect(() => (now ? begin("/learn/batch") : undefined), [now, begin]);
   return (
     <>
+      <button onClick={() => setNow(true)}>now</button>
+      {now && (
+        <SessionTitle>
+          <h1>New card</h1>
+        </SessionTitle>
+      )}
       <p>{resting ? "at rest" : "not Today"}</p>
       <button onClick={() => begin("/learn/batch")}>start</button>
       <button onClick={() => begin("/learn")}>stop</button>
@@ -30,20 +39,13 @@ const Learn = () => {
   );
 };
 
-const Leaving = ({ to, label }: { to: string; label: string }) => {
-  useLeaveBy(to, label);
-  return null;
-};
-
 const Text = () => {
   const { id } = useParams();
+  useLeaveBy(id === "7" ? { to: "/reading", label: "All stories" } : null);
   return (
-    <>
-      <SessionTitle>
-        <h1>story {id}</h1>
-      </SessionTitle>
-      {id === "7" && <Leaving to="/reading" label="All stories" />}
-    </>
+    <SessionTitle>
+      <h1>story {id}</h1>
+    </SessionTitle>
   );
 };
 
@@ -91,6 +93,12 @@ describe("a place whose session begins on its own page", () => {
     await press("stop");
     expect(rail()).toBeTruthy();
     expect(where()).toBe("/learn");
+  });
+
+  it("puts the title in the bar even when the screen and its session begin together", async () => {
+    open("/learn");
+    await press("now");
+    expect(screen.getByRole("heading", { level: 1, name: "New card" }).closest(".session-name")).toBeTruthy();
   });
 
   it("still asks a visitor to log in first", () => {

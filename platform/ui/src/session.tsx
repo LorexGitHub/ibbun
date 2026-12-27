@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 const COUNT = "session-count";
@@ -10,7 +10,8 @@ export const SessionTitleSlot = () => <div id={TITLE} className="session-title" 
 
 const InSlot = ({ id, children }: { id: string; children: ReactNode }) => {
   const [slot, setSlot] = useState<Element | null>(null);
-  useEffect(() => setSlot(document.getElementById(id)), []);
+  // why: the bar can gain its slot after this mounts, when a session begins on the page it started from
+  useLayoutEffect(() => setSlot(document.getElementById(id)));
   return slot ? createPortal(children, slot) : children;
 };
 
@@ -26,12 +27,12 @@ export type WayOut = { to: string; label: string };
 
 export const WayOutContext = createContext<(way: WayOut | null) => void>(() => undefined);
 
-export const useLeaveBy = (to: string, label: string) => {
+export const useLeaveBy = (way: WayOut | null) => {
   const leaveBy = useContext(WayOutContext);
   useEffect(() => {
-    leaveBy({ to, label });
+    leaveBy(way);
     return () => leaveBy(null);
-  }, [leaveBy, to, label]);
+  }, [leaveBy, way?.to, way?.label]);
 };
 
 export const SlotContext = createContext<(name: string) => ReactNode>(() => null);
