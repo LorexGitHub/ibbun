@@ -8,6 +8,7 @@
   },
   "scripts": {
     "gen": "node scripts/gen-slice-index.mjs",
+    "prototype:cards": "pnpm --filter @ibbun/web exec vite ../../slices/browse/web/prototype --config ../../slices/browse/web/prototype/vite.config.js --port 5180 --strictPort",
     "dev": "pnpm gen && pnpm -r --parallel --filter \"./apps/*\" dev",
     "db:migrate": "pnpm --filter @ibbun/db migrate",
     "content:import": "node --env-file-if-exists=.env slices/import/server/import-cli.ts",
