@@ -1,11 +1,15 @@
 // why: @vitest-environment happy-dom renders React
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render as draw, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
 import type { DueResponse, ReviewPrompt, SubmitRequest, SubmitResponse } from "../contract.ts";
 import { ReviewsScreen } from "../web/ReviewsScreen.tsx";
 import { afterAnswer, type Miss } from "./WrapUp.tsx";
 import { parsed } from "../parse.ts";
+
+const render = (screen: ReactNode) => draw(screen, { wrapper: MemoryRouter });
 
 afterEach(cleanup);
 
@@ -74,7 +78,7 @@ describe("a review session with a miss", () => {
     await waitFor(() => expect(wrapUp).toHaveBeenLastCalledWith(ID, ["first", "again-1"]));
     await answerWith("水");
     await next();
-    await screen.findByText("Session complete.");
+    await screen.findByText("Reviews done");
     expect(GIVEN_KINDS(submit)).toEqual(["srs", "wrap-up", "wrap-up"]);
   });
 
@@ -82,7 +86,7 @@ describe("a review session with a miss", () => {
     const { submit, wrapUp } = setup([true]);
     await answerWith("水");
     await next();
-    await screen.findByText("Session complete.");
+    await screen.findByText("Reviews done");
     expect(wrapUp).not.toHaveBeenCalled();
     expect(GIVEN_KINDS(submit)).toEqual(["srs"]);
   });
@@ -97,7 +101,7 @@ describe("a review session with a miss", () => {
     expect(screen.getByText(/do not change your Mastery/)).toBeTruthy();
     await answerWith("水");
     await next();
-    await screen.findByText("Session complete.");
+    await screen.findByText("Reviews done");
     expect(submit.mock.calls.map(([r]) => [r.kind, r.exampleId])).toEqual([["srs", "first"], ["ghost", "ghost"]]);
   });
 
@@ -106,7 +110,7 @@ describe("a review session with a miss", () => {
     render(<ReviewsScreen load={async () => due(prompt("first"))} submit={submit} wrapUp={async () => due()} ghosts={async () => due()} />);
     await answerWith("ちがう");
     await next();
-    await screen.findByText("Session complete.");
+    await screen.findByText("Reviews done");
   });
 
   it("says so when the re-ask cannot be loaded", async () => {
@@ -122,16 +126,16 @@ describe("a review session with nothing due", () => {
     const submit = vi.fn(async (_: SubmitRequest) => verdict(true));
     render(<ReviewsScreen load={async () => due()} submit={submit} ghosts={async () => due(prompt("ghost"))} />);
     await screen.findByRole("heading", { name: "Ghosts" });
-    expect(screen.queryByText(/No Reviews are due/)).toBeNull();
+    expect(screen.queryByText(/Nothing is due/)).toBeNull();
     await answerWith("水");
     await next();
-    await screen.findByText("No Reviews are due.");
+    await screen.findByText("Nothing is due");
     expect(submit.mock.calls[0]![0].kind).toBe("ghost");
   });
 
   it("shows no Ghosts section when there are none, or when they cannot be loaded", async () => {
     render(<ReviewsScreen load={async () => due()} ghosts={async () => Promise.reject(new Error("offline"))} />);
-    await screen.findByText("No Reviews are due.");
+    await screen.findByText("Nothing is due");
     expect(screen.queryByRole("heading", { name: "Ghosts" })).toBeNull();
   });
 });

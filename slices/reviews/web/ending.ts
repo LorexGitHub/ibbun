@@ -1,6 +1,15 @@
-export type Tally = { done: number; right: number };
+import type { StudyItemId } from "@ibbun/shared";
 
-export const tallied = (tally: Tally, passed: boolean): Tally => ({ done: tally.done + 1, right: passed ? tally.right + 1 : tally.right });
+export type Outcome = { studyItemId: StudyItemId; pattern: string; passed: boolean };
+
+const FAN = 5;
+
+export const fanned = (outcomes: Outcome[]): Outcome[] => [...outcomes.filter((o) => !o.passed), ...outcomes.filter((o) => o.passed)].slice(0, FAN);
+
+export const cramHref = (outcomes: Outcome[]): string | null => {
+  const lapses = outcomes.filter((o) => !o.passed).map((o) => o.studyItemId);
+  return lapses.length ? `/cram?items=${lapses.join(",")}` : null;
+};
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -11,13 +20,3 @@ export const clearUntil = (nextDue: string | null | undefined, now: Date): strin
   const day = `${at.toLocaleString("en", { month: "short" })} ${at.getDate()}, `;
   return `Clear until ${at.toDateString() === now.toDateString() ? "" : day}${time}`;
 };
-
-export type Door = { href: string; label: string; note: string };
-
-const LEARN: Door = { href: "/learn", label: "Learn", note: "New Study Items" };
-const READING: Door = { href: "/reading", label: "Reading", note: "Stories from what you know" };
-
-export const doorsAfter = (lapses: string[]): Door[] =>
-  lapses.length
-    ? [{ href: `/cram?items=${lapses.join(",")}`, label: "Cram the Lapses", note: `${lapses.length} from this session` }, LEARN, READING]
-    : [LEARN, READING];

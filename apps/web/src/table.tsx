@@ -22,7 +22,7 @@ export const TableRail = ({ nav, counts, at }: { nav: NavEntry[]; counts: Waitin
 
 export const TableTitle = ({ count = 0 }: { count?: number }) => (
   <h1 className="session-name">
-    {count === 0 ? "Today" : <><b>{count}</b> {count === 1 ? "card" : "cards"} to take</>}
+    {count === 0 ? "Today" : <><b>{count}</b> due</>}
   </h1>
 );
 
