@@ -23,7 +23,7 @@ const STEP_BYTES = 4 * 1024 * 1024;
 
 export const steps = <T>(items: T[]): T[][] => {
   const all: T[][] = [];
-  let bytes = 0;
+  let bytes = Number.POSITIVE_INFINITY;
   for (const item of items) {
     const size = Buffer.byteLength(JSON.stringify(item));
     const last = all.at(-1);

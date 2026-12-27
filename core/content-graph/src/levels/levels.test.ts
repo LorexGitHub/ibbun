@@ -73,6 +73,16 @@ const world = () => {
   return { graph, word, grammar, level, sentence, passage };
 };
 
+describe("a rebuild's transactions", () => {
+  it("opens only the one that records its process version when there is nothing to write", async () => {
+    const real = memoryStore(emptyGraph());
+    let opened = 0;
+    const store: Store = { ...real, atomically: (work) => (opened++, real.atomically(work)) };
+    await levelsOn(store).rebuild();
+    expect(opened).toBe(1);
+  });
+});
+
 describe("a rebuild's writes and counts", () => {
   const counted = (graph: Graph) => {
     const store = memoryStore(graph);
