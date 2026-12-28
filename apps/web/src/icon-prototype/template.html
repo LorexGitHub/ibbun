@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ibbun icon prototype</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:var(--font-sans,system-ui,sans-serif)}
+#p{max-width:760px;margin:auto;padding-bottom:28px}
+img{display:block}
+.all{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.all button,.all div{all:unset;box-sizing:border-box;text-align:center;font-size:13px;padding:8px 4px;border-radius:10px}
+.all button{cursor:pointer}.all button:focus-visible{outline:2px solid currentColor}
+.all button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+.all img{width:100%;max-width:84px;margin:0 auto 8px}
+.main{display:grid;grid-template-columns:240px 1fr;gap:28px;align-items:center;margin:28px 0}
+.main img{width:240px}h1{font-size:26px;margin:0 0 6px}p{margin:0 0 18px;line-height:1.5}
+.sizes{display:flex;align-items:end;gap:18px;font-size:12px}.sizes img{margin:0 auto 6px}.sizes span{text-align:center}
+.ctx{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+h2{font-size:14px;margin:0 0 8px}
+.tabs{padding:8px 8px 0;border-radius:8px;margin-bottom:8px;font:12px system-ui}
+.tabs div{display:flex;gap:8px;align-items:center;width:180px;padding:9px 12px;border-radius:8px 8px 0 0}
+.tabs img{width:16px;height:16px}
+.lt{background:#d5d9df;color:#222}.lt div{background:#fff}.dk{background:#1c1d20;color:#eee}.dk div{background:#3a3c41}
+.home{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:18px;border-radius:14px;background:linear-gradient(160deg,#6d8a99,#c7a98d);color:#fff;font:11px system-ui;text-align:center}
+.home i{display:block;width:52px;height:52px;margin:0 auto 5px;border-radius:12px;background:#ffffff55}
+.home img{width:52px;height:52px;margin:0 auto 5px;border-radius:12px}.home .round{border-radius:50%}
+#sw{position:sticky;bottom:16px;width:max-content;margin:0 auto 8px;display:flex;align-items:center;background:#111;color:#fff;border-radius:99px;box-shadow:0 4px 18px #0006;font-size:14px;white-space:nowrap}
+#sw button{all:unset;cursor:pointer;padding:12px 18px}#sw button:focus-visible{outline:2px solid #fff;border-radius:99px}#sw span{min-width:170px;text-align:center}
+@media(max-width:560px){.all{grid-template-columns:repeat(3,1fr)}.main,.ctx{grid-template-columns:minmax(0,1fr)}.main img.big{margin:auto;width:200px}}
+</style></head><body><div id="p"></div><div id="sw"><button aria-label="Previous">←</button><span></span><button aria-label="Next">→</button></div>
+<script>
+const D=__DATA__,K=["A","B","C","D","E"],u=s=>"data:image/svg+xml,"+encodeURIComponent(s);
+let v=new URLSearchParams(location.search).get("variant");if(!K.includes(v))v="A";
+const im=(s,w,c="")=>`<img class="${c}" alt="" src="${u(s)}" ${w?`style="width:${w}px"`:""}>`;
+function draw(){const d=D[v],t=c=>`<div class="tabs ${c}"><div>${im(d.icon)}ibbun</div></div>`;
+p.innerHTML=`<div class="all">${K.map(k=>`<button data-k="${k}" aria-pressed="${k===v}">${im(D[k].icon)}${k}</button>`).join("")}<div>${im(D.now.icon)}now</div></div>
+<div class="main">${im(d.icon,0,"big")}<div><h1>${v}. ${d.name}</h1><p>${d.why}</p><div class="sizes">${[64,48,32,16].map(n=>`<span>${im(d.icon,n)}${n}px</span>`).join("")}</div></div></div>
+<div class="ctx"><div><h2>Browser tab</h2>${t("lt")}${t("dk")}</div><div><h2>Phone home screen</h2><div class="home"><span><i></i>Mail</span><span>${im(d.full)}iPhone</span><span>${im(d.full,0,"round")}Android</span><span><i></i>Maps</span></div></div></div>`;
+document.querySelector("#sw span").textContent=`${v} (${d.name})`;
+p.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>go(b.dataset.k))}
+function go(k){v=k;try{const q=new URL(location);q.searchParams.set("variant",k);history.replaceState(null,"",q)}catch{}draw()}
+const step=n=>go(K[(K.indexOf(v)+n+5)%5]),[a,b]=document.querySelectorAll("#sw button");a.onclick=()=>step(-1);b.onclick=()=>step(1);
+addEventListener("keydown",e=>{if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});draw();
+</script></body></html>
