@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { Button, STILL, ThemePicker, useTrial, useWater } from "@ibbun/ui";
+import { Button, TableScreen, ThemePicker, useTrial } from "@ibbun/ui";
 import type { ActiveSession, CurrentLearner } from "@ibbun/learner/client";
 import { useClient } from "./client.ts";
 import { Field, Form, Notice, useOutcome } from "./form.tsx";
 import { ActiveLevelsSection } from "./levels.tsx";
 import { PreferencesSection } from "./preferences.tsx";
 
-const Column = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="settings-column" aria-label={title}>
+const Paper = ({ title, wide = false, children }: { title: string; wide?: boolean; children: ReactNode }) => (
+  <section className="account-paper" data-wide={wide || undefined} aria-label={title}>
     <h2>{title}</h2>
     {children}
   </section>
@@ -27,6 +27,7 @@ const ChangeEmail = () => {
   const [email, setEmail] = useState("");
   return (
     <Form
+      quiet
       submit="Change email"
       onSubmit={() => run(client.changeEmail(email), "We sent a link to the new address. The old one stays in use until you open it.")}
     >
@@ -42,7 +43,7 @@ const ChangePassword = () => {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   return (
-    <Form submit="Change password" onSubmit={() => run(client.changePassword(current, next), "Password changed. Your other sessions ended.")}>
+    <Form quiet submit="Change password" onSubmit={() => run(client.changePassword(current, next), "Password changed. Your other sessions ended.")}>
       <Field label="Current password" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
       <Field label="New password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={next} onChange={(e) => setNext(e.target.value)} />
       <Notice outcome={outcome} />
@@ -88,7 +89,7 @@ const Devices = () => {
     await load();
   };
   return (
-    <aside className="settings-devices" aria-label="Devices">
+    <aside className="account-paper" data-wide aria-label="Devices">
       <h2>Devices</h2>
       <ul className="session-list">
         {sessions.map((s) => (
@@ -119,7 +120,7 @@ const DeleteAccount = () => {
     <div className="account-form">
       <h3>Delete account</h3>
       <p>This deletes your account and everything you studied. It can't be undone.</p>
-      <Form submit="Delete my account" onSubmit={submit}>
+      <Form quiet submit="Delete my account" onSubmit={submit}>
         <Field label="Password to confirm" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         <Notice outcome={outcome} />
       </Form>
@@ -128,25 +129,18 @@ const DeleteAccount = () => {
 };
 
 const Account = ({ email }: { email: string }) => (
-  <Column title="Account">
-    <div className="account-form">
-      <h3>Email</h3>
-      <p>
-        Signed in as <strong className="settings-email">{email}</strong>
-      </p>
-      <ChangeEmail />
-    </div>
-    <div className="account-form">
-      <h3>Password</h3>
-      <ChangePassword />
-    </div>
+  <Paper title="Account">
+    <p>
+      Signed in as <strong className="settings-email">{email}</strong>
+    </p>
+    <ChangeEmail />
+    <ChangePassword />
     <LogOut />
     <DeleteAccount />
-  </Column>
+  </Paper>
 );
 
 export const Settings = () => {
-  useWater(STILL);
   const client = useClient();
   const { active: trying } = useTrial();
   const navigate = useNavigate();
@@ -156,19 +150,17 @@ export const Settings = () => {
   }, [client]);
   if (!learner) return null;
   return (
-    <section className="settings">
-      <h1>Settings</h1>
-      <div className="settings-grid">
-        <Column title="Look">
-          <p>Pick a look and whether it's light or dark. It's saved on this device.</p>
+    <TableScreen>
+      <h1 className="settings-title">Settings</h1>
+      <div className="settings">
+        <Paper title="Look" wide>
+          <p>Saved on this device.</p>
           <ThemePicker />
-        </Column>
-        <Column title="Study">
-          <h3>Active Levels</h3>
+        </Paper>
+        <Paper title="Study">
           <ActiveLevelsSection />
-          <h3>Reading and Learn</h3>
           <PreferencesSection />
-        </Column>
+        </Paper>
         {!trying && (
           <>
             <Account email={learner.email} />
@@ -176,6 +168,6 @@ export const Settings = () => {
           </>
         )}
       </div>
-    </section>
+    </TableScreen>
   );
 };

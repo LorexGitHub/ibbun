@@ -22,7 +22,7 @@ const as = (role: "learner" | "supervisor"): Who => ({ state: "in", learner: { l
 const openAccountMenu = (who: Who, entries: NavEntry[], onSignOut = () => {}) => {
   render(
     <MemoryRouter>
-      <AccountMenu who={who} nav={entries} onSignOut={onSignOut} />
+      <AccountMenu at="/" who={who} nav={entries} onSignOut={onSignOut} />
     </MemoryRouter>,
   );
   fireEvent.keyDown(screen.getByRole("button", { name: /Account/ }), { key: "Enter" });
@@ -33,10 +33,19 @@ describe("the account menu", () => {
   it("offers a visitor a way to log in", () => {
     render(
       <MemoryRouter>
-        <AccountMenu who={{ state: "out" }} nav={nav} onSignOut={() => {}} />
+        <AccountMenu at="/" who={{ state: "out" }} nav={nav} onSignOut={() => {}} />
       </MemoryRouter>,
     );
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
+  });
+
+  it("offers no way to the login screen on that screen", () => {
+    render(
+      <MemoryRouter>
+        <AccountMenu at="/login" who={{ state: "out" }} nav={nav} onSignOut={() => {}} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
   });
 
   it("lists the account screens and logs out, under the Learner's email", () => {

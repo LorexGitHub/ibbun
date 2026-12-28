@@ -13,6 +13,8 @@ const RAIL = [
 
 export const roomAt = (pathname: string): string | undefined => RAIL.find(({ href, holds }) => pathname === href || holds.some((path) => `${pathname}/`.startsWith(`${path}/`)))?.name;
 
+export const leftFrom = (pathname: string) => (pathname === "/login" ? "Log in" : roomAt(pathname));
+
 export const picksOwnLevel = (pathname: string) => roomAt(pathname) === "Cards";
 
 export const railPlaces = (nav: NavEntry[], counts: Waiting, pathname: string): RailPlace[] =>
@@ -40,7 +42,7 @@ export const SessionName = ({ session }: { session: NavEntry }) => (
 );
 
 const inKaruta = (routes: WebRoute[], pathname: string, entry: NavEntry | undefined) =>
-  [entry, routes.find(({ path }) => matchPath(path, pathname))].some((at) => at?.look === "karuta");
+  [{ look: pathname === "/" ? "karuta" : undefined }, entry, routes.find(({ path }) => matchPath(path, pathname))].some((at) => at?.look === "karuta");
 
 type At = { nav: NavEntry[]; routes: WebRoute[]; who: Who; pathname: string; visit: string; beside: ReactNode };
 
@@ -51,7 +53,7 @@ export const useTable = ({ nav, routes, who, pathname, visit, beside }: At) => {
   const session = sessionAt(nav, who.state === "in" && begun?.visit === visit ? begun.path : pathname);
   const resting = atTable && !session;
   const place = entryAt(nav, pathname);
-  const karuta = resting || inKaruta(routes, pathname, session ?? place);
+  const karuta = inKaruta(routes, pathname, session ?? place);
   const begin = useCallback((path: string) => setBegun({ visit, path }), [visit]);
   const waiting = useCallback((more: Waiting) => setCounts((now) => ({ ...now, ...more })), []);
   const home = useMemo<Home>(() => ({ resting, beside: resting ? beside : null, begin, waiting }), [resting, beside, begin, waiting]);

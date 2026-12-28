@@ -10,9 +10,9 @@ import { AppDock } from "./AppDock.tsx";
 import { CommandMenu, CommandTrigger, useCommandKey } from "./CommandMenu.tsx";
 import { Welcome } from "./Home.tsx";
 import { LevelLinks } from "./LevelLinks.tsx";
-import { dockEntries, takesLevel, visibleTo, welcomeEntries, type Who } from "./places.ts";
+import { dockEntries, takesLevel, visibleTo, type Who } from "./places.ts";
 import type { Shell } from "./slices.ts";
-import { picksOwnLevel, roomAt, SessionName, TableRail, TableTitle, useTable } from "./table.tsx";
+import { leftFrom, picksOwnLevel, roomAt, SessionName, TableRail, TableTitle, useTable } from "./table.tsx";
 import { TrialNotice } from "./trial/TrialNotice.tsx";
 import { useTrialShell, type TrialPort } from "./trial/use-trial-shell.ts";
 import { WakingDatabase } from "./WakingDatabase.tsx";
@@ -32,7 +32,7 @@ const Home = ({ shell, who }: { shell: Shell; who: Who }) => {
   if (who.state === "loading") return null;
   if (who.state === "out") {
     const door = shell.widgets.some((w) => w.slot === "welcome") && <Slot shell={shell} name="welcome" />;
-    return <Welcome entries={welcomeEntries(visibleTo(shell.nav, who))} door={door} />;
+    return <Welcome door={door} />;
   }
   return <Slot shell={shell} name="home" />;
 };
@@ -107,7 +107,7 @@ const useSignOut = (setWho: (who: Who) => void, endTrial: (() => void) | undefin
 
 export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell; initialWho?: Who; showcase?: boolean; trial?: TrialPort }) => {
   const asked = useLocation();
-  const { shown: at, shut } = usePassage(asked, roomAt(asked.pathname));
+  const { shown: at, shut } = usePassage(asked, roomAt(asked.pathname), leftFrom(asked.pathname));
   const { pathname, key } = at;
   const { trial, visit, end } = useTrialShell(port);
   const [fetched, setWho] = useWho(key);
@@ -135,7 +135,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   ) : (
     <>
       <CommandTrigger onOpen={openMenu} />
-      <AccountMenu who={who} nav={nav} onSignOut={signOut} />
+      <AccountMenu at={pathname} who={who} nav={nav} onSignOut={signOut} />
     </>
   );
 

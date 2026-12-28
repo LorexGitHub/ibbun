@@ -1,6 +1,6 @@
 import type { NavEntry } from "@ibbun/slice";
 import { describe, expect, it } from "vitest";
-import { dockEntries, doorPath, entryAt, groups, levelAt, levelPath, LEVELS, sessionAt, takesLevel, visibleTo, welcomeEntries, type Who } from "./places.ts";
+import { dockEntries, doorPath, entryAt, groups, levelAt, levelPath, LEVELS, sessionAt, takesLevel, visibleTo, type Who } from "./places.ts";
 
 const entry = (label: string, place: NavEntry["place"], extra: Partial<NavEntry> = {}): NavEntry => ({
   label,
@@ -42,10 +42,6 @@ describe("the app's map", () => {
 
   it("puts the places the kit's dock holds in the dock, Settings last, and leaves Listening and the Supervisor screens out", () => {
     expect(labels(dockEntries(visibleTo(nav, supervisor)))).toEqual(["Today", "Reviews", "Cram", "Library", "Settings"]);
-  });
-
-  it("shows a visitor study, practice and the Library, but not Today or the account", () => {
-    expect(labels(welcomeEntries(visibleTo(nav, { state: "out" })))).toEqual(["Reviews", "Cram", "Listening", "Library"]);
   });
 
   it("groups entries under their place's heading and leaves out empty places", () => {

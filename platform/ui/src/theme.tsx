@@ -135,7 +135,7 @@ export const ThemePicker = () => {
             onClick={(e) => revealTheme({ mode: m.key }, e.currentTarget)}
           >
             <span className="theme-mode-glyph" lang="ja" aria-hidden="true">{m.glyph}</span>
-            <span aria-hidden="true">{m.short}</span>
+            <span aria-hidden="true">{m.label}</span>
           </button>
         ))}
       </div>

@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useState, type ChangeEvent, type ComponentType } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { buttonClass } from "@ibbun/ui";
+import { Button, TableScreen } from "@ibbun/ui";
 import { isShowcase } from "@ibbun/shared";
 import { useClient } from "./client.ts";
-import { Field, Form, Notice, Screen, Split, useOutcome } from "./form.tsx";
+import { Field, Form, Gate, Notice, useOutcome } from "./form.tsx";
+import { Still } from "./box/Still.tsx";
+import "./box/box.css";
+import { useBox } from "./box/use-box.ts";
 import { TryWholeApp } from "./try.tsx";
 
 // @ts-ignore The root typecheck has no Vite types.
@@ -15,22 +18,21 @@ const UNAVAILABLE = "Unavailable in the showcase";
 
 const locked = () => (showcase() ? { disabled: true, placeholder: UNAVAILABLE } : {});
 
-const TryShowcase = () => {
+const TryShowcase = ({ enter }: { enter: () => void }) => {
   const client = useClient();
   const { outcome, run } = useOutcome();
-  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   if (!showcase()) return null;
   const tryIt = async () => {
     setBusy(true);
-    if (await run(client.tryAsGuest(), "Signed in as a guest.")) navigate("/");
+    if (await run(client.tryAsGuest(), "Signed in as a guest.")) enter();
     setBusy(false);
   };
   return (
     <div className="try-showcase">
-      <button type="button" className={buttonClass()} disabled={busy} onClick={() => void tryIt()}>
+      <Button disabled={busy} onClick={() => void tryIt()}>
         Try Showcase
-      </button>
+      </Button>
       {busy && <p role="status">Just 10 seconds. The showcase database is loading...</p>}
       <Notice outcome={outcome} />
     </div>
@@ -39,13 +41,14 @@ const TryShowcase = () => {
 
 export const SignUp = () => {
   const client = useClient();
+  const navigate = useNavigate();
   const { outcome, run } = useOutcome();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [sent, setSent] = useState(false);
   const submit = async () => setSent(await run(client.signUp(email, password), CHECK_YOUR_EMAIL));
   return (
-    <Split title="Sign up" above={<TryShowcase />}>
+    <Gate title="Sign up" above={<TryShowcase enter={() => navigate("/")} />}>
       <Form submit="Sign up" onSubmit={submit} disabled={showcase()}>
         <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} {...locked()} />
         <Field
@@ -59,19 +62,17 @@ export const SignUp = () => {
           onChange={(e) => setPassword(e.target.value)}
           {...locked()}
         />
-        <p>12 to 128 characters. A password found in a data breach is refused.</p>
+        <p>12 to 128 characters.</p>
         <Notice outcome={outcome} />
       </Form>
       {sent && (
-        <button type="button" className={buttonClass()} onClick={() => void run(client.resendVerification(email), CHECK_YOUR_EMAIL)}>
-          Send the link again
-        </button>
+        <Button onClick={() => void run(client.resendVerification(email), CHECK_YOUR_EMAIL)}>Send the link again</Button>
       )}
+      {!showcase() && <TryWholeApp />}
       <p>
         Already have an account? <Link to="/login">Log in</Link>
       </p>
-      {!showcase() && <TryWholeApp />}
-    </Split>
+    </Gate>
   );
 };
 
@@ -84,31 +85,40 @@ export const Login = () => {
   const { outcome, run } = useOutcome();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const { host, form, picture, stir, leave } = useBox();
+  const [leaving, setLeaving] = useState(false);
+  const enter = (to: string) => {
+    setLeaving(true);
+    leave(() => navigate(to));
+  };
   const submit = async () => {
-    if (await run(client.signIn(email, password), "Logged in.")) navigate(returnPath(params.get("next")));
+    if (await run(client.signIn(email, password), "Logged in.")) enter(returnPath(params.get("next")));
+  };
+  const typed = (keep: (value: string) => void) => (event: ChangeEvent<HTMLInputElement>) => {
+    keep(event.target.value);
+    stir();
   };
   return (
-    <Split title="Log in" above={<TryShowcase />}>
-      {params.get("verified") && <p role="status" className="notice">Email verified. You can log in now.</p>}
-      {params.get("reset") && <p role="status" className="notice">Password changed. Log in with the new one.</p>}
-      <Form submit="Log in" onSubmit={submit} disabled={showcase()}>
-        <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} {...locked()} />
-        <Field
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          {...locked()}
-        />
-        <Notice outcome={outcome} />
-      </Form>
-      <div className="account-links">
-        <Link to="/forgot-password">Forgot your password?</Link>
-        <Link to="/signup">Sign up</Link>
+    <section className="box-login" data-picture={picture}>
+      <div ref={host} className="box-picture" aria-hidden="true">
+        <Still />
       </div>
-    </Split>
+      <div ref={form} className="account-paper" inert={leaving}>
+        <TryShowcase enter={() => enter("/")} />
+        {params.get("verified") && <p role="status" className="notice">Email verified. You can log in now.</p>}
+        {params.get("reset") && <p role="status" className="notice">Password changed. Log in with the new one.</p>}
+        <h1>Log in</h1>
+        <Form submit="Log in" onSubmit={submit} disabled={showcase()}>
+          <Field label="Email" type="email" autoComplete="email" required value={email} onChange={typed(setEmail)} {...locked()} />
+          <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={typed(setPassword)} {...locked()} />
+          <Notice outcome={outcome} />
+        </Form>
+        <div className="account-links">
+          <Link to="/signup">Sign up</Link>
+          <Link to="/forgot-password">Forgot your password?</Link>
+        </div>
+      </div>
+    </section>
   );
 };
 
@@ -117,7 +127,7 @@ export const ForgotPassword = () => {
   const { outcome, run } = useOutcome();
   const [email, setEmail] = useState("");
   return (
-    <Screen title="Reset your password">
+    <Gate title="Reset your password">
       <Form
         submit="Send the link"
         onSubmit={() => run(client.requestPasswordReset(email), "If that address has an account, we sent a link.")}
@@ -126,7 +136,7 @@ export const ForgotPassword = () => {
         <Notice outcome={outcome} />
       </Form>
       <Link to="/login">Back to log in</Link>
-    </Screen>
+    </Gate>
   );
 };
 
@@ -139,17 +149,17 @@ export const ResetPassword = () => {
   const token = params.get("token");
   if (!token) {
     return (
-      <Screen title="Choose a new password">
+      <Gate title="Choose a new password">
         <p role="alert" className="notice notice--error">This link is not valid. Ask for a new one.</p>
         <Link to="/forgot-password">Reset your password</Link>
-      </Screen>
+      </Gate>
     );
   }
   const submit = async () => {
     if (await run(client.resetPassword(token, password), "Password changed.")) navigate("/login?reset=1");
   };
   return (
-    <Screen title="Choose a new password">
+    <Gate title="Choose a new password">
       <Form submit="Change password" onSubmit={submit}>
         <Field
           label="New password"
@@ -163,6 +173,12 @@ export const ResetPassword = () => {
         />
         <Notice outcome={outcome} />
       </Form>
-    </Screen>
+    </Gate>
   );
 };
+
+export const onTable = (Body: ComponentType) => () => (
+  <TableScreen>
+    <Body />
+  </TableScreen>
+);

@@ -7,6 +7,7 @@ describe("the account slice", () => {
     expect(slice.nav).toMatchObject({ label: "Settings", path: "/settings", place: "account" });
     const part = await slice.web!();
     expect(part.routes!.map((r) => r.path)).toEqual(["/signup", "/login", "/forgot-password", "/reset-password", "/settings"]);
+    expect([slice.nav, ...part.routes!.slice(0, 4)].map((at) => at!.look)).toEqual(Array(5).fill("karuta"));
     expect(part.widgets!.map((w) => w.slot)).toEqual(["welcome"]);
   });
 });

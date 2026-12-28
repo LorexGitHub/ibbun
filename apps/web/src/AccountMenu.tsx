@@ -30,11 +30,11 @@ const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }
   );
 };
 
-export const AccountMenu = ({ who, nav, onSignOut }: { who: Who; nav: NavEntry[]; onSignOut: () => void }) => {
+export const AccountMenu = ({ at, who, nav, onSignOut }: { at: string; who: Who; nav: NavEntry[]; onSignOut: () => void }) => {
   const { active: trying } = useTrial();
   if (who.state === "loading") return <span className="who" aria-hidden />;
   if (who.state === "out")
-    return (
+    return at === "/login" ? null : (
       <Link className={buttonClass()} to="/login">
         Log in
       </Link>
