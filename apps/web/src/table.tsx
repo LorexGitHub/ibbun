@@ -8,7 +8,7 @@ const RAIL = [
   { href: "/", ja: "今日", name: "Today", holds: [] },
   { href: "/learn", ja: "習う", name: "Learn", holds: ["/learn"] },
   { href: "/reading", ja: "読む", name: "Read", holds: ["/reading"] },
-  { href: "/browse", ja: "札箱", name: "Cards", holds: ["/browse", "/placement", "/level"] },
+  { href: "/browse", ja: "札箱", name: "Cards", holds: ["/browse", "/placement", "/level", "/cram"] },
 ] as const;
 
 export const roomAt = (pathname: string): string | undefined => RAIL.find(({ href, holds }) => pathname === href || holds.some((path) => `${pathname}/`.startsWith(`${path}/`)))?.name;
