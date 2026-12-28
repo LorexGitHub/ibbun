@@ -45,7 +45,7 @@ export const AccountMenu = ({ at, who, nav, onSignOut }: { at: string; who: Who;
       <DropdownMenuTrigger className="who" aria-label={`Account: ${name}`}>
         {name.charAt(0).toUpperCase()}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={10} className="menu zoom-in-100 zoom-out-100 w-64">
+      <DropdownMenuContent align="end" sideOffset={10} className="paper menu zoom-in-100 zoom-out-100 w-64">
         <DropdownMenuLabel className="menu-email">{name}</DropdownMenuLabel>
         <Entries entries={entriesAt(nav, "account")} />
         <Entries heading="Supervisor" entries={entriesAt(nav, "supervisor")} />

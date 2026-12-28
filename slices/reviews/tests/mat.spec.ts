@@ -54,6 +54,13 @@ const open = async (page: Page, answer: "tap" | "type", count = 1, path = "/revi
   return taken;
 };
 
+test("the way out stands at the right edge when nothing is due", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "tap", 0);
+  const done = (await page.locator(".karuta-aside").boundingBox())!;
+  expect(done.x + done.width).toBeGreaterThan(1200);
+});
+
 const problems = (page: Page) =>
   page.evaluate(() => {
     const found: string[] = [];

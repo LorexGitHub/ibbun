@@ -47,7 +47,7 @@ const GenerateForm = ({ options, onOutcome }: { options: PracticeOptions; onOutc
 
   if (options.remaining === 0) return <p>You have used today's practice texts. Try again tomorrow.</p>;
   return (
-    <form onSubmit={(e) => (e.preventDefault(), void submit())}>
+    <form className="paper" onSubmit={(e) => (e.preventDefault(), void submit())}>
       <label>
         Level
         <select value={level} onChange={(e) => (setLevel(e.target.value as JlptLevel), setPassageType(ANY))}>
@@ -116,7 +116,7 @@ export const PracticeScreen = () => {
         }
       </Shown>
       <Notice outcome={outcome} />
-      <section aria-labelledby="practice-library" className="practice-library">
+      <section aria-labelledby="practice-library" className="paper practice-library">
         <h2 id="practice-library">Your library</h2>
         <Shown loaded={library} inline>
           {(l) => <LibraryList library={l} />}

@@ -4,7 +4,7 @@ import { buttonClass, GrabCard, useHome } from "@ibbun/ui";
 import type { DueResponse } from "../contract.ts";
 import { clearUntil, cramHref, fanned, type Outcome } from "./ending.ts";
 
-const Over = ({ children }: { children: ReactNode }) => <div className="mat-screen review-over">{children}</div>;
+const Over = ({ children }: { children: ReactNode }) => <div className="mat-screen review-over" data-whole>{children}</div>;
 
 const Fan = ({ outcomes }: { outcomes: Outcome[] }) => {
   const cards = fanned(outcomes);

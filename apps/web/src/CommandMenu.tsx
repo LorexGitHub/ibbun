@@ -93,11 +93,11 @@ export const CommandMenu = ({
       onOpenChange={change}
       title="Where to?"
       description="Jump to any screen in ibbun, for every level or for one."
-      className="cmd zoom-in-100 zoom-out-100 sm:max-w-3xl"
+      className="paper cmd zoom-in-100 zoom-out-100 sm:max-w-3xl"
     >
       <Command filter={matchScore} className="cmd-doors">
-        <CommandInput placeholder="Where to? Try “listen” or “kanji”" />
-        <CommandList className="max-h-[min(60vh,28rem)]">
+        <CommandInput placeholder="A place, or a word like “story”" />
+        <CommandList className="max-h-[min(56dvh,28rem)]">
           <CommandEmpty>Nothing goes by that name.</CommandEmpty>
           {level && (
             <CommandGroup heading={level.name}>

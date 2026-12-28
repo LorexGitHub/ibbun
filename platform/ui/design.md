@@ -19,6 +19,7 @@ Everything stands inside `.karuta`, which `Layout` sets: it takes the mat, card 
 - `useHome` is how a widget on Today talks to the app: `resting` is true until the Learner starts, `beside` holds what other slices offer next, `begin(path)` turns Today into the session at that path, and `waiting({ path: count })` reports counts for the title and the rail. Outside Today it does nothing.
 - `Doors` and `usePassage` are the paper doors between places: they shut, the screen changes behind them, they open. The app decides what counts as another place.
 - Text stands on the mat in `--color-ink`, on a card in `--karuta-on-card` and on lacquer in `--karuta-on-lacquer`. Never mix them: on Red felt the ink of the mat is cream.
+- `.paper` is a sheet of card stock: put it on a panel, a menu or a dialog, and every `--color-*` token inside it is one that reads on paper. It works outside `.karuta` too, so popovers carry it.
 - `useFit` makes type smaller, down to 15px, until it fits its box. `ReadingCard` uses it, so a long Sentence is never cut.
 
 ## Colour

@@ -220,6 +220,17 @@ for (const viewport of SIZES) {
   });
 }
 
+for (const viewport of SIZES) {
+  test(`the start of the biggest batch fits at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await open(page);
+    await page.route("**/api/learn/batch", (route) => route.fulfill({ json: { preferences: { convertRomaji: true, explanations: "english" }, items: Array.from({ length: 20 }, (_, n) => itemOf(n % 8)) } }));
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "20 new cards" })).toBeVisible();
+    expect(await problems(page)).toEqual([]);
+  });
+}
+
 for (const look of LOOKS) {
   test(`every text of a batch is readable in ${look.palette} ${look.mode}`, async ({ page }) => {
     await batch(page, await open(page, look), async (step) => {

@@ -6,7 +6,7 @@
 .learn-progress { height: 3px; background: color-mix(in oklab, var(--karuta-ink), transparent 80%); }
 .learn-progress i { display: block; height: 100%; background: var(--color-accent); transform-origin: left; transition: scale 600ms var(--ease-out); }
 
-.learn-start { display: grid; justify-items: start; gap: 12px; width: 100%; }
+.learn-start { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 12px; width: 100%; }
 .learn-start :is(h1, p) { max-width: 62ch; margin: 0; }
 .learn-start h1 { font: 700 30px / 1.2 var(--font-display); }
 .learn-start > .btn { min-height: 48px; padding-inline: 26px; }
