@@ -11,6 +11,7 @@ const INSIDE = [
 const Inside = () => (
   <section className="inside" aria-labelledby="inside-heading">
     <h2 id="inside-heading">What's inside</h2>
+    <p>Learn Japanese grammar card by card, then read stories that use it.</p>
     <ul>
       {INSIDE.map(({ name, about }) => (
         <li key={name}>
@@ -34,9 +35,17 @@ const WayIn = () => (
   </div>
 );
 
-export const Welcome = ({ door }: { door?: ReactNode }) => (
-  <TableScreen>
-    {door || <WayIn />}
-    <Inside />
-  </TableScreen>
-);
+export const Welcome = ({ door }: { door?: ReactNode }) =>
+  door ? (
+    <>
+      {door}
+      <div className="below-door">
+        <Inside />
+      </div>
+    </>
+  ) : (
+    <TableScreen>
+      <WayIn />
+      <Inside />
+    </TableScreen>
+  );

@@ -74,7 +74,7 @@ export const openStage = async (canvas: HTMLCanvasElement, host: HTMLElement, fo
 
   const measure = () => {
     if (at !== "form") return;
-    scene.resize(innerWidth, innerHeight, Math.max(LEAST_CLEAR, form.getBoundingClientRect().top / 2 / innerHeight));
+    scene.resize(innerWidth, innerHeight, Math.max(LEAST_CLEAR, form.offsetTop / 2 / innerHeight));
   };
   const resized = new ResizeObserver(measure);
 

@@ -72,6 +72,16 @@ test("the box opens over the login form, and its doors uncover Today", async ({ 
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
 });
 
+test("the front page scrolls past the live box to what is inside", async ({ page }) => {
+  await fastGraphics(page);
+  await stubLogin(page);
+  await page.goto("/");
+  await expect(picture(page)).toHaveAttribute("data-picture", "live", { timeout: 20_000 });
+  await page.mouse.move(640, 120);
+  await page.mouse.wheel(0, 2000);
+  await expect(page.getByRole("heading", { name: "Read", exact: true })).toBeInViewport({ ratio: 1 });
+});
+
 test("a press while the box is leaving goes straight in", async ({ page }) => {
   await fastGraphics(page);
   await stubLogin(page);

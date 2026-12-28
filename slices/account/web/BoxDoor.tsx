@@ -10,13 +10,16 @@ import "./box/box.css";
 import { useBox } from "./box/use-box.ts";
 
 const SCREENS = {
+  "/": SignUp,
   "/signup": SignUp,
   "/login": Login,
   "/forgot-password": ForgotPassword,
   "/reset-password": ResetPassword,
 } satisfies Record<string, ComponentType<ScreenProps>>;
 
-export const DOOR_PATHS = Object.keys(SCREENS) as (keyof typeof SCREENS)[];
+const DOOR_PATHS = Object.keys(SCREENS) as (keyof typeof SCREENS)[];
+
+export const ROUTED_DOORS = DOOR_PATHS.filter((path) => path !== "/");
 
 // why: every door's route holds this one component, so React keeps the box open from one door to the next.
 export const BoxDoor = () => {

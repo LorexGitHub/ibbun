@@ -43,7 +43,7 @@ describe("web shell", () => {
     expect(at({ state: "out" })).toContain('class="where-to"');
   });
 
-  it.each(["/login", "/signup", "/forgot-password", "/reset-password"])("leaves the Where to? field out at %s", async (location) => {
+  it.each(["/", "/login", "/signup", "/forgot-password", "/reset-password"])("leaves the Where to? field out at %s", async (location) => {
     const shell = await buildShell(discoverSlices(modules));
     const html = renderToString(
       <StaticRouter location={location}>
@@ -78,6 +78,7 @@ describe("web shell", () => {
     expect(visitor).toContain("the way in");
     expect(visitor).not.toContain("One sentence at a time.");
     expect(visitor).toContain("What&#x27;s inside");
+    expect(visitor).toContain("Learn Japanese grammar card by card, then read stories that use it.");
     expect(home({ state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } })).not.toContain("the way in");
   });
 

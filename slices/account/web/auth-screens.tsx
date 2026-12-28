@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@ibbun/ui";
 import { isShowcase } from "@ibbun/shared";
 import { useClient } from "./client.ts";
-import { Field, Form, Gate, NewPassword, Notice, useOutcome } from "./form.tsx";
+import { Field, Form, NewPassword, Notice, useOutcome } from "./form.tsx";
 import { TryWholeApp } from "./try.tsx";
 
 // @ts-ignore The root typecheck has no Vite types.
@@ -152,14 +152,5 @@ export const ResetPassword = ({ stir }: ScreenProps) => {
         <Notice outcome={outcome} />
       </Form>
     </>
-  );
-};
-
-export const Welcome = () => {
-  const navigate = useNavigate();
-  return (
-    <Gate>
-      <SignUp enter={navigate} stir={() => {}} />
-    </Gate>
   );
 };

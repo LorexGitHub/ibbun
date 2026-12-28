@@ -35,9 +35,13 @@ test.describe("a visitor", () => {
     await expect(page).not.toHaveURL(/\/login/);
   });
 
-  test("meets the sign-up split first and can turn the trial down", async ({ page }) => {
+  test("meets the sign-up form before the box of cards first and can turn the trial down", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("一文ずつ。")).toBeVisible();
+    await expect(page.locator(".box-login")).toHaveAttribute("data-picture", /live|still/);
+    await expect(page.getByRole("button", { name: "Where to?" })).toHaveCount(0);
+    await page.mouse.move(640, 120);
+    await page.mouse.wheel(0, 2000);
+    await expect(page.getByRole("heading", { name: "Read", exact: true })).toBeInViewport();
     await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
     await page.getByRole("button", { name: "Try the whole app" }).click();
     await expect(page.getByRole("dialog")).toContainText("Nothing you do is saved");
