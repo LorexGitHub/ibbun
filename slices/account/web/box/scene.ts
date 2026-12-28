@@ -15,6 +15,7 @@ const NEAR_PACE = 4.5;
 const NEAR_FORWARD = 1.2;
 const NEAR_FILLS = 0.86;
 const NEAR_SHARP = 3;
+const NEAR_STEPS = 50;
 const RIM = BOX.height + 0.05;
 const LEVEL = -Math.PI / 2;
 
@@ -168,12 +169,13 @@ const wayOut = (cards: THREE.Mesh[], camera: THREE.PerspectiveCamera, zoomed: nu
 type Pointer = { x: number; y: number };
 
 const lookoutOf = (camera: THREE.PerspectiveCamera, frame: Frame, pointer: Pointer) => {
-  const [target, away, close] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const target = { y: LOOK_AT, z: LOOK_AT };
+  const [away, close] = [new THREE.Vector3(), new THREE.Vector3()];
   let near = 0;
   const follow = ({ x, y, z }: THREE.Vector3, seconds: number) => {
     const depth = Math.hypot(x, z);
-    if (near < 0.01) target.set(0, y, depth);
-    else target.set(0, damp(target.y, y, seconds, NEAR_PACE), damp(target.z, depth, seconds, NEAR_PACE));
+    if (Math.round(near * NEAR_STEPS) === 0) Object.assign(target, { y, z: depth });
+    else Object.assign(target, { y: damp(target.y, y, seconds, NEAR_PACE), z: damp(target.z, depth, seconds, NEAR_PACE) });
   };
   return (seconds: number, clear: number, card: THREE.Object3D | undefined) => {
     if (card) follow(card.position, seconds);
@@ -204,20 +206,19 @@ const pickerOf = (camera: THREE.PerspectiveCamera, cards: THREE.Mesh[]) => {
   const sight = new THREE.Raycaster();
   return (x: number, y: number) => {
     sight.setFromCamera(new THREE.Vector2(x, -y), camera);
-    const [hit] = sight.intersectObjects(cards.filter((card) => card.visible), false);
+    const [hit] = sight.intersectObjects(cards.filter((card) => card.visible));
     return hit && cards.findIndex((card) => card === hit.object);
   };
 };
 
 const roomOf = (camera: THREE.PerspectiveCamera, frame: Frame) => {
-  let [clear, wanted, wide, tall] = [1, 1, 0, 0];
+  let [clear, wanted, wide, tall] = [NaN, NaN, NaN, NaN];
   return {
     clear: () => clear,
     changed: (width: number, height: number, free: number) => {
       wanted = free;
       if (wide === width && tall === height) return false;
       [clear, wide, tall] = [free, width, height];
-      camera.aspect = width / height;
       return true;
     },
     make: (seconds: number) => {

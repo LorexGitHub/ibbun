@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { STROKES } from "../web/box/art.ts";
 import { cardAt, CARDS } from "../web/box/cards.ts";
 import { clamp, damp, lerp, settle, smooth, swing } from "../web/box/easing.ts";
-import { cardInRing, TALL, WIDE } from "../web/box/ring.ts";
+import { cardInRing, spinToFront, TALL, WIDE } from "../web/box/ring.ts";
 import { wallOf } from "../web/box/wall.ts";
 
 const rounded = (value: unknown) => JSON.parse(JSON.stringify(value, (_, v) => (typeof v === "number" ? Math.round(v * 1e4) / 1e4 : v)));
@@ -28,6 +28,17 @@ describe("the ring of cards", () => {
     const places = [0, 5, frame.cards / 2, frame.cards - 1];
     const seconds = [0.5, 1.2, 2, 6];
     expect(rounded(seconds.map((at) => places.map((place) => cardInRing(place, frame, at, 0.9, place === 5 ? 0.5 : 0))))).toMatchSnapshot();
+  });
+
+  it.each([["wide", WIDE], ["tall", TALL]] as const)("turns any card to the front the shortest way, %s", (_, frame) => {
+    for (const spin of [-20, -1, 0, 2, 9.5])
+      for (const place of [0, 3, 11, frame.cards - 1]) {
+        const turned = spinToFront(place, frame, spin);
+        const { x, z } = cardInRing(place, frame, 60, turned, 0);
+        expect(x, `${place} from ${spin}`).toBeCloseTo(0, 5);
+        expect(z).toBeGreaterThan(0);
+        expect(Math.abs(turned - spin)).toBeLessThanOrEqual(Math.PI + 1e-9);
+      }
   });
 
   it("keeps a card in the box until its turn comes", () => {
