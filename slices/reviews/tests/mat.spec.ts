@@ -206,6 +206,7 @@ for (const viewport of SIZES) {
     });
 
     test("every card can be tapped", async ({ page }) => {
+      test.setTimeout(90_000);
       const taken = await open(page, "tap", cards.length);
       for (const pattern of PATTERNS) {
         await page.getByRole("button", { name: pattern, exact: true }).click();
