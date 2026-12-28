@@ -1,6 +1,6 @@
 # credits
 
-The public Credits page at `/credits`. Anyone, signed in or not, sees every source ibbun uses with its licence, a link, and the version and date currently live. It lies on the karuta table ([ADR 0029](../../../../docs/adr/0029-karuta-visual-design.md)): the title on the mat, the sources and the note on two sheets of paper. Below the table it says that JLPT levels are estimates and credits Jonathan Waller and stephenmk with links. KanjiVG, UniDic, ja Wiktionary and VOICEVOX are not credited: ibbun no longer uses them. The footer's Credits link on every screen leads here.
+The public Credits page at `/credits`. Anyone, signed in or not, sees every source ibbun uses with its licence, a link, and the version and date currently live. It lies on the karuta table ([ADR 0029](../../../../docs/adr/0029-karuta-visual-design.md)): the title on the mat, the sources, the note and the software licences on three sheets of paper. Below the table it says that JLPT levels are estimates and credits Jonathan Waller and stephenmk with links. KanjiVG, UniDic, ja Wiktionary and VOICEVOX are not credited: ibbun no longer uses them. The footer's Credits link on every screen leads here.
 
 ## Sub-features
 
@@ -8,6 +8,7 @@ The public Credits page at `/credits`. Anyone, signed in or not, sees every sour
 - `credits-live-version` shows `<version> · <date>` for a source with an applied Import Run, and `not imported yet` for one without.
 - `credits-no-retired-sources` shows no KanjiVG, UniDic, ja Wiktionary or `VOICEVOX:<character>` row, even when a `voicevox` Provenance row exists.
 - `credits-level-note` says levels are estimates and links Jonathan Waller and stephenmk.
+- `credits-software` is a "Software" sheet with the link `Open source licences` to `/licences.txt`, in a new tab. It shows for visitors and in the trial, and also while the sources load or when they fail. The file lists every npm package in the web build with its version, licence and licence text.
 - `credits-fit`: under 640px each source is a block of name, licence and `Live version: ...`, so the table never scrolls sideways. `credits-look`: text is at 4.5 to 1 or more in all four looks, light and dark.
 - `credits-api` answers `GET /api/credits` without a session. Any query string, including a repeated key, answers 400 `{ message }`; a request with a non-empty body answers 413.
 
@@ -27,12 +28,14 @@ Preconditions:
 - **Level note.** `page.aria.txt` has the heading `JLPT levels are estimates` and links named `Jonathan Waller` and `stephenmk`.
 - **No retired credits.** `page.aria.txt` contains none of `KanjiVG`, `UniDic`, `Wiktionary`, `VOICEVOX`, `National Institute for Japanese Language and Linguistics`, `Neither the name of the copyright holder`.
 - **Footer entry.** Open `/`, click the `Credits` link in the footer. The URL becomes `/credits`.
+- **Software licences.** Run `pnpm gate:licences`: it builds the web app and prints `licences gate passed`. Then run `pnpm --filter @ibbun/web exec vite preview --port 4173`, open `http://localhost:4173/credits` and click `Open source licences`. A new tab shows plain text starting `Open source licences`, with entries for `three`, `react` and `lucide-react`.
 - **No sign-in.** Run `curl -s http://localhost:5173/api/credits`. It prints JSON starting `{"credits":[{"name":"JMdict"`, with no cookie sent.
 - **Fit, looks and motion.** `slices/credits/tests/table.spec.ts` checks every source and licence, the six sizes, the eight looks and reduced motion, with the shared checks in `e2e/tests/karuta-checks.ts`. Set `KARUTA_SHOTS=<folder>` to keep a screenshot of each.
 - **Slice spec.** `slices/credits/tests/credits.spec.ts` covers the footer journey. It runs in the `learner` project, which exists once `slices/account/register.ts` does; until then run it with a config whose `testMatch` is `slices/*/tests/**/*.spec.ts`.
 
 ## Gotchas
 
+- `/licences.txt` exists only after a production build. Under `vite dev` (and so under `verify.sh up`) the link opens the app's own page. Use `vite preview` as above.
 - The page has no nav entry; only the footer links to it.
 - A fresh database has no Import Run, so every row reads `not imported yet`. That is correct, not a failure.
 - If `DATABASE_URL` is unset, blank, padded with spaces or not a `postgres://` URL, the API answers `/api/credits` with a 500; `verify.sh up` sets it.

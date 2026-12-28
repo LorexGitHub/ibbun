@@ -74,3 +74,5 @@ export const uncoveredForms = (snapshot: string): UncoveredForm[] => {
  */
 export const rootedLcov = (lcov: string, dir: string): string =>
   lcov.replace(/^SF:(.*)$/gm, (_, file: string) => `SF:${`${dir}/${file}`.replace(/\\/g, "/").replace(/^\.\//, "")}`);
+
+export const missingLicences = (file: string, names: string[]): string[] => names.filter((name) => !file.includes(`${"=".repeat(80)}\n${name} `));
