@@ -1,10 +1,12 @@
-import { useState, type ChangeEvent, type ComponentType, type MouseEvent } from "react";
+import { useCallback, useState, type ChangeEvent, type ComponentType, type MouseEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Button, TableScreen } from "@ibbun/ui";
+import { Button, GrabCard, TableScreen } from "@ibbun/ui";
 import { isShowcase } from "@ibbun/shared";
 import { useClient } from "./client.ts";
 import { Field, Form, Gate, Notice, useOutcome } from "./form.tsx";
-import { CardSheet, type Picked } from "./box/CardSheet.tsx";
+import { cardAt } from "./box/cards.ts";
+import { CardSheet } from "./box/CardSheet.tsx";
+import { frameOf, isTall } from "./box/ring.ts";
 import { Still } from "./box/Still.tsx";
 import "./box/box.css";
 import { useBox } from "./box/use-box.ts";
@@ -86,8 +88,10 @@ export const Login = () => {
   const { outcome, run } = useOutcome();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [picked, setPicked] = useState<Picked>();
-  const { host, form, picture, stir, leave } = useBox(setPicked);
+  const [picked, setPicked] = useState<number>();
+  const pick = useCallback((place: number | undefined) => setPicked((now) => (now === place ? undefined : place)), []);
+  const close = useCallback(() => setPicked(undefined), []);
+  const { host, form, picture, stir, leave } = useBox(picked, pick);
   const [leaving, setLeaving] = useState(false);
   const enter = (to: string) => {
     setLeaving(true);
@@ -100,20 +104,26 @@ export const Login = () => {
     keep(event.target.value);
     stir();
   };
-  const pickStill = ({ target, clientX: x, clientY: y }: MouseEvent) => {
-    const card = picture === "still" && (target as Element).closest<HTMLElement>(".still-card");
-    if (card) setPicked({ place: Number(card.dataset.place), x, y });
+  const pickStill = ({ target }: MouseEvent) => {
+    if (picture !== "still") return;
+    const card = (target as Element).closest<HTMLElement>(".still-card");
+    pick(card ? Number(card.dataset.place) : undefined);
   };
   return (
-    <section className="box-login" data-picture={picture}>
-      <button type="button" className="btn box-look" onClick={() => setPicked({ place: 0, x: innerWidth / 2, y: 0 })}>
+    <section className="box-login" data-picture={picture} data-near={picked !== undefined}>
+      <button type="button" className="btn box-look" onClick={() => setPicked(0)}>
         Look at the cards
       </button>
-      {picked && <CardSheet picked={picked} onNext={() => setPicked({ ...picked, place: picked.place + 1 })} onClose={() => setPicked(undefined)} />}
       <div ref={host} className="box-picture" aria-hidden="true" onClick={pickStill}>
         <Still />
+        {picked !== undefined && picture !== "live" && (
+          <div className="still-near">
+            <GrabCard pattern={cardAt(picked).pattern.join("")} />
+          </div>
+        )}
       </div>
-      <div ref={form} className="account-paper" inert={leaving}>
+      {picked !== undefined && <CardSheet place={picked} onNext={() => setPicked((picked + 1) % frameOf(isTall()).cards)} onClose={close} />}
+      <div ref={form} className="account-paper" inert={leaving || picked !== undefined}>
         <TryShowcase enter={() => enter("/")} />
         {params.get("verified") && <p role="status" className="notice">Email verified. You can log in now.</p>}
         {params.get("reset") && <p role="status" className="notice">Password changed. Log in with the new one.</p>}

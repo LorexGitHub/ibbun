@@ -137,12 +137,17 @@ for (const viewport of [{ width: 360, height: 560 }, { width: 390, height: 664 }
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/login");
+    const formTop = () => page.evaluate(() => document.querySelector(".account-paper:not(.card-sheet)")!.getBoundingClientRect().top);
+    await expect(page.getByLabel("Email")).toBeVisible();
+    const before = await formTop();
     await page.getByRole("button", { name: "Look at the cards" }).press("Enter");
     const sheet = page.locator(".card-sheet");
     for (let card = 0; card < 32; card++) {
       await expect(sheet).toBeInViewport({ ratio: 1 });
+      expect(before - (await formTop()), "the paper keeps its place").toBeLessThan(24);
       const hidden = await sheet.evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
       expect(hidden, (await sheet.getByRole("heading").textContent())!).toEqual([0, 0]);
+      expect(await sheet.evaluate((el) => el.getBoundingClientRect().top - document.querySelector(".still-near > .grab-card")!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
       await sheet.getByRole("button", { name: "Next card" }).click();
     }
     await page.keyboard.press("Escape");

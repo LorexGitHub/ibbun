@@ -27,8 +27,9 @@ const drawn = (width: number, height: number, draw: (pen: CanvasRenderingContext
 
 const FACE = { width: 290, height: 405 };
 
-export const faceOf = (columns: readonly string[], paint: Paint) =>
-  drawn(FACE.width, FACE.height, (pen) => {
+export const faceOf = (columns: readonly string[], paint: Paint, sharp = 1) =>
+  drawn(FACE.width * sharp, FACE.height * sharp, (pen) => {
+    pen.scale(sharp, sharp);
     pen.fillStyle = paint.edge;
     pen.fillRect(0, 0, FACE.width, FACE.height);
     pen.fillStyle = paint.card;

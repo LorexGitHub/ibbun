@@ -155,7 +155,7 @@ describe("a Learner at the form", () => {
     expect(first().slice(0, 2)).toMatchSnapshot();
   });
 
-  it("knows the nearest card under a point, and turns it over", () => {
+  it("knows the nearest card under a point", () => {
     const { box, run } = make();
     expect(box.cardUnder(0, 0)).toBeUndefined();
     run(5);
@@ -166,10 +166,45 @@ describe("a Learner at the form", () => {
     const { x, y } = cards[nearest]!.position.clone().project(camera);
     expect(box.cardUnder(x, -y)).toBe(nearest);
     expect(box.cardUnder(-0.99, 0.99)).toBeUndefined();
-    const { x: before } = cards[nearest]!.scale;
-    box.turnOver(nearest);
-    run(0.1);
-    expect(cards[nearest]!.scale.x).toBeGreaterThan(before);
+  });
+
+  it.each([
+    ["wide", { clear: 0.38 }],
+    ["tall", { tall: true, width: 390, height: 664, clear: 0.2 }],
+  ])("zooms in on any card, straight on and whole above the form, and back out, %s", (_, size) => {
+    const { box, run } = make(size);
+    run(6);
+    const far = now().camera.position.z;
+    for (const place of [0, 7, 13, 25]) {
+      box.look(place);
+      run(3);
+      const { scene, camera } = now();
+      scene.updateMatrixWorld(true);
+      const card = cardsOf(scene)[place]!;
+      const [top, bottom] = [0.405, -0.405].map((y) => card.localToWorld(new THREE.Vector3(0, y, 0)).project(camera));
+      const [from, to] = [(1 - top!.y) / 2, (1 - bottom!.y) / 2];
+      expect(from, `${place}`).toBeGreaterThan(0);
+      expect(to, `${place}`).toBeLessThan(size.clear * 2);
+      expect(to - from, `${place}`).toBeGreaterThan(size.clear * 2 * 0.8);
+      expect(Math.abs(top!.x)).toBeLessThan(0.02);
+      expect(box.cardUnder(0, size.clear * 2 - 1)).toBe(place);
+    }
+    box.look(undefined);
+    run(4);
+    expect(now().camera.position.z).toBeCloseTo(far, 1);
+  });
+
+  it("does not jump when it starts to look, and draws the card sharper only once", () => {
+    const { box, run } = make();
+    run(6);
+    const before = now().camera.position.clone();
+    const drawnFaces = drawings.length;
+    box.look(3);
+    run(FRAME_S);
+    expect(now().camera.position.distanceTo(before)).toBeLessThan(1);
+    box.look(undefined);
+    box.look(3);
+    expect(drawings.length).toBe(drawnFaces + 1);
   });
 
   it("turns the ring by hand, no faster than the limit either way", () => {

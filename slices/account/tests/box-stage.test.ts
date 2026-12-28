@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FORM_LEAVES_MS, openStage, type Stage } from "../web/box/stage.ts";
 import { fakeCanvas } from "./fake-canvas.ts";
 
-const scene = vi.hoisted(() => ({ resize: vi.fn(), point: vi.fn(), push: vi.fn(), stir: vi.fn(), cardUnder: vi.fn((): number | undefined => undefined), turnOver: vi.fn(), leave: vi.fn(), step: vi.fn(), left: vi.fn(() => false), dispose: vi.fn() }));
+const scene = vi.hoisted(() => ({ resize: vi.fn(), point: vi.fn(), push: vi.fn(), stir: vi.fn(), cardUnder: vi.fn((): number | undefined => undefined), look: vi.fn(), leave: vi.fn(), step: vi.fn(), left: vi.fn(() => false), dispose: vi.fn() }));
 const createScene = vi.hoisted(() => vi.fn((..._: unknown[]) => scene));
 vi.mock("../web/box/scene.ts", () => ({ createScene }));
 
@@ -126,7 +126,7 @@ describe("opening the box behind the form", () => {
     }
   });
 
-  it("picks the card under a tap, but none after a drag or beside the cards", async () => {
+  it("picks the card under a tap or nothing beside the cards, and does not pick after a drag", async () => {
     const { host, onPick } = await open();
     const tap = (from: number, to = from) => {
       host.dispatchEvent(pointer("pointerdown", from, 200));
@@ -134,13 +134,13 @@ describe("opening the box behind the form", () => {
     };
     tap(750);
     expect(scene.cardUnder).toHaveBeenLastCalledWith(0.5, -0.5);
-    expect(onPick).not.toHaveBeenCalled();
+    expect(onPick.mock.calls).toEqual([[undefined]]);
+    onPick.mockClear();
     scene.cardUnder.mockReturnValue(0);
     tap(750, 759);
     expect(onPick).not.toHaveBeenCalled();
     tap(750, 758);
-    expect(onPick.mock.calls).toEqual([[{ place: 0, x: 758, y: 200 }]]);
-    expect(scene.turnOver.mock.calls).toEqual([[0]]);
+    expect(onPick.mock.calls).toEqual([[0]]);
   });
 
   it("shows by the pointer what can be pressed", async () => {
@@ -154,6 +154,13 @@ describe("opening the box behind the form", () => {
     scene.cardUnder.mockReturnValue(undefined);
     host.dispatchEvent(pointer("pointermove", 100));
     expect(host.style.cursor).toBe("");
+  });
+
+  it("looks at a card and away from it", async () => {
+    const { stage } = await open();
+    stage.look(4);
+    stage.look(undefined);
+    expect(scene.look.mock.calls).toEqual([[4], [undefined]]);
   });
 
   it("stirs the ring for a letter", async () => {

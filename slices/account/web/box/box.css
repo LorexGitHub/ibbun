@@ -14,16 +14,17 @@
 
 .box-look { position: absolute; z-index: 2; top: 14px; left: 14px; background: var(--karuta-card); color: var(--karuta-on-card); }
 .box-look:not(:focus-visible) { clip-path: inset(50%); }
-.card-sheet { width: min(680px, calc(100% - 28px)); max-height: calc(100dvh - 20px); margin: auto; padding: 0; overflow: auto; scrollbar-width: none; border: 0; border-top: 8px solid var(--karuta-edge); background: var(--karuta-card); color: var(--karuta-on-card); --color-ink: var(--karuta-on-card); --color-focus: var(--karuta-edge); }
-.card-sheet::backdrop { background: color-mix(in oklab, var(--karuta-lacquer), transparent 35%); }
-.card-sheet-body { display: grid; grid-template-columns: 210px minmax(0, 1fr); align-items: center; gap: 28px; padding: 26px; }
-.card-sheet-card { font-size: 20px; filter: drop-shadow(0 8px 14px color-mix(in oklab, black, transparent 70%)); animation: card-out 420ms var(--ease-out) backwards; }
-.card-sheet-text { display: grid; gap: 12px; font-size: 17px; line-height: 1.5; }
-.card-sheet-text h2 { font: 700 30px / 1.2 var(--font-display); }
-.card-sheet-example { font-size: 22px; font-weight: 600; }
-.card-sheet-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
-.card-sheet-actions .btn:not(.btn--primary) { padding: 0 18px; box-shadow: inset 0 0 0 1.5px currentColor; font-weight: 700; }
-@keyframes card-out { from { translate: calc(var(--from-x) - 50vw) calc(var(--from-y) - 50dvh); scale: 0.4; transform: perspective(900px) rotateY(-180deg); } }
+.box-login > .account-paper { grid-row: 2; grid-column: 1; }
+.box-login[data-near="true"] > .account-paper[inert] { opacity: 0; translate: none; }
+.box-login > .card-sheet { z-index: 2; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 12px 28px; padding-bottom: 14px; animation: ma-fade 350ms 150ms backwards; }
+.box-login > .account-paper.card-sheet > * { grid-column: auto; }
+.card-sheet-part { display: grid; gap: 6px; min-width: 0; font-size: 16px; line-height: 1.45; animation: ma-fade 300ms backwards; }
+.card-sheet h2 { font-size: 24px; }
+.card-sheet-example { font-size: 21px; font-weight: 600; }
+.card-sheet-actions { display: grid; gap: 10px; }
+.still-near { position: absolute; inset: 0; display: grid; place-items: center; container-type: size; }
+.still-near > .grab-card { width: min(62cqh, 80cqw); font-size: 16px; }
+[data-near="true"]:not([data-picture="live"]) .still { opacity: 0; pointer-events: none; }
 
 .box-picture { position: relative; min-height: 0; touch-action: pan-y; }
 .box-picture > canvas { position: fixed; inset: 0; width: 100%; height: 100%; animation: ma-fade 700ms backwards; }
@@ -55,27 +56,24 @@
   .box-login { grid-template-rows: minmax(170px, 1fr) auto; }
   .box-login > .account-paper { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 16px 18px 6px; }
   .box-login h1 { padding: 0; font-size: 23px; }
+  .box-login > .card-sheet { align-self: start; gap: 14px; padding-bottom: 16px; }
+  .card-sheet-actions { grid-template-columns: 1fr 1fr; }
   .box-login .account-form { grid-template-columns: minmax(0, 1fr); gap: 9px; }
   .box-login > .account-paper > .account-links { margin: 0 0 10px; }
   .box-login > .account-paper > .account-links > .btn { width: 100%; }
 }
-@media (max-width: 599px) {
-  .card-sheet-body { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px; }
-  .card-sheet-card { width: min(130px, 22dvh); justify-self: center; font-size: 13px; }
-  .card-sheet-text { gap: 9px; font-size: 16px; }
-  .card-sheet-text h2 { font-size: 25px; }
-}
 @media (max-height: 500px) and (min-width: 600px) {
-  .card-sheet-body { grid-template-columns: 170px minmax(0, 1fr); padding: 14px 20px; }
-  .card-sheet-text { gap: 6px; font-size: 16px; }
-  .card-sheet-text h2 { font-size: 25px; }
   .box-login { grid-template-rows: minmax(110px, 1fr) auto; }
   .box-login > .account-paper { padding: 6px 14px 0; gap: 0 14px; }
   .box-login h1 { font-size: 22px; }
+  .box-login > .card-sheet { gap: 4px 16px; padding-bottom: 6px; }
+  .card-sheet-part { gap: 2px; font-size: 15px; line-height: 1.35; }
+  .card-sheet h2 { font-size: 19px; }
+  .card-sheet-example { font-size: 18px; }
+  .card-sheet-actions { gap: 6px; }
   .box-login .account-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px; gap: 6px 12px; }
   .box-login > .account-paper > .account-links { margin: 4px 0 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .box-login > .account-paper, .still, .still-card { transition: none; }
-  .card-sheet-card { animation: none; }
 }

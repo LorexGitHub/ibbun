@@ -4,13 +4,17 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { INNER } from "./art.ts";
 import { cardAt } from "./cards.ts";
 import { damp, lerp, smooth, swing } from "./easing.ts";
-import { BOX, CARD, cardInRing, LID, LID_REST, LOOK_AT, TALL, WIDE, type Frame } from "./ring.ts";
+import { BOX, CARD, cardInRing, LID, frameOf, LID_REST, LOOK_AT, spinToFront } from "./ring.ts";
 import { artOf, backOf, faceOf, type Paint } from "./textures.ts";
 import { wallOf } from "./wall.ts";
 
 export const LEAVE_S = 1.7;
 const WALL_SHUT_S = 1.12;
 const WALL_AWAY = 5;
+const NEAR_PACE = 4.5;
+const NEAR_FORWARD = 1.2;
+const NEAR_FILLS = 0.86;
+const NEAR_SHARP = 3;
 const RIM = BOX.height + 0.05;
 const LEVEL = -Math.PI / 2;
 
@@ -77,7 +81,15 @@ const cardsOf = (paint: Paint, count: number) => {
   const back = paper(backOf(paint));
   const patterns = Array.from({ length: count }, (_, i) => cardAt(i).pattern);
   const faces = new Map([...new Set(patterns)].map((pattern) => [pattern, paper(faceOf(pattern, paint))]));
-  return patterns.map((pattern) => solid(shape, [side, side, side, side, faces.get(pattern)!, back]));
+  const sharpened = new Set<number>();
+  const sharpen = (place: number) => {
+    const face = faces.get(patterns[place]!)!;
+    if (sharpened.has(face.id)) return;
+    sharpened.add(face.id);
+    face.map!.dispose();
+    face.map = faceOf(patterns[place]!, paint, NEAR_SHARP);
+  };
+  return { cards: patterns.map((pattern) => solid(shape, [side, side, side, side, faces.get(pattern)!, back])), sharpen };
 };
 
 const sunOf = (power: number) => {
@@ -159,7 +171,7 @@ export type BoxScene = {
   push: (speed: number) => void;
   stir: () => void;
   cardUnder: (x: number, y: number) => number | undefined;
-  turnOver: (place: number) => void;
+  look: (place: number | undefined) => void;
   leave: () => void;
   step: (seconds: number) => void;
   left: () => boolean;
@@ -168,7 +180,7 @@ export type BoxScene = {
 
 export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boolean, tall: boolean): BoxScene => {
   const renderer = rendererFor(canvas);
-  const frame: Frame = tall ? TALL : WIDE;
+  const frame = frameOf(tall);
   const power = dark ? NIGHT : DAY;
   const scene = new THREE.Scene();
   const night = new THREE.Color(paint.lacquer);
@@ -178,7 +190,8 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
   scene.environmentIntensity = power.room;
 
   const materials = materialsOf(paint, power.shine, scene.environment);
-  const [box, lid, floor, cards] = [tray(materials), lidOf(materials), floorOf(paint), cardsOf(paint, frame.cards)];
+  const [box, lid, floor] = [tray(materials), lidOf(materials), floorOf(paint)];
+  const { cards, sharpen } = cardsOf(paint, frame.cards);
   const { deep, follow } = reflectionOf([box, lid, ...cards]);
   const lamp = place(new THREE.PointLight("#ffcf86", undefined, 4.5, 1.3), 0, 0.5, 0);
   scene.add(box, lid, floor, ...cards, deep, lamp, new THREE.HemisphereLight("#fff", night, power.sky), sunOf(power.sun), place(new THREE.DirectionalLight("#ffe2b0", 0.9), 5, 4, -7));
@@ -187,6 +200,10 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
   const pointer = { x: 0, y: 0, toX: 0, toY: 0 };
   const boosts = cards.map(() => 0);
   const sight = new THREE.Raycaster();
+  const forward = cards.map(() => 0);
+  const [target, away, close] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  let looked: number | undefined;
+  let near = 0;
   let [clock, spin, speed, next] = [0, 0, 0.16, 0];
   let clear: number;
   let height: number;
@@ -197,9 +214,26 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
     scene.background = null;
   };
 
+  const lookFrom = (seconds: number) => {
+    if (looked !== undefined) {
+      const { x, y, z } = cards[looked]!.position;
+      const depth = Math.hypot(x, z);
+      target.set(0, near < 0.01 ? y : damp(target.y, y, seconds, NEAR_PACE), near < 0.01 ? depth : damp(target.z, depth, seconds, NEAR_PACE));
+    }
+    near = damp(near, looked === undefined ? 0 : 1, seconds, NEAR_PACE);
+    const tallness = (CARD.height * 1.2) / (NEAR_FILLS * 2 * clear);
+    const distance = tallness / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    away.set(pointer.x * 0.9, frame.eye[0] - pointer.y * 0.4, frame.eye[1]);
+    close.set(pointer.x * 0.12, target.y - pointer.y * 0.08, target.z + distance);
+    camera.position.lerpVectors(away, close, near);
+    camera.lookAt(0, lerp(LOOK_AT, target.y, near), lerp(0, target.z, near));
+  };
+
   const rest = (seconds: number) => {
-    speed = damp(speed, 0.16, seconds, 1.1);
-    spin += speed * seconds;
+    if (looked === undefined) {
+      speed = damp(speed, 0.16, seconds, 1.1);
+      spin += speed * seconds;
+    } else spin = damp(spin, spinToFront(looked, frame, spin), seconds, NEAR_PACE);
     const open = swing(clock - 0.35);
     lid.position.set(open * LID_REST.x, lerp(BOX.height + 0.17, LID_REST.y, smooth(open * 1.25 - 0.25)) + Math.sin(open * Math.PI) * 1.5, open * LID_REST.z);
     lid.rotation.z = open * LID.tilt;
@@ -207,13 +241,13 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
     cards.forEach((card, i) => {
       boosts[i] = damp(boosts[i]!, 0, seconds, 2);
       const spot = cardInRing(i, frame, clock, spin, boosts[i]!);
-      card.position.set(spot.x, spot.y, spot.z);
-      card.rotation.set(spot.tip, spot.turn, spot.lean);
+      const out = (forward[i] = damp(forward[i]!, i === looked ? 1 : 0, seconds, NEAR_PACE));
+      card.position.set(spot.x + Math.sin(spot.turn) * out * NEAR_FORWARD, spot.y, spot.z + Math.cos(spot.turn) * out * NEAR_FORWARD);
+      card.rotation.set(spot.tip * (1 - out), spot.turn, spot.lean * (1 - out));
       card.scale.setScalar(spot.scale);
       card.visible = spot.out;
     });
-    camera.position.set(pointer.x * 0.9, frame.eye[0] - pointer.y * 0.4, frame.eye[1]);
-    camera.lookAt(0, LOOK_AT, 0);
+    lookFrom(seconds);
   };
 
   const aim = () => {
@@ -242,7 +276,11 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
       const [hit] = sight.intersectObjects(cards.filter((card) => card.visible), false);
       return hit && cards.findIndex((card) => card === hit.object);
     },
-    turnOver: (place) => (boosts[place] = 1),
+    look: (place) => {
+      looked = place === undefined ? undefined : place % cards.length;
+      speed = 0;
+      if (looked !== undefined) sharpen(looked);
+    },
     leave: () => (out ??= { since: clock, move: wayOut(cards, camera, camera.fov, uncover) }),
     step: (seconds) => {
       clock += seconds;

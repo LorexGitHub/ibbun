@@ -1,5 +1,5 @@
 import { CARDS } from "./cards.ts";
-import type { Picked } from "./CardSheet.tsx";
+import { isTall } from "./ring.ts";
 import { createScene, type BoxScene } from "./scene.ts";
 import { readPaint } from "./textures.ts";
 
@@ -13,7 +13,7 @@ const LONGEST_COUNTED_MS = 250;
 const FEWEST_FRAMES = 15;
 const STILL_A_TAP_PX = 8;
 
-export type Stage = { stir: () => void; leave: (arrive: () => void) => void; close: () => void };
+export type Stage = { stir: () => void; look: (place: number | undefined) => void; leave: (arrive: () => void) => void; close: () => void };
 
 const fontsReady = () =>
   Promise.race([document.fonts.load('600 60px "Klee One"', CARDS.flatMap((card) => card.pattern).join("")), new Promise((done) => setTimeout(done, FONTS_WAIT_MS))]);
@@ -47,7 +47,7 @@ const turnByHand = (scene: Pick<BoxScene, "point" | "push" | "cardUnder">, host:
   for (const end of ["pointerup", "pointercancel"]) addEventListener(end, () => (dragged = undefined), { signal });
 };
 
-const pickByHand = (scene: Pick<BoxScene, "cardUnder" | "turnOver">, host: HTMLElement, signal: AbortSignal, onPick: (picked: Picked) => void) => {
+const pickByHand = (scene: Pick<BoxScene, "cardUnder">, host: HTMLElement, signal: AbortSignal, onPick: (place: number | undefined) => void) => {
   let pressed = { x: 0, y: 0 };
   host.addEventListener("pointerdown", ({ clientX: x, clientY: y }) => (pressed = { x, y }), { signal });
   host.addEventListener(
@@ -55,18 +55,15 @@ const pickByHand = (scene: Pick<BoxScene, "cardUnder" | "turnOver">, host: HTMLE
     (event) => {
       const { clientX: x, clientY: y } = event;
       if (Math.hypot(x - pressed.x, y - pressed.y) > STILL_A_TAP_PX) return;
-      const place = scene.cardUnder(...onScreen(event));
-      if (place === undefined) return;
-      scene.turnOver(place);
-      onPick({ place, x, y });
+      onPick(scene.cardUnder(...onScreen(event)));
     },
     { signal },
   );
 };
 
-export const openStage = async (canvas: HTMLCanvasElement, host: HTMLElement, form: HTMLElement, onPick: (picked: Picked) => void): Promise<Stage> => {
+export const openStage = async (canvas: HTMLCanvasElement, host: HTMLElement, form: HTMLElement, onPick: (place: number | undefined) => void): Promise<Stage> => {
   await fontsReady();
-  const scene = createScene(canvas, readPaint(host), document.documentElement.dataset.mode === "dark", innerHeight > innerWidth);
+  const scene = createScene(canvas, readPaint(host), document.documentElement.dataset.mode === "dark", isTall());
   const listening = new AbortController();
   const { signal } = listening;
   const tooSlow = paceGuard();
@@ -121,6 +118,7 @@ export const openStage = async (canvas: HTMLCanvasElement, host: HTMLElement, fo
 
   return {
     stir: () => scene.stir(),
+    look: (place) => scene.look(place),
     leave: (go) => {
       [at, onward] = ["leaving", go];
       scene.leave();

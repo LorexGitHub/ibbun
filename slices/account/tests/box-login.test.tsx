@@ -10,7 +10,7 @@ import { fakeCanvas } from "./fake-canvas.ts";
 
 configure({ asyncUtilTimeout: 10_000 });
 
-const stage = vi.hoisted(() => ({ stir: vi.fn(), leave: vi.fn(), close: vi.fn() }));
+const stage = vi.hoisted(() => ({ stir: vi.fn(), look: vi.fn(), leave: vi.fn(), close: vi.fn() }));
 const openStage = vi.hoisted(() => vi.fn(async (..._: unknown[]) => stage));
 vi.mock("../web/box/stage.ts", () => ({ openStage }));
 
@@ -154,42 +154,61 @@ describe("logging in at the box", () => {
 
 describe("looking at a card", () => {
   const sheet = () => screen.queryByRole("dialog");
+  const pickInBox = (place?: number) => act(() => (openStage.mock.calls[0]![3] as (place?: number) => void)(place));
 
-  it("opens the card picked in the box with its explanation, and closes it again", async () => {
+  it("zooms in on the picked card, explains it in place of the form, and goes back to the form as it was", async () => {
     open();
     await live();
-    act(() => (openStage.mock.calls[0]![3] as (picked: object) => void)({ place: 0, x: 10, y: 20 }));
-    expect(screen.getByRole("dialog", { name: "while doing" }).textContent).toContain("音楽を聞きながら、勉強します。");
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@b.test" } });
+    pickInBox(0);
+    expect(stage.look).toHaveBeenLastCalledWith(0);
+    expect(screen.getByRole("dialog", { name: "ながら while doing" }).textContent).toContain("音楽を聞きながら、勉強します。");
+    expect(screen.getByLabelText("Email").closest("[inert]")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+    expect(document.querySelector(".still-near")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(sheet()).toBeNull());
-    expect(screen.getByLabelText("Email")).toBeTruthy();
+    expect(sheet()).toBeNull();
+    expect(stage.look).toHaveBeenLastCalledWith(undefined);
+    expect(document.querySelector("[inert]")).toBeNull();
+    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("a@b.test");
   });
 
-  it("opens a card of the still picture too", async () => {
+  it.each([["the same card", 5], ["a place beside the cards", undefined]])("also goes back on a press on %s", async (_, place) => {
+    open();
+    await live();
+    pickInBox(5);
+    expect(sheet()).toBeTruthy();
+    pickInBox(place);
+    expect(sheet()).toBeNull();
+  });
+
+  it("goes back on Escape and on no other key", async () => {
+    open();
+    await live();
+    pickInBox(5);
+    fireEvent.keyDown(window, { key: "a" });
+    expect(sheet()).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(sheet()).toBeNull();
+  });
+
+  it("shows the card large in the still picture", async () => {
     calm(true);
     open();
     await waitFor(() => expect(picture()).toBe("still"));
     fireEvent.click(document.querySelector(".still-part")!);
     expect(sheet()).toBeNull();
     fireEvent.click(document.querySelector('.still-card[data-place="1"] .grab-card')!);
-    expect(screen.getByRole("dialog", { name: "can, be able to" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "ことができます can, be able to" })).toBeTruthy();
+    expect(document.querySelector(".still-near")!.textContent).toBe("ことができます");
   });
 
   it("shows every card from the keyboard, one after the other", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: "Look at the cards" }));
-    expect(screen.getByRole("dialog", { name: "while doing" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "ながら while doing" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Next card" }));
-    expect(screen.getByRole("dialog", { name: "can, be able to" })).toBeTruthy();
-  });
-
-  it("closes on a press beside the sheet, not inside it", async () => {
-    open();
-    fireEvent.click(screen.getByRole("button", { name: "Look at the cards" }));
-    fireEvent.click(screen.getByText("while doing"));
-    expect(sheet()).toBeTruthy();
-    fireEvent.click(sheet()!);
-    await waitFor(() => expect(sheet()).toBeNull());
+    expect(screen.getByRole("dialog", { name: "ことができます can, be able to" })).toBeTruthy();
   });
 });
 

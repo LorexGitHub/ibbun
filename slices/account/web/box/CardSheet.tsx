@@ -1,43 +1,44 @@
-import { useEffect, useRef, type CSSProperties } from "react";
-import { Button, GrabCard } from "@ibbun/ui";
+import { useEffect, useRef } from "react";
+import { Button } from "@ibbun/ui";
 import { cardAt } from "./cards.ts";
 
-export type Picked = { place: number; x: number; y: number };
+type CardSheetProps = { place: number; onNext: () => void; onClose: () => void };
 
-type CardSheetProps = { picked: Picked; onNext: () => void; onClose: () => void };
-
-export const CardSheet = ({ picked: { place, x, y }, onNext, onClose }: CardSheetProps) => {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialog.current!.showModal(), []);
+export const CardSheet = ({ place, onNext, onClose }: CardSheetProps) => {
+  const actions = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement;
+    actions.current!.querySelector("button")!.focus({ preventScroll: true });
+    return () => {
+      if (before instanceof HTMLElement) requestAnimationFrame(() => before.focus({ preventScroll: true }));
+    };
+  }, []);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [onClose]);
   const { pattern, meaning, use, example, english } = cardAt(place);
   return (
-    <dialog
-      ref={dialog}
-      className="card-sheet"
-      aria-labelledby="card-meaning"
-      style={{ "--from-x": `${x}px`, "--from-y": `${y}px` } as CSSProperties}
-      onClose={onClose}
-      onClick={(event) => event.target === event.currentTarget && dialog.current!.close()}
-    >
-      <div className="card-sheet-body">
-        <div key={place} className="card-sheet-card">
-          <GrabCard pattern={pattern.join("")} />
-        </div>
-        <div className="card-sheet-text">
-          <h2 id="card-meaning">{meaning}</h2>
-          <p>{use}</p>
-          <p className="card-sheet-example" lang="ja">
-            {example}
-          </p>
-          <p>{english}</p>
-          <div className="card-sheet-actions">
-            <Button variant="primary" onClick={() => dialog.current!.close()}>
-              Close
-            </Button>
-            <Button onClick={onNext}>Next card</Button>
-          </div>
-        </div>
+    <div className="account-paper card-sheet" role="dialog" aria-labelledby="card-meaning">
+      <div key={`meaning ${place}`} className="card-sheet-part">
+        <h2 id="card-meaning">
+          <span lang="ja">{pattern.join("")}</span> {meaning}
+        </h2>
+        <p>{use}</p>
       </div>
-    </dialog>
+      <div key={`example ${place}`} className="card-sheet-part">
+        <p className="card-sheet-example" lang="ja">
+          {example}
+        </p>
+        <p>{english}</p>
+      </div>
+      <div ref={actions} className="card-sheet-actions">
+        <Button variant="primary" onClick={onClose}>
+          Close
+        </Button>
+        <Button onClick={onNext}>Next card</Button>
+      </div>
+    </div>
   );
 };
