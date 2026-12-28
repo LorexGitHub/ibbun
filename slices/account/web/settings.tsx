@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { Button, TableScreen, ThemePicker, useTrial } from "@ibbun/ui";
+import { Button, DictionaryCredit, TableScreen, ThemePicker, useTrial } from "@ibbun/ui";
 import type { ActiveSession, CurrentLearner } from "@ibbun/learner/client";
 import { useClient } from "./client.ts";
 import { Field, Form, Notice, useOutcome } from "./form.tsx";
@@ -167,6 +167,10 @@ export const Settings = () => {
             <Devices />
           </>
         )}
+        <Paper title="Credits" wide>
+          <DictionaryCredit />
+          <a href="/credits">All sources and licences</a>
+        </Paper>
       </div>
     </TableScreen>
   );

@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test("anyone can open Credits from the footer and see the sources and the level note", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Credits" }).click();
-  await expect(page).toHaveURL(/\/credits$/);
+test("anyone can open Credits and see the sources and the level note", async ({ page }) => {
+  await page.goto("/credits");
   await expect(page.getByRole("heading", { name: "Credits" })).toBeVisible();
   await expect(page.getByRole("link", { name: "JMdict", exact: true }).first()).toBeVisible();
   await expect(page.getByText("JLPT levels are estimates")).toBeVisible();

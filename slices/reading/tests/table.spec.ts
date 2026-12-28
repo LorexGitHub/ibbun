@@ -104,7 +104,7 @@ const problems = async (page: Page) => {
     if (panel && panel.bottom > innerHeight + 1) found.push("the panel is off the screen");
     if (rail && rail.bottom > innerHeight + 1) found.push("the rail is off the screen");
     for (const target of document.querySelectorAll(".karuta-main :is(a, button, select, .btn)")) {
-      if (target.closest(".app-footer, .attribution")) continue;
+      if (target.closest(".attribution")) continue;
       const { width, height } = target.getBoundingClientRect();
       if (width < 44 || height < 44) found.push(`${target.textContent} is ${Math.round(width)}x${Math.round(height)}`);
     }

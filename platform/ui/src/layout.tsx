@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Footer } from "./attribution.tsx";
 import { Doors } from "./doors.tsx";
 
 type Frame = { notice?: ReactNode; nav?: ReactNode; aside?: ReactNode; dock?: ReactNode; shut?: boolean; children: ReactNode };
@@ -16,7 +15,6 @@ export const Layout = ({ notice, nav, aside, dock, shut = false, children }: Fra
           </header>
           {children}
         </main>
-        <Footer />
       </div>
       <Doors shut={shut} />
     </div>

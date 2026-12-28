@@ -6,6 +6,7 @@ const SIZES = [
   { width: 430, height: 800 },
   { width: 780, height: 340 },
   { width: 768, height: 1024 },
+  { width: 1220, height: 560 },
   { width: 1280, height: 800 },
 ];
 

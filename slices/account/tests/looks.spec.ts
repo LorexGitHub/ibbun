@@ -37,14 +37,14 @@ const problems = (page: Page) =>
       if (box instanceof HTMLElement && box.tagName !== "HTML" && box.offsetWidth !== box.clientWidth) found.push(`${box.className} shows a scrollbar`);
     }
     for (const text of document.querySelectorAll(".karuta :is(h1, h2, h3, p, label, .btn, a, li)")) {
-      if (text.closest(".still, .app-footer")) continue;
+      if (text.closest(".still")) continue;
       const { left, right } = text.getBoundingClientRect();
       if (text.scrollWidth > text.clientWidth + 2 && getComputedStyle(text).display !== "inline") found.push(`cut across: ${text.textContent}`);
       if (left < -1 || right > wide + 1) found.push(`off the screen: ${text.textContent}`);
     }
     for (const line of document.querySelectorAll(".reading-ja")) if (line.scrollHeight > line.clientHeight + 2) found.push(`cut down: ${line.textContent}`);
     for (const target of document.querySelectorAll(".karuta :is(button, a, .segments label, .switch, .input)")) {
-      if (target.closest(".app-footer") || target.getClientRects().length === 0) continue;
+      if (target.closest(".dictionary-credit") || target.getClientRects().length === 0) continue;
       const { width, height } = target.getBoundingClientRect();
       if (width < 43.9 || height < 43.9) found.push(`${target.textContent || target.className} is ${Math.round(width)}x${Math.round(height)}`);
     }

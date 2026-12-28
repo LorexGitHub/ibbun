@@ -140,7 +140,7 @@ const faint = (page: Page) =>
       return (a! + 0.05) / (b! + 0.05);
     };
     const found: string[] = [];
-    for (const el of document.querySelectorAll(".karuta-bar *, .mat-screen *, .rail *, .app-footer *")) {
+    for (const el of document.querySelectorAll(".karuta-bar *, .mat-screen *, .rail *")) {
       const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
       if (!own || !el.checkVisibility() || el.closest("[data-down] .cram-front")) continue;
       const at = ratio(getComputedStyle(el).color, el);
