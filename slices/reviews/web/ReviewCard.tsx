@@ -143,12 +143,11 @@ const After = ({ prompt, preferences, a, answered, flag, leaving, onNext }: Done
 };
 
 const Before = ({ prompt, preferences, a, typing }: { prompt: ReviewPrompt; preferences: Preferences; a: Answering; typing: boolean }) => {
-  const { resting, beside } = useHome();
+  const { beside } = useHome();
   return (
     <>
       {typing && <Typed prompt={prompt} a={a} convertRomaji={preferences.convertRomaji} />}
       {a.failed && <p role="alert">{a.failed}</p>}
-      {!typing && !resting && <p className="review-ask">Take the card that fits.</p>}
       <Helps prompt={prompt} preferences={preferences} a={a} />
       {beside && <div className="review-beside">{beside}</div>}
     </>

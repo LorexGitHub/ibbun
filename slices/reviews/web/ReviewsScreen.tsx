@@ -38,12 +38,7 @@ const Ghosts = ({ load, submit, onFinish }: { load: () => Promise<DueResponse>; 
     );
   }, [load]);
   if (!ghosts) return <div className="mat-screen" />;
-  const title = (
-    <>
-      <h2>Ghosts</h2>
-      <p>Missed in an earlier session. These do not change your Mastery.</p>
-    </>
-  );
+  const title = <h2>Ghosts</h2>;
   return <Run prompts={ghosts.reviews} preferences={ghosts.preferences} submit={asKind(submit, "ghost")} title={title} onFinish={onFinish} />;
 };
 

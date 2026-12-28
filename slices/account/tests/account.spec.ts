@@ -35,7 +35,7 @@ test.describe("a visitor", () => {
     await expect(page).not.toHaveURL(/\/login/);
   });
 
-  test("meets the sign-up form before the box of cards first and can turn the trial down", async ({ page }) => {
+  test("meets the sign-up form before the box of cards first", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator(".box-login")).toHaveAttribute("data-picture", /live|still/);
     await expect(page.getByRole("button", { name: "Where to?" })).toHaveCount(0);
@@ -43,23 +43,16 @@ test.describe("a visitor", () => {
     await page.mouse.wheel(0, 2000);
     await expect(page.getByRole("heading", { name: "Read", exact: true })).toBeInViewport();
     await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
-    await page.getByRole("button", { name: "Try the whole app" }).click();
-    await expect(page.getByRole("dialog")).toContainText("Nothing you do is saved");
-    await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await expect(page.getByRole("complementary", { name: "Trial" })).toBeHidden();
-    await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
   });
 
   test("tries the whole app without one call to the server, and loses it on reload", async ({ page }) => {
     await page.goto("/signup");
-    await page.getByRole("button", { name: "Try the whole app" }).click();
     await page.waitForLoadState("networkidle");
     const calls: string[] = [];
     page.on("request", (request) => {
       if (new URL(request.url()).pathname.startsWith("/api/")) calls.push(`${request.method()} ${request.url()}`);
     });
-    await page.getByRole("button", { name: "Try without saving" }).click();
+    await page.getByRole("button", { name: "Try the whole app" }).click();
     const notice = page.getByRole("complementary", { name: "Trial" });
     await expect(notice).toContainText("Nothing is saved");
 

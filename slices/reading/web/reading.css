@@ -3,7 +3,7 @@
 .reading :is(h1, h2, p) { margin: 0; }
 .reading h1 { font: 700 30px / 1.2 var(--font-display); }
 .reading h2 { font: 700 20px / 1.3 var(--font-display); }
-.reading-practice { display: inline-flex; align-items: center; grid-area: 1 / 2 / span 2; min-height: 44px; color: inherit; font-weight: 700; text-underline-offset: 4px; }
+.reading-practice { display: inline-flex; align-items: center; grid-area: 1 / 2; min-height: 44px; color: inherit; font-weight: 700; text-underline-offset: 4px; }
 .reading > section { display: grid; gap: 12px; }
 
 .story-lead { display: grid; grid-template-columns: 1.5fr 1fr; box-sizing: border-box; width: 100%; max-width: 980px; border: 9px solid var(--karuta-edge); background: var(--karuta-card); color: var(--karuta-on-card); box-shadow: var(--karuta-shadow); text-decoration: none; }

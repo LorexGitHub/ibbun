@@ -19,7 +19,6 @@ export const Lead = z.strictObject({ opening: z.string() });
 export type Lead = z.infer<typeof Lead>;
 
 export const EpisodeLists = z.strictObject({
-  every: z.number().int().positive(),
   lead: Lead.nullable(),
   unread: z.array(LevelledEpisode),
   levels: z.array(z.strictObject({ level: TextLevel, episodes: z.array(Episode) })),

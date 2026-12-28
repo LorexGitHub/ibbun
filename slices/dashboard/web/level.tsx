@@ -72,7 +72,6 @@ const Page = ({ children }: { children: ReactNode }) => (
       <header>
         <h1 id="way-title">Your way up</h1>
         <Link to="/browse">Back to your cards</Link>
-        <p>Five boxes, from N5 to N1.</p>
       </header>
       {children}
     </section>

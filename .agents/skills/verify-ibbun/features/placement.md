@@ -4,7 +4,7 @@ A logged-in Learner opens Placement from Cards, picks a JLPT Level and chooses t
 
 ## Sub-features
 
-- `placement-shelf` is `list "N5 cards"`: a card for each Grammar Point of the level that is not Known, with its meaning printed below. The button's name is the point's title and meaning. A chosen card is pressed: it lifts, leans and gets a gold edge. Known points are not on the shelf. No Examples are shown.
+- `placement-shelf` is `list "N5 cards"`: a card for each Grammar Point of the level that is not Known, with its meaning in short printed below (the translations quoted in it, else without "Used to express"), cut after two lines; the whole of it is the `title`. The button's name is the point's title and meaning. A chosen card is pressed: it lifts, leans and gets a gold edge. Known points are not on the shelf. No Examples are shown.
 - `placement-dock` is the panel at the bottom: the last eight chosen cards in small (three on a phone), `status` "2 chosen" or "Nothing chosen yet", and "Mark as Known", off while nothing is chosen. A card the Learner presses flies into it (620 ms).
 - `placement-all` is the button "I know all of these": it chooses every card on the shelf, and lets them all go on a second press. It is absent when the shelf is empty.
 - `placement-level` is `group "JLPT Level"`, N5 to N1. `?level=n4` in the address picks the level to start with; the header's "Level filter" does not show here. A level with no content says "No N1 cards yet.", one that is wholly Known "Every N5 card is already in your box.".

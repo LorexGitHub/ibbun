@@ -483,7 +483,6 @@ describe("EpisodeList", () => {
   const B2 = "00000000-0000-7000-8000-0000000000b2";
   const B3 = "00000000-0000-7000-8000-0000000000b3";
   const lists: EpisodeLists = {
-    every: 3,
     lead: { opening: "公園で友だちを待ちました。" },
     unread: [
       { id: U1, episode: 3, title: "公園", at: "2026-02-04T10:00:00Z", level: "N5" },
@@ -500,7 +499,7 @@ describe("EpisodeList", () => {
       { level: "unlevelled", episodes: [{ id: B2, episode: 1, title: "旅", at: "2026-02-02T10:00:00Z" }] },
     ],
   };
-  const none: EpisodeLists = { every: 3, lead: null, unread: [], levels: [] };
+  const none: EpisodeLists = { lead: null, unread: [], levels: [] };
   const waiting = vi.fn();
   beforeEach(() => waiting.mockClear());
   const show = (value: EpisodeLists, counted = true) =>
@@ -519,17 +518,6 @@ describe("EpisodeList", () => {
     expect(lead()!.getAttribute("href")).toBe(`/reading/texts/${U1}`);
     expect(within(lead()!).getByText("公園で友だちを待ちました。").lang).toBe("ja");
     expect(within(lead()!).getByText("公園").lang).toBe("ja");
-  });
-
-  it("says after how many Learn batches a new story comes", () => {
-    show(lists);
-    expect(screen.getByText("A new one comes after every 3 Learn batches.")).toBeTruthy();
-    cleanup();
-    show({ ...lists, every: 1 });
-    expect(screen.getByText("A new one comes after every Learn batch.")).toBeTruthy();
-    cleanup();
-    show(none);
-    expect(screen.queryByText(/A new one comes/)).toBeNull();
   });
 
   it("leads with nothing without both a story and its opening", () => {
@@ -564,7 +552,7 @@ describe("EpisodeList", () => {
   });
 
   it("has only stories to read again when everything is read", () => {
-    show({ every: 3, lead: null, unread: [], levels: lists.levels });
+    show({ lead: null, unread: [], levels: lists.levels });
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Read them again"]);
     expect(screen.queryByText(/No stories yet/)).toBeNull();
   });

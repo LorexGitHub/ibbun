@@ -42,7 +42,7 @@ type Turning = { down: boolean; onTurn: () => void };
 
 const Before = ({ question, a, down, onTurn }: { question: Question; a: Answering } & Turning) => (
   <>
-    {down ? <Typed question={question} a={a} /> : <p className="cram-ask">Take the card that fits.</p>}
+    {down && <Typed question={question} a={a} />}
     {a.note && <p role="alert">{a.note}</p>}
     <div className="cram-more">
       {question.hint && !a.hintOpen && <Button onClick={a.openHint}>Hint</Button>}

@@ -40,6 +40,7 @@ describe("parseHanabira", () => {
     expect(japaneseTitle("ないではおかない (~ nai de wa okanai)")).toBe("ないではおかない");
     expect(japaneseTitle("A。しかし、～B。（A. Shikashi）")).toBe("A。しかし、～B。");
     expect(japaneseTitle("（は）〜だ")).toBe("（は）〜だ");
+    expect(japaneseTitle("い-Adjective: Negative Polite Form")).toBe("い-Adjective くないです");
   });
 
   it("skips empty formation slots", () => {

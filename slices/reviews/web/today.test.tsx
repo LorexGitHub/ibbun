@@ -50,31 +50,20 @@ const today = (reviews: ReviewPrompt[], load?: () => Promise<DueResponse>) => {
 };
 const press = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
 
-const ASK = "Take the card that fits.";
-
-describe("what the Learner is asked to do", () => {
-  it("is said once the session runs, not on Today", async () => {
+describe("the cards on the mat", () => {
+  it("leave nothing beside them once the session runs", async () => {
     today([prompt("a"), prompt("b")]);
-    await screen.findByRole("button", { name: "より" });
-    expect(screen.queryByText(ASK)).toBeNull();
     await press("より");
     await press("Next");
-    expect(await screen.findByText(ASK)).toBeTruthy();
+    await screen.findByRole("button", { name: "より" });
     expect(document.querySelector(".review-beside")).toBeNull();
+    expect(document.querySelector(".mat-screen")!.textContent).not.toContain("null");
   });
 
-  it("is in the field instead when the Learner types", async () => {
-    today([prompt("a", "type")]);
-    const field = await screen.findByPlaceholderText("Type it: you know this one");
-    fireEvent.focus(field);
-    expect(screen.queryByText(ASK)).toBeNull();
-  });
-
-  it("is to type the missing part when the Learner turned the cards down", async () => {
+  it("leave a field for the missing part when turned down", async () => {
     today([prompt("a")]);
     await press("Cards down");
     expect(screen.getByPlaceholderText("Type the missing part")).toBeTruthy();
-    expect(screen.queryByText(ASK)).toBeNull();
   });
 });
 

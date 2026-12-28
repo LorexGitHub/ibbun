@@ -47,8 +47,6 @@ const NoStories = () => (
   </State>
 );
 
-const cadenceOf = (every: number) => `A new one comes after every ${every === 1 ? "Learn batch" : `${every} Learn batches`}.`;
-
 const Listed = ({ lists: { lead, unread, levels } }: { lists: EpisodeLists }) => {
   const [first, ...rest] = unread;
   const read = levels.flatMap(({ level, episodes }) => episodes.map((episode) => ({ ...episode, level })));
@@ -63,7 +61,7 @@ const Listed = ({ lists: { lead, unread, levels } }: { lists: EpisodeLists }) =>
 
 export const EpisodeList = ({ lists, counted }: { lists: EpisodeLists; counted: boolean }) => {
   const { waiting } = useHome();
-  const { every, unread, levels } = lists;
+  const { unread, levels } = lists;
   const empty = unread.length + levels.length === 0;
   useEffect(() => {
     if (counted) waiting({ "/reading": unread.length });
@@ -73,7 +71,6 @@ export const EpisodeList = ({ lists, counted }: { lists: EpisodeLists; counted: 
       <section aria-labelledby="reading-title" className="reading">
         <header>
           <h1 id="reading-title">Stories written from your cards</h1>
-          {!empty && <p>{cadenceOf(every)}</p>}
           <Link className="reading-practice" to="/reading/practice">
             Practice Texts
           </Link>

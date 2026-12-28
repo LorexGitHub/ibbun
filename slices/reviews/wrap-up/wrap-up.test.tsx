@@ -98,7 +98,6 @@ describe("a review session with a miss", () => {
     await answerWith("水");
     await next();
     await screen.findByRole("heading", { name: "Ghosts" });
-    expect(screen.getByText(/do not change your Mastery/)).toBeTruthy();
     await answerWith("水");
     await next();
     await screen.findByText("Reviews done");

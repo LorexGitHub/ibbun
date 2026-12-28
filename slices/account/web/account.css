@@ -55,10 +55,6 @@
 .box-login h1 { font: 700 32px / 1.2 var(--font-display); }
 .box-login .btn { justify-self: stretch; }
 .try-showcase { display: grid; gap: 8px; }
-.try-dialog { width: min(620px, calc(100% - 28px)); max-height: 80dvh; margin: auto; padding: 22px; overflow: auto; border: 8px solid var(--karuta-edge); background: var(--karuta-card); color: var(--karuta-on-card); }
-.try-dialog[open] { display: grid; gap: 16px; }
-.try-dialog::backdrop { background: color-mix(in oklab, var(--karuta-lacquer), transparent 35%); }
-.try-dialog .account-links { gap: 12px; }
 
 .settings > .account-paper, .settings-title { animation: ma-rise 480ms var(--ease-out) backwards; --rise: 26px; }
 

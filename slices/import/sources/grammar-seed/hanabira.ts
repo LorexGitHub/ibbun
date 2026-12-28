@@ -22,7 +22,13 @@ export type HanabiraPoint = {
   examples: { text: string; translationEn: string }[];
 };
 
-export const japaneseTitle = (title: string): string => title.replace(/\s*[(（][^()（）]*[)）]\s*$/, "").trim();
+// why: hanabira names this one point in English only, so its card would have nothing in Japanese to print.
+const ENGLISH_TITLES: Record<string, string> = { "い-Adjective: Negative Polite Form": "い-Adjective くないです" };
+
+export const japaneseTitle = (title: string): string => {
+  const bare = title.replace(/\s*[(（][^()（）]*[)）]\s*$/, "").trim();
+  return ENGLISH_TITLES[bare] || bare;
+};
 
 const slots = (formation: string): string[] =>
   formation
