@@ -5,7 +5,7 @@ import { createDb, type Db } from "@ibbun/db";
 import { startTestPostgres, type TestPostgres } from "@ibbun/db/testing";
 import { createContentGraph, type ContentGraph, type Credit } from "./index.ts";
 import { createFakeAuthoring, createFakeContentGraph, emptyGraph, migrateContentGraph, seedContentGraph, type Graph, type Licence } from "./testing.ts";
-import { licensing, parseLicence, recordProvenance } from "./licensing.ts";
+import { creditsOf, licensing, parseLicence, recordProvenance } from "./licensing.ts";
 
 const licensedGraph = () => {
   let n = 0;
@@ -130,6 +130,15 @@ const contract = (make: () => Promise<ContentGraph>) => {
     const [example] = (await cg.studyItem(g.ids.point))!.examples;
     expect(example?.attribution).toEqual([tatoeba]);
     expect(example?.sentence.attribution).toEqual([tatoeba]);
+  });
+
+  it.each([
+    ["kanjidic", "KANJIDIC2"],
+    ["yomitan", "yomitan-jlpt-vocab (stephenmk)"],
+  ])("shows the live version of an applied %s Import Run", (dataset, name) => {
+    const appliedAt = new Date("2026-12-27T00:00:00Z");
+    const credits = creditsOf({ importRun: [{ id: "r", dataset, upstreamVersion: "v1", checksum: "x", status: "applied", counts: {}, appliedAt }] });
+    expect(credits.find((c) => c.name === name)).toMatchObject({ version: "v1", appliedAt });
   });
 
   it("lists every source with its licence, link and live version, and no credit for a voice, KanjiVG, UniDic or ja Wiktionary", async () => {
