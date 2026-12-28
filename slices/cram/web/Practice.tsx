@@ -13,9 +13,8 @@ const useAsked = (client: CramClient) => {
   const asked = useRef(new Map<StudyItemId, Promise<Result<Question>>>());
   return {
     ask: ({ id }: Choice) => {
-      const answer = asked.current.get(id) ?? client.question(id);
-      asked.current.set(id, answer);
-      return answer;
+      if (!asked.current.has(id)) asked.current.set(id, client.question(id));
+      return asked.current.get(id)!;
     },
     forget: ({ id }: Choice) => void asked.current.delete(id),
   };
@@ -23,26 +22,23 @@ const useAsked = (client: CramClient) => {
 
 const useQuestion = (items: Choice[], at: number, client: CramClient, onNone: (item: Choice) => void) => {
   const { ask, forget } = useAsked(client);
-  const [tries, setTries] = useState(0);
+  const [attempt, setAttempt] = useState({});
   const [reply, setReply] = useState<Reply | null>(null);
 
   useEffect(() => {
     const [item, following] = items.slice(at);
     if (!item) return;
-    let current = true;
     void ask(item).then((result) => {
-      if (!current) return;
       if (!result.ok && result.status === 404) return onNone(item);
       if (!result.ok) forget(item);
       setReply({ at, result });
     });
     if (following) void ask(following);
-    return () => void (current = false);
-  }, [at, tries]);
+  }, [at, attempt]);
 
   const retry = () => {
     setReply(null);
-    setTries((n) => n + 1);
+    setAttempt({});
   };
   return { result: reply?.at === at ? reply.result : null, retry };
 };

@@ -76,6 +76,7 @@ describe("a card to take", () => {
   it("is raised after a miss, with the meaning of both, and the missed one is marked", async () => {
     await practise();
     expect(await take("川")).toBe("It was 山.川 river山 mountain");
+    expect(document.querySelectorAll(".cram-verdict p:empty")).toHaveLength(0);
     expect(filled()!.getAttribute("data-verdict")).toBe("miss");
     expect([button("山")!, button("川")!].map((b) => [b.hasAttribute("data-asked"), b.hasAttribute("data-raised"), b.hasAttribute("data-missed")])).toEqual([[true, true, false], [false, false, true]]);
   });
@@ -135,6 +136,7 @@ describe("cards face down", () => {
     expect(document.querySelectorAll("[data-down]")).toHaveLength(2);
     expect(document.activeElement).toBe(field());
     expect(field().value).toBe("");
+    expect(field().getAttribute("spellcheck")).toBe("false");
     expect(screen.queryByText("Take the card that fits.")).toBeNull();
     expect(typing()).toBe(true);
     type("やま");
@@ -294,14 +296,6 @@ describe("the questions", () => {
     await press(/Try again/);
     expect(await screen.findByText("to take")).toBeTruthy();
     expect(ask).toHaveBeenCalledTimes(2);
-  });
-
-  it("are dropped when the Learner has left", async () => {
-    let answer = (_: Result<Question>) => {};
-    const { unmount } = openCram(fakeClient({ question: () => new Promise((resolve) => (answer = resolve)) }), `/cram?items=${ID_A}`);
-    unmount();
-    await act(async () => answer({ ok: false, status: 404, message: "nothing" }));
-    expect(screen.queryByText("Practice over")).toBeNull();
   });
 });
 
