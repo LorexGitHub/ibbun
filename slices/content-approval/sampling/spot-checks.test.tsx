@@ -48,6 +48,11 @@ describe("spot-checks screen", () => {
     expect(html).toContain(">Approve<");
   });
 
+  it("marks only a paused kind as paused", () => {
+    expect(render({ kinds: [kind({ paused: true })] })).toContain('<p data-paused="true">Auto-approval paused</p>');
+    expect(render()).toContain("<p>Auto-approving</p>");
+  });
+
   it("leaves Auto-approval out when there is no kind to show", () => {
     expect(render()).toContain("Auto-approval</h2>");
     expect(render({ kinds: [] })).not.toContain("Auto-approval</h2>");
