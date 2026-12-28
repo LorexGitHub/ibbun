@@ -43,7 +43,7 @@ const Way = ({ step, here }: { step: LevelStep; here: boolean }) => {
     const stop = () => seen.disconnect();
     // why: the rail and the fonts arrive after the first paint, and each can push the box out of view again.
     seen.observe(box.current!);
-    for (const act of LEARNER_ACTS) window.addEventListener(act, stop, { passive: true });
+    for (const act of LEARNER_ACTS) window.addEventListener(act, stop);
     return () => {
       stop();
       for (const act of LEARNER_ACTS) window.removeEventListener(act, stop);
