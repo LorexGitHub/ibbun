@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { INNER, patternAt } from "./art.ts";
+import { INNER } from "./art.ts";
+import { cardAt } from "./cards.ts";
 import { damp, lerp, smooth, swing } from "./easing.ts";
 import { BOX, CARD, cardInRing, LID, LID_REST, LOOK_AT, TALL, WIDE, type Frame } from "./ring.ts";
 import { artOf, backOf, faceOf, type Paint } from "./textures.ts";
@@ -74,7 +75,7 @@ const cardsOf = (paint: Paint, count: number) => {
   const paper = (map: THREE.Texture) => new THREE.MeshStandardMaterial({ map, roughness: 0.75, envMapIntensity: 0.35 });
   const side = new THREE.MeshStandardMaterial({ color: paint.edge, roughness: 0.85, envMapIntensity: 0.35 });
   const back = paper(backOf(paint));
-  const patterns = Array.from({ length: count }, (_, i) => patternAt(i));
+  const patterns = Array.from({ length: count }, (_, i) => cardAt(i).pattern);
   const faces = new Map([...new Set(patterns)].map((pattern) => [pattern, paper(faceOf(pattern, paint))]));
   return patterns.map((pattern) => solid(shape, [side, side, side, side, faces.get(pattern)!, back]));
 };
@@ -157,6 +158,8 @@ export type BoxScene = {
   point: (x: number, y: number) => void;
   push: (speed: number) => void;
   stir: () => void;
+  cardUnder: (x: number, y: number) => number | undefined;
+  turnOver: (place: number) => void;
   leave: () => void;
   step: (seconds: number) => void;
   left: () => boolean;
@@ -183,6 +186,7 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
   const camera = new THREE.PerspectiveCamera(frame.fov, undefined, 0.1, 80);
   const pointer = { x: 0, y: 0, toX: 0, toY: 0 };
   const boosts = cards.map(() => 0);
+  const sight = new THREE.Raycaster();
   let [clock, spin, speed, next] = [0, 0, 0.16, 0];
   let clear: number;
   let height: number;
@@ -233,6 +237,12 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
       boosts[next] = 1;
       speed = Math.min(1.1, speed + 0.2);
     },
+    cardUnder: (x, y) => {
+      sight.setFromCamera(new THREE.Vector2(x, -y), camera);
+      const [hit] = sight.intersectObjects(cards.filter((card) => card.visible), false);
+      return hit && cards.findIndex((card) => card === hit.object);
+    },
+    turnOver: (place) => (boosts[place] = 1),
     leave: () => (out ??= { since: clock, move: wayOut(cards, camera, camera.fov, uncover) }),
     step: (seconds) => {
       clock += seconds;

@@ -152,6 +152,47 @@ describe("logging in at the box", () => {
   });
 });
 
+describe("looking at a card", () => {
+  const sheet = () => screen.queryByRole("dialog");
+
+  it("opens the card picked in the box with its explanation, and closes it again", async () => {
+    open();
+    await live();
+    act(() => (openStage.mock.calls[0]![3] as (picked: object) => void)({ place: 0, x: 10, y: 20 }));
+    expect(screen.getByRole("dialog", { name: "while doing" }).textContent).toContain("音楽を聞きながら、勉強します。");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(sheet()).toBeNull());
+    expect(screen.getByLabelText("Email")).toBeTruthy();
+  });
+
+  it("opens a card of the still picture too", async () => {
+    calm(true);
+    open();
+    await waitFor(() => expect(picture()).toBe("still"));
+    fireEvent.click(document.querySelector(".still-part")!);
+    expect(sheet()).toBeNull();
+    fireEvent.click(document.querySelector('.still-card[data-place="1"] .grab-card')!);
+    expect(screen.getByRole("dialog", { name: "can, be able to" })).toBeTruthy();
+  });
+
+  it("shows every card from the keyboard, one after the other", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Look at the cards" }));
+    expect(screen.getByRole("dialog", { name: "while doing" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next card" }));
+    expect(screen.getByRole("dialog", { name: "can, be able to" })).toBeTruthy();
+  });
+
+  it("closes on a press beside the sheet, not inside it", async () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Look at the cards" }));
+    fireEvent.click(screen.getByText("while doing"));
+    expect(sheet()).toBeTruthy();
+    fireEvent.click(sheet()!);
+    await waitFor(() => expect(sheet()).toBeNull());
+  });
+});
+
 describe("the still picture", () => {
   it("is the same box and ring, drawn with the look's own colours", () => {
     const { container } = render(<Still />);

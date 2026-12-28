@@ -1,9 +1,10 @@
-import { useState, type ChangeEvent, type ComponentType } from "react";
+import { useState, type ChangeEvent, type ComponentType, type MouseEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button, TableScreen } from "@ibbun/ui";
 import { isShowcase } from "@ibbun/shared";
 import { useClient } from "./client.ts";
 import { Field, Form, Gate, Notice, useOutcome } from "./form.tsx";
+import { CardSheet, type Picked } from "./box/CardSheet.tsx";
 import { Still } from "./box/Still.tsx";
 import "./box/box.css";
 import { useBox } from "./box/use-box.ts";
@@ -85,7 +86,8 @@ export const Login = () => {
   const { outcome, run } = useOutcome();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { host, form, picture, stir, leave } = useBox();
+  const [picked, setPicked] = useState<Picked>();
+  const { host, form, picture, stir, leave } = useBox(setPicked);
   const [leaving, setLeaving] = useState(false);
   const enter = (to: string) => {
     setLeaving(true);
@@ -98,9 +100,17 @@ export const Login = () => {
     keep(event.target.value);
     stir();
   };
+  const pickStill = ({ target, clientX: x, clientY: y }: MouseEvent) => {
+    const card = picture === "still" && (target as Element).closest<HTMLElement>(".still-card");
+    if (card) setPicked({ place: Number(card.dataset.place), x, y });
+  };
   return (
     <section className="box-login" data-picture={picture}>
-      <div ref={host} className="box-picture" aria-hidden="true">
+      <button type="button" className="btn box-look" onClick={() => setPicked({ place: 0, x: innerWidth / 2, y: 0 })}>
+        Look at the cards
+      </button>
+      {picked && <CardSheet picked={picked} onNext={() => setPicked({ ...picked, place: picked.place + 1 })} onClose={() => setPicked(undefined)} />}
+      <div ref={host} className="box-picture" aria-hidden="true" onClick={pickStill}>
         <Still />
       </div>
       <div ref={form} className="account-paper" inert={leaving}>

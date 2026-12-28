@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { Picked } from "./CardSheet.tsx";
 import type { Stage } from "./stage.ts";
 
 export type Picture = "loading" | "still" | "live";
@@ -26,7 +27,7 @@ const canvasThatDraws = () => {
   return context && !DRAWN_BY_THE_PROCESSOR.test(rendererOf(context)) ? canvas : undefined;
 };
 
-export const useBox = () => {
+export const useBox = (onPick: (picked: Picked) => void) => {
   const host = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage>(undefined);
@@ -50,7 +51,7 @@ export const useBox = () => {
       stage.current = undefined;
       giveUp();
     });
-    void import("./stage.ts").then(({ openStage }) => openStage(canvas, behind, front)).then(show).catch(giveUp);
+    void import("./stage.ts").then(({ openStage }) => openStage(canvas, behind, front, onPick)).then(show).catch(giveUp);
     return () => {
       here = false;
       stage.current?.close();

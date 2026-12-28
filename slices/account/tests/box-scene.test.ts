@@ -155,6 +155,23 @@ describe("a Learner at the form", () => {
     expect(first().slice(0, 2)).toMatchSnapshot();
   });
 
+  it("knows the nearest card under a point, and turns it over", () => {
+    const { box, run } = make();
+    expect(box.cardUnder(0, 0)).toBeUndefined();
+    run(5);
+    const { scene, camera } = now();
+    scene.updateMatrixWorld(true);
+    const cards = cardsOf(scene);
+    const nearest = cards.reduce((best, card, i) => (card.position.z > cards[best]!.position.z ? i : best), 0);
+    const { x, y } = cards[nearest]!.position.clone().project(camera);
+    expect(box.cardUnder(x, -y)).toBe(nearest);
+    expect(box.cardUnder(-0.99, 0.99)).toBeUndefined();
+    const { x: before } = cards[nearest]!.scale;
+    box.turnOver(nearest);
+    run(0.1);
+    expect(cards[nearest]!.scale.x).toBeGreaterThan(before);
+  });
+
   it("turns the ring by hand, no faster than the limit either way", () => {
     const after = (speed: number) => {
       const { box, run } = make();

@@ -1,14 +1,5 @@
 export const INNER = "#a32a1c";
 
-export const PATTERNS = [
-  ["ながら"], ["まで"], ["より"], ["たい"], ["ています"], ["てください"], ["てもいい", "ですか"], ["ことが", "できます"],
-  ["ので"], ["たことが", "あります"], ["つもり", "です"], ["前に"], ["ほしい"], ["しか"], ["ましょう"], ["がいます"],
-  ["後で"], ["ませんか"], ["は"], ["を"], ["から"], ["が"], ["や"], ["でしょう"],
-  ["だけ"], ["てから"], ["なければ", "なりません"], ["ては", "いけません"], ["たり", "たり"], ["すぎます"], ["なります"], ["とき"],
-] as const;
-
-export const patternAt = (place: number) => PATTERNS[(place * 7) % PATTERNS.length]!;
-
 export const ART = { width: 1024, height: 512 };
 
 type Stroke = { d: string; line?: number; fill?: "gold" | "edge" };

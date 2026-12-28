@@ -132,6 +132,34 @@ test("nothing moves on the account's screens under reduced motion", async ({ pag
   }
 });
 
+for (const viewport of [{ width: 360, height: 560 }, { width: 390, height: 664 }, { width: 780, height: 340 }, { width: 1280, height: 800 }]) {
+  test(`every card of the box fits its sheet at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Look at the cards" }).press("Enter");
+    const sheet = page.locator(".card-sheet");
+    for (let card = 0; card < 32; card++) {
+      await expect(sheet).toBeInViewport({ ratio: 1 });
+      const hidden = await sheet.evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
+      expect(hidden, (await sheet.getByRole("heading").textContent())!).toEqual([0, 0]);
+      await sheet.getByRole("button", { name: "Next card" }).click();
+    }
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  });
+}
+
+test("a press on a card of the still picture opens it, and Close brings the form back", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+  await page.locator('.still-wide .still-card[data-place="13"]').click();
+  await expect(page.locator(".card-sheet")).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.locator(".card-sheet")).toHaveCount(0);
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
+
 test("no other screen asks for the 3D part", async ({ page }) => {
   const asked = askedFor3d(page);
   for (const path of ["/", "/signup", "/forgot-password", "/credits"]) {

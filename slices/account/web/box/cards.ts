@@ -1,0 +1,38 @@
+export type BoxCard = { pattern: readonly string[]; meaning: string; use: string; example: string; english: string };
+
+export const CARDS: readonly BoxCard[] = [
+  { pattern: ["ながら"], meaning: "while doing", use: "One person does two things at the same time. It follows the ます form without ます.", example: "音楽を聞きながら、勉強します。", english: "I study while listening to music." },
+  { pattern: ["まで"], meaning: "until, as far as", use: "The point where something stops, in time or in place.", example: "駅まで歩きます。", english: "I walk as far as the station." },
+  { pattern: ["より"], meaning: "than", use: "Comes after the thing you compare against.", example: "電車はバスより速いです。", english: "The train is faster than the bus." },
+  { pattern: ["たい"], meaning: "want to do", use: "Says what you want to do. It follows the ます form without ます.", example: "日本へ行きたいです。", english: "I want to go to Japan." },
+  { pattern: ["ています"], meaning: "be doing", use: "Something is going on now, or a state continues. It is the て form with います.", example: "妹は本を読んでいます。", english: "My little sister is reading a book." },
+  { pattern: ["てください"], meaning: "please do", use: "Asks someone to do something. It is the て form with ください.", example: "ここに名前を書いてください。", english: "Please write your name here." },
+  { pattern: ["てもいい", "ですか"], meaning: "may I?", use: "Asks for permission. It is the て form with もいいですか.", example: "ここに座ってもいいですか。", english: "May I sit here?" },
+  { pattern: ["ことが", "できます"], meaning: "can, be able to", use: "Says that something is possible. It follows the dictionary form of a verb.", example: "漢字を読むことができます。", english: "I can read kanji." },
+  { pattern: ["ので"], meaning: "because, so", use: "Gives a reason, and sounds softer than から. After a noun it is なので.", example: "寒いので、窓を閉めます。", english: "It's cold, so I'll close the window." },
+  { pattern: ["たことが", "あります"], meaning: "have done before", use: "Talks about an experience in your life. It is the た form with ことがあります.", example: "富士山に登ったことがあります。", english: "I have climbed Mount Fuji." },
+  { pattern: ["つもり", "です"], meaning: "intend to", use: "Says what you plan to do. It follows the dictionary form of a verb.", example: "来年、日本へ行くつもりです。", english: "I intend to go to Japan next year." },
+  { pattern: ["前に"], meaning: "before", use: "Says what happens first. It follows the dictionary form of a verb, or a noun with の.", example: "寝る前に、本を読みます。", english: "I read a book before I go to sleep." },
+  { pattern: ["ほしい"], meaning: "want something", use: "Says which thing you want. The thing usually takes が.", example: "新しい靴がほしいです。", english: "I want new shoes." },
+  { pattern: ["しか"], meaning: "only, nothing but", use: "Says there is no more than this. The verb after it is always negative.", example: "百円しかありません。", english: "I only have 100 yen." },
+  { pattern: ["ましょう"], meaning: "let's", use: "Suggests doing something together. It takes the place of ます.", example: "一緒に食べましょう。", english: "Let's eat together." },
+  { pattern: ["がいます"], meaning: "there is (someone)", use: "Says that a person or an animal is there. Things and plants take があります.", example: "庭に猫がいます。", english: "There is a cat in the garden." },
+  { pattern: ["後で"], meaning: "after", use: "Says what happens next. It follows the た form of a verb, or a noun with の.", example: "食べた後で、散歩します。", english: "I take a walk after eating." },
+  { pattern: ["ませんか"], meaning: "won't you?", use: "Invites someone politely. It takes the place of ます.", example: "一緒に映画を見ませんか。", english: "Won't you watch a film with me?" },
+  { pattern: ["は"], meaning: "as for", use: "Marks what the sentence is about. As this particle it is read wa.", example: "私は学生です。", english: "I am a student." },
+  { pattern: ["を"], meaning: "marks the object", use: "Marks the thing the action is done to. It is read o.", example: "水を飲みます。", english: "I drink water." },
+  { pattern: ["から"], meaning: "from, because", use: "After a time or place it is where something starts. After a sentence it gives the reason.", example: "九時から働きます。", english: "I work from nine o'clock." },
+  { pattern: ["が"], meaning: "marks the subject", use: "Points out who or what does something, often as new information.", example: "誰が来ましたか。", english: "Who came?" },
+  { pattern: ["や"], meaning: "and, among others", use: "Lists a few examples and suggests there are more. と lists everything.", example: "パンや卵を買いました。", english: "I bought bread, eggs and so on." },
+  { pattern: ["でしょう"], meaning: "probably", use: "Says what you expect, without being sure.", example: "明日は晴れるでしょう。", english: "It will probably be sunny tomorrow." },
+  { pattern: ["だけ"], meaning: "only, just", use: "Sets a limit: this much and no more. Unlike しか, it can take a positive verb.", example: "一つだけ買いました。", english: "I bought just one." },
+  { pattern: ["てから"], meaning: "after doing", use: "Do this first, then the next thing. It is the て form with から.", example: "手を洗ってから、食べます。", english: "I eat after washing my hands." },
+  { pattern: ["なければ", "なりません"], meaning: "must, have to", use: "Says that something is necessary. It takes the place of ない in the ない form.", example: "薬を飲まなければなりません。", english: "I have to take medicine." },
+  { pattern: ["ては", "いけません"], meaning: "must not", use: "Says that something is not allowed. It is the て form with はいけません.", example: "ここで写真を撮ってはいけません。", english: "You must not take photos here." },
+  { pattern: ["たり", "たり"], meaning: "do things like", use: "Names a few actions out of many. する comes after the last one.", example: "週末は本を読んだり、映画を見たりします。", english: "At weekends I do things like reading books and watching films." },
+  { pattern: ["すぎます"], meaning: "too much", use: "Says that something goes too far. It follows the ます form without ます, or an adjective without い or な.", example: "この靴は大きすぎます。", english: "These shoes are too big." },
+  { pattern: ["なります"], meaning: "become", use: "Talks about a change. A noun or な adjective takes に, and an い adjective changes い to く.", example: "もうすぐ春になります。", english: "It will soon be spring." },
+  { pattern: ["とき"], meaning: "when", use: "Says at what time something happens. It follows a plain form, or a noun with の.", example: "子供のとき、大阪に住んでいました。", english: "When I was a child, I lived in Osaka." },
+];
+
+export const cardAt = (place: number) => CARDS[(place * 7) % CARDS.length]!;

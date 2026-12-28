@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PATTERNS, patternAt, STROKES } from "../web/box/art.ts";
+import { STROKES } from "../web/box/art.ts";
+import { cardAt, CARDS } from "../web/box/cards.ts";
 import { clamp, damp, lerp, settle, smooth, swing } from "../web/box/easing.ts";
 import { cardInRing, TALL, WIDE } from "../web/box/ring.ts";
 import { wallOf } from "../web/box/wall.ts";
@@ -55,10 +56,10 @@ describe("the wall of cards that opens like doors", () => {
 
 describe("the drawing on the box", () => {
   it("deals every pattern before it repeats one", () => {
-    const dealt = PATTERNS.map((_, place) => patternAt(place));
-    expect(new Set(dealt).size).toBe(PATTERNS.length);
-    expect(patternAt(PATTERNS.length)).toBe(patternAt(0));
-    expect(patternAt(1)).toEqual(["ことが", "できます"]);
+    const dealt = CARDS.map((_, place) => cardAt(place));
+    expect(new Set(dealt).size).toBe(CARDS.length);
+    expect(cardAt(CARDS.length)).toBe(cardAt(0));
+    expect(cardAt(1).pattern).toEqual(["ことが", "できます"]);
   });
 
   it("is the approved pine, waves and sun", () => {

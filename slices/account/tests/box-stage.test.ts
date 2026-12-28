@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FORM_LEAVES_MS, openStage, type Stage } from "../web/box/stage.ts";
 import { fakeCanvas } from "./fake-canvas.ts";
 
-const scene = vi.hoisted(() => ({ resize: vi.fn(), point: vi.fn(), push: vi.fn(), stir: vi.fn(), leave: vi.fn(), step: vi.fn(), left: vi.fn(() => false), dispose: vi.fn() }));
+const scene = vi.hoisted(() => ({ resize: vi.fn(), point: vi.fn(), push: vi.fn(), stir: vi.fn(), cardUnder: vi.fn((): number | undefined => undefined), turnOver: vi.fn(), leave: vi.fn(), step: vi.fn(), left: vi.fn(() => false), dispose: vi.fn() }));
 const createScene = vi.hoisted(() => vi.fn((..._: unknown[]) => scene));
 vi.mock("../web/box/scene.ts", () => ({ createScene }));
 
@@ -43,6 +43,7 @@ afterEach(() => {
   delete document.documentElement.dataset.mode;
   vi.clearAllMocks();
   scene.left.mockReturnValue(false);
+  scene.cardUnder.mockReturnValue(undefined);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -52,9 +53,10 @@ const open = async () => {
   const [canvas, host, form] = [document.createElement("canvas"), document.createElement("div"), document.createElement("div")];
   form.getBoundingClientRect = () => ({ top: formTop }) as DOMRect;
   document.body.append(host, form);
-  const stage = await openStage(canvas, host, form);
+  const onPick = vi.fn();
+  const stage = await openStage(canvas, host, form, onPick);
   opened.push(stage);
-  return { canvas, host, form, stage };
+  return { canvas, host, form, stage, onPick };
 };
 const pointer = (kind: string, clientX = 0, clientY = 0) => new PointerEvent(kind, { clientX, clientY, bubbles: true });
 const press = (repeat = false) => dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", repeat }));
@@ -122,6 +124,36 @@ describe("opening the box behind the form", () => {
       expect(scene.push).toHaveBeenCalledTimes(2);
       host.dispatchEvent(pointer("pointerdown", 100));
     }
+  });
+
+  it("picks the card under a tap, but none after a drag or beside the cards", async () => {
+    const { host, onPick } = await open();
+    const tap = (from: number, to = from) => {
+      host.dispatchEvent(pointer("pointerdown", from, 200));
+      host.dispatchEvent(new MouseEvent("click", { clientX: to, clientY: 200, bubbles: true }));
+    };
+    tap(750);
+    expect(scene.cardUnder).toHaveBeenLastCalledWith(0.5, -0.5);
+    expect(onPick).not.toHaveBeenCalled();
+    scene.cardUnder.mockReturnValue(0);
+    tap(750, 759);
+    expect(onPick).not.toHaveBeenCalled();
+    tap(750, 758);
+    expect(onPick.mock.calls).toEqual([[{ place: 0, x: 758, y: 200 }]]);
+    expect(scene.turnOver.mock.calls).toEqual([[0]]);
+  });
+
+  it("shows by the pointer what can be pressed", async () => {
+    const { host } = await open();
+    scene.cardUnder.mockReturnValue(3);
+    host.dispatchEvent(pointer("pointermove", 100));
+    expect(host.style.cursor).toBe("pointer");
+    dispatchEvent(pointer("pointermove", 100));
+    expect(host.style.cursor).toBe("");
+    host.dispatchEvent(pointer("pointermove", 100));
+    scene.cardUnder.mockReturnValue(undefined);
+    host.dispatchEvent(pointer("pointermove", 100));
+    expect(host.style.cursor).toBe("");
   });
 
   it("stirs the ring for a letter", async () => {

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { GrabCard } from "@ibbun/ui";
-import { ART, INNER, patternAt, STROKES } from "./art.ts";
+import { ART, INNER, STROKES } from "./art.ts";
+import { cardAt } from "./cards.ts";
 import { BOX, cardInRing, LID, LID_REST, LOOK_AT, TALL, WIDE, type Frame } from "./ring.ts";
 
 const RESTED_S = 6;
@@ -52,8 +53,8 @@ const Lid = () => {
 const Card = ({ place, frame }: { place: number; frame: Frame }) => {
   const { x, y, z, tip, turn, lean, scale } = cardInRing(place, frame, RESTED_S, SPIN, 0);
   return (
-    <span className="still-card" style={at(x, y, z, `rotateX(${-tip}rad) rotateY(${turn}rad) rotateZ(${-lean}rad) scale(${scale})`)}>
-      <GrabCard pattern={patternAt(place).join("")} />
+    <span className="still-card" data-place={place} style={at(x, y, z, `rotateX(${-tip}rad) rotateY(${turn}rad) rotateZ(${-lean}rad) scale(${scale})`)}>
+      <GrabCard pattern={cardAt(place).pattern.join("")} />
       <span className="grab-back" />
     </span>
   );
