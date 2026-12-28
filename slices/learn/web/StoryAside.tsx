@@ -66,7 +66,6 @@ type Flip = readonly [on: boolean, set: (on: boolean) => void];
 export const AtRest = ({ cards, text, inking, furigana, upright }: { cards: StoryCard[]; text: TextView | null; inking: boolean; furigana: Flip; upright: Flip }) => (
   <>
     <Cards cards={cards} text={text} inking={inking} />
-    <p>{text ? "Tap a word or an underlined part to look it up." : "Written from the cards you just learned."}</p>
     {text && (
       <div role="group" aria-label="Reader" className="sheet-switches">
         <Switch label="Furigana" on={furigana[0]} onFlip={furigana[1]} />

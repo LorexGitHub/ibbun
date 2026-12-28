@@ -87,8 +87,8 @@ export const createReadingApi = (deps: ReadingDeps) => {
       if (!input.ok) return reject(c, input);
       const learnerId = c.get("learnerId");
       const { level } = input.data.query;
-      const [mine, unread, { batchTextEvery }] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId), learners.preferences(learnerId)]);
-      const body: EpisodeLists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), batchTextEvery, passageOf);
+      const [mine, unread] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId)]);
+      const body: EpisodeLists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), passageOf);
       return c.json(body);
     })
 

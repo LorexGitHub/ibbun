@@ -55,7 +55,6 @@ describe("a card to take", () => {
     expect(left()).toBe("1 to take");
     expect(screen.getByLabelText("blank")).toBeTruthy();
     expect(screen.getByText("I climbed it last week.")).toBeTruthy();
-    expect(screen.getByText("Take the card that fits.")).toBeTruthy();
     expect(button("山")!.disabled).toBe(false);
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
@@ -137,7 +136,6 @@ describe("cards face down", () => {
     expect(document.activeElement).toBe(field());
     expect(field().value).toBe("");
     expect(field().getAttribute("spellcheck")).toBe("false");
-    expect(screen.queryByText("Take the card that fits.")).toBeNull();
     expect(typing()).toBe(true);
     type("やま");
     expect(await status()).toBe("Right.山 mountain");
@@ -311,7 +309,7 @@ describe("the end", () => {
     await take("山");
     await press(/^Next/);
     expect(await screen.findByRole("heading", { name: "Practice over" })).toBeTruthy();
-    expect(screen.getByText("1 of 2 right first time. Your schedule stays as it was.")).toBeTruthy();
+    expect(screen.getByText("1 of 2 right first time.")).toBeTruthy();
     expect(fan()).toEqual(["川", "山"]);
     expect(screen.queryByText(/No Sentence/)).toBeNull();
     expect(screen.getByRole("link", { name: "Back to Today" }).getAttribute("href")).toBe("/");
@@ -346,7 +344,7 @@ describe("the end", () => {
     expect(left()).toBe("1 to take");
     await take("川");
     await press(/^Next/);
-    expect(await screen.findByText("1 of 1 right first time. Your schedule stays as it was.")).toBeTruthy();
+    expect(await screen.findByText("1 of 1 right first time.")).toBeTruthy();
     expect(screen.getByText("No Sentence to practise yet for 山.")).toBeTruthy();
   });
 

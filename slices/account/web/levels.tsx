@@ -51,7 +51,6 @@ export const ActiveLevelsSection = () => {
           );
         })}
       </div>
-      <p>Learn offers cards from these levels. Your progress stays when you turn one off.</p>
       <Notice outcome={outcome} />
     </fieldset>
   );

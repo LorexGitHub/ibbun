@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { patternOf } from "./index.ts";
+import { glossOf, patternOf } from "./index.ts";
 
 describe("patternOf", () => {
   it.each([
@@ -46,4 +46,20 @@ describe("patternOf", () => {
   ])("prints the first of the forms in %s", (title, pattern) => expect(patternOf(title)).toBe(pattern));
 
   it("keeps a title that is nothing but marks, so no card is blank", () => expect(patternOf("〜")).toBe("〜"));
+});
+describe("glossOf", () => {
+  it.each([
+    ["Express 'anywhere' or 'everywhere' in Japanese.", "anywhere, everywhere"],
+    ["An invitation or suggestion; 'won't you', 'why don't you', 'shall we'.", "won't you, why don't you, shall we"],
+    ["Expresses that something is 'just'; 'just', 'merely.'", "just, merely"],
+    ["Expresses negative potential; 'it doesn't seem like...'.", "it doesn't seem like..."],
+  ])("takes the translations quoted in %s", (meaning, gloss) => expect(glossOf(meaning)).toBe(gloss));
+
+  it.each([
+    ["Indicates the direct object of a verb.", "the direct object of a verb"],
+    ["Used to express that something is unbearable.", "something is unbearable"],
+    ["In place of; instead of", "In place of; instead of"],
+    ["the learner's own pace", "the learner's own pace"],
+    ["Used to ", "Used to "],
+  ])("takes the opening words off %s", (meaning, gloss) => expect(glossOf(meaning)).toBe(gloss));
 });

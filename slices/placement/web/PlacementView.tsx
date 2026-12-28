@@ -1,5 +1,6 @@
 import { useRef, type RefObject } from "react";
 import { Link } from "react-router";
+import { glossOf } from "@ibbun/content-graph/pattern";
 import { JLPT_LEVELS } from "@ibbun/shared";
 import { Button, GrabCard, Loading, TableScreen } from "@ibbun/ui";
 import type { PlacementItem, PlacementList } from "../contract.ts";
@@ -40,7 +41,7 @@ const Pick = ({ item, chosen, onPick }: { item: PlacementItem; chosen: boolean; 
       <span className="pick-card" aria-hidden="true">
         <GrabCard pattern={item.pattern} />
       </span>
-      <span lang="ja" className="visually-hidden">{item.label}</span> <small>{item.meaning}</small>
+      <span lang="ja" className="visually-hidden">{item.label}</span> <small title={item.meaning}>{glossOf(item.meaning)}</small>
     </button>
   </li>
 );
@@ -106,7 +107,6 @@ export const PlacementView = ({ level, shown, chosen, message, saving, onLevel, 
         <header>
           <h1 id="placement-title">Placement</h1>
           <Link to="/browse">Back to your cards</Link>
-          <p>Choose the cards you already know. They become Known and still come back for review.</p>
         </header>
         <div className="placement-tools">
           <Levels level={level} onLevel={onLevel} />

@@ -203,20 +203,13 @@ describe("the trial of the whole app", () => {
       </TrialContext.Provider>,
     );
 
-  it("says first that nothing is saved, and starts only once that is confirmed", async () => {
+  it.each(["/signup", "/login"])("starts at one press from %s, and takes no second press meanwhile", async (path) => {
     let begun = () => {};
     const start = vi.fn(() => new Promise<void>((done) => (begun = done)));
-    openTrial(start);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    press("Try the whole app");
-    expect(screen.getByRole("dialog", { name: "Try without an account?" }).textContent).toContain(
-      "You're trying ibbun without an account. Nothing you do is saved: when you close or reload the page, your progress is gone. Sign up any time to keep it.",
-    );
-    expect(start).not.toHaveBeenCalled();
-    const enter = screen.getByRole("button", { name: "Try without saving" }) as HTMLButtonElement;
+    openTrial(start, path);
+    const enter = screen.getByRole<HTMLButtonElement>("button", { name: "Try the whole app" });
     expect(enter.disabled).toBe(false);
-    expect(screen.queryByRole("alert")).toBeNull();
-    press("Try without saving");
+    press("Try the whole app");
     expect(start).toHaveBeenCalledOnce();
     expect(enter.disabled).toBe(true);
     begun();
@@ -224,33 +217,12 @@ describe("the trial of the whole app", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("is offered at log in too, behind the same question", async () => {
-    const start = vi.fn(async () => {});
-    openTrial(start, "/login");
-    press("Try the whole app");
-    expect(screen.getByRole("dialog", { name: "Try without an account?" })).toBeTruthy();
-    expect(start).not.toHaveBeenCalled();
-    press("Try without saving");
-    await waitFor(() => expect(start).toHaveBeenCalledOnce());
-  });
-
-  it("goes back to sign-up on Cancel without starting", () => {
-    const start = vi.fn(async () => {});
-    openTrial(start);
-    press("Try the whole app");
-    press("Cancel");
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(start).not.toHaveBeenCalled();
-    expect(screen.getByRole("heading", { level: 1, name: "Sign up" })).toBeTruthy();
-  });
-
   it("says so when it cannot start, and clears that on the next try", async () => {
     const start = vi.fn(async () => {}).mockRejectedValueOnce(new Error("offline"));
     openTrial(start);
     press("Try the whole app");
-    press("Try without saving");
     expect((await screen.findByRole("alert")).textContent).toBe("The trial could not start. Check your connection and try again.");
-    press("Try without saving");
+    press("Try the whole app");
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
@@ -360,7 +332,6 @@ describe("settings", () => {
     open("/settings");
     await screen.findByLabelText("Off");
     const column = (name: string) => within(screen.getByRole("region", { name }));
-    expect(column("Look").getByText("Saved on this device.")).toBeTruthy();
     expect(column("Study").getByLabelText("Show the English translation")).toBeTruthy();
     expect(column("Account").getByRole("button", { name: "Change email" })).toBeTruthy();
     expect(column("Account").getByRole("button", { name: "Log out" })).toBeTruthy();

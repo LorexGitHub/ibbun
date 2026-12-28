@@ -37,7 +37,7 @@ export const TallyScreen = ({ tally, next, limited = false, onMore }: Props) => 
   >
     <section className="learn-start learn-tally">
       <h1>{tally.learned} learned</h1>
-      <p>{tally.learned > 0 ? "They come back in Reviews, each in a sentence." : "You marked every card as Known."}</p>
+      {tally.learned === 0 && <p>You marked every card as Known.</p>}
       <CardList label="This batch" cards={tally.items.map((item) => ({ ...item, note: item.known ? "Known" : "Learned" }))} />
       {showcase() ? <p role="status">{SHOWCASE_NO_TEXTS}</p> : <NextStory next={next} limited={limited} />}
     </section>

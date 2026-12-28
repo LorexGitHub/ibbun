@@ -83,7 +83,7 @@ type Props = { prompt: QuizPrompt; preferences: Preferences; down: boolean; onTu
 
 const Asking = ({ prompt, preferences, down, onTurn, q }: Pick<Props, "prompt" | "preferences" | "down" | "onTurn"> & { q: Question }) => (
   <>
-    {down ? <Typed prompt={prompt} q={q} convertRomaji={preferences.convertRomaji} /> : <p>Take the card that fits.</p>}
+    {down && <Typed prompt={prompt} q={q} convertRomaji={preferences.convertRomaji} />}
     <Button onClick={onTurn}>{down ? "Cards up" : "Cards down"}</Button>
   </>
 );

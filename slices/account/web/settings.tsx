@@ -154,7 +154,6 @@ export const Settings = () => {
       <h1 className="settings-title">Settings</h1>
       <div className="settings">
         <Paper title="Look" wide>
-          <p>Saved on this device.</p>
           <ThemePicker />
         </Paper>
         <Paper title="Study">

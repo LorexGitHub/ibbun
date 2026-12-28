@@ -34,7 +34,6 @@ export const metIn = async (texts: BatchText[], id: StudyItemId, passageOf: (id:
 export const episodeLists = async (
   texts: BatchText[],
   unread: ReadonlySet<string>,
-  every: number,
   passageOf: (id: string) => Promise<ReadingPassage | null>,
 ): Promise<EpisodeLists> => {
   const ready = await readyTexts(texts, passageOf);
@@ -48,5 +47,5 @@ export const episodeLists = async (
       .sort((a, b) => a.text.episode - b.text.episode)
       .map(line),
   }));
-  return { every, lead: first ? { opening: openingOf(first) } : null, unread: waiting.map(levelled), levels: levels.filter((l) => l.episodes.length > 0) };
+  return { lead: first ? { opening: openingOf(first) } : null, unread: waiting.map(levelled), levels: levels.filter((l) => l.episodes.length > 0) };
 };

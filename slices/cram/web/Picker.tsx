@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
+import { glossOf } from "@ibbun/content-graph/pattern";
 import { JLPT_LEVELS, type JlptLevel } from "@ibbun/shared";
 import { Button, GrabCard, Input, Loading, TableScreen, useLevelFilter } from "@ibbun/ui";
 import { MAX_QUERY_LENGTH, type CramItem, type CramMastery, type ItemQuery } from "../contract.ts";
@@ -76,7 +77,7 @@ const Pick = ({ item, place, chosen, onPick }: { item: CramItem; place: number; 
       <span className="cram-pick-card" aria-hidden="true">
         <GrabCard pattern={item.pattern} />
       </span>
-      <span lang="ja" className="visually-hidden">{item.label}</span> <small>{item.meaning}</small>
+      <span lang="ja" className="visually-hidden">{item.label}</span> <small title={item.meaning ?? undefined}>{item.meaning && glossOf(item.meaning)}</small>
     </button>
   </li>
 );
@@ -167,7 +168,6 @@ export const Picker = ({ client, problem, before, onStart }: PickerProps) => {
         <header>
           <h1 id="cram-title">Cram</h1>
           <Link to="/browse">Back to your cards</Link>
-          <p>Pick any cards to practise. Your schedule stays as it is.</p>
         </header>
         {problem && <p role="alert">{problem}</p>}
         <div className="cram-tools">

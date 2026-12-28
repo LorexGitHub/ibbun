@@ -357,7 +357,6 @@ describe("the grammar lesson", () => {
     ];
     await open(apiOf({ batch: vi.fn(async () => batchOf([{ lesson: lessonOf(gaIru, "がいる", { examples }), prompt: gaIru }])) }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("1 new card");
-    expect(screen.getByText(/Read their sentences first/)).toBeTruthy();
     expect(document.querySelectorAll(".learn-fan .grab-back")).toHaveLength(1);
     press("Start");
     press("Turn it over");
@@ -617,14 +616,12 @@ describe("the quiz", () => {
   it("turns the cards down to type instead, for every question until they are turned up", async () => {
     const api = await toTyping();
     expect(screen.queryByRole("button", { name: "がいる" })).toBeNull();
-    expect(screen.queryByText("Take the card that fits.")).toBeNull();
     answerGa();
     expect(screen.getByRole("status").textContent).toBe("Right.がいる there is (a living thing)");
     press("Next");
     expect(screen.getByLabelText("Answer")).toBeTruthy();
     press("Cards up");
     expect(screen.queryByLabelText("Answer")).toBeNull();
-    expect(screen.getByText("Take the card that fits.")).toBeTruthy();
     take("を");
     await waitFor(() => expect(api.complete).toHaveBeenCalledOnce());
     expect(answersOf(api).map((a) => [a.taken, a.facets[0]!.input])).toEqual([[undefined, "が"], [idOf(2), ""]]);
@@ -850,7 +847,6 @@ describe("the Batch Text after the quiz", () => {
     await toEnd(withText({ text: vi.fn(async () => ({ status: "writing" as const })) }));
     await screen.findByRole("heading", { name: "Writing your story" });
     const mat = within(screen.getByRole("list", { name: "Cards in this story" })).getAllByRole("listitem");
-    expect(screen.getByText("Written from the cards you just learned.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
     expect(mat.map((c) => c.textContent)).toEqual(["を", "ほうが"]);
   });
@@ -898,9 +894,9 @@ describe("the reading screen", () => {
     expect(screen.queryByText("Water and tea.")).toBeNull();
     press("Show translation");
     expect(screen.getByRole("status", { name: "Translation" }).textContent).toBe("Water and tea.");
-    expect(screen.queryByText(/Tap a word/)).toBeNull();
+    expect(screen.queryByRole("list", { name: "Cards in this story" })).toBeNull();
     press("Back to the cards");
-    expect(screen.getByText(/Tap a word/)).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Cards in this story" })).toBeTruthy();
     press(/水/);
     await screen.findByRole("status", { name: "Lookup" });
     expect(screen.queryByText("Water and tea.")).toBeNull();
@@ -1051,7 +1047,6 @@ describe("Learn by keyboard", () => {
     await onCard(2, 2);
     key("Enter");
     key("Enter");
-    expect(screen.getByText("Take the card that fits.")).toBeTruthy();
     press("がいる");
     expect(markOn("Next")).toBe("↵");
     key("Enter");
@@ -1093,6 +1088,6 @@ describe("showcase mode", () => {
   it("says nothing by default", () => {
     render(<TallyScreen tally={tally} />);
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByText("They come back in Reviews, each in a sentence.")).toBeTruthy();
+    expect(screen.queryByText("You marked every card as Known.")).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { glossOf } from "@ibbun/content-graph/pattern";
 import { Button, Input, Loading, TableScreen } from "@ibbun/ui";
 import { JLPT_LEVELS } from "@ibbun/shared";
 import { SEARCH_MAX, type JlptLevel, type Mastery, type Tile } from "../contract.ts";
@@ -45,7 +46,7 @@ const Held = ({ tile, level }: { tile: Tile; level: boolean | undefined }) => {
       <Link to={itemPath(tile.id)} className="held" data-mastery={tile.mastery} onClick={(e) => leave({ id: tile.id, pattern: tile.pattern, down }, cardIn(e.currentTarget))}>
         <PatternCard id={tile.id} pattern={tile.pattern} down={down} />
         <span className="held-text">
-          <strong lang="ja">{tile.label}</strong> <span className="held-meaning">{tile.meaning}</span>
+          <strong lang="ja">{tile.label}</strong> <span className="held-meaning" title={tile.meaning ?? undefined}>{tile.meaning && glossOf(tile.meaning)}</span>
           <small>{level ? `${levelLabel(tile.level)}, ${masteryName(tile.mastery)}` : masteryName(tile.mastery)}</small>
         </span>
       </Link>

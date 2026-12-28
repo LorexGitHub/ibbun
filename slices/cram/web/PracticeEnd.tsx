@@ -26,7 +26,7 @@ const Practised = ({ outcomes }: { outcomes: Outcome[] }) => (
   <>
     <h2>Practice over</h2>
     <p>
-      {outcomes.filter((o) => o.passed).length} of {outcomes.length} right first time. Your schedule stays as it was.
+      {outcomes.filter((o) => o.passed).length} of {outcomes.length} right first time.
     </p>
     <Fan outcomes={outcomes} />
   </>

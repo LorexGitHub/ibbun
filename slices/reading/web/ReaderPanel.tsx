@@ -161,7 +161,6 @@ const AtRest = ({ text, cards, furigana, upright, onCard, onWord }: PanelProps) 
   return (
     <>
       <Cards title={text.episode ? "Cards in this story" : "Cards in this text"} cards={cards} onCard={onCard} />
-      <p>Tap a word or an underlined part to look it up.</p>
       <div role="group" aria-label="Reader" className="sheet-switches">
         <Switch label="Furigana" on={furigana[0]} onFlip={furigana[1]} />
         <Switch label="Set upright" on={upright[0]} onFlip={upright[1]} />

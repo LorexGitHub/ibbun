@@ -22,7 +22,7 @@ export const StartPage = ({ state, batch: { items }, filter, onLevels, onStart }
   <TableScreen>
     <section className="learn-start">
       <h1>{headingOf(items.length)}</h1>
-      <p>{items.length > 0 ? "Read their sentences first, then take the cards from the mat." : "Nothing new is left at this level. Choose another level, or keep what you learned fresh."}</p>
+      {items.length === 0 && <p>Nothing new is left at this level. Choose another level, or keep what you learned fresh.</p>}
       <SourceChooser levels={state.activeLevels} filter={filter} onChange={onLevels} />
       {items.length > 0 ? (
         <>

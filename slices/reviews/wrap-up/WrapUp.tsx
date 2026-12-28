@@ -33,7 +33,7 @@ export const WrapUp = ({ misses, load, submit, onFinish }: { misses: Miss[]; loa
   const title = (
     <>
       <h2>Wrap-Up</h2>
-      <p>{queue.length} left. Only your first answer counted.</p>
+      <p>{queue.length} left.</p>
     </>
   );
   return (

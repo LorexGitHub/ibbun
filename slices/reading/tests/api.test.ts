@@ -186,12 +186,6 @@ describe("reading API", () => {
       expect(lead).toEqual({ opening: "パンを食べる。本を見る。" });
     });
 
-    it("says after how many Learn batches a new text comes, as the Learner set it", async () => {
-      expect((await (await t.get("/episodes")).json()).every).toBe(3);
-      await t.learners.changePreferences(t.learner.id, { batchTextEvery: 5 });
-      expect((await (await t.get("/episodes")).json()).every).toBe(5);
-    });
-
     it("leads with nothing once every text is read", async () => {
       const text = await t.batchText(1, "N5", PASSAGE);
       await t.texts.markRead(t.learner.id, text.id, new Date());
@@ -220,7 +214,7 @@ describe("reading API", () => {
       const body = async (level: string) => (await t.get(`/episodes?level=${level}`)).json();
       expect(await body("N4")).toMatchObject({ unread: [], levels: [{ level: "N4" }] });
       expect((await body("N5")).unread).toHaveLength(1);
-      expect(await body("N1")).toEqual({ every: 3, lead: null, unread: [], levels: [] });
+      expect(await body("N1")).toEqual({ lead: null, unread: [], levels: [] });
     });
 
     it.each(["N9", "n5", "", " N5", "N5 "])("answers 400 for the level %j instead of listing every level", async (level) => {
@@ -238,7 +232,7 @@ describe("reading API", () => {
 
     it("leaves out a Batch Text whose passage is not approved yet", async () => {
       await t.batchText(1, "N5", DRAFT_PASSAGE);
-      expect(await (await t.get("/episodes")).json()).toEqual({ every: 3, lead: null, unread: [], levels: [] });
+      expect(await (await t.get("/episodes")).json()).toEqual({ lead: null, unread: [], levels: [] });
     });
 
     it("shows a Learner only their own Batch Texts", async () => {
