@@ -3,10 +3,10 @@ import { ForgotPassword, Login, onTable, ResetPassword, SignUp } from "./auth-sc
 import { Settings } from "./settings.tsx";
 
 export const routes: WebRoute[] = [
-  { path: "/signup", component: onTable(SignUp), look: "karuta" },
-  { path: "/login", component: Login, look: "karuta" },
-  { path: "/forgot-password", component: onTable(ForgotPassword), look: "karuta" },
-  { path: "/reset-password", component: onTable(ResetPassword), look: "karuta" },
+  { path: "/signup", component: onTable(SignUp) },
+  { path: "/login", component: Login },
+  { path: "/forgot-password", component: onTable(ForgotPassword) },
+  { path: "/reset-password", component: onTable(ResetPassword) },
   { path: "/settings", component: Settings },
 ];
 

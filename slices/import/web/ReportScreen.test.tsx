@@ -69,7 +69,7 @@ describe("RunList", () => {
 
 describe("ReportScreen", () => {
   it("is a screen on the karuta table", () => {
-    expect(routes).toEqual([{ path: "/admin/import", component: ReportScreen, look: "karuta" }]);
+    expect(routes).toEqual([{ path: "/admin/import", component: ReportScreen }]);
   });
 
   it("loads the runs from the API", async () => {

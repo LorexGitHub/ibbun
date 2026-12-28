@@ -1,4 +1,4 @@
-import { useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useRef, type ButtonHTMLAttributes } from "react";
 import { KeyMark, useKey } from "./keys.tsx";
 
 export type ButtonVariant = "secondary" | "primary" | "loud";
@@ -24,23 +24,3 @@ export const Button = ({ variant, big, hotkey, children, ...rest }: ButtonProps)
 };
 
 export const pillClass = (ink: boolean): string => (ink ? "pill pill--ink" : "pill");
-
-export const Pill = ({ ink = false, children }: { ink?: boolean; children: ReactNode }) => (
-  <span className={pillClass(ink)}>{children}</span>
-);
-
-export const Card = ({ className, children }: { className?: string; children: ReactNode }) => (
-  <div className={className ? `card ${className}` : "card"}>{children}</div>
-);
-
-export type Tear = "nav" | "band" | "sheet";
-export type Fill = "paper" | "kraft" | "pear";
-
-export const Sheet = ({ tear, fill, children }: { tear: Tear; fill: Fill; children: ReactNode }) => (
-  <div className="sheet-wrap" data-tear={tear}>
-    <div className="fringe" aria-hidden="true" />
-    <div className="torn" data-fill={fill}>
-      {children}
-    </div>
-  </div>
-);

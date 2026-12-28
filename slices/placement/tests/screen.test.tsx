@@ -70,7 +70,7 @@ afterEach(() => {
 
 describe("the Placement shelf", () => {
   it("is a karuta place, not a session", () => {
-    expect(placement.nav).toMatchObject({ path: "/placement", look: "karuta" });
+    expect(placement.nav).toMatchObject({ path: "/placement" });
     expect(placement.nav!.session).toBeUndefined();
   });
 

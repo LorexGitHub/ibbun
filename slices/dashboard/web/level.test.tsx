@@ -56,7 +56,7 @@ const alert = async () => (await screen.findByRole("alert")).textContent;
 
 describe("the way up", () => {
   it("stands on the karuta table", () => {
-    expect(routes.map(({ path, look }) => [path, look])).toEqual([["/level/:level", "karuta"]]);
+    expect(routes.map(({ path }) => path)).toEqual(["/level/:level"]);
   });
 
   it("shows a box for each level, from N5 to N1, and what is done in it", async () => {

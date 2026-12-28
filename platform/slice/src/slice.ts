@@ -21,7 +21,6 @@ const NavEntrySchema = z.strictObject({
   rank: z.number().int().min(-1000).max(1000).optional(),
   glyph: text(4).optional(),
   session: z.union([z.boolean(), z.array(routePath).min(1).max(20)]).optional(),
-  look: z.literal("karuta").optional(),
 });
 export type NavEntry = z.infer<typeof NavEntrySchema>;
 
@@ -31,7 +30,6 @@ const isComponent = (v: unknown) => isFunction(v) || (typeof v === "object" && v
 const WebRouteSchema = z.strictObject({
   path: routePath,
   component: z.custom<ComponentType>(isComponent, "must be a component"),
-  look: z.literal("karuta").optional(),
 });
 const WidgetSchema = z.strictObject({
   slot: text(60),

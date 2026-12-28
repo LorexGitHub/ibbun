@@ -37,16 +37,16 @@ const Where = () => <p>at {useLocation().pathname}</p>;
 const shell: Shell = {
   nav: [
     entry("/", "Today", { place: "home" }),
-    entry("/reviews", "Reviews", { session: true, look: "karuta" }),
+    entry("/reviews", "Reviews", { session: true }),
     entry("/learn", "Learn", { session: true }),
-    entry("/reading", "Reading", { place: "practice", look: "karuta", session: ["/reading/texts/:id"] }),
+    entry("/reading", "Reading", { place: "practice", session: ["/reading/texts/:id"] }),
     entry("/browse", "Library", { place: "library" }),
-    entry("/placement", "Placement", { look: "karuta" }),
-    entry("/cram", "Cram", { look: "karuta", session: ["/cram/practice"] }),
+    entry("/placement", "Placement"),
+    entry("/cram", "Cram", { session: ["/cram/practice"] }),
   ],
   routes: [
     ...["/reading", "/reading/texts/:id", "/browse", "/placement", "/cram", "/cram/practice"].map((path) => ({ path, component: Where })),
-    { path: "/level/:level", component: Where, look: "karuta" },
+    { path: "/level/:level", component: Where },
   ],
   widgets: [
     { slot: "home", component: Game },
@@ -64,13 +64,12 @@ const rail = () => screen.queryByRole("navigation", { name: "Main" });
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 
 describe("Today as the karuta table", () => {
-  it("stands at rest in the karuta frame, with the four places and no sea", () => {
+  it("stands at rest in the karuta frame, with the four places", () => {
     const { container } = open();
     expect(screen.getByText("at rest")).toBeTruthy();
     expect(screen.getByText("next up")).toBeTruthy();
     expect(title()).toBe("Today");
     expect(container.querySelector(".karuta")).toBeTruthy();
-    expect(container.querySelector(".tide-sea, .dock")).toBeNull();
     const places = within(rail()!).getAllByRole("link").map((a) => [a.getAttribute("href"), a.getAttribute("aria-label"), a.getAttribute("aria-current")]);
     expect(places).toEqual([["/", "Today", "page"], ["/learn", "Learn", null], ["/reading", "Read", null], ["/browse", "Cards", null]]);
     expect(screen.getByRole("button", { name: "Account: l@x.test" })).toBeTruthy();
@@ -127,7 +126,7 @@ describe("Today as the karuta table", () => {
   });
 
   it("stands without the rail for a visitor on a karuta place", () => {
-    const { container } = open("/browse", { state: "out" }, [entry("/browse", "Library", { place: "library", look: "karuta" })]);
+    const { container } = open("/browse", { state: "out" }, [entry("/browse", "Library", { place: "library" })]);
     expect(container.querySelector(".karuta")).toBeTruthy();
     expect(rail()).toBeNull();
   });
@@ -158,14 +157,6 @@ describe("Today as the karuta table", () => {
     history.replaceState(null, "", "/");
   });
 
-  it("goes to a place that has not moved yet in the old frame", async () => {
-    const { container } = open();
-    await act(async () => void fireEvent.click(within(rail()!).getByRole("link", { name: "Cards" })));
-    expect(await screen.findByText("at /browse")).toBeTruthy();
-    expect(container.querySelector(".tide-sea")).toBeTruthy();
-    expect(container.querySelector(".karuta")).toBeNull();
-  });
-
   it("keeps Cards on the rail at Cram, which is reached from Cards, and goes between them without the doors", async () => {
     const { container } = open("/cram");
     expect(container.querySelector(".karuta")).toBeTruthy();
@@ -193,10 +184,10 @@ describe("Today as the karuta table", () => {
 
   it("paints no frame while it is not known who is there, and the table without a rail for a visitor", () => {
     const { container, unmount } = open("/", { state: "loading" });
-    expect(container.querySelector(".karuta, .tide-sea")).toBeNull();
+    expect(container.querySelector(".karuta")).toBeNull();
     unmount();
     const visitor = open("/", { state: "out" }).container;
-    expect([".karuta", ".tide-sea", ".rail"].map((part) => Boolean(visitor.querySelector(part)))).toEqual([true, false, false]);
+    expect([".karuta", ".rail"].map((part) => Boolean(visitor.querySelector(part)))).toEqual([true, false]);
     expect(screen.queryByText("at rest")).toBeNull();
   });
 });

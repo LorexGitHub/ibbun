@@ -1,42 +1,21 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Attribution, Button, buttonClass, Card, Footer, Furigana, Input, KanaInput, Layout, openGoTo, onGoTo, Pill, pillClass, revealTheme, Loading, SessionCount, SessionCountSlot, setTheme, Sheet, ThemePicker, useSystemModeSync } from "./index.ts";
+import { Attribution, Button, buttonClass, Footer, Furigana, Input, KanaInput, Layout, pillClass, revealTheme, Loading, SessionCount, SessionCountSlot, setTheme, ThemePicker, useSystemModeSync } from "./index.ts";
 
 afterEach(cleanup);
 
 describe("Layout", () => {
-  it("frames a screen with the seal alone as the way home, what it is given for the top line, the screen and the EDRDG footer", () => {
-    const { container } = render(
-      <Layout nav={<a href="/reviews">Reviews</a>} aside={<span>N4</span>}>
+  it("frames a screen with what it is given for the bar, the screen, the EDRDG footer and the rail", () => {
+    render(
+      <Layout nav={<p>Reviews</p>} aside={<span>N4</span>} dock={<nav aria-label="Main">Today</nav>}>
         <h1>Today</h1>
       </Layout>,
     );
-    const home = screen.getByRole("link", { name: "ibbun" });
-    expect(home.getAttribute("href")).toBe("/");
-    expect(home.textContent).toBe("");
-    expect(container.querySelector(".nav-links")!.textContent).toBe("Reviews");
-    expect(container.querySelector(".app-kanji")).toBeNull();
-    expect(container.querySelector("header")!.getAttribute("data-tide")).toBe("sky");
-    expect(screen.getByText("N4")).toBeTruthy();
-    expect(screen.getByRole("main").textContent).toBe("Today");
+    expect(screen.getByRole("banner").textContent).toBe("ReviewsN4");
+    expect(screen.getByRole("main").textContent).toBe("ReviewsN4Today");
     expect(screen.getByRole("contentinfo").textContent).toContain("Electronic Dictionary Research and Development Group");
-  });
-});
-
-describe("Layout's seabed", () => {
-  it("prints the dock and the footer in the seabed, after the screen, and leaves the middle of the top line out when there is nothing for it", () => {
-    const { container } = render(
-      <Layout dock={<nav aria-label="Dock">Today</nav>}>
-        <h1>Today</h1>
-      </Layout>,
-    );
-    expect(container.querySelector(".nav-links")).toBeNull();
-    const seabed = container.querySelector(".app-dock")!;
-    expect(seabed.getAttribute("data-tide")).toBe("seabed");
-    expect(seabed.firstElementChild!.textContent).toBe("Today");
-    expect(seabed.lastElementChild!.tagName).toBe("FOOTER");
-    expect(screen.getByRole("navigation", { name: "Dock" }).textContent).toBe("Today");
+    expect(screen.getByRole("navigation", { name: "Main" }).textContent).toBe("Today");
   });
 });
 
@@ -190,17 +169,6 @@ describe("useSystemModeSync", () => {
   });
 });
 
-describe("openGoTo", () => {
-  it("reaches whoever listens, until they stop", () => {
-    const open = vi.fn();
-    const stop = onGoTo(open);
-    openGoTo();
-    stop();
-    openGoTo();
-    expect(open).toHaveBeenCalledOnce();
-  });
-});
-
 describe("Footer", () => {
   it("acknowledges EDRDG in its sample wording and links to Credits", () => {
     render(<Footer />);
@@ -320,23 +288,5 @@ describe("card stock and paper", () => {
   it("marks the selected pill with ink", () => {
     expect(pillClass(true)).toBe("pill pill--ink");
     expect(pillClass(false)).toBe("pill");
-    render(<><Pill ink>Kanji</Pill><Pill>N5</Pill></>);
-    expect(screen.getByText("Kanji").className).toBe("pill pill--ink");
-    expect(screen.getByText("N5").className).toBe("pill");
-  });
-
-  it("puts content on a card", () => {
-    render(<><Card>plain</Card><Card className="study">study</Card></>);
-    expect(screen.getByText("plain").className).toBe("card");
-    expect(screen.getByText("study").className).toBe("card study");
-  });
-
-  it("tears a sheet of paper with a pale fringe under it", () => {
-    const { container } = render(<Sheet tear="band" fill="kraft">What you know so far</Sheet>);
-    const wrap = container.firstElementChild!;
-    expect(wrap.getAttribute("data-tear")).toBe("band");
-    expect(wrap.querySelector(".fringe")!.getAttribute("aria-hidden")).toBe("true");
-    expect(wrap.querySelector(".torn")!.getAttribute("data-fill")).toBe("kraft");
-    expect(wrap.textContent).toBe("What you know so far");
   });
 });

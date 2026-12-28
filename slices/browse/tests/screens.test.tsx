@@ -351,7 +351,7 @@ describe("ItemScreen", () => {
 
 describe("register", () => {
   it("adds Cards to the nav, on the karuta table, for Grammar Points, and mounts its routes", async () => {
-    expect(slice.nav).toMatchObject({ label: "Cards", look: "karuta", path: "/browse", place: "library", blurb: "Look up any Grammar Point." });
+    expect(slice.nav).toMatchObject({ label: "Cards", path: "/browse", place: "library", blurb: "Look up any Grammar Point." });
     const web = await slice.web!();
     expect(web.routes?.map((r) => r.path)).toEqual(["/browse", "/browse/items/:id"]);
   });

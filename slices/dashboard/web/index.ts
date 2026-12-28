@@ -4,4 +4,4 @@ import { NextUp } from "./next-up.tsx";
 
 export const widgets: Widget[] = [{ slot: "home-beside", component: NextUp }];
 
-export const routes: WebRoute[] = [{ path: "/level/:level", component: LevelScreen, look: "karuta" }];
+export const routes: WebRoute[] = [{ path: "/level/:level", component: LevelScreen }];

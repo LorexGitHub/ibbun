@@ -18,7 +18,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const entry = (path: string, label: string, over: Partial<NavEntry> = {}): NavEntry => ({ path, label, place: "study", blurb: label, glyph: "字", look: "karuta", ...over });
+const entry = (path: string, label: string, over: Partial<NavEntry> = {}): NavEntry => ({ path, label, place: "study", blurb: label, glyph: "字", ...over });
 
 const Learn = () => {
   const { begin, resting } = useHome();

@@ -1,6 +1,5 @@
 import type { CurrentLearner } from "@ibbun/learner/client";
 import type { NavEntry, Place } from "@ibbun/slice";
-import { inDockOrder } from "@ibbun/ui";
 import { matchPath } from "react-router";
 
 export type Who = { state: "loading" } | { state: "out" } | { state: "in"; learner: CurrentLearner };
@@ -33,8 +32,6 @@ export const visibleTo = (nav: NavEntry[], who: Who): NavEntry[] =>
   nav
     .filter((n) => n.place !== "supervisor" || (who.state === "in" && who.learner.role === "supervisor"))
     .sort(byPlace);
-
-export const dockEntries = (nav: NavEntry[]) => inDockOrder(nav);
 
 export const entriesAt = (nav: NavEntry[], place: Place) => nav.filter((n) => n.place === place);
 

@@ -17,11 +17,6 @@ describe("palettes.css", () => {
     for (const role of ROLES) expect(body, `${palette} ${mode} ${role}`).toMatch(new RegExp(String.raw`${role}:\s*oklch\(`));
   });
 
-  it("has no frosted glass left: the dock is printed on the sea", () => {
-    expect(palettes).not.toContain("--p-glass");
-    expect(readFileSync(new URL("./tokens.css", import.meta.url), "utf8")).not.toContain("glass");
-  });
-
   it("offers no look the picker doesn't list", () => {
     const inCss = new Set([...palettes.matchAll(/data-palette="([\w-]+)"/g)].map(([, key]) => key));
     expect([...inCss].sort()).toEqual(PALETTES.map((p) => p.key).sort());
@@ -29,33 +24,16 @@ describe("palettes.css", () => {
 });
 
 describe("kit.css", () => {
+  it("hides every browser scrollbar", () => {
+    const kit = readFileSync(new URL("./kit.css", import.meta.url), "utf8");
+    expect(kit).toContain("* { scrollbar-width: none; }");
+    expect(kit).toContain("::-webkit-scrollbar { display: none; }");
+  });
+
   it("gives the selected pill a look of its own", () => {
     const kit = readFileSync(new URL("./kit.css", import.meta.url), "utf8");
     const selected = pillClass(true).split(" ").at(-1);
     expect(kit).toContain(`.${selected} { background: var(--color-ink);`);
-  });
-});
-
-describe("tide.css", () => {
-  const tide = readFileSync(new URL("./tide.css", import.meta.url), "utf8");
-
-  it("draws the sea in the accent, the back wave as the accent half into the page, dry type in ink and wet type in on-accent", () => {
-    expect(tide).toContain(".tide-front { fill: var(--color-accent); }");
-    expect(tide).toContain(".tide-back { fill: color-mix(in oklab, var(--color-accent), var(--color-paper)); }");
-    expect(tide).toContain(".tide-dry { color: var(--color-ink); }");
-    expect(tide).toContain(".tide-wet { color: var(--color-accent-ink); }");
-  });
-
-  it("paints only with the palette's tokens, so every look works in light and dark", () => {
-    const paints = [...tide.matchAll(/[{;]\s*(?:color|fill|background):\s*([^;}]+)/g)].map(([, value]) => value!.trim());
-    expect(paints.length).toBeGreaterThan(8);
-    for (const value of paints) expect(value).toMatch(/^(inherit|var\(--color-[\w-]+\)|color-mix\(in oklab, var\(--color-[\w-]+\), var\(--color-[\w-]+\)\))$/);
-    expect(tide).not.toMatch(/oklch|rgb|hsl/);
-  });
-
-  it("hides every browser scrollbar", () => {
-    expect(tide).toContain("* { scrollbar-width: none; }");
-    expect(tide).toContain("::-webkit-scrollbar { display: none; }");
   });
 });
 
@@ -77,32 +55,15 @@ describe("parseTheme", () => {
   it("refuses text that is not JSON", () => expect(() => parseTheme("not json")).toThrow(SyntaxError));
 });
 
-describe("motion.css", () => {
-  it("leaves no transform on a screen once it has arrived, so its fixed seabed stays pinned to the window", () => {
-    const motion = readFileSync(new URL("./motion.css", import.meta.url), "utf8");
-    const rule = motion.split(/\r?\n/).find((line) => line.startsWith(".app-main > *"));
-    expect(rule).toContain("ma-rise");
-    expect(rule).toMatch(/\bbackwards;/);
-    expect(rule).not.toMatch(/\b(both|forwards)\b/);
-  });
-});
-
-describe("tide.css band", () => {
-  it("lets clicks through the footer to the band's primary action", () => {
-    const tide = readFileSync(new URL("./tide.css", import.meta.url), "utf8");
-    expect(tide).toContain(".app-dock .app-footer { pointer-events: none; }");
-  });
-});
-
 describe("tokens.css", () => {
   const tokens = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
 
-  it("gives --color-caution an amber for light and another for dark, apart from success and error", () => {
+  it("gives --color-caution an amber for light and another for dark, apart from error", () => {
     const values = [...tokens.matchAll(/--color-caution:\s*(oklch\([^)]*\))/g)].map(([, v]) => v);
     expect(values).toHaveLength(3);
     expect(new Set(values).size).toBe(2);
     expect(tokens).toMatch(/\[data-mode="dark"\][^}]*--color-caution/);
     expect(tokens).toMatch(/:root:not\(\[data-mode\]\)[^}]*--color-caution/);
-    expect(tokens).not.toMatch(/--color-caution:\s*var\(--color-(success|error)\)/);
+    expect(tokens).not.toMatch(/--color-caution:\s*var\(--color-error\)/);
   });
 });

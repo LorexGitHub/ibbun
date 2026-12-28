@@ -1,6 +1,6 @@
 # Screens
 
-What each screen does, and which ones are still being rebuilt for the pivot to grammar and texts ([ADR 0019](adr/0019-grammar-points-are-the-only-study-item.md), [ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md)) and the Tide design ([ADR 0024](adr/0024-tide-visual-design.md)). The dock order is 今 復 新 読 測 詰 辞 設.
+What each screen does, and which ones are still being rebuilt for the pivot to grammar and texts ([ADR 0019](adr/0019-grammar-points-are-the-only-study-item.md), [ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md)). Every screen has the karuta design ([ADR 0029](adr/0029-karuta-visual-design.md)). The rail has Today, Learn, Read and Cards; Placement, Cram and the level pages are reached from Cards.
 
 | Screen | What it does | State |
 | --- | --- | --- |

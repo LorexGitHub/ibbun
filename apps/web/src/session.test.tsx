@@ -198,7 +198,6 @@ describe("a door opened for one level", () => {
   it("shows no filter without a level, on a screen that takes none, or to a visitor", async () => {
     await open("/sample");
     expect(filter()).toBeNull();
-    expect(screen.getByRole("navigation", { name: "Levels" })).toBeTruthy();
     cleanup();
     await open("/book?level=n3");
     expect(filter()).toBeNull();

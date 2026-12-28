@@ -4,7 +4,6 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountMenu } from "./AccountMenu.tsx";
-import { AppDock } from "./AppDock.tsx";
 import { CommandMenu, CommandTrigger, matchScore, useCommandKey } from "./CommandMenu.tsx";
 import type { Who } from "./places.ts";
 
@@ -232,46 +231,5 @@ describe("the command menu's matching", () => {
     expect(matchScore("Today", "read", ["What's due, your streak and your way up."])).toBe(0);
     expect(matchScore("Placement", "read", ["Mark what you already know at a JLPT level."])).toBe(0);
     expect(matchScore("Today", "", [])).toBe(1);
-  });
-});
-
-describe("the dock", () => {
-  it("lists every place as a named glyph link, the current one marked", () => {
-    render(
-      <MemoryRouter initialEntries={["/reviews"]}>
-        <AppDock entries={nav.filter((e) => e.place !== "supervisor")} />
-      </MemoryRouter>,
-    );
-    expect(screen.getAllByRole("link").map((a) => a.getAttribute("aria-label"))).toEqual(nav.filter((e) => e.place !== "supervisor").map((e) => e.label));
-    expect(screen.getByRole("link", { name: "Reviews" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Reviews" }).textContent).toContain("復");
-  });
-
-  const glyphOf = (name: string) => screen.getByRole("link", { name }).querySelector('[lang="ja"]')!.textContent;
-  const dockAt = (path: string, entries: NavEntry[]) =>
-    render(
-      <MemoryRouter initialEntries={[path]}>
-        <AppDock entries={entries} />
-      </MemoryRouter>,
-    );
-  const today: NavEntry = { label: "Today", path: "/", place: "study", blurb: "What's due.", glyph: "今" };
-
-  it("marks only the place the Learner is on: Today is not current on another screen", () => {
-    dockAt("/reviews", [today, ...nav.slice(0, 2)]);
-    expect(screen.getByRole("link", { name: "Today" }).getAttribute("aria-current")).toBeNull();
-    expect(screen.getByRole("link", { name: "Reviews" }).getAttribute("aria-current")).toBe("page");
-  });
-
-  it("marks a place current on the pages below it, and Today only on its own", () => {
-    dockAt("/reviews/42", [today, ...nav.slice(0, 2)]);
-    expect(screen.getByRole("link", { name: "Reviews" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Today" }).getAttribute("aria-current")).toBeNull();
-  });
-
-  it("prints each place's glyph, with its name as the tip", () => {
-    dockAt("/", [today, nav[0]!]);
-    expect(glyphOf("Today")).toBe("今");
-    expect(glyphOf("Reviews")).toBe("復");
-    expect(screen.getByRole("link", { name: "Reviews" }).querySelector(".dock-tip")!.textContent).toBe("Reviews");
   });
 });

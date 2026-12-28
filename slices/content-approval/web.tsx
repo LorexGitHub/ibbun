@@ -141,6 +141,6 @@ const QueueRoute = () => {
 };
 
 export const routes: NonNullable<WebPart["routes"]> = [
-  { path: "/admin/content-approval", component: QueueRoute, look: "karuta" },
-  { path: "/admin/content-approval/spot-checks", component: SpotChecksRoute, look: "karuta" },
+  { path: "/admin/content-approval", component: QueueRoute },
+  { path: "/admin/content-approval/spot-checks", component: SpotChecksRoute },
 ];

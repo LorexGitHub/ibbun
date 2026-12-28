@@ -111,4 +111,4 @@ The owner tried a second prototype of the whole app and chose the following. Whe
 - **A story is written and read on one screen.**
 - **No scrollbars are shown**, and text must fit its card.
 - **Login is a 3D box of cards** that opens as the Learner gets in, followed by the paper doors. This is the one screen with a canvas and a 3D library, loaded only there. Without WebGL, or under reduced motion, the same form stands on a still picture.
-- **The rest of the build order** goes to the branch `karuta-box` and reaches `main` in one pull request, so Learners never meet half of each design: Today and Reviews; Learn, the story and Reading; Cram; Placement and the level pages; Settings, login and sign-up; Credits, Approval and Import; then Tide is removed.
+- **The rest of the build order** goes to the branch `karuta-box` and reaches `main` in one pull request, so Learners never meet half of each design: Today and Reviews; Learn, the story and Reading; Cram; Placement and the level pages; Settings, login and sign-up; Credits, Approval and Import. Tide, the `look` flag that chose between the two frames, the dock and the levels in the top line are removed.

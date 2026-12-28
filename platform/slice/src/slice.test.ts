@@ -93,10 +93,8 @@ describe("web parts", () => {
     expect(parseWebPart(slice, part).routes).toHaveLength(1);
   });
 
-  it("lets a route say it is a karuta screen, and nothing else about its look", () => {
-    const route = { path: "/x", component, look: "karuta" };
-    expect(parseWebPart(slice, { routes: [route] }).routes).toEqual([route]);
-    expect(() => parseWebPart(slice, { routes: [{ ...route, look: "tide" }] })).toThrow(/slice "learn" web part/);
+  it("refuses a route with a key it does not know", () => {
+    expect(() => parseWebPart(slice, { routes: [{ path: "/x", component, look: "karuta" }] })).toThrow(/slice "learn" web part/);
   });
 
   it("accepts a wrapped component such as a memo", () => {
