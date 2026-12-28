@@ -10,12 +10,16 @@ test("a Learner lands on Today, where the first Review and what is next wait", a
   await expect(page.getByRole("navigation", { name: "Next up" }).getByRole("link", { name: /Learn \d+ new cards?/ })).toHaveAttribute("href", "/learn");
 });
 
-test("a Learner opens a JLPT Level's page and finds its progress and its doors", async ({ page }) => {
-  await page.goto("/level/n5");
+test("a Learner goes from Cards to the way up, and from a level to Placement for it", async ({ page }) => {
+  await page.goto("/browse");
+  await page.getByRole("link", { name: "Your way up" }).click();
 
-  await expect(page.getByRole("heading", { level: 1, name: "N5" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Progress" }).getByRole("listitem")).toHaveText([/^Grammar/, /^Texts/]);
-  const doors = page.getByRole("navigation", { name: "Doors at N5" });
-  await expect(doors.getByRole("link")).toHaveText([/Reviews/, /Learn/, /Reading/, /Placement/]);
-  await expect(doors.getByRole("link", { name: /Reviews/ })).toHaveAttribute("href", "/reviews?level=n5");
+  await expect(page).toHaveURL(/\/level\/n5$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Your way up" })).toBeVisible();
+  const boxes = page.getByRole("list", { name: "JLPT Levels" }).getByRole("listitem");
+  await expect(boxes.getByRole("heading")).toHaveText(["N5", "N4", "N3", "N2", "N1"]);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Cards" })).toHaveAttribute("aria-current", "page");
+  await boxes.first().getByRole("link", { name: "Placement N5" }).click();
+  await expect(page).toHaveURL(/\/placement\?level=n5$/);
+  await expect(page.getByRole("button", { name: "N5", exact: true })).toHaveAttribute("aria-pressed", "true");
 });

@@ -3,6 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { createAuthGuards, type AuthEnv, type SessionResolver } from "@ibbun/auth";
 import type { ContentGraph } from "@ibbun/content-graph";
+import { patternOf } from "@ibbun/content-graph/pattern";
 import type { Progress } from "@ibbun/progress";
 import { JlptLevel, type LearnerId } from "@ibbun/shared";
 import { MAX_SUBMITTED_POINTS, PlacementSubmission, type PlacementItem, type PlacementList, type PlacementResult } from "../contract.ts";
@@ -18,6 +19,7 @@ export type PlacementDeps = {
 };
 
 const Params = z.strictObject({ level: JlptLevel });
+const JSON_TYPE = /^application\/json\s*(;|$)/i;
 const NoQuery = z.strictObject({});
 // why: a submission holds at most MAX_SUBMITTED_POINTS uuids; 64 bytes each covers quoting and separators
 const MAX_BODY_BYTES = MAX_SUBMITTED_POINTS * 64 + 1024;
@@ -27,9 +29,7 @@ const badRequest = (c: Context, error: z.ZodError) => c.json({ message: z.pretti
 const parseRequest = (c: Context) => {
   const params = Params.safeParse(c.req.param());
   if (!params.success) return { error: badRequest(c, params.error) };
-  const hasDuplicateKey = Object.values(c.req.queries()).some((values) => values.length > 1);
-  const query = NoQuery.safeParse(c.req.query());
-  if (hasDuplicateKey || !query.success) return { error: c.json({ message: "this route takes no query parameters" }, 400) };
+  if (!NoQuery.safeParse(c.req.queries()).success) return { error: c.json({ message: "this route takes no query parameters" }, 400) };
   return { level: params.data.level };
 };
 
@@ -39,18 +39,7 @@ export const createPlacementApi = ({ graph, progress, sessions, transact, now = 
   const levelItems = async (level: JlptLevel, learnerId: LearnerId): Promise<PlacementItem[]> => {
     const [points, known] = await Promise.all([graph.levelList(level, "grammar_point"), progress.known(learnerId)]);
     const knownIds = new Set(known);
-    return Promise.all(
-      points.map(async (point) => {
-        const first = (await graph.studyItem(point.id))?.examples[0];
-        return {
-          id: point.id,
-          pattern: point.label,
-          meaning: point.meaning ?? "",
-          example: first ? { text: first.sentence.text, target: first.target } : null,
-          known: knownIds.has(point.id),
-        };
-      }),
-    );
+    return points.map(({ id, label, meaning }) => ({ id, label, pattern: patternOf(label), meaning: meaning || "", known: knownIds.has(id) }));
   };
 
   return new Hono<AuthEnv>()
@@ -68,7 +57,7 @@ export const createPlacementApi = ({ graph, progress, sessions, transact, now = 
       const request = parseRequest(c);
       if (request.error) return request.error;
       const level = request;
-      if (c.req.header("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") {
+      if (!JSON_TYPE.test(c.req.header("content-type") || "")) {
         return c.json({ message: "content-type must be application/json" }, 415);
       }
       let raw: unknown;

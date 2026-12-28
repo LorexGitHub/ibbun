@@ -36,10 +36,8 @@ export const Today = z.strictObject({
 });
 export type Today = z.infer<typeof Today>;
 
-export const LevelPage = z.strictObject({
-  level: JlptLevel,
-  grammarPoint: Mastery,
-  due: Count,
-  textsRead: Count,
-});
-export type LevelPage = z.infer<typeof LevelPage>;
+export const LevelStep = z.strictObject({ ...LevelMastery.shape, textsRead: Count, started: z.boolean() });
+export type LevelStep = z.infer<typeof LevelStep>;
+
+export const WayUp = z.strictObject({ levels: z.array(LevelStep).length(5) });
+export type WayUp = z.infer<typeof WayUp>;
