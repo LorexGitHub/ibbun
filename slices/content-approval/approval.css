@@ -22,11 +22,9 @@
 
 .approval-fields { display: flex; flex-wrap: wrap; justify-self: stretch; gap: 12px 18px; }
 .approval-fields label { flex: 0 1 260px; }
-.approval-fields :is(select, input) { width: 100%; }
 .approval-paper label { display: grid; gap: 4px; min-width: 0; max-width: 100%; font-size: 15px; font-weight: 700; }
-.approval-paper :is(select, input) { width: 260px; max-width: 100%; height: 46px; padding: 0 12px; border: 1.5px solid color-mix(in oklab, currentColor, transparent 45%); border-radius: 0; background: var(--karuta-card); color: inherit; font: 500 16px var(--font-body); }
+.approval-paper :is(select, input) { width: 100%; min-width: 0; height: 46px; padding: 0 12px; border: 1.5px solid color-mix(in oklab, currentColor, transparent 45%); border-radius: 0; background: var(--karuta-card); color: inherit; font: 500 16px var(--font-body); }
 .approval-paper :is(select, input):focus-visible { outline: none; border-color: currentColor; box-shadow: inset 0 -3px 0 var(--karuta-act); }
-.approval-paper li input { width: 100%; }
 
 .approval > * { animation: ma-rise 480ms var(--ease-out) 60ms backwards; --rise: 26px; }
 
