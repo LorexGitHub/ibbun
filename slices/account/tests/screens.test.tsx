@@ -171,13 +171,12 @@ describe("the way in", () => {
     const { container } = open(path);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
     expect(container.querySelectorAll(".box-picture .grab-card").length).toBeGreaterThan(0);
-    expect(screen.queryByText("一文ずつ。")).toBeNull();
   });
 
   it("is what the shell shows a visitor first", () => {
     expect(widgets.map((w) => w.slot)).toEqual(["welcome"]);
     const Welcome = widgets[0]!.component;
-    render(
+    const { container } = render(
       <ClientContext.Provider value={fakeClient()}>
         <MemoryRouter>
           <Welcome />
@@ -185,6 +184,8 @@ describe("the way in", () => {
       </ClientContext.Provider>,
     );
     expect(screen.getByRole("button", { name: "Sign up" })).toBeTruthy();
+    expect(container.querySelectorAll(".box-picture .grab-card").length).toBeGreaterThan(0);
+    expect(routes.map((route) => route.path)).not.toContain("/");
   });
 });
 
@@ -595,7 +596,7 @@ describe("the copy a visitor reads", () => {
       </ClientContext.Provider>,
     );
     const text = container.textContent!;
-    expect(text).toContain("Learn Japanese grammar card by card, then read stories that use it.");
+    expect(text).toContain("Sign up");
     expect(text).not.toMatch(/kanji|listening|vocab/i);
   });
 });

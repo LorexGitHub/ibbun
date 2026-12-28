@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
-import { Button, Input, ReadingCard } from "@ibbun/ui";
+import { Button, Input } from "@ibbun/ui";
 import type { Result } from "@ibbun/learner/client";
 import "./account.css";
 
@@ -65,10 +65,3 @@ export const Form = ({
     </form>
   );
 };
-
-export const Gate = ({ children }: { children: ReactNode }) => (
-  <section className="gate">
-    <ReadingCard translation="One sentence at a time. Learn Japanese grammar card by card, then read stories that use it.">一文ずつ。</ReadingCard>
-    <div className="account-paper">{children}</div>
-  </section>
-);

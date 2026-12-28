@@ -1,6 +1,7 @@
 .karuta-main:has(> .box-login) { flex: 1 0 auto; height: auto; display: grid; }
 .karuta-main:has(> .box-login) > .karuta-bar { width: auto; right: 14px; --color-ink: var(--karuta-on-lacquer); color: var(--karuta-on-lacquer); --color-focus: var(--karuta-gold); }
-.box-login { display: grid; grid-template-rows: minmax(190px, 1fr) auto; min-width: 0; padding: 48px 24px 24px; background: var(--karuta-lacquer); }
+.box-login { overflow: clip; display: grid; grid-template-rows: minmax(190px, 1fr) auto; min-width: 0; padding: 48px 24px 24px; background: var(--karuta-lacquer); }
+.box-login:not(:last-child) { min-height: calc(100dvh - 60px); }
 .box-login > .account-paper { z-index: 1; justify-self: center; width: min(1000px, 100%); padding: 14px 24px 8px; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 4px 18px; box-shadow: 0 18px 50px color-mix(in oklab, black, transparent 60%); transition: opacity 350ms, translate 600ms cubic-bezier(0.6, 0, 0.2, 1); }
 .box-login > .account-paper[inert] { opacity: 0; translate: 0 90px; }
 .box-login > .account-paper > :not(h1, form) { grid-column: 1 / -1; }
@@ -30,7 +31,9 @@
 [data-near="true"]:not([data-picture="live"]) .still { opacity: 0; pointer-events: none; }
 
 .box-picture { position: relative; min-height: 0; touch-action: pan-y; }
-.box-picture > canvas { position: fixed; inset: 0; width: 100%; height: 100%; animation: ma-fade 700ms backwards; }
+/* why: a wheel or a swipe over a fixed canvas does not scroll the page, so the picture takes the pointer in its place. */
+.box-picture::before { content: ""; position: absolute; inset: -48px -24px -100dvh; }
+.box-picture > canvas { pointer-events: none; position: fixed; inset: 0; width: 100%; height: 100%; animation: ma-fade 700ms backwards; }
 .box-leaving { position: fixed; z-index: 50; inset: 0; width: 100%; height: 100%; }
 .still { position: absolute; inset: 0; container-type: size; transition: opacity 700ms; }
 [data-picture="live"] .still { opacity: 0; }

@@ -51,7 +51,7 @@ afterEach(() => {
 
 const open = async () => {
   const [canvas, host, form] = [document.createElement("canvas"), document.createElement("div"), document.createElement("div")];
-  form.getBoundingClientRect = () => ({ top: formTop }) as DOMRect;
+  Object.defineProperty(form, "offsetTop", { get: () => formTop });
   document.body.append(host, form);
   const onPick = vi.fn();
   const stage = await openStage(canvas, host, form, onPick);

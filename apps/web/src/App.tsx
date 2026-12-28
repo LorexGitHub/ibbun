@@ -8,11 +8,11 @@ import { Toaster } from "@/vendor/ui/sonner";
 import { AccountMenu } from "./AccountMenu.tsx";
 import { CommandMenu, CommandTrigger, useCommandKey } from "./CommandMenu.tsx";
 import { Welcome } from "./Home.tsx";
-import { takesLevel, visibleTo, type Who } from "./places.ts";
+import { atDoor, takesLevel, visibleTo, type Who } from "./places.ts";
 import type { Shell } from "./slices.ts";
 import { leftFrom, picksOwnLevel, roomAt, SessionName, TableRail, TableTitle, useTable } from "./table.tsx";
 import { TrialNotice } from "./trial/TrialNotice.tsx";
-import { DOORS, useTrialShell, type TrialPort } from "./trial/use-trial-shell.ts";
+import { useTrialShell, type TrialPort } from "./trial/use-trial-shell.ts";
 import { WakingDatabase } from "./WakingDatabase.tsx";
 import { client, useWho } from "./who.ts";
 
@@ -48,10 +48,10 @@ const Leave = ({ way: { to, label } }: { way: WayOut }) => {
   );
 };
 
-const menuAt = (pathname: string, open: () => void) => (DOORS.includes(pathname) ? undefined : open);
+const menuAt = (pathname: string, who: Who, open: () => void) => (atDoor(pathname, who) ? undefined : open);
 
 const Ways = ({ onOpen, ...account }: ComponentProps<typeof AccountMenu> & { onOpen: () => void }) => {
-  const open = menuAt(account.at, onOpen);
+  const open = menuAt(account.at, account.who, onOpen);
   return (
     <>
       {open && <CommandTrigger onOpen={open} />}
@@ -116,7 +116,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const [way, setWay] = useState<WayOut | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useCallback(() => setMenuOpen(true), []);
-  useCommandKey(menuAt(pathname, openMenu));
+  useCommandKey(menuAt(pathname, who, openMenu));
   useSystemModeSync();
 
   const signOut = useSignOut(setWho, end);

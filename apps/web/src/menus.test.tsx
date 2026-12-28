@@ -32,7 +32,7 @@ describe("the account menu", () => {
   it("offers a visitor a way to log in", () => {
     render(
       <MemoryRouter>
-        <AccountMenu at="/" who={{ state: "out" }} nav={nav} onSignOut={() => {}} />
+        <AccountMenu at="/sample" who={{ state: "out" }} nav={nav} onSignOut={() => {}} />
       </MemoryRouter>,
     );
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");

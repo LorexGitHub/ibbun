@@ -1,8 +1,11 @@
 import type { CurrentLearner } from "@ibbun/learner/client";
 import type { NavEntry, Place } from "@ibbun/slice";
 import { matchPath } from "react-router";
+import { DOORS } from "./trial/use-trial-shell.ts";
 
 export type Who = { state: "loading" } | { state: "out" } | { state: "in"; learner: CurrentLearner };
+
+export const atDoor = (pathname: string, who: Who) => DOORS.includes(pathname) || (pathname === "/" && who.state === "out");
 
 export const PLACES: Record<Place, { heading: string; byLevel: boolean }> = {
   home: { heading: "Today", byLevel: false },
