@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "./index.ts";
@@ -49,6 +49,7 @@ const open = (path: string) =>
     </MemoryRouter>,
   );
 
+const watched = () => waitFor(() => expect(watching.size).toBe(1));
 const boxes = async () => within(await screen.findByRole("list", { name: "JLPT Levels" })).getAllByRole("listitem");
 const line = (box: HTMLElement) => box.querySelector("p")!.textContent;
 const alert = async () => (await screen.findByRole("alert")).textContent;
@@ -98,6 +99,7 @@ describe("the way up", () => {
     open("/level/n4");
     const marked = async () => (await boxes()).map((box) => box.getAttribute("aria-current"));
     expect(await marked()).toEqual([null, "true", null, null, null]);
+    await watched();
     expect(shown.mock.calls).toEqual([["N4"]]);
     fireEvent.click(screen.getByRole("link", { name: "to N3" }));
     expect(await marked()).toEqual([null, null, "true", null, null]);
@@ -108,7 +110,7 @@ describe("the way up", () => {
   it("brings the level back each time something pushes it out of view, and leaves it alone while it is in view", async () => {
     answer(200, { levels });
     open("/level/n4");
-    await boxes();
+    await watched();
     shown.mockClear();
     visibleNow(1);
     expect(shown).not.toHaveBeenCalled();
@@ -120,7 +122,7 @@ describe("the way up", () => {
   it.each(["wheel", "touchstart", "pointerdown", "keydown"])("leaves the page where the Learner put it after %s", async (act) => {
     answer(200, { levels });
     open("/level/n4");
-    await boxes();
+    await watched();
     shown.mockClear();
     window.dispatchEvent(new Event(act));
     visibleNow(0.2);
@@ -130,7 +132,7 @@ describe("the way up", () => {
   it("stops watching when the Learner goes on", async () => {
     answer(200, { levels });
     open("/level/n4");
-    await boxes();
+    await watched();
     cleanup();
     expect(watching.size).toBe(0);
   });
