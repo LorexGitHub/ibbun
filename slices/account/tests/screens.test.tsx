@@ -371,6 +371,13 @@ describe("settings", () => {
     expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
   });
 
+  it("credits the dictionaries once, with a link to every source", async () => {
+    open("/settings");
+    const credits = within(await screen.findByRole("region", { name: "Credits" }));
+    expect(credits.getByText(/property of the/).textContent).toContain("Electronic Dictionary Research and Development Group");
+    expect(credits.getByRole("link", { name: "All sources and licences" }).getAttribute("href")).toBe("/credits");
+  });
+
   it("shows the email and changes it", async () => {
     const client = open("/settings");
     expect((await screen.findByText("a@x.test")).tagName).toBe("STRONG");

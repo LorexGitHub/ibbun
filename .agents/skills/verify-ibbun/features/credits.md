@@ -14,7 +14,7 @@ The public Credits page at `/credits`. Anyone, signed in or not, sees every sour
 
 ## How to get to it (user POV)
 
-- Click `Credits` in the footer of any screen, or open `http://localhost:5173/credits`.
+- In Settings, click `All sources and licences`, or open `http://localhost:5173/credits`.
 
 ## Driving it with Playwright
 
@@ -27,16 +27,16 @@ Preconditions:
 - **Live version.** In `page.aria.txt` the JMdict row ends `2026-11-02 · <today>` after the insert above; every other row ends `not imported yet`.
 - **Level note.** `page.aria.txt` has the heading `JLPT levels are estimates` and links named `Jonathan Waller` and `stephenmk`.
 - **No retired credits.** `page.aria.txt` contains none of `KanjiVG`, `UniDic`, `Wiktionary`, `VOICEVOX`, `National Institute for Japanese Language and Linguistics`, `Neither the name of the copyright holder`.
-- **Footer entry.** Open `/`, click the `Credits` link in the footer. The URL becomes `/credits`.
+- **Settings entry.** Signed in, open `/settings`, read the EDRDG acknowledgement under `Credits`, click `All sources and licences`. No other screen shows the acknowledgement. The URL becomes `/credits`.
 - **Software licences.** Run `pnpm gate:licences`: it builds the web app and prints `licences gate passed`. Then run `pnpm --filter @ibbun/web exec vite preview --port 4173`, open `http://localhost:4173/credits` and click `Open source licences`. A new tab shows plain text starting `Open source licences`, with entries for `three`, `react` and `lucide-react`.
 - **No sign-in.** Run `curl -s http://localhost:5173/api/credits`. It prints JSON starting `{"credits":[{"name":"JMdict"`, with no cookie sent.
 - **Fit, looks and motion.** `slices/credits/tests/table.spec.ts` checks every source and licence, the six sizes, the eight looks and reduced motion, with the shared checks in `e2e/tests/karuta-checks.ts`. Set `KARUTA_SHOTS=<folder>` to keep a screenshot of each.
-- **Slice spec.** `slices/credits/tests/credits.spec.ts` covers the footer journey. It runs in the `learner` project, which exists once `slices/account/register.ts` does; until then run it with a config whose `testMatch` is `slices/*/tests/**/*.spec.ts`.
+- **Slice spec.** `slices/credits/tests/credits.spec.ts` covers the page. It runs in the `learner` project, which exists once `slices/account/register.ts` does; until then run it with a config whose `testMatch` is `slices/*/tests/**/*.spec.ts`.
 
 ## Gotchas
 
 - `/licences.txt` exists only after a production build. Under `vite dev` (and so under `verify.sh up`) the link opens the app's own page. Use `vite preview` as above.
-- The page has no nav entry; only the footer links to it.
+- The page has no nav entry; Settings links to it.
 - A fresh database has no Import Run, so every row reads `not imported yet`. That is correct, not a failure.
 - If `DATABASE_URL` is unset, blank, padded with spaces or not a `postgres://` URL, the API answers `/api/credits` with a 500; `verify.sh up` sets it.
 - `curl -s -o /dev/null -w '%{http_code}' 'http://localhost:5173/api/credits?x=1'` prints `400`.

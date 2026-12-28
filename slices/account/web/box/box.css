@@ -1,5 +1,4 @@
 .karuta-main:has(> .box-login) { flex: 1 0 auto; height: auto; display: grid; }
-.karuta-stage:has(.box-login) > .app-footer { position: relative; z-index: 1; }
 .karuta-main:has(> .box-login) > .karuta-bar { width: auto; right: 14px; --color-ink: var(--karuta-on-lacquer); color: var(--karuta-on-lacquer); --color-focus: var(--karuta-gold); }
 .box-login { display: grid; grid-template-rows: minmax(190px, 1fr) auto; min-width: 0; padding: 48px 24px 24px; background: var(--karuta-lacquer); }
 .box-login > .account-paper { z-index: 1; justify-self: center; width: min(1000px, 100%); padding: 14px 24px 8px; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 4px 18px; box-shadow: 0 18px 50px color-mix(in oklab, black, transparent 60%); transition: opacity 350ms, translate 600ms cubic-bezier(0.6, 0, 0.2, 1); }

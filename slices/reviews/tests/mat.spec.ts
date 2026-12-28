@@ -223,14 +223,6 @@ for (const viewport of SIZES) {
   });
 }
 
-test("the EDRDG acknowledgement and Credits can be reached on a phone", async ({ page }) => {
-  await page.setViewportSize(SIZES[1]!);
-  await open(page, "tap");
-  await page.getByRole("link", { name: "Credits" }).scrollIntoViewIfNeeded();
-  await expect(page.getByText("Electronic Dictionary Research and Development Group")).toBeInViewport();
-  await expect(page.getByRole("link", { name: "Credits" })).toBeInViewport();
-});
-
 for (const look of LOOKS) {
   test(`every text is readable in ${look.palette} ${look.mode}`, async ({ page }) => {
     await wear(page, look);

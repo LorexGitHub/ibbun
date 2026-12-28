@@ -1,18 +1,13 @@
 import { Fragment } from "react";
 
-export const Footer = ({ creditsHref = "/credits" }: { creditsHref?: string }) => (
-  <footer className="app-footer">
-    <div className="wrap">
-      <p>
-        This app uses the <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project">JMdict</a>,{" "}
-        <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a> and{" "}
-        <a href="https://www.edrdg.org/krad/kradinf.html">KRADFILE</a> dictionary files. These files are the property of the{" "}
-        <a href="https://www.edrdg.org/">Electronic Dictionary Research and Development Group</a>, and are used in conformance
-        with the Group’s <a href="https://www.edrdg.org/edrdg/licence.html">licence</a>.
-      </p>
-      <a href={creditsHref}>Credits</a>
-    </div>
-  </footer>
+export const DictionaryCredit = () => (
+  <p className="dictionary-credit">
+    This app uses the <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project">JMdict</a>,{" "}
+    <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a> and{" "}
+    <a href="https://www.edrdg.org/krad/kradinf.html">KRADFILE</a> dictionary files. These files are the property of the{" "}
+    <a href="https://www.edrdg.org/">Electronic Dictionary Research and Development Group</a>, and are used in conformance
+    with the Group’s <a href="https://www.edrdg.org/edrdg/licence.html">licence</a>.
+  </p>
 );
 
 export type Credit = { text: string; href?: string };

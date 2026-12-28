@@ -1,4 +1,4 @@
-export { Attribution, Footer, type Credit } from "./attribution.tsx";
+export { Attribution, DictionaryCredit, type Credit } from "./attribution.tsx";
 export { Furigana, Input, KanaInput, type FuriganaSegment, type Ime } from "./japanese.tsx";
 export { KeyMark, keyRuns, useKey, type Press } from "./keys.tsx";
 export { Layout } from "./layout.tsx";

@@ -118,7 +118,7 @@ for (const look of LOOKS) {
           return color[3]! > 250 ? color : under(el.parentElement);
         };
         const found: string[] = [];
-        for (const el of document.querySelectorAll(".table-screen *, .karuta-aside *, .app-footer *")) {
+        for (const el of document.querySelectorAll(".table-screen *, .karuta-aside *")) {
           const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
           if (!own || el.closest("[data-down] .pattern-front")) continue;
           const [a, b] = [light(rgb(getComputedStyle(el).color)), light(under(el))].sort((x, y) => y - x);

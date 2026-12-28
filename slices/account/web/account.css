@@ -16,6 +16,8 @@
 .notice { margin: 0; padding: 8px 12px; border-left: 4px solid var(--karuta-edge); background: color-mix(in oklab, var(--karuta-card), var(--karuta-edge) 8%); }
 .notice--error { border-color: var(--karuta-miss); font-weight: 700; }
 
+.account-paper .dictionary-credit { max-width: 72ch; }
+.account-paper .dictionary-credit a { display: inline; min-height: 0; }
 .settings-title { font: 700 clamp(26px, 5dvh, 40px) / 1.2 var(--font-display); }
 .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; max-width: 1080px; margin-top: 18px; }
 .settings > [data-wide] { grid-column: 1 / -1; }

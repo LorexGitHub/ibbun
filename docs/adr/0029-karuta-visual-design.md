@@ -72,7 +72,7 @@ These are names for how things look. The domain terms in [CONTEXT.md](../../CONT
 
 **Navigation.** Today, Learn, Read and Cards, each with its count: a rail on the left, a bar at the bottom on phones. Placement and Cram are reached from Cards, and Settings from the account menu. Every entry has an English name.
 
-**Attribution** is unchanged: the EDRDG acknowledgement with its Credits link is on every Learner screen, phones included. On a phone it is directly below the table, one scroll away, because it would take the mat's room.
+**Attribution:** the EDRDG acknowledgement stands once, in Settings, not on every screen (changed 2026-12-28, [licensing.md](../licensing.md#where-attribution-appears)). Inline credits are unchanged.
 
 ## Alternatives considered
 

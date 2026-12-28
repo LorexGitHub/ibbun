@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Attribution, Button, buttonClass, Footer, Furigana, Input, KanaInput, Layout, pillClass, revealTheme, Loading, SessionCount, SessionCountSlot, setTheme, ThemePicker, useSystemModeSync } from "./index.ts";
+import { Attribution, Button, buttonClass, DictionaryCredit, Furigana, Input, KanaInput, Layout, pillClass, revealTheme, Loading, SessionCount, SessionCountSlot, setTheme, ThemePicker, useSystemModeSync } from "./index.ts";
 
 afterEach(cleanup);
 
 describe("Layout", () => {
-  it("frames a screen with what it is given for the bar, the screen, the EDRDG footer and the rail", () => {
+  it("frames a screen with what it is given for the bar, the screen and the rail, with no credit under it", () => {
     render(
       <Layout nav={<p>Reviews</p>} aside={<span>N4</span>} dock={<nav aria-label="Main">Today</nav>}>
         <h1>Today</h1>
@@ -14,7 +14,7 @@ describe("Layout", () => {
     );
     expect(screen.getByRole("banner").textContent).toBe("ReviewsN4");
     expect(screen.getByRole("main").textContent).toBe("ReviewsN4Today");
-    expect(screen.getByRole("contentinfo").textContent).toContain("Electronic Dictionary Research and Development Group");
+    expect(screen.queryByText(/Electronic Dictionary Research/)).toBeNull();
     expect(screen.getByRole("navigation", { name: "Main" }).textContent).toBe("Today");
   });
 });
@@ -169,15 +169,13 @@ describe("useSystemModeSync", () => {
   });
 });
 
-describe("Footer", () => {
-  it("acknowledges EDRDG in its sample wording and links to Credits", () => {
-    render(<Footer />);
-    const footer = screen.getByRole("contentinfo");
-    expect(footer.textContent).toContain(
+describe("DictionaryCredit", () => {
+  it("acknowledges EDRDG in its sample wording and links its licence", () => {
+    const { container } = render(<DictionaryCredit />);
+    expect(container.textContent).toContain(
       "These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group’s licence.",
     );
     expect(screen.getByRole("link", { name: "licence" }).getAttribute("href")).toBe("https://www.edrdg.org/edrdg/licence.html");
-    expect(screen.getByRole("link", { name: "Credits" }).getAttribute("href")).toBe("/credits");
   });
 });
 
