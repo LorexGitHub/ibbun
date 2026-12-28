@@ -12,7 +12,7 @@ import { takesLevel, visibleTo, type Who } from "./places.ts";
 import type { Shell } from "./slices.ts";
 import { leftFrom, picksOwnLevel, roomAt, SessionName, TableRail, TableTitle, useTable } from "./table.tsx";
 import { TrialNotice } from "./trial/TrialNotice.tsx";
-import { useTrialShell, type TrialPort } from "./trial/use-trial-shell.ts";
+import { DOORS, useTrialShell, type TrialPort } from "./trial/use-trial-shell.ts";
 import { WakingDatabase } from "./WakingDatabase.tsx";
 import { client, useWho } from "./who.ts";
 
@@ -104,8 +104,8 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const [way, setWay] = useState<WayOut | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useCallback(() => setMenuOpen(true), []);
-  const atLogin = pathname === "/login";
-  useCommandKey(atLogin ? undefined : openMenu);
+  const atDoor = DOORS.includes(pathname);
+  useCommandKey(atDoor ? undefined : openMenu);
   useSystemModeSync();
 
   const signOut = useSignOut(setWho, end);
@@ -118,7 +118,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
     <Leave way={way ?? TODAY} />
   ) : (
     <>
-      {!atLogin && <CommandTrigger onOpen={openMenu} />}
+      {!atDoor && <CommandTrigger onOpen={openMenu} />}
       <AccountMenu at={pathname} who={who} nav={nav} onSignOut={signOut} />
     </>
   );

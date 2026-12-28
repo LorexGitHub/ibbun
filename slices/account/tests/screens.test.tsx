@@ -154,24 +154,24 @@ describe("guest login", () => {
 });
 
 describe("the way in", () => {
-  it("sets the line upright in Japanese beside the sign-up form, with Log in and the trial under it", () => {
+  it("offers Log in and the trial under the sign-up form", () => {
     open("/signup");
-    expect(screen.getByText("一文ずつ。").getAttribute("lang")).toBe("ja");
     expect(screen.getByRole("heading", { level: 1, name: "Sign up" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
     expect(screen.getByRole("button", { name: "Try the whole app" })).toBeTruthy();
   });
 
-  it("sets the same line beside the password screens, and the box of cards behind log in", () => {
-    for (const path of ["/forgot-password", "/reset-password", "/reset-password?token=t"]) {
-      open(path);
-      expect(screen.getByText("一文ずつ。"), path).toBeTruthy();
-      cleanup();
-    }
-    const { container } = open("/login");
-    expect(screen.queryByText("一文ずつ。")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1, name: "Log in" })).toBeTruthy();
+  it.each([
+    ["/login", "Log in"],
+    ["/signup", "Sign up"],
+    ["/forgot-password", "Reset your password"],
+    ["/reset-password", "Choose a new password"],
+    ["/reset-password?token=t", "Choose a new password"],
+  ])("stands before the box of cards at %s", (path, title) => {
+    const { container } = open(path);
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
     expect(container.querySelectorAll(".box-picture .grab-card").length).toBeGreaterThan(0);
+    expect(screen.queryByText("一文ずつ。")).toBeNull();
   });
 
   it("is what the shell shows a visitor first", () => {
@@ -579,7 +579,15 @@ describe("Active Levels", () => {
 
 describe("the copy a visitor reads", () => {
   it("speaks of grammar and stories, and of no Kanji, Words or listening", () => {
-    const text = open("/signup").container.textContent!;
+    const Welcome = widgets[0]!.component;
+    const { container } = render(
+      <ClientContext.Provider value={fakeClient()}>
+        <MemoryRouter>
+          <Welcome />
+        </MemoryRouter>
+      </ClientContext.Provider>,
+    );
+    const text = container.textContent!;
     expect(text).toContain("Learn Japanese grammar card by card, then read stories that use it.");
     expect(text).not.toMatch(/kanji|listening|vocab/i);
   });

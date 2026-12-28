@@ -231,15 +231,27 @@ describe("a Learner at the form", () => {
   });
 
   it("keeps the box whole above the form, however little room there is", () => {
-    const { box } = make();
+    const { box, run } = make();
     const fov = (clear: number) => {
       box.resize(780, 340, clear);
-      box.step(0);
+      run(5);
       return now().camera.fov;
     };
     expect(fov(0.4)).toBeCloseTo(36);
     expect(fov(0.36)).toBeCloseTo(36);
     expect(fov(0.18)).toBeCloseTo(66.05, 1);
+  });
+
+  it("makes room at once for a new window, and gently when only the form grew", () => {
+    const { box } = make();
+    const fov = (width: number, clear: number) => {
+      box.resize(width, 340, clear);
+      box.step(FRAME_S);
+      return now().camera.fov;
+    };
+    expect(fov(780, 0.18)).toBeCloseTo(66.05, 1);
+    expect(fov(780, 0.36)).toBeGreaterThan(60);
+    expect(fov(700, 0.36)).toBeCloseTo(36);
   });
 });
 

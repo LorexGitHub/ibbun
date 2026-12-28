@@ -43,10 +43,10 @@ describe("web shell", () => {
     expect(at({ state: "out" })).toContain('class="where-to"');
   });
 
-  it("leaves the Where to? field out at log in", async () => {
+  it.each(["/login", "/signup", "/forgot-password", "/reset-password"])("leaves the Where to? field out at %s", async (location) => {
     const shell = await buildShell(discoverSlices(modules));
     const html = renderToString(
-      <StaticRouter location="/login">
+      <StaticRouter location={location}>
         <App shell={shell} initialWho={{ state: "out" }} />
       </StaticRouter>,
     );

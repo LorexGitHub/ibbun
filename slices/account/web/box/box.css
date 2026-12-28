@@ -7,6 +7,10 @@
 .box-login > .account-paper > :not(h1, form) { grid-column: 1 / -1; }
 .box-login h1 { padding-bottom: 7px; }
 .box-login .account-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 170px; align-items: end; gap: 8px 18px; }
+.box-login .account-form:not(:has(.field ~ .field, .field ~ .new-password)) { grid-template-columns: minmax(0, 1fr) 170px; }
+.box-login > .account-paper > * { animation: ma-fade 300ms backwards; }
+.box-login .account-links > p { margin: 0; }
+.box-login > .account-paper > form:last-child { margin-bottom: 12px; }
 .box-login .account-form > .notice { grid-row: 1; grid-column: 1 / -1; }
 .box-login .field .input { min-height: 48px; }
 .box-login > .account-paper > .account-links { margin: 8px 0; }
@@ -58,7 +62,7 @@
   .box-login h1 { padding: 0; font-size: 23px; }
   .box-login > .card-sheet { align-self: start; gap: 14px; padding-bottom: 16px; }
   .card-sheet-actions { grid-template-columns: 1fr 1fr; }
-  .box-login .account-form { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .box-login .account-form, .box-login .account-form:not(:has(.field ~ .field, .field ~ .new-password)) { grid-template-columns: minmax(0, 1fr); gap: 9px; }
   .box-login > .account-paper > .account-links { margin: 0 0 10px; }
   .box-login > .account-paper > .account-links > .btn { width: 100%; }
 }

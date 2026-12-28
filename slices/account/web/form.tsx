@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { Button, Input, ReadingCard } from "@ibbun/ui";
 import type { Result } from "@ibbun/learner/client";
 import "./account.css";
@@ -29,6 +29,16 @@ export const Field = ({ label, ...input }: { label: string } & InputHTMLAttribut
   </label>
 );
 
+export const NewPassword = (input: { label: string } & InputHTMLAttributes<HTMLInputElement>) => {
+  const hint = useId();
+  return (
+    <div className="new-password">
+      <Field type="password" autoComplete="new-password" minLength={12} maxLength={128} required aria-describedby={hint} {...input} />
+      <p id={hint}>12 to 128 characters.</p>
+    </div>
+  );
+};
+
 export const Form = ({
   submit,
   onSubmit,
@@ -56,13 +66,9 @@ export const Form = ({
   );
 };
 
-export const Gate = ({ title, above, children }: { title: string; above?: ReactNode; children: ReactNode }) => (
+export const Gate = ({ children }: { children: ReactNode }) => (
   <section className="gate">
     <ReadingCard translation="One sentence at a time. Learn Japanese grammar card by card, then read stories that use it.">一文ずつ。</ReadingCard>
-    <div className="account-paper">
-      {above}
-      <h1>{title}</h1>
-      {children}
-    </div>
+    <div className="account-paper">{children}</div>
   </section>
 );

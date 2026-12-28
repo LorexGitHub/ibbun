@@ -206,6 +206,7 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
   let near = 0;
   let [clock, spin, speed, next] = [0, 0, 0.16, 0];
   let clear: number;
+  let wanted: number;
   let height: number;
   let out: { since: number; move: (seconds: number) => void } | undefined;
 
@@ -250,6 +251,12 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
     lookFrom(seconds);
   };
 
+  const makeRoom = (seconds: number) => {
+    clear = damp(clear, wanted, seconds, NEAR_PACE);
+    const zoom = Math.max(1, frame.room / clear);
+    camera.fov = (Math.atan(Math.tan((frame.fov * Math.PI) / 360) * zoom) * 360) / Math.PI;
+  };
+
   const aim = () => {
     const centred = out ? 1 - swing((clock - out.since) / 0.6) : 1;
     camera.setViewOffset(camera.aspect * height, height, 0, (0.5 - clear) * height * centred, camera.aspect * height, height);
@@ -257,12 +264,12 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
 
   return {
     resize: (width, tallness, free) => {
+      wanted = free;
+      if (camera.aspect === width / tallness && height === tallness) return;
       [clear, height] = [free, tallness];
       renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
-      const zoom = Math.max(1, frame.room / clear);
-      camera.fov = (Math.atan(Math.tan((frame.fov * Math.PI) / 360) * zoom) * 360) / Math.PI;
     },
     point: (x, y) => Object.assign(pointer, { toX: x, toY: y }),
     push: (by) => (speed = Math.min(2.6, Math.max(-2.6, by))),
@@ -284,6 +291,7 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
     leave: () => (out ??= { since: clock, move: wayOut(cards, camera, camera.fov, uncover) }),
     step: (seconds) => {
       clock += seconds;
+      if (!out) makeRoom(seconds);
       pointer.x = damp(pointer.x, pointer.toX, seconds, 4);
       pointer.y = damp(pointer.y, pointer.toY, seconds, 4);
       if (out) out.move(clock - out.since);

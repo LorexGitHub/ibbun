@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/vendor/ui/dropdown-menu";
 import { entriesAt, type Who } from "./places.ts";
+import { DOORS } from "./trial/use-trial-shell.ts";
 
 const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }) => {
   const navigate = useNavigate();
@@ -34,7 +35,7 @@ export const AccountMenu = ({ at, who, nav, onSignOut }: { at: string; who: Who;
   const { active: trying } = useTrial();
   if (who.state === "loading") return <span className="who" aria-hidden />;
   if (who.state === "out")
-    return at === "/login" ? null : (
+    return DOORS.includes(at) ? null : (
       <Link className={buttonClass()} to="/login">
         Log in
       </Link>

@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 
 export type TrialPort = { open: () => Promise<void>; leave: (path: string) => void };
 
-const DOORS = ["/signup", "/login", "/forgot-password", "/reset-password"];
+export const DOORS = ["/signup", "/login", "/forgot-password", "/reset-password"];
 
 const NO_TRIAL: TrialPort = {
   open: async () => {

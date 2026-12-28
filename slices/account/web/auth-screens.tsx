@@ -1,15 +1,9 @@
-import { useCallback, useState, type ChangeEvent, type ComponentType, type MouseEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Button, GrabCard, TableScreen } from "@ibbun/ui";
+import { Button } from "@ibbun/ui";
 import { isShowcase } from "@ibbun/shared";
 import { useClient } from "./client.ts";
-import { Field, Form, Gate, Notice, useOutcome } from "./form.tsx";
-import { cardAt } from "./box/cards.ts";
-import { CardSheet } from "./box/CardSheet.tsx";
-import { frameOf, isTall } from "./box/ring.ts";
-import { Still } from "./box/Still.tsx";
-import "./box/box.css";
-import { useBox } from "./box/use-box.ts";
+import { Field, Form, Gate, NewPassword, Notice, useOutcome } from "./form.tsx";
 import { TryWholeApp } from "./try.tsx";
 
 // @ts-ignore The root typecheck has no Vite types.
@@ -42,164 +36,130 @@ const TryShowcase = ({ enter }: { enter: () => void }) => {
   );
 };
 
-export const SignUp = () => {
+export type ScreenProps = { enter: (to: string) => void; stir: () => void };
+
+const useTyped = (stir: () => void) => {
+  const [value, setValue] = useState("");
+  const onChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setValue(event.target.value);
+    stir();
+  };
+  return { value, onChange };
+};
+
+export const SignUp = ({ enter, stir }: ScreenProps) => {
   const client = useClient();
-  const navigate = useNavigate();
   const { outcome, run } = useOutcome();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const email = useTyped(stir);
+  const password = useTyped(stir);
   const [sent, setSent] = useState(false);
-  const submit = async () => setSent(await run(client.signUp(email, password), CHECK_YOUR_EMAIL));
+  const submit = async () => setSent(await run(client.signUp(email.value, password.value), CHECK_YOUR_EMAIL));
   return (
-    <Gate title="Sign up" above={<TryShowcase enter={() => navigate("/")} />}>
+    <>
+      <TryShowcase enter={() => enter("/")} />
+      <h1>Sign up</h1>
       <Form submit="Sign up" onSubmit={submit} disabled={showcase()}>
-        <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} {...locked()} />
-        <Field
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          minLength={12}
-          maxLength={128}
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          {...locked()}
-        />
-        <p>12 to 128 characters.</p>
+        <Field label="Email" type="email" autoComplete="email" required {...email} {...locked()} />
+        <NewPassword label="Password" {...password} {...locked()} />
         <Notice outcome={outcome} />
       </Form>
-      {sent && (
-        <Button onClick={() => void run(client.resendVerification(email), CHECK_YOUR_EMAIL)}>Send the link again</Button>
-      )}
-      {!showcase() && <TryWholeApp />}
-      <p>
-        Already have an account? <Link to="/login">Log in</Link>
-      </p>
-    </Gate>
+      <div className="account-links">
+        <p>
+          Already have an account? <Link to="/login">Log in</Link>
+        </p>
+        {sent && <Button onClick={() => void run(client.resendVerification(email.value), CHECK_YOUR_EMAIL)}>Send the link again</Button>}
+        {!showcase() && <TryWholeApp />}
+      </div>
+    </>
   );
 };
 
 const returnPath = (next: string | null) => (next?.startsWith("/") && !next.startsWith("//") ? next : "/");
 
-export const Login = () => {
+export const Login = ({ enter, stir }: ScreenProps) => {
   const client = useClient();
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const { outcome, run } = useOutcome();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [picked, setPicked] = useState<number>();
-  const pick = useCallback((place: number | undefined) => setPicked((now) => (now === place ? undefined : place)), []);
-  const close = useCallback(() => setPicked(undefined), []);
-  const { host, form, picture, stir, leave } = useBox(picked, pick);
-  const [leaving, setLeaving] = useState(false);
-  const enter = (to: string) => {
-    setLeaving(true);
-    leave(() => navigate(to));
-  };
+  const email = useTyped(stir);
+  const password = useTyped(stir);
   const submit = async () => {
-    if (await run(client.signIn(email, password), "Logged in.")) enter(returnPath(params.get("next")));
-  };
-  const typed = (keep: (value: string) => void) => (event: ChangeEvent<HTMLInputElement>) => {
-    keep(event.target.value);
-    stir();
-  };
-  const pickStill = ({ target }: MouseEvent) => {
-    if (picture !== "still") return;
-    const card = (target as Element).closest<HTMLElement>(".still-card");
-    pick(card ? Number(card.dataset.place) : undefined);
+    if (await run(client.signIn(email.value, password.value), "Logged in.")) enter(returnPath(params.get("next")));
   };
   return (
-    <section className="box-login" data-picture={picture} data-near={picked !== undefined}>
-      <button type="button" className="btn box-look" onClick={() => setPicked(0)}>
-        Look at the cards
-      </button>
-      <div ref={host} className="box-picture" aria-hidden="true" onClick={pickStill}>
-        <Still />
-        {picked !== undefined && picture !== "live" && (
-          <div className="still-near">
-            <GrabCard pattern={cardAt(picked).pattern.join("")} />
-          </div>
-        )}
-      </div>
-      {picked !== undefined && <CardSheet place={picked} onNext={() => setPicked((picked + 1) % frameOf(isTall()).cards)} onClose={close} />}
-      <div ref={form} className="account-paper" inert={leaving || picked !== undefined}>
-        <TryShowcase enter={() => enter("/")} />
-        {params.get("verified") && <p role="status" className="notice">Email verified. You can log in now.</p>}
-        {params.get("reset") && <p role="status" className="notice">Password changed. Log in with the new one.</p>}
-        <h1>Log in</h1>
-        <Form submit="Log in" onSubmit={submit} disabled={showcase()}>
-          <Field label="Email" type="email" autoComplete="email" required value={email} onChange={typed(setEmail)} {...locked()} />
-          <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={typed(setPassword)} {...locked()} />
-          <Notice outcome={outcome} />
-        </Form>
-        <div className="account-links">
-          <Link to="/signup">Sign up</Link>
-          <Link to="/forgot-password">Forgot your password?</Link>
-          {!showcase() && <TryWholeApp />}
-        </div>
-      </div>
-    </section>
-  );
-};
-
-export const ForgotPassword = () => {
-  const client = useClient();
-  const { outcome, run } = useOutcome();
-  const [email, setEmail] = useState("");
-  return (
-    <Gate title="Reset your password">
-      <Form
-        submit="Send the link"
-        onSubmit={() => run(client.requestPasswordReset(email), "If that address has an account, we sent a link.")}
-      >
-        <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+    <>
+      <TryShowcase enter={() => enter("/")} />
+      {params.get("verified") && <p role="status" className="notice">Email verified. You can log in now.</p>}
+      {params.get("reset") && <p role="status" className="notice">Password changed. Log in with the new one.</p>}
+      <h1>Log in</h1>
+      <Form submit="Log in" onSubmit={submit} disabled={showcase()}>
+        <Field label="Email" type="email" autoComplete="email" required {...email} {...locked()} />
+        <Field label="Password" type="password" autoComplete="current-password" required {...password} {...locked()} />
         <Notice outcome={outcome} />
       </Form>
-      <Link to="/login">Back to log in</Link>
-    </Gate>
+      <div className="account-links">
+        <Link to="/signup">Sign up</Link>
+        <Link to="/forgot-password">Forgot your password?</Link>
+        {!showcase() && <TryWholeApp />}
+      </div>
+    </>
   );
 };
 
-export const ResetPassword = () => {
+export const ForgotPassword = ({ stir }: ScreenProps) => {
+  const client = useClient();
+  const { outcome, run } = useOutcome();
+  const email = useTyped(stir);
+  return (
+    <>
+      <h1>Reset your password</h1>
+      <Form submit="Send the link" onSubmit={() => run(client.requestPasswordReset(email.value), "If that address has an account, we sent a link.")}>
+        <Field label="Email" type="email" autoComplete="email" required {...email} />
+        <Notice outcome={outcome} />
+      </Form>
+      <div className="account-links">
+        <Link to="/login">Back to log in</Link>
+      </div>
+    </>
+  );
+};
+
+export const ResetPassword = ({ stir }: ScreenProps) => {
   const client = useClient();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { outcome, run } = useOutcome();
-  const [password, setPassword] = useState("");
+  const password = useTyped(stir);
   const token = params.get("token");
   if (!token) {
     return (
-      <Gate title="Choose a new password">
+      <>
+        <h1>Choose a new password</h1>
         <p role="alert" className="notice notice--error">This link is not valid. Ask for a new one.</p>
-        <Link to="/forgot-password">Reset your password</Link>
-      </Gate>
+        <div className="account-links">
+          <Link to="/forgot-password">Reset your password</Link>
+        </div>
+      </>
     );
   }
   const submit = async () => {
-    if (await run(client.resetPassword(token, password), "Password changed.")) navigate("/login?reset=1");
+    if (await run(client.resetPassword(token, password.value), "Password changed.")) navigate("/login?reset=1");
   };
   return (
-    <Gate title="Choose a new password">
+    <>
+      <h1>Choose a new password</h1>
       <Form submit="Change password" onSubmit={submit}>
-        <Field
-          label="New password"
-          type="password"
-          autoComplete="new-password"
-          minLength={12}
-          maxLength={128}
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        <NewPassword label="New password" {...password} />
         <Notice outcome={outcome} />
       </Form>
-    </Gate>
+    </>
   );
 };
 
-export const onTable = (Body: ComponentType) => () => (
-  <TableScreen>
-    <Body />
-  </TableScreen>
-);
+export const Welcome = () => {
+  const navigate = useNavigate();
+  return (
+    <Gate>
+      <SignUp enter={navigate} stir={() => {}} />
+    </Gate>
+  );
+};

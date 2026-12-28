@@ -3,7 +3,7 @@ import { act, cleanup, configure, fireEvent, render, screen, waitFor } from "@te
 import type { LearnerClient } from "@ibbun/learner/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Login } from "../web/auth-screens.tsx";
+import { BoxDoor } from "../web/BoxDoor.tsx";
 import { Still } from "../web/box/Still.tsx";
 import { ClientContext } from "../web/client.ts";
 import { fakeCanvas } from "./fake-canvas.ts";
@@ -41,7 +41,9 @@ const open = () =>
     <ClientContext.Provider value={{ signIn } as unknown as LearnerClient}>
       <MemoryRouter initialEntries={["/login"]}>
         <Routes>
-          <Route path="/login" element={<Login />} />
+          <Route path="/login" element={<BoxDoor />} />
+          <Route path="/signup" element={<BoxDoor />} />
+          <Route path="/forgot-password" element={<BoxDoor />} />
           <Route path="/" element={<p>Today</p>} />
         </Routes>
       </MemoryRouter>
@@ -149,6 +151,23 @@ describe("logging in at the box", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("email or password is wrong");
     expect(stage.leave).not.toHaveBeenCalled();
     expect(document.querySelector("[inert]")).toBeNull();
+  });
+});
+
+describe("the other doors", () => {
+  it("change the paper and keep the same box open", async () => {
+    open();
+    await live();
+    fireEvent.click(screen.getByRole("link", { name: "Forgot your password?" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Reset your password" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a" } });
+    expect(stage.stir).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("link", { name: "Back to log in" }));
+    fireEvent.click(screen.getByRole("link", { name: "Sign up" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Sign up" })).toBeTruthy();
+    expect(picture()).toBe("live");
+    expect(openStage).toHaveBeenCalledOnce();
+    expect(stage.close).not.toHaveBeenCalled();
   });
 });
 

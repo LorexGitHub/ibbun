@@ -165,9 +165,23 @@ test("a press on a card of the still picture opens it, and Close brings the form
   await expect(page.getByLabel("Email")).toBeVisible();
 });
 
+test("the box stays open from one door to the next", async ({ page }) => {
+  await fastGraphics(page);
+  await stubLogin(page);
+  await page.goto("/login");
+  await expect(picture(page)).toHaveAttribute("data-picture", "live", { timeout: 20_000 });
+  await page.locator(".box-picture > canvas").evaluate((canvas) => canvas.setAttribute("data-first", ""));
+  for (const [link, title] of [["Forgot your password?", "Reset your password"], ["Back to log in", "Log in"], ["Sign up", "Sign up"], ["Log in", "Log in"]] as const) {
+    await page.getByRole("link", { name: link, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page.locator(".box-picture > canvas[data-first]")).toHaveCount(1);
+    await expect(picture(page)).toHaveAttribute("data-picture", "live");
+  }
+});
+
 test("no other screen asks for the 3D part", async ({ page }) => {
   const asked = askedFor3d(page);
-  for (const path of ["/", "/signup", "/forgot-password", "/credits"]) {
+  for (const path of ["/", "/credits"]) {
     await page.goto(path, { waitUntil: "networkidle" });
   }
   expect(asked).toEqual([]);
