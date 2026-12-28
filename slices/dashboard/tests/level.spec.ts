@@ -112,3 +112,23 @@ test("nothing moves under reduced motion", async ({ page }) => {
   await open(page, "n4");
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
 });
+
+test.describe("a rail that arrives after the levels", () => {
+  test.use({ viewport: SIZES[0]! });
+
+  test("the level in the address stays in view, until the Learner scrolls", async ({ page }) => {
+    await page.route("**/api/auth/get-session", async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.continue();
+    });
+    await open(page, "n1");
+    await expect(page.getByRole("link", { name: "Today" })).toBeVisible();
+    const box = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "N1" }) });
+    await expect(box).toBeInViewport({ ratio: 0.99 });
+    await page.mouse.move(180, 300);
+    await page.mouse.wheel(0, -2000);
+    await expect(page.getByRole("heading", { name: "Your way up" })).toBeInViewport();
+    await page.waitForTimeout(500);
+    await expect(box).not.toBeInViewport();
+  });
+});

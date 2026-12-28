@@ -8,10 +8,26 @@ const step = (level: string, over = {}) => ({ level, total: 80, known: 0, textsR
 const levels = [step("N5", { known: 62, textsRead: 2, started: true }), step("N4", { total: 4, known: 1, textsRead: 1, started: true }), step("N3", { started: true }), step("N2", { total: 1 }), step("N1", { total: 0 })];
 
 const shown = vi.fn();
+const watching = new Set<(visible: number) => void>();
+const visibleNow = (visible: number) => watching.forEach((tell) => tell(visible));
+class Sight {
+  tells: ((visible: number) => void)[] = [];
+  constructor(readonly told: (entries: { intersectionRatio: number; target: Element }[]) => void) {}
+  observe(target: Element) {
+    const tell = (intersectionRatio: number) => this.told([{ intersectionRatio, target }]);
+    this.tells.push(tell);
+    watching.add(tell);
+    tell(0);
+  }
+  disconnect() {
+    this.tells.forEach((tell) => watching.delete(tell));
+  }
+}
 const answer = (status: number, body?: unknown) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
 
 beforeEach(() => {
   shown.mockClear();
+  vi.stubGlobal("IntersectionObserver", Sight);
   Element.prototype.scrollIntoView = function () {
     shown(this.querySelector("h2")!.textContent);
   };
@@ -89,24 +105,34 @@ describe("the way up", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("brings the level into view again once when a late font has moved it, and not after the Learner has gone on", async () => {
-    const fonts = new EventTarget();
-    Object.defineProperty(document, "fonts", { value: fonts, configurable: true });
-    const arrive = () => fonts.dispatchEvent(new Event("loadingdone"));
+  it("brings the level back each time something pushes it out of view, and leaves it alone while it is in view", async () => {
     answer(200, { levels });
     open("/level/n4");
     await boxes();
-    arrive();
-    arrive();
+    shown.mockClear();
+    visibleNow(1);
+    expect(shown).not.toHaveBeenCalled();
+    visibleNow(0.6);
+    visibleNow(0.9);
     expect(shown.mock.calls).toEqual([["N4"], ["N4"]]);
-    cleanup();
+  });
+
+  it.each(["wheel", "touchstart", "pointerdown", "keydown"])("leaves the page where the Learner put it after %s", async (act) => {
+    answer(200, { levels });
     open("/level/n4");
     await boxes();
-    fireEvent.click(screen.getByRole("link", { name: "to N3" }));
     shown.mockClear();
-    arrive();
-    expect(shown.mock.calls).toEqual([["N3"]]);
-    Reflect.deleteProperty(document, "fonts");
+    window.dispatchEvent(new Event(act));
+    visibleNow(0.2);
+    expect(shown).not.toHaveBeenCalled();
+  });
+
+  it("stops watching when the Learner goes on", async () => {
+    answer(200, { levels });
+    open("/level/n4");
+    await boxes();
+    cleanup();
+    expect(watching.size).toBe(0);
   });
 
   it("leads back to the cards", async () => {

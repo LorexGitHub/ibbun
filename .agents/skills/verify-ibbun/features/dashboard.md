@@ -34,7 +34,7 @@ Preconditions:
 - **No such level.** Open `/level/n9`: the alert names n9 (the address is not case-repaired: `/level/N5` is also "no level") and "Back to your cards" leads to `/browse`.
 - **Logged out.** In a fresh context open `/`. The page shows the shell's welcome, and `curl -s -o /dev/null -w '%{http_code}' http://localhost:5173/api/dashboard/today` prints `401`.
 - **Spec.** `pnpm exec playwright test --project=learner slices/dashboard/tests` passes.
-- **Sizes and looks.** `level.spec.ts` checks the way up at six sizes, in the eight looks and under reduced motion. With `LEVEL_SHOTS=<folder>` it saves screenshots.
+- **Sizes and looks.** `level.spec.ts` checks the way up at six sizes, in the eight looks and under reduced motion. It also holds the login check back so the rail arrives late, and expects the level in the address to stay in view until the Learner scrolls. With `LEVEL_SHOTS=<folder>` it saves screenshots.
 
 ## Gotchas
 

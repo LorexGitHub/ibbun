@@ -27,15 +27,27 @@ const Doors = ({ level }: { level: JlptLevel }) => {
   );
 };
 
+const LEARNER_ACTS = ["wheel", "touchstart", "pointerdown", "keydown"];
+const VISIBLE_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+
 const Way = ({ step, here }: { step: LevelStep; here: boolean }) => {
   const box = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (!here) return;
-    const show = () => box.current!.scrollIntoView({ block: "nearest" });
-    show();
-    // why: a font that arrives after the first paint makes lines wrap and pushes the box out of view again.
-    document.fonts?.addEventListener("loadingdone", show, { once: true });
-    return () => document.fonts?.removeEventListener("loadingdone", show);
+    const seen = new IntersectionObserver(
+      ([box]) => {
+        if (box!.intersectionRatio < 1) box!.target.scrollIntoView({ block: "nearest" });
+      },
+      { threshold: VISIBLE_STEPS },
+    );
+    const stop = () => seen.disconnect();
+    // why: the rail and the fonts arrive after the first paint, and each can push the box out of view again.
+    seen.observe(box.current!);
+    for (const act of LEARNER_ACTS) window.addEventListener(act, stop, { passive: true });
+    return () => {
+      stop();
+      for (const act of LEARNER_ACTS) window.removeEventListener(act, stop);
+    };
   }, [here]);
   return (
     <li ref={box} className="way" aria-current={here || undefined}>
