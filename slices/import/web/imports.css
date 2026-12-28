@@ -15,7 +15,7 @@
 @media (max-width: 860px) and (min-height: 501px) {
   .imports-paper { padding: 16px; }
 }
-@media (max-width: 640px) {
+@media (max-width: 860px) {
   .imports thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .imports tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 12px 0 4px; border-bottom: 1px solid var(--imports-line); }
   .imports :is(tbody th, td, td:nth-child(3)) { min-width: 0; padding: 0; border: 0; }

@@ -29,9 +29,11 @@ const RESULTS = new Map([
   ["breaker tripped", "Held by the circuit breaker"],
 ]);
 
-const nameIn = (names: Map<string, string>, key: string) => names.get(key) ?? key;
+const nameIn = (names: Map<string, string>, key: string) => names.get(key) || key;
 
-const daysBetween = (from: Date, to: Date) => Math.round((new Date(to).setHours(0, 0, 0, 0) - new Date(from).setHours(0, 0, 0, 0)) / 86_400_000);
+const midnight = (at: Date) => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
+
+const daysBetween = (from: Date, to: Date) => Math.round((midnight(to) - midnight(from)) / 86_400_000);
 
 const RECENT = ["Today", "Yesterday"];
 

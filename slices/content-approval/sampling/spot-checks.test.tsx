@@ -48,6 +48,11 @@ describe("spot-checks screen", () => {
     expect(html).toContain(">Approve<");
   });
 
+  it("leaves Auto-approval out when there is no kind to show", () => {
+    expect(render()).toContain("Auto-approval</h2>");
+    expect(render({ kinds: [] })).not.toContain("Auto-approval</h2>");
+  });
+
   it("says when a kind is calibrating", () => {
     expect(render({ kinds: [kind({ calibrationLeft: 12 })] })).toContain("the next 12 approvals are all sampled");
     expect(render({ kinds: [kind({ calibrationLeft: 1 })] })).toContain("the next 1 approvals are all sampled");

@@ -7,13 +7,14 @@ import "./credits.css";
 const live = ({ version, appliedAt }: CreditEntry) =>
   version === null && appliedAt === null ? "not imported yet" : [version, appliedAt?.slice(0, 10)].filter(Boolean).join(" · ");
 
-const COLUMNS = ["Source", "Licence", "Live version"] as const;
+const LIVE = "Live version";
+const COLUMNS = ["Source", "Licence", LIVE];
 
 const Source = ({ credit }: { credit: CreditEntry }) => (
   <tr>
     <th scope="row"><a href={credit.url}>{credit.name}</a></th>
-    <td data-head={COLUMNS[1]}>{credit.licenceName}</td>
-    <td data-head={COLUMNS[2]}>{live(credit)}</td>
+    <td>{credit.licenceName}</td>
+    <td data-head={LIVE}>{live(credit)}</td>
   </tr>
 );
 

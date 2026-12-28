@@ -15,7 +15,7 @@ describe("Credits page", () => {
     expect(html).toContain("2026-11-02 · 2026-11-02");
   });
 
-  it("lies on the karuta table, each cell named for a phone, where the heads are out of sight", () => {
+  it("lies on the karuta table, the live version named for a phone, where the heads are out of sight", () => {
     expect(routes).toEqual([{ path: "/credits", component: expect.any(Function), look: "karuta" }]);
     expect(html).toContain('class="mat-screen table-screen"');
     expect(html).toContain('<td data-head="Live version">2026-11-02 · 2026-11-02</td>');
