@@ -207,6 +207,44 @@ describe("a Learner at the form", () => {
     expect(drawings.length).toBe(drawnFaces + 1);
   });
 
+  it("brings the card forward, follows the pointer there, and moves gently on to the next card", () => {
+    const { box, run } = make();
+    run(6);
+    box.point(1, -0.5);
+    const seen = [3, 3, 20, 20].flatMap((place) => {
+      box.look(place);
+      run(0.3);
+      return [pose(cardsOf(now().scene)[place]!), ...sight(now().camera)];
+    });
+    run(4);
+    expect([...seen, pose(cardsOf(now().scene)[20]!), ...sight(now().camera)]).toMatchSnapshot();
+    expect(now().camera.position.z).toBeGreaterThan(cardsOf(now().scene)[20]!.position.z);
+    expect(cardsOf(now().scene)[20]!.position.x).toBeCloseTo(0, 2);
+  });
+
+  it("lets the ring turn again from standing still once the card is put back", () => {
+    const { box, run } = make();
+    run(6);
+    box.look(3);
+    run(2);
+    const held = cardsOf(now().scene)[0]!.rotation.y;
+    box.look(undefined);
+    box.step(FRAME_S);
+    expect(Math.abs(cardsOf(now().scene)[0]!.rotation.y - held)).toBeLessThan(0.001);
+  });
+
+  it("draws the card it looks at three times as fine", () => {
+    const { box, run } = make();
+    run(6);
+    const drawnOn = (place: number) => {
+      const { width, height } = (cardsOf(now().scene)[place]!.material as unknown as THREE.MeshStandardMaterial[])[4]!.map!.image as HTMLCanvasElement;
+      return [width, height];
+    };
+    expect(drawnOn(3)).toEqual([290, 405]);
+    box.look(3);
+    expect(drawnOn(3)).toEqual([870, 1215]);
+  });
+
   it("turns the ring by hand, no faster than the limit either way", () => {
     const after = (speed: number) => {
       const { box, run } = make();
@@ -252,6 +290,13 @@ describe("a Learner at the form", () => {
     expect(fov(780, 0.18)).toBeCloseTo(66.05, 1);
     expect(fov(780, 0.36)).toBeGreaterThan(60);
     expect(fov(700, 0.36)).toBeCloseTo(36);
+  });
+
+  it("keeps the canvas as it is when only the form grew", () => {
+    const { box } = make({ width: 780, height: 340, clear: 0.18 });
+    const { size } = drawn.renderers[0]!;
+    box.resize(780, 340, 0.36);
+    expect(drawn.renderers[0]!.size).toBe(size);
   });
 });
 
