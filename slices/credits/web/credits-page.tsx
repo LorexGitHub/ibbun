@@ -1,32 +1,38 @@
 import { useEffect, useState } from "react";
-import { Card, Loading, State } from "@ibbun/ui";
+import { Loading, State, TableScreen } from "@ibbun/ui";
 import { CreditsResponse, type CreditEntry } from "../contract.ts";
 import { LEVEL_CREDITS, LEVEL_NOTE } from "./notices.ts";
+import "./credits.css";
 
 const live = ({ version, appliedAt }: CreditEntry) =>
   version === null && appliedAt === null ? "not imported yet" : [version, appliedAt?.slice(0, 10)].filter(Boolean).join(" · ");
 
+const LIVE = "Live version";
+const COLUMNS = ["Source", "Licence", LIVE];
+
+const Source = ({ credit }: { credit: CreditEntry }) => (
+  <tr>
+    <th scope="row"><a href={credit.url}>{credit.name}</a></th>
+    <td>{credit.licenceName}</td>
+    <td data-head={LIVE}>{live(credit)}</td>
+  </tr>
+);
+
 export const CreditsView = ({ credits }: { credits: readonly CreditEntry[] }) => (
-  <article className="credits">
-    <h1>Credits</h1>
-    <p>ibbun is built on open data. Each source below keeps its own licence; the version and date are the ones live in the app today.</p>
-    <Card>
+  <>
+    <header>
+      <h1>Credits</h1>
+      <p>ibbun is built on open data. Each source keeps its own licence.</p>
+    </header>
+    <div className="credits-paper">
       <table>
         <thead>
-          <tr><th>Source</th><th>Licence</th><th>Live version</th></tr>
+          <tr>{COLUMNS.map((name) => <th key={name} scope="col">{name}</th>)}</tr>
         </thead>
-        <tbody>
-          {credits.map((c) => (
-            <tr key={c.name}>
-              <td><a href={c.url}>{c.name}</a></td>
-              <td>{c.licenceName}</td>
-              <td>{live(c)}</td>
-            </tr>
-          ))}
-        </tbody>
+        <tbody>{credits.map((credit) => <Source key={credit.name} credit={credit} />)}</tbody>
       </table>
-    </Card>
-    <section aria-labelledby="levels-heading">
+    </div>
+    <section className="credits-paper" aria-labelledby="levels-heading">
       <h2 id="levels-heading">JLPT levels are estimates</h2>
       <p>{LEVEL_NOTE}</p>
       <ul>
@@ -35,16 +41,26 @@ export const CreditsView = ({ credits }: { credits: readonly CreditEntry[] }) =>
         ))}
       </ul>
     </section>
-  </article>
+  </>
 );
 
 export type Loaded = CreditEntry[] | "failed" | null;
 
-export const CreditsState = ({ credits, onRetry }: { credits: Loaded; onRetry: () => void }) => {
+const Shown = ({ credits, onRetry }: { credits: Loaded; onRetry: () => void }) => {
   if (credits === null) return <Loading>Loading credits…</Loading>;
-  if (credits === "failed") return <State heading={1} mark="文" title="The credits did not load" onRetry={onRetry} />;
-  return <CreditsView credits={credits} />;
+  if (credits !== "failed") return <CreditsView credits={credits} />;
+  return (
+    <div className="credits-paper">
+      <State heading={1} title="The credits did not load" onRetry={onRetry} />
+    </div>
+  );
 };
+
+export const CreditsState = (props: { credits: Loaded; onRetry: () => void }) => (
+  <TableScreen>
+    <article className="credits"><Shown {...props} /></article>
+  </TableScreen>
+);
 
 export const loadCredits = async (get: typeof fetch = fetch): Promise<CreditEntry[] | "failed"> => {
   try {

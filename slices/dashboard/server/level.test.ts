@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createFakeContentGraph, n5Fixture } from "@ibbun/content-graph/testing";
 import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
-import { LevelPage } from "../contract.ts";
-import { buildLevel } from "./level.ts";
+import { WayUp } from "../contract.ts";
+import { buildWayUp } from "./level.ts";
 import { parsedAs } from "./parsed-as.ts";
 
 const { graph, ids } = n5Fixture();
@@ -23,41 +23,50 @@ const setup = () => {
       kind: "batch", learnerId: me, passageId: "00000000-0000-7000-8000-0000000000a1", at: LONG_AGO, level, episode,
       studyItemIds: [parsedAs(StudyItemId, grammar[0]!)], episodeSummary: "", cast: ["たろう"],
     });
-  const page = async (level: "N5" | "N4" = "N5") => parsedAs(LevelPage, await buildLevel({ progress, texts, contentGraph, learnerId: me, now: NOW, level }));
-  return { texts, pass, batchText, page };
+  const step = async (level: "N5" | "N4" = "N5") => (await way()).find((one) => one.level === level);
+  const way = async () => parsedAs(WayUp, await buildWayUp({ progress, texts, contentGraph, learnerId: me })).levels;
+  return { texts, progress, pass, batchText, step, way };
 };
 
-describe("buildLevel", () => {
-  it("has one Grammar track, with nothing Known, due or read at the start", async () => {
-    const { page } = setup();
-    expect(await page()).toEqual({ level: "N5", grammarPoint: { total: grammar.length, known: 0 }, due: 0, textsRead: 0 });
+describe("buildWayUp", () => {
+  it("lists the five levels from N5 to N1, none started", async () => {
+    const empty = { total: 0, known: 0, textsRead: 0, started: false };
+    expect(await setup().way()).toEqual([
+      { ...empty, level: "N5", total: grammar.length },
+      { ...empty, level: "N4" },
+      { ...empty, level: "N3" },
+      { ...empty, level: "N2" },
+      { ...empty, level: "N1" },
+    ]);
   });
 
-  it("counts the Grammar Points the Learner knows, and which are due now", async () => {
-    const { pass, page } = setup();
+  it("counts the Grammar Points the Learner knows at each level", async () => {
+    const { pass, step } = setup();
     await pass(grammar[0]!, LONG_AGO);
-    await pass(grammar[1]!, NOW.toISOString());
-    const p = await page();
-    expect(p.grammarPoint.known).toBe(2);
-    expect(p.due).toBe(1);
+    await pass(grammar[1]!, LONG_AGO);
+    expect(await step()).toMatchObject({ known: 2, started: true });
+    expect(await step("N4")).toMatchObject({ known: 0, started: false });
   });
 
-  it("counts Batch Texts read at this level and no other, never Unread ones", async () => {
-    const { texts, batchText, page } = setup();
+  it("calls a level started once a Grammar Point of it was introduced, Known or not", async () => {
+    const { progress, step } = setup();
+    await progress.record({ learnerId: me, studyItemId: parsedAs(StudyItemId, grammar[0]!), kind: "srs", passed: false, at: LONG_AGO });
+    expect(await step()).toMatchObject({ known: 0, started: true });
+  });
+
+  it("counts Batch Texts read at each level, never Unread ones", async () => {
+    const { texts, batchText, step } = setup();
     const read = await batchText(1, "N5");
     await batchText(2, "N5");
-    const elsewhere = await batchText(3, "N4");
+    expect(await step()).toMatchObject({ textsRead: 0, started: false });
     await texts.markRead(me, read.id, NOW);
-    await texts.markRead(me, elsewhere.id, NOW);
-    expect((await page()).textsRead).toBe(1);
-    expect((await page("N4")).textsRead).toBe(1);
+    expect(await step()).toMatchObject({ textsRead: 1, started: true });
+    expect(await step("N4")).toMatchObject({ textsRead: 0, started: false });
   });
 
-  it("leaves another level's Known and due Grammar Points out, and ignores a Word left in the log", async () => {
-    const { pass, page } = setup();
-    await pass(grammar[0]!, LONG_AGO);
+  it("ignores a Word left in the log", async () => {
+    const { pass, step } = setup();
     await pass(words[0]!, LONG_AGO);
-    expect(await page("N4")).toEqual({ level: "N4", grammarPoint: { total: 0, known: 0 }, due: 0, textsRead: 0 });
-    expect((await page()).due).toBe(1);
+    expect(await step()).toMatchObject({ known: 0, started: false });
   });
 });

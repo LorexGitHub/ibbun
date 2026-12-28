@@ -1,5 +1,6 @@
 import { parsed } from "./parsed.ts";
 import { renderToString } from "react-dom/server";
+import { SlotContext } from "@ibbun/ui";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
@@ -50,6 +51,18 @@ describe("the card page on the table", () => {
 });
 
 describe("ItemView", () => {
+  it("keeps a place for the texts the card was met in, between its Sentences and its related cards", () => {
+    const html = renderToString(
+      <SlotContext value={(name) => <p>slot {name}</p>}>
+        <MemoryRouter>
+          <ItemView page={point()} />
+        </MemoryRouter>
+      </SlotContext>,
+    );
+    expect(html).toMatch(/Sentences with this card.*slot <!-- -->item-texts.*Related grammar/);
+    expect(page()).not.toContain("item-texts");
+  });
+
   it("links back to the cards", () => {
     expect(page()).toMatch(/<a class="item-back" href="\/browse"[^>]*>Back to your cards<\/a>/);
   });

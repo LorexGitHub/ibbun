@@ -5,11 +5,11 @@ import type { Learners } from "@ibbun/learner";
 import type { ClearedLevels, ComprehensionMarks, Lookups, Progress, Texts } from "@ibbun/progress";
 import { JlptLevel, type LearnerId, type StudyItemId } from "@ibbun/shared";
 import { z } from "zod";
-import { LookupRequest, MarkRequest, type EpisodeLists, type GrammarLookup, type LookupView, type ReadResult, type TextView, type WordLookup } from "../contract.ts";
+import { LookupRequest, MarkRequest, type EpisodeLists, type GrammarLookup, type LookupView, type MetIn, type ReadResult, type TextView, type WordLookup } from "../contract.ts";
 import { facesOf, pointsIn } from "./cards.ts";
-import { episodeLists, readyTexts } from "./episodes.ts";
+import { episodeLists, metIn, readyTexts } from "./episodes.ts";
 import { holdLearnerId, type ReadingEnv } from "./learner-guard.ts";
-import { IdParams, NoParams, NoQuery, readBody, readInput, reject } from "./input.ts";
+import { CardParams, IdParams, NoParams, NoQuery, readBody, readInput, reject } from "./input.ts";
 import { hasOccurrence, textView, type Reader } from "./text.ts";
 import { createPracticeApi, type PracticeRuntime } from "../practice/server/practice-api.ts";
 
@@ -70,7 +70,7 @@ const lookupOf = async ({ contentGraph, progress }: Reads, learnerId: LearnerId,
 };
 
 export const createReadingApi = (deps: ReadingDeps) => {
-  const { contentGraph, progress, texts, lookups, comprehensionMarks, clearedLevels, guards, now, practice } = deps;
+  const { contentGraph, progress, texts, lookups, comprehensionMarks, clearedLevels, learners, guards, now, practice } = deps;
   const passageOf = (id: string) => contentGraph.readingPassage(id);
 
   return new Hono<ReadingEnv>()
@@ -87,8 +87,17 @@ export const createReadingApi = (deps: ReadingDeps) => {
       if (!input.ok) return reject(c, input);
       const learnerId = c.get("learnerId");
       const { level } = input.data.query;
-      const [mine, unread] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId)]);
-      const body: EpisodeLists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), passageOf, (ids) => facesOf(contentGraph, ids));
+      const [mine, unread, { batchTextEvery }] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId), learners.preferences(learnerId)]);
+      const body: EpisodeLists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), batchTextEvery, passageOf);
+      return c.json(body);
+    })
+
+    .get("/met/:id", async (c) => {
+      const input = readInput(c.req, { query: NoQuery, params: CardParams });
+      if (!input.ok) return reject(c, input);
+      const { id } = input.data.params;
+      if (!(await contentGraph.studyItem(id))) return c.json({ message: "no such card" }, 404);
+      const body: MetIn = await metIn(await texts.batchTexts(c.get("learnerId")), id, passageOf);
       return c.json(body);
     })
 

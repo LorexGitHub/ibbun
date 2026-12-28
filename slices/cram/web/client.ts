@@ -13,7 +13,8 @@ export type CramClient = {
 const BASE = "/api/cram";
 
 const send = async <S extends z.ZodType>(fetcher: typeof fetch, path: string, schema: S, init?: RequestInit): Promise<Result<z.infer<S>>> => {
-  const response = await fetcher(`${BASE}${path}`, { credentials: "same-origin", ...init });
+  const response = await fetcher(`${BASE}${path}`, { credentials: "same-origin", ...init }).catch(() => null);
+  if (!response) return { ok: false, status: 0, message: "ibbun could not be reached. Try again." };
   const json: unknown = await response.json().catch(() => null);
   if (response.ok) {
     const parsed = schema.safeParse(json);

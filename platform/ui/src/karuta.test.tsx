@@ -107,6 +107,12 @@ describe("Mat", () => {
     expect(container.querySelectorAll(".grab-back")).toHaveLength(2);
   });
 
+  it("marks the card that was the wrong one to take", () => {
+    render(<Mat cards={cards} raised="yori" missed="made" />);
+    expect(screen.getByRole("button", { name: "まで" }).getAttribute("data-missed")).toBe("true");
+    expect(screen.getByRole("button", { name: "より" }).getAttribute("data-missed")).toBeNull();
+  });
+
   it("turns the raised card up among face-down ones", () => {
     const { container } = render(<Mat cards={cards} faceDown raised="yori" />);
     expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["より"]);

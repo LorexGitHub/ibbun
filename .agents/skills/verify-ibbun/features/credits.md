@@ -1,6 +1,6 @@
 # credits
 
-The public Credits page at `/credits`. Anyone, signed in or not, sees every source ibbun uses with its licence, a link, and the version and date currently live. Below the table it says that JLPT levels are estimates and credits Jonathan Waller and stephenmk with links. KanjiVG, UniDic, ja Wiktionary and VOICEVOX are not credited: ibbun no longer uses them. The footer's Credits link on every screen leads here.
+The public Credits page at `/credits`. Anyone, signed in or not, sees every source ibbun uses with its licence, a link, and the version and date currently live. It lies on the karuta table ([ADR 0029](../../../../docs/adr/0029-karuta-visual-design.md)): the title on the mat, the sources and the note on two sheets of paper. Below the table it says that JLPT levels are estimates and credits Jonathan Waller and stephenmk with links. KanjiVG, UniDic, ja Wiktionary and VOICEVOX are not credited: ibbun no longer uses them. The footer's Credits link on every screen leads here.
 
 ## Sub-features
 
@@ -8,6 +8,7 @@ The public Credits page at `/credits`. Anyone, signed in or not, sees every sour
 - `credits-live-version` shows `<version> · <date>` for a source with an applied Import Run, and `not imported yet` for one without.
 - `credits-no-retired-sources` shows no KanjiVG, UniDic, ja Wiktionary or `VOICEVOX:<character>` row, even when a `voicevox` Provenance row exists.
 - `credits-level-note` says levels are estimates and links Jonathan Waller and stephenmk.
+- `credits-fit`: under 640px each source is a block of name, licence and `Live version: ...`, so the table never scrolls sideways. `credits-look`: text is at 4.5 to 1 or more in all four looks, light and dark.
 - `credits-api` answers `GET /api/credits` without a session. Any query string, including a repeated key, answers 400 `{ message }`; a request with a non-empty body answers 413.
 
 ## How to get to it (user POV)
@@ -27,6 +28,7 @@ Preconditions:
 - **No retired credits.** `page.aria.txt` contains none of `KanjiVG`, `UniDic`, `Wiktionary`, `VOICEVOX`, `National Institute for Japanese Language and Linguistics`, `Neither the name of the copyright holder`.
 - **Footer entry.** Open `/`, click the `Credits` link in the footer. The URL becomes `/credits`.
 - **No sign-in.** Run `curl -s http://localhost:5173/api/credits`. It prints JSON starting `{"credits":[{"name":"JMdict"`, with no cookie sent.
+- **Fit, looks and motion.** `slices/credits/tests/table.spec.ts` checks every source and licence, the six sizes, the eight looks and reduced motion, with the shared checks in `e2e/tests/karuta-checks.ts`. Set `KARUTA_SHOTS=<folder>` to keep a screenshot of each.
 - **Slice spec.** `slices/credits/tests/credits.spec.ts` covers the footer journey. It runs in the `learner` project, which exists once `slices/account/register.ts` does; until then run it with a config whose `testMatch` is `slices/*/tests/**/*.spec.ts`.
 
 ## Gotchas

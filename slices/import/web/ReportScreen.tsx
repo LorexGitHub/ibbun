@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Card, Pill } from "@ibbun/ui";
+import { Loading, TableScreen } from "@ibbun/ui";
 import { RunsResponse, type RunReport } from "../contract.ts";
+import "./imports.css";
 
 const COUNT_LABELS: [string, string][] = [
   ["added", "added"],
@@ -13,33 +14,71 @@ const COUNT_LABELS: [string, string][] = [
   ["suspended", "Study Items suspended"],
 ];
 
-const held = (run: RunReport) => run.status === "breaker tripped";
+const DATASETS = new Map([
+  ["jmdict", "JMdict"],
+  ["kanjidic", "KANJIDIC2"],
+  ["tatoeba", "Tatoeba"],
+  ["tanos", "Tanos"],
+  ["tanos-grammar", "Tanos grammar"],
+  ["yomitan", "yomitan-jlpt-vocab"],
+]);
 
-export const RunCard = ({ run }: { run: RunReport }) => (
-  <Card className="import-run">
-    <h2>
-      {run.dataset} {run.upstreamVersion} <Pill ink={held(run)}>{held(run) ? "held by the circuit breaker" : run.status}</Pill>
-    </h2>
-    <p>{run.appliedAt ? `Live since ${run.appliedAt.slice(0, 10)}` : "Not applied"}</p>
-    <dl>
-      {COUNT_LABELS.map(([key, label]) => (
-        <div key={key}>
-          <dt>{label}</dt>
-          <dd>{run.counts[key] || 0}</dd>
-        </div>
-      ))}
-    </dl>
-    {run.diff && (
-      <p>
-        Against the previous snapshot: {run.diff.added} keys added, {run.diff.changed} changed, {run.diff.gone} gone.
-      </p>
-    )}
-    <a href={run.queuePath}>Open in the Content Approval queue</a>
-  </Card>
+const RESULTS = new Map([
+  ["applied", "Done"],
+  ["applying", "Not finished"],
+  ["breaker tripped", "Held by the circuit breaker"],
+]);
+
+const nameIn = (names: Map<string, string>, key: string) => names.get(key) || key;
+
+const midnight = (at: Date) => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
+
+const daysBetween = (from: Date, to: Date) => Math.round((midnight(to) - midnight(from)) / 86_400_000);
+
+const RECENT = ["Today", "Yesterday"];
+
+const wentLive = (appliedAt: string | null, now: Date) => {
+  if (!appliedAt) return "Not applied";
+  const at = new Date(appliedAt);
+  const day = RECENT[daysBetween(at, now)];
+  return day ? `${day}, ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : at.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+};
+
+const changesOf = ({ counts, status }: RunReport) => {
+  const said = COUNT_LABELS.filter(([key]) => counts[key]).map(([key, label]) => `${label} ${counts[key]}`).join(", ");
+  if (said) return said.charAt(0).toUpperCase() + said.slice(1);
+  return status === "applying" ? "Not known until it finishes" : "Nothing changed";
+};
+
+const COLUMNS = ["Dataset", "Result", "When", "What changed"] as const;
+
+const RunRow = ({ run, now }: { run: RunReport; now: Date }) => (
+  <tr data-held={run.status === "breaker tripped" || undefined}>
+    <th scope="row">
+      {nameIn(DATASETS, run.dataset)}
+      <small>{run.upstreamVersion}</small>
+    </th>
+    <td>{nameIn(RESULTS, run.status)}</td>
+    <td>{wentLive(run.appliedAt, now)}</td>
+    <td>
+      <p>{changesOf(run)}</p>
+      {run.diff && <p>{`Against the previous snapshot: ${run.diff.added} keys added, ${run.diff.changed} changed, ${run.diff.gone} gone.`}</p>}
+      <a href={run.queuePath}>Open in the Content Approval queue</a>
+    </td>
+  </tr>
 );
 
-export const RunList = ({ runs }: { runs: RunReport[] }) =>
-  runs.length ? <>{runs.map((run) => <RunCard key={run.id} run={run} />)}</> : <p>No Import Run yet. The first one starts on its schedule.</p>;
+export const RunList = ({ runs, now = new Date() }: { runs: RunReport[]; now?: Date }) =>
+  runs.length ? (
+    <table>
+      <thead>
+        <tr>{COLUMNS.map((name) => <th key={name} scope="col">{name}</th>)}</tr>
+      </thead>
+      <tbody>{runs.map((run) => <RunRow key={run.id} run={run} now={now} />)}</tbody>
+    </table>
+  ) : (
+    <p>No Import Run yet. The first one starts on its schedule.</p>
+  );
 
 type State = { kind: "loading" } | { kind: "failed"; message: string } | { kind: "ready"; runs: RunReport[] };
 
@@ -56,11 +95,18 @@ export const ReportScreen = () => {
       .catch((error: Error) => setState({ kind: "failed", message: error.message }));
   }, []);
   return (
-    <section>
-      <h1>Import Runs</h1>
-      {state.kind === "loading" && <p>Loading…</p>}
-      {state.kind === "failed" && <p role="alert">{state.message}</p>}
-      {state.kind === "ready" && <RunList runs={state.runs} />}
-    </section>
+    <TableScreen>
+      <section className="imports" aria-labelledby="imports-title">
+        <header>
+          <h1 id="imports-title">Import Runs</h1>
+          <p>Dictionary imports and their reports.</p>
+        </header>
+        <div className="imports-paper">
+          {state.kind === "loading" && <Loading />}
+          {state.kind === "failed" && <p role="alert">{state.message}</p>}
+          {state.kind === "ready" && <RunList runs={state.runs} />}
+        </div>
+      </section>
+    </TableScreen>
   );
 };

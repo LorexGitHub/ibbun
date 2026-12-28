@@ -12,9 +12,6 @@ export const checkLocally = (facets: QuestionFacet[], inputs: Inputs): FacetOutc
 export const retryMessage = (results: FacetOutcome[]): string | null => {
   const retry = results.find((r) => r.outcome === "retry");
   if (!retry) return null;
-  const { message = "Type your answer in Japanese, or in English for a meaning." } = retry;
+  const { message = "Type your answer in Japanese." } = retry;
   return message;
 };
-
-export const revealedAnswer = (answerData: QuestionFacet["answerData"]): string =>
-  answerData.facet === "japanese" ? answerData.accepted.slice(0, 1).map((a) => a.written).join("") : answerData.meanings.map((m) => m.text).join(", ");

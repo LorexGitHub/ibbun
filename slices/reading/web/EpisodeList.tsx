@@ -1,73 +1,43 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
-import { buttonClass, GrabCard, ReadingCard, State, TableScreen, useHome } from "@ibbun/ui";
-import type { Episode, EpisodeLists, Lead, TextLevel, UnreadEpisode } from "../contract.ts";
+import { buttonClass, ReadingCard, State, TableScreen, useHome } from "@ibbun/ui";
+import type { EpisodeLists, Lead, LevelledEpisode, TextLevel } from "../contract.ts";
 import "./reading.css";
 
-const LEAD_CARDS = 4;
+const levelName = (level: TextLevel) => (level === "unlevelled" ? "Unlevelled" : level);
 
-export const levelName = (level: TextLevel) => (level === "unlevelled" ? "Unlevelled" : level);
+export const episodeNote = ({ episode, level }: Pick<LevelledEpisode, "episode" | "level">) => `Episode ${episode}, ${levelName(level)}`;
 
-const textPath = (episode: Episode) => `/reading/texts/${episode.id}`;
+export const textPath = ({ id }: Pick<LevelledEpisode, "id">) => `/reading/texts/${id}`;
 
-const LeadStory = ({ story, lead }: { story: UnreadEpisode; lead: Lead }) => (
-  <div className="story-lead">
+const LeadStory = ({ story, lead }: { story: LevelledEpisode; lead: Lead }) => (
+  <Link className="story-lead" to={textPath(story)} aria-labelledby="lead-story">
     <ReadingCard>{lead.opening}</ReadingCard>
-    <div className="story-about">
-      <small>
-        Episode {story.episode}, {levelName(story.level)}
-      </small>
-      <h3 lang="ja">{story.title}</h3>
-      <ul aria-label="Cards in it" className="story-cards">
-        {lead.cards.slice(0, LEAD_CARDS).map((card) => (
-          <li key={card.id}>
-            <GrabCard pattern={card.pattern} />
+    <div id="lead-story" className="story-about">
+      <strong lang="ja">{story.title}</strong>
+      <span> {episodeNote(story)} </span>
+      <b>Unread</b>
+    </div>
+  </Link>
+);
+
+const Stories = ({ id, title, stories }: { id: string; title: string; stories: LevelledEpisode[] }) => {
+  if (stories.length === 0) return null;
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      <ul className="story-list">
+        {stories.map((story) => (
+          <li key={story.id}>
+            <Link to={textPath(story)}>
+              <ReadingCard translation={episodeNote(story)}>{story.title}</ReadingCard>
+            </Link>
           </li>
         ))}
       </ul>
-      <Link className={buttonClass({ variant: "primary" })} to={textPath(story)}>
-        Read
-      </Link>
-    </div>
-  </div>
-);
-
-const Stories = <S extends Episode>({ stories, noteOf }: { stories: readonly S[]; noteOf: (story: S) => string }) => (
-  <ul className="story-list">
-    {stories.map((story) => (
-      <li key={story.id}>
-        <Link to={textPath(story)}>
-          <span lang="ja">{story.title}</span>
-          <small>{noteOf(story)}</small>
-        </Link>
-      </li>
-    ))}
-  </ul>
-);
-
-const Unread = ({ unread, lead }: Pick<EpisodeLists, "unread" | "lead">) => {
-  const [first, ...rest] = unread;
-  if (!first || !lead) return null;
-  return (
-    <section aria-labelledby="unread-stories">
-      <h2 id="unread-stories">Unread</h2>
-      <LeadStory story={first} lead={lead} />
-      {rest.length > 0 && <Stories stories={rest} noteOf={({ episode, level }) => `Episode ${episode}, ${levelName(level)}`} />}
     </section>
   );
 };
-
-const Earlier = ({ levels }: Pick<EpisodeLists, "levels">) => (
-  <section aria-labelledby="earlier-episodes">
-    <h2 id="earlier-episodes">Earlier episodes</h2>
-    {levels.map(({ level, episodes }) => (
-      <div key={level}>
-        <h3>{levelName(level)}</h3>
-        <Stories stories={episodes} noteOf={({ episode }) => `Episode ${episode}`} />
-      </div>
-    ))}
-  </section>
-);
 
 const NoStories = () => (
   <State mark="読" title="No stories yet" fact="Finish a Learn batch and your first one arrives.">
@@ -77,8 +47,24 @@ const NoStories = () => (
   </State>
 );
 
-export const EpisodeList = ({ lists: { lead, unread, levels }, counted }: { lists: EpisodeLists; counted: boolean }) => {
+const cadenceOf = (every: number) => `A new one comes after every ${every === 1 ? "Learn batch" : `${every} Learn batches`}.`;
+
+const Listed = ({ lists: { lead, unread, levels } }: { lists: EpisodeLists }) => {
+  const [first, ...rest] = unread;
+  const read = levels.flatMap(({ level, episodes }) => episodes.map((episode) => ({ ...episode, level })));
+  return (
+    <>
+      {first && lead && <LeadStory story={first} lead={lead} />}
+      <Stories id="unread-stories" title="Also unread" stories={rest} />
+      <Stories id="read-stories" title="Read them again" stories={read} />
+    </>
+  );
+};
+
+export const EpisodeList = ({ lists, counted }: { lists: EpisodeLists; counted: boolean }) => {
   const { waiting } = useHome();
+  const { every, unread, levels } = lists;
+  const empty = unread.length + levels.length === 0;
   useEffect(() => {
     if (counted) waiting({ "/reading": unread.length });
   }, [counted, unread, waiting]);
@@ -86,14 +72,13 @@ export const EpisodeList = ({ lists: { lead, unread, levels }, counted }: { list
     <TableScreen>
       <section aria-labelledby="reading-title" className="reading">
         <header>
-          <h1 id="reading-title">Reading</h1>
-          <Link className={buttonClass()} to="/reading/practice">
+          <h1 id="reading-title">Stories written from your cards</h1>
+          {!empty && <p>{cadenceOf(every)}</p>}
+          <Link className="reading-practice" to="/reading/practice">
             Practice Texts
           </Link>
         </header>
-        {unread.length === 0 && levels.length === 0 && <NoStories />}
-        <Unread unread={unread} lead={lead} />
-        {levels.length > 0 && <Earlier levels={levels} />}
+        {empty ? <NoStories /> : <Listed lists={lists} />}
       </section>
     </TableScreen>
   );

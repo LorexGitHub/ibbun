@@ -14,9 +14,10 @@ test("the learn screen shows where it draws from and the next Study Items, or sa
   const none = main.getByText(/Nothing new is left/);
   await expect(start.or(none)).toBeVisible();
   if (await start.isVisible()) {
-    await expect(main.getByRole("list", { name: "Next up" }).getByRole("listitem").first()).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
     await start.click();
-    await expect(page.getByText(/^1 \/ \d+$/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^New card 1 of \d+$/ })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
     await main.getByRole("button", { name: "Turn it over" }).click();
     await expect(main.getByRole("button", { name: "Mark as Known" })).toBeVisible();
   }
@@ -30,6 +31,6 @@ test("Learn now opens the lessons of the asked-for item without the start page",
   const id = parsed(Batch, body).items[0]?.lesson.studyItemId;
   test.skip(!id, "no item left to learn now in this Learner's Active Levels");
   await page.goto(`/learn?now=${id}`);
-  await expect(page.getByText(/^1 \/ \d+$/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^New card 1 of \d+$/ })).toBeVisible();
   await expect(main.getByRole("radio", { name: "N5" })).toBeHidden();
 });

@@ -1,7 +1,7 @@
 // why: @vitest-environment happy-dom renders React
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { centreInSheet, ReadingSheet, SheetScreen, Switch, TextButton, useUpright } from "./index.ts";
+import { centreInSheet, ReadingSheet, SheetPanel, SheetScreen, Switch, TextButton, useUpright } from "./index.ts";
 
 const SIZES = ["scrollWidth", "clientWidth", "scrollHeight", "clientHeight"] as const;
 const original = Object.fromEntries(SIZES.map((key) => [key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key) ?? Object.getOwnPropertyDescriptor(Element.prototype, key)!]));
@@ -79,6 +79,11 @@ describe("ReadingSheet", () => {
     fireEvent.scroll(sheet());
     turn(true);
     expect([sheet().scrollLeft, sheet().scrollTop]).toEqual([-300, 0]);
+  });
+
+  it("needs nobody to hear about the end", () => {
+    sized({ ...long, scrollWidth: 400 });
+    expect(() => render(<ReadingSheet label="朝" upright>パン</ReadingSheet>)).not.toThrow();
   });
 
   it("starts at the beginning when there was nothing to scroll", () => {
@@ -173,10 +178,17 @@ describe("Switch", () => {
   it.each([true, false])("says whether it is on and asks for the other (on: %s)", (on) => {
     const flip = vi.fn();
     render(<Switch label="Upright" on={on} onFlip={flip} />);
-    const button = screen.getByRole("button", { name: "Upright" });
-    expect(button.getAttribute("aria-pressed")).toBe(`${on}`);
+    const button = screen.getByRole("switch", { name: "Upright" });
+    expect(button.getAttribute("aria-checked")).toBe(`${on}`);
     fireEvent.click(button);
     expect(flip).toHaveBeenCalledWith(!on);
+  });
+});
+
+describe("SheetPanel", () => {
+  it("keeps what ends the text under the part that scrolls", () => {
+    render(<SheetPanel done={<button>Done</button>}><p>cards</p></SheetPanel>);
+    expect(screen.getByText("cards").closest(".sheet-aside")!.contains(screen.getByRole("button", { name: "Done" }))).toBe(false);
   });
 });
 

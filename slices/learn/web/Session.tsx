@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { SessionCount } from "@ibbun/ui";
 import type { Batch, QuizAnswer, StoryStart } from "../contract.ts";
 import { isOver, quizOf, tallyOf, type Tally } from "./batch-view.ts";
 import type { LearnApi } from "./learn-client.ts";
@@ -27,13 +26,10 @@ export const Session = ({ batch, api, now, onFinished }: { batch: Batch; api: Le
     <LessonCard
       key={item.lesson.studyItemId}
       lesson={item.lesson}
-      last={at === items.length - 1}
-      count={
-        <>
-          {failed && <p role="alert">{failed}</p>}
-          <SessionCount at={at + 1} of={items.length} />
-        </>
-      }
+      at={at + 1}
+      of={items.length}
+      toTake={at === items.length - 1 ? quizOf(items, known).length : null}
+      alert={failed && <p role="alert">{failed}</p>}
       onNext={() => advance(known)}
       onKnown={() => void markKnown(item.lesson.studyItemId)}
     />
