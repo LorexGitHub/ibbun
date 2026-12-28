@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { INNER } from "./art.ts";
 import { cardAt } from "./cards.ts";
 import { damp, lerp, smooth, swing } from "./easing.ts";
-import { BOX, CARD, cardInRing, LID, frameOf, LID_REST, LOOK_AT, spinToFront } from "./ring.ts";
+import { BOX, CARD, cardInRing, LID, frameOf, LID_REST, LOOK_AT, spinToFront, type Frame } from "./ring.ts";
 import { artOf, backOf, faceOf, type Paint } from "./textures.ts";
 import { wallOf } from "./wall.ts";
 
@@ -165,6 +165,70 @@ const wayOut = (cards: THREE.Mesh[], camera: THREE.PerspectiveCamera, zoomed: nu
   };
 };
 
+type Pointer = { x: number; y: number };
+
+const lookoutOf = (camera: THREE.PerspectiveCamera, frame: Frame, pointer: Pointer) => {
+  const [target, away, close] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  let near = 0;
+  const follow = ({ x, y, z }: THREE.Vector3, seconds: number) => {
+    const depth = Math.hypot(x, z);
+    if (near < 0.01) target.set(0, y, depth);
+    else target.set(0, damp(target.y, y, seconds, NEAR_PACE), damp(target.z, depth, seconds, NEAR_PACE));
+  };
+  return (seconds: number, clear: number, card: THREE.Object3D | undefined) => {
+    if (card) follow(card.position, seconds);
+    near = damp(near, card ? 1 : 0, seconds, NEAR_PACE);
+    const tallness = (CARD.height * 1.2) / (NEAR_FILLS * 2 * clear);
+    const distance = tallness / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    away.set(pointer.x * 0.9, frame.eye[0] - pointer.y * 0.4, frame.eye[1]);
+    close.set(pointer.x * 0.12, target.y - pointer.y * 0.08, target.z + distance);
+    camera.position.lerpVectors(away, close, near);
+    camera.lookAt(0, lerp(LOOK_AT, target.y, near), lerp(0, target.z, near));
+  };
+};
+
+const ringOf = (frame: Frame) => {
+  let [spin, speed] = [0, 0.16];
+  return {
+    push: (by: number) => void (speed = Math.min(2.6, Math.max(-2.6, by))),
+    hurry: () => void (speed = Math.min(1.1, speed + 0.2)),
+    turn: (seconds: number, looked: number | undefined) => {
+      if (looked !== undefined) return (spin = damp(spin, spinToFront(looked, frame, spin), seconds, NEAR_PACE));
+      speed = damp(speed, 0.16, seconds, 1.1);
+      return (spin += speed * seconds);
+    },
+  };
+};
+
+const pickerOf = (camera: THREE.PerspectiveCamera, cards: THREE.Mesh[]) => {
+  const sight = new THREE.Raycaster();
+  return (x: number, y: number) => {
+    sight.setFromCamera(new THREE.Vector2(x, -y), camera);
+    const [hit] = sight.intersectObjects(cards.filter((card) => card.visible), false);
+    return hit && cards.findIndex((card) => card === hit.object);
+  };
+};
+
+const roomOf = (camera: THREE.PerspectiveCamera, frame: Frame) => {
+  let [clear, wanted, wide, tall] = [1, 1, 0, 0];
+  return {
+    clear: () => clear,
+    changed: (width: number, height: number, free: number) => {
+      wanted = free;
+      if (wide === width && tall === height) return false;
+      [clear, wide, tall] = [free, width, height];
+      camera.aspect = width / height;
+      return true;
+    },
+    make: (seconds: number) => {
+      clear = damp(clear, wanted, seconds, NEAR_PACE);
+      const zoom = Math.max(1, frame.room / clear);
+      camera.fov = (Math.atan(Math.tan((frame.fov * Math.PI) / 360) * zoom) * 360) / Math.PI;
+    },
+    aim: (centred: number) => camera.setViewOffset(wide, tall, 0, (0.5 - clear) * tall * centred, wide, tall),
+  };
+};
+
 export type BoxScene = {
   resize: (width: number, height: number, clear: number) => void;
   point: (x: number, y: number) => void;
@@ -199,15 +263,13 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
   const camera = new THREE.PerspectiveCamera(frame.fov, undefined, 0.1, 80);
   const pointer = { x: 0, y: 0, toX: 0, toY: 0 };
   const boosts = cards.map(() => 0);
-  const sight = new THREE.Raycaster();
+  const cardUnder = pickerOf(camera, cards);
+  const ring = ringOf(frame);
   const forward = cards.map(() => 0);
-  const [target, away, close] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const lookFrom = lookoutOf(camera, frame, pointer);
+  const room = roomOf(camera, frame);
   let looked: number | undefined;
-  let near = 0;
-  let [clock, spin, speed, next] = [0, 0, 0.16, 0];
-  let clear: number;
-  let wanted: number;
-  let height: number;
+  let [clock, next] = [0, 0];
   let out: { since: number; move: (seconds: number) => void } | undefined;
 
   const uncover = () => {
@@ -215,26 +277,8 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
     scene.background = null;
   };
 
-  const lookFrom = (seconds: number) => {
-    if (looked !== undefined) {
-      const { x, y, z } = cards[looked]!.position;
-      const depth = Math.hypot(x, z);
-      target.set(0, near < 0.01 ? y : damp(target.y, y, seconds, NEAR_PACE), near < 0.01 ? depth : damp(target.z, depth, seconds, NEAR_PACE));
-    }
-    near = damp(near, looked === undefined ? 0 : 1, seconds, NEAR_PACE);
-    const tallness = (CARD.height * 1.2) / (NEAR_FILLS * 2 * clear);
-    const distance = tallness / (2 * Math.tan((camera.fov * Math.PI) / 360));
-    away.set(pointer.x * 0.9, frame.eye[0] - pointer.y * 0.4, frame.eye[1]);
-    close.set(pointer.x * 0.12, target.y - pointer.y * 0.08, target.z + distance);
-    camera.position.lerpVectors(away, close, near);
-    camera.lookAt(0, lerp(LOOK_AT, target.y, near), lerp(0, target.z, near));
-  };
-
   const rest = (seconds: number) => {
-    if (looked === undefined) {
-      speed = damp(speed, 0.16, seconds, 1.1);
-      spin += speed * seconds;
-    } else spin = damp(spin, spinToFront(looked, frame, spin), seconds, NEAR_PACE);
+    const spin = ring.turn(seconds, looked);
     const open = swing(clock - 0.35);
     lid.position.set(open * LID_REST.x, lerp(BOX.height + 0.17, LID_REST.y, smooth(open * 1.25 - 0.25)) + Math.sin(open * Math.PI) * 1.5, open * LID_REST.z);
     lid.rotation.z = open * LID.tilt;
@@ -242,60 +286,46 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
     cards.forEach((card, i) => {
       boosts[i] = damp(boosts[i]!, 0, seconds, 2);
       const spot = cardInRing(i, frame, clock, spin, boosts[i]!);
-      const out = (forward[i] = damp(forward[i]!, i === looked ? 1 : 0, seconds, NEAR_PACE));
+      const out = (forward[i] = damp(forward[i]!, Number(i === looked), seconds, NEAR_PACE));
       card.position.set(spot.x + Math.sin(spot.turn) * out * NEAR_FORWARD, spot.y, spot.z + Math.cos(spot.turn) * out * NEAR_FORWARD);
       card.rotation.set(spot.tip * (1 - out), spot.turn, spot.lean * (1 - out));
       card.scale.setScalar(spot.scale);
       card.visible = spot.out;
     });
-    lookFrom(seconds);
+    lookFrom(seconds, room.clear(), looked === undefined ? undefined : cards[looked]);
   };
 
-  const makeRoom = (seconds: number) => {
-    clear = damp(clear, wanted, seconds, NEAR_PACE);
-    const zoom = Math.max(1, frame.room / clear);
-    camera.fov = (Math.atan(Math.tan((frame.fov * Math.PI) / 360) * zoom) * 360) / Math.PI;
-  };
-
-  const aim = () => {
-    const centred = out ? 1 - swing((clock - out.since) / 0.6) : 1;
-    camera.setViewOffset(camera.aspect * height, height, 0, (0.5 - clear) * height * centred, camera.aspect * height, height);
-  };
+  const aim = () => room.aim(out ? 1 - swing((clock - out.since) / 0.6) : 1);
 
   return {
     resize: (width, tallness, free) => {
-      wanted = free;
-      if (camera.aspect === width / tallness && height === tallness) return;
-      [clear, height] = [free, tallness];
+      if (!room.changed(width, tallness, free)) return;
       renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-      renderer.setSize(width, height, false);
-      camera.aspect = width / height;
+      renderer.setSize(width, tallness, false);
     },
     point: (x, y) => Object.assign(pointer, { toX: x, toY: y }),
-    push: (by) => (speed = Math.min(2.6, Math.max(-2.6, by))),
+    push: ring.push,
     stir: () => {
       next = (next + 11) % cards.length;
       boosts[next] = 1;
-      speed = Math.min(1.1, speed + 0.2);
+      ring.hurry();
     },
-    cardUnder: (x, y) => {
-      sight.setFromCamera(new THREE.Vector2(x, -y), camera);
-      const [hit] = sight.intersectObjects(cards.filter((card) => card.visible), false);
-      return hit && cards.findIndex((card) => card === hit.object);
-    },
+    cardUnder,
     look: (place) => {
-      looked = place === undefined ? undefined : place % cards.length;
-      speed = 0;
-      if (looked !== undefined) sharpen(looked);
+      ring.push(0);
+      looked = place;
+      if (place !== undefined) sharpen((looked = place % cards.length));
     },
     leave: () => (out ??= { since: clock, move: wayOut(cards, camera, camera.fov, uncover) }),
     step: (seconds) => {
       clock += seconds;
-      if (!out) makeRoom(seconds);
       pointer.x = damp(pointer.x, pointer.toX, seconds, 4);
       pointer.y = damp(pointer.y, pointer.toY, seconds, 4);
       if (out) out.move(clock - out.since);
-      else rest(seconds);
+      else {
+        room.make(seconds);
+        rest(seconds);
+      }
       follow();
       aim();
       renderer.render(scene, camera);

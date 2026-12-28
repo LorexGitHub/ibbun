@@ -1,7 +1,7 @@
 import type { NavEntry } from "@ibbun/slice";
 import { buttonClass, HomeContext, KeyMark, Layout, LevelFilter, TrialContext, useKey, useLevelFilter, usePassage, SlotContext, useSystemModeSync, WayOutContext, type Waiting, type WayOut } from "@ibbun/ui";
 import { MotionConfig } from "motion/react";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, type Location } from "react-router";
 import { toast } from "sonner";
 import { Toaster } from "@/vendor/ui/sonner";
@@ -45,6 +45,18 @@ const Leave = ({ way: { to, label } }: { way: WayOut }) => {
       {label}
       <KeyMark of="Escape" />
     </Link>
+  );
+};
+
+const menuAt = (pathname: string, open: () => void) => (DOORS.includes(pathname) ? undefined : open);
+
+const Ways = ({ onOpen, ...account }: ComponentProps<typeof AccountMenu> & { onOpen: () => void }) => {
+  const open = menuAt(account.at, onOpen);
+  return (
+    <>
+      {open && <CommandTrigger onOpen={open} />}
+      <AccountMenu {...account} />
+    </>
   );
 };
 
@@ -104,8 +116,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const [way, setWay] = useState<WayOut | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useCallback(() => setMenuOpen(true), []);
-  const atDoor = DOORS.includes(pathname);
-  useCommandKey(atDoor ? undefined : openMenu);
+  useCommandKey(menuAt(pathname, openMenu));
   useSystemModeSync();
 
   const signOut = useSignOut(setWho, end);
@@ -114,14 +125,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const levels = useLevels(nav, who, pathname);
   const Frame = pathname === "/" && who.state === "loading" && !showcase ? Unpainted : Layout;
   const title = titleOf({ session, resting, counts });
-  const aside = session ? (
-    <Leave way={way ?? TODAY} />
-  ) : (
-    <>
-      {!atDoor && <CommandTrigger onOpen={openMenu} />}
-      <AccountMenu at={pathname} who={who} nav={nav} onSignOut={signOut} />
-    </>
-  );
+  const aside = session ? <Leave way={way ?? TODAY} /> : <Ways at={pathname} who={who} nav={nav} onSignOut={signOut} onOpen={openMenu} />;
 
   return (
     <TrialContext.Provider value={trial}>
