@@ -18,19 +18,22 @@ type Sentence = ReadingPassage["sentences"][number];
 
 const wordAt = (sentence: Sentence, token: Token) => sentence.words.find((w) => w.start <= token.start && token.end <= w.end)?.wordId ?? null;
 
+const cardAt = (reader: Reader, sentence: Sentence, token: Token) =>
+  sentence.grammarPoints.find((hit) => token.start < hit.end && hit.start < token.end && reader.batch.has(hit.grammarPointId))?.grammarPointId ?? null;
+
 const runOf = (reader: Reader, sentence: Sentence, token: Token): Run => {
   const wordId = wordAt(sentence, token);
   const mastery = wordId ? reader.mastery(wordId) : "new";
   const furigana = HAS_KANJI.test(token.surface) && (reader.furigana === "on" || (reader.furigana === "mixed" && mastery === "new"));
   const highlight = wordId === null ? null : reader.batch.has(wordId) ? "batch" : mastery === "new" ? null : "earlier";
-  return { text: token.surface, reading: furigana ? hiragana(token.reading) : null, wordId, highlight };
+  return { text: token.surface, reading: furigana ? hiragana(token.reading) : null, wordId, highlight, card: cardAt(reader, sentence, token) };
 };
 
 const sentenceView = (reader: Reader, sentence: Sentence): SentenceView => ({
   id: sentence.id,
   runs:
     sentence.tokens.length === 0
-      ? [{ text: sentence.text, reading: null, wordId: null, highlight: null }]
+      ? [{ text: sentence.text, reading: null, wordId: null, highlight: null, card: null }]
       : sentence.tokens.map((token) => runOf(reader, sentence, token)),
   translation: sentence.translationEn,
 });

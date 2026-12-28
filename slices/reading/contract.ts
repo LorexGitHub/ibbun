@@ -9,21 +9,25 @@ export type TextLevel = z.infer<typeof TextLevel>;
 export const Episode = z.strictObject({ id: z.uuid(), episode: z.number().int().positive(), title: z.string(), at: z.string() });
 export type Episode = z.infer<typeof Episode>;
 
-export const UnreadEpisode = Episode.extend({ level: TextLevel });
-export type UnreadEpisode = z.infer<typeof UnreadEpisode>;
+export const LevelledEpisode = Episode.extend({ level: TextLevel });
+export type LevelledEpisode = z.infer<typeof LevelledEpisode>;
 
 export const CardFace = z.strictObject({ id: StudyItemId, pattern: z.string() });
 export type CardFace = z.infer<typeof CardFace>;
 
-export const Lead = z.strictObject({ opening: z.string(), cards: z.array(CardFace) });
+export const Lead = z.strictObject({ opening: z.string() });
 export type Lead = z.infer<typeof Lead>;
 
 export const EpisodeLists = z.strictObject({
+  every: z.number().int().positive(),
   lead: Lead.nullable(),
-  unread: z.array(UnreadEpisode),
+  unread: z.array(LevelledEpisode),
   levels: z.array(z.strictObject({ level: TextLevel, episodes: z.array(Episode) })),
 });
 export type EpisodeLists = z.infer<typeof EpisodeLists>;
+
+export const MetIn = z.strictObject({ texts: z.array(LevelledEpisode) });
+export type MetIn = z.infer<typeof MetIn>;
 
 const Occurrence = z.number().int().min(0).max(10_000);
 

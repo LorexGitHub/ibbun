@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { ReactNode } from "react";
-import { Attribution, buttonClass, Loading, pillClass, ReadingCard, TableScreen } from "@ibbun/ui";
+import { Attribution, buttonClass, Loading, pillClass, ReadingCard, TableScreen, WidgetSlot } from "@ibbun/ui";
 import type { Detail, ItemPage } from "../contract.ts";
 import { itemPath, levelLabel, masteryName } from "./BrowseView.tsx";
 import { leave, type Flying } from "./flight.ts";
@@ -104,6 +104,9 @@ export const ItemView = ({ page }: { page: ItemPage }) => (
       <Attribution credits={page.credits} />
     </div>
     {page.examples.length > 0 && <Sentences examples={page.examples} />}
+    <div className="item-part">
+      <WidgetSlot name="item-texts" />
+    </div>
     {page.related.length > 0 && <RelatedCards related={page.related} />}
   </Frame>
 );

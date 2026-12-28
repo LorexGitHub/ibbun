@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { Button, buttonClass, GrabCard, Switch } from "@ibbun/ui";
-import type { CardFace, GrammarMark, LookupView } from "../contract.ts";
+import { Attribution, GrabCard, Switch } from "@ibbun/ui";
+import type { CardFace, GrammarMark, LookupView, TextView } from "../contract.ts";
+import { ConfidenceMark } from "./ConfidenceMark.tsx";
+import { episodeNote } from "./EpisodeList.tsx";
 import { RunText } from "./RunText.tsx";
-import type { WordRun } from "./pieces.ts";
-import type { Looked, Marks, Open, Verdict } from "./use-reader.ts";
+import { wordsOf, type WordRun } from "./pieces.ts";
+import { useEscape, type Looked, type Marks, type Open, type Verdict } from "./use-reader.ts";
 
 const VERDICTS: { verdict: Verdict; glyph: string; label: string }[] = [
   { verdict: "understood", glyph: "✓", label: "Understood" },
@@ -34,7 +36,7 @@ const Verdicts = ({ hit, marks }: { hit: GrammarMark; marks: Marks }) => {
 
 type Lookup<K extends LookupView["kind"]> = Extract<LookupView, { kind: K }>;
 
-const About = <K extends LookupView["kind"]>({ looked, kind, children }: { looked: Looked; kind: K; children: (lookup: Lookup<K>) => ReactNode }) => {
+const Looking = <K extends LookupView["kind"]>({ looked, kind, children }: { looked: Looked; kind: K; children: (lookup: Lookup<K>) => ReactNode }) => {
   if (looked.state === "loading") return <p>…</p>;
   if (looked.state === "failed") return <p role="alert">This did not load. Tap it again.</p>;
   const isKind = (lookup: LookupView): lookup is Lookup<K> => lookup.kind === kind;
@@ -46,36 +48,36 @@ const GrammarCard = ({ hit, face, looked, marks }: { hit: GrammarMark; face: Car
     <div className="reader-found">
       <div className="reader-face">{face && <GrabCard pattern={face.pattern} />}</div>
       <div>
-        <About looked={looked} kind="grammar_point">
+        <Looking looked={looked} kind="grammar_point">
           {({ meaning, formation }) => (
             <>
               <strong>{meaning}</strong>
               {formation.length > 0 && <p lang="ja">{formation.join(" / ")}</p>}
             </>
           )}
-        </About>
+        </Looking>
       </div>
     </div>
     <Verdicts key={`${hit.id} ${hit.occurrence}`} hit={hit} marks={marks} />
-    <About looked={looked} kind="grammar_point">
+    <Looking looked={looked} kind="grammar_point">
       {({ id, met }) => (
         <div className="reader-links">
-          <Link className={buttonClass()} to={`/browse/items/${id}`}>
+          <Link to={`/browse/items/${id}`}>
             Open Grammar Point
           </Link>
           {!met && (
-            <Link className={buttonClass({ variant: "primary" })} to={`/learn?now=${encodeURIComponent(id)}`}>
+            <Link to={`/learn?now=${encodeURIComponent(id)}`}>
               Learn now
             </Link>
           )}
         </div>
       )}
-    </About>
+    </Looking>
   </>
 );
 
 const WordCard = ({ looked }: { looked: Looked }) => (
-  <About looked={looked} kind="word">
+  <Looking looked={looked} kind="word">
     {({ label, reading, level, meanings }) => (
       <div className="reader-word">
         <strong lang="ja">{label}</strong>
@@ -84,51 +86,68 @@ const WordCard = ({ looked }: { looked: Looked }) => (
         <p>{meanings.join("; ")}</p>
       </div>
     )}
-  </About>
+  </Looking>
 );
 
-const Closing = ({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) => (
-  <section className="reader-card" aria-label={label}>
-    <Button aria-label="Close" onClick={onClose}>
-      ✕
-    </Button>
-    {children}
-  </section>
+const Back = ({ onBack }: { onBack: () => void }) => (
+  <button type="button" className="reader-back" onClick={onBack}>
+    Back to the cards
+  </button>
 );
 
-const Cards = ({ cards, onCard }: { cards: CardFace[]; onCard: (id: CardFace["id"]) => void }) => (
-  <section className="reader-cards" aria-label="Cards in this text">
-    {cards.map(({ id, pattern }) => (
-      <button key={id} type="button" aria-label={pattern} onClick={() => onCard(id)}>
-        <GrabCard pattern={pattern} />
-      </button>
-    ))}
-  </section>
-);
-
-const Words = ({ words, furigana, onWord }: { words: WordRun[]; furigana: boolean; onWord: (run: WordRun) => void }) => (
-  <section className="reader-words" aria-label="Words">
-    {words.length === 0 && <p>This text has no Words to look up.</p>}
-    <ul>
-      {words.map((run) => (
-        <li key={run.wordId}>
-          <button type="button" className="panel-button" onClick={() => onWord(run)}>
-            <RunText run={run} furigana={furigana} />
+const Cards = ({ title, cards, onCard }: { title: string; cards: CardFace[]; onCard: (id: CardFace["id"]) => void }) => {
+  if (cards.length === 0) return null;
+  return (
+    <section aria-labelledby="reader-cards">
+      <h2 id="reader-cards">{title}</h2>
+      <div className="sheet-cards">
+        {cards.map(({ id, pattern }) => (
+          <button key={id} type="button" aria-label={pattern} onClick={() => onCard(id)}>
+            <GrabCard pattern={pattern} />
           </button>
-        </li>
-      ))}
-    </ul>
-  </section>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+const Words = ({ words, furigana, onWord, onBack }: { words: WordRun[]; furigana: boolean; onWord: (run: WordRun) => void; onBack: () => void }) => {
+  useEscape(true, onBack);
+  return (
+    <>
+      <section className="reader-words" aria-label="Words">
+        {words.length === 0 && <p>This text has no Words to look up.</p>}
+        <ul>
+          {words.map((run) => (
+            <li key={run.wordId}>
+              <button type="button" className="panel-button" onClick={() => onWord(run)}>
+                <RunText run={run} furigana={furigana} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <Back onBack={onBack} />
+    </>
+  );
+};
+
+const About = ({ text: { episode, confidence, credits } }: { text: TextView }) => (
+  <div className="reader-about">
+    {episode && <span>{episodeNote({ episode: episode.number, level: episode.level })}</span>}
+    {confidence && <ConfidenceMark confidence={confidence} />}
+    <Attribution credits={credits} />
+  </div>
 );
 
 type Flip = readonly [on: boolean, set: (on: boolean) => void];
 
-export type PanelProps = {
+type PanelProps = {
+  text: TextView;
   open: Open | null;
   looked: Looked;
   marks: Marks;
   cards: CardFace[];
-  words: WordRun[];
   furigana: Flip;
   upright: Flip;
   onCard: (id: CardFace["id"]) => void;
@@ -136,31 +155,39 @@ export type PanelProps = {
   onClose: () => void;
 };
 
-const AtRest = ({ cards, words, furigana, upright, onCard, onWord }: PanelProps) => {
+const AtRest = ({ text, cards, furigana, upright, onCard, onWord }: PanelProps) => {
   const [listing, setListing] = useState(false);
+  if (listing) return <Words words={wordsOf(text)} furigana={furigana[0]} onWord={onWord} onBack={() => setListing(false)} />;
   return (
     <>
-      <div role="group" aria-label="Reader" className="reader-switches">
+      <Cards title={text.episode ? "Cards in this story" : "Cards in this text"} cards={cards} onCard={onCard} />
+      <p>Tap a word or an underlined part to look it up.</p>
+      <div role="group" aria-label="Reader" className="sheet-switches">
         <Switch label="Furigana" on={furigana[0]} onFlip={furigana[1]} />
-        <Switch label="Upright" on={upright[0]} onFlip={upright[1]} />
-        <Switch label="Words" on={listing} onFlip={setListing} />
+        <Switch label="Set upright" on={upright[0]} onFlip={upright[1]} />
       </div>
-      {listing ? <Words words={words} furigana={furigana[0]} onWord={onWord} /> : <Cards cards={cards} onCard={onCard} />}
-      <p className="reader-hint">Tap an underlined part to see its card, or a Word for its meaning.</p>
+      <button type="button" className="reader-back" onClick={() => setListing(true)}>
+        Words in this text
+      </button>
+      <About text={text} />
     </>
   );
 };
 
-const Opened = ({ open, cards, looked, marks, onClose }: PanelProps & { open: Open }) =>
-  open.kind === "word" ? (
-    <Closing label="Word" onClose={onClose}>
-      <WordCard looked={looked} />
-    </Closing>
-  ) : (
-    <Closing label="Grammar Point" onClose={onClose}>
-      <GrammarCard hit={open.hit} face={cards.find((card) => card.id === open.hit.id)} looked={looked} marks={marks} />
-    </Closing>
-  );
+const Opened = ({ open, cards, looked, marks, onClose }: PanelProps & { open: Open }) => (
+  <>
+    {open.kind === "word" ? (
+      <section aria-label="Word">
+        <WordCard looked={looked} />
+      </section>
+    ) : (
+      <section aria-label="Grammar Point" className="reader-card">
+        <GrammarCard hit={open.hit} face={cards.find((card) => card.id === open.hit.id)} looked={looked} marks={marks} />
+      </section>
+    )}
+    <Back onBack={onClose} />
+  </>
+);
 
 export const ReaderPanel = (props: PanelProps) => (
   <div className="reader-panel" aria-live="polite">
