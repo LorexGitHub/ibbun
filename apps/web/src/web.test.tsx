@@ -120,7 +120,7 @@ describe("web shell", () => {
     expect(html).not.toContain('<nav aria-label="Main"');
   });
 
-  it("frames a session with the way out, the count and the EDRDG footer", async () => {
+  it("frames a session with the way out and the count, and no dictionary credit", async () => {
     const session: Slice = { name: "drill", nav: { label: "Drill", path: "/drill", place: "study", blurb: "Drill.", glyph: "練", session: true } };
     const shell = await buildShell(discoverSlices({ ...modules, drill: { default: session } }));
     const html = renderToString(
@@ -129,17 +129,18 @@ describe("web shell", () => {
       </StaticRouter>,
     );
     expect(html).toContain('class="karuta"');
-    for (const part of ["Done", 'id="session-count"', "Electronic Dictionary Research and Development Group", 'href="/credits"']) expect(html).toContain(part);
+    for (const part of ["Done", 'id="session-count"']) expect(html).toContain(part);
+    expect(html).not.toContain("Electronic Dictionary Research and Development Group");
   });
 
-  it("frames every screen with the EDRDG footer", async () => {
+  it("leaves the dictionary credit to Settings", async () => {
     const shell = await buildShell(discoverSlices(modules));
     const html = renderToString(
       <StaticRouter location="/nowhere">
         <App shell={shell} />
       </StaticRouter>,
     );
-    expect(html).toContain("Electronic Dictionary Research and Development Group");
+    expect(html).not.toContain("Electronic Dictionary Research and Development Group");
   });
 
   it("shows the welcome only to a visitor, and nothing while the session is unknown", async () => {
