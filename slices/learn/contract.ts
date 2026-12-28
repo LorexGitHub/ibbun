@@ -96,10 +96,13 @@ export type QuizAnswer = z.infer<typeof QuizAnswer>;
 export const CompleteRequest = z.strictObject({ answers: z.array(QuizAnswer).min(1).max(BATCH_MAX), now: z.boolean().optional() });
 export type CompleteRequest = z.infer<typeof CompleteRequest>;
 
+export const StoryCard = z.strictObject({ studyItemId: StudyItemId, pattern: z.string().min(1), meaning: z.string(), formation: z.array(z.string()) });
+export type StoryCard = z.infer<typeof StoryCard>;
+
 export const StoryStart = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("counting") }),
   z.strictObject({ status: z.literal("limit") }),
-  z.strictObject({ status: z.literal("writing"), cards: z.array(z.strictObject({ studyItemId: StudyItemId, pattern: z.string().min(1) })).min(1) }),
+  z.strictObject({ status: z.literal("writing"), cards: z.array(StoryCard).min(1) }),
 ]);
 export type StoryStart = z.infer<typeof StoryStart>;
 
@@ -117,6 +120,7 @@ export const Run = z.strictObject({
   reading: z.string().nullable(),
   wordId: StudyItemId.nullable(),
   highlight: z.enum(["batch", "earlier"]).nullable(),
+  card: StudyItemId.nullable(),
 });
 export type Run = z.infer<typeof Run>;
 

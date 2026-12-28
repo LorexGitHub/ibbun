@@ -43,7 +43,9 @@ jobs:
         image: postgres:17
         env: { POSTGRES_USER: ibbun, POSTGRES_PASSWORD: ibbun, POSTGRES_DB: ibbun }
         ports: ["5432:5432"]
+        # why: DROP DATABASE waits for a checkpoint of the whole server, which took 30 s on the runner disk.
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U ibbun" --health-interval 5s --health-retries 10
       elasticmq:
         image: softwaremill/elasticmq-native:1.6.14
@@ -70,7 +72,9 @@ jobs:
         image: postgres:17
         env: { POSTGRES_USER: ibbun, POSTGRES_PASSWORD: ibbun, POSTGRES_DB: ibbun }
         ports: ["5432:5432"]
+        # why: DROP DATABASE waits for a checkpoint of the whole server, which took 30 s on the runner disk.
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U ibbun" --health-interval 5s --health-retries 10
       elasticmq:
         image: softwaremill/elasticmq-native:1.6.14

@@ -86,7 +86,7 @@ How slices interact:
 
 - **Through core, synchronously.** For example, Learn writes Reviews with `progress.record()`, and Reading feeds Mastery the same way. There is no event bus.
 - **Background work** goes through `jobs`. The slice that enqueues a job also owns its handler. The one exception: a job contract (name plus Zod payload) may live in core, so a Learner-facing slice can enqueue work an admin slice handles. There are four: `batch-text.generate` ([ADR 0008](adr/0008-batch-texts-generated-per-learner.md)), `practice.generate` ([ADR 0013](adr/0013-practice-texts-after-a-cleared-level.md)), and `content.generate` and `content.review`, which let the two admin slices hand drafts back and forth ([content-approval.md](content-approval.md#wiring)).
-- **Screens that show more than one slice** are assembled by `apps/web` from widgets that each slice registers. Neither slice knows about the other.
+- **Screens that show more than one slice** are assembled by `apps/web` from widgets that each slice registers. Neither slice knows about the other. A screen can also hold a place for one: `<WidgetSlot name="item-texts" />` on a card's page shows the texts `reading` met it in.
 
 ## Data
 

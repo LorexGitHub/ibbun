@@ -1,71 +1,87 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { StudyItemId } from "@ibbun/shared";
-import { Button, Loading, State } from "@ibbun/ui";
+import { Button, Loading } from "@ibbun/ui";
 import type { Question } from "../contract.ts";
-import type { CramClient } from "./client.ts";
+import type { Choice } from "./choice.ts";
+import type { CramClient, Result } from "./client.ts";
+import { PracticeEnd, type Outcome } from "./PracticeEnd.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
 
-const Summary = ({ right, asked, skipped, onDone }: { right: number; asked: number; skipped: string[]; onDone: () => void }) => {
-  const note = skipped.length > 0 && `No Example to practise yet for ${skipped.join(", ")}.`;
-  const again = (label: string) => (
-    <Button variant="primary" hotkey="Enter" onClick={onDone}>
-      {label}
-    </Button>
-  );
-  if (asked === 0)
-    return (
-      <State heading={1} mark="詰" label="Practice over" title="Nothing to practise" fact="None of these has an Example yet, so there was nothing to ask." note={note}>
-        {again("Choose others")}
-      </State>
-    );
-  return (
-    <State heading={1} score={{ right, of: asked }} label="Practice over" title="Done" fact={`${right} of ${asked} right. Mastery and statistics are unchanged.`} note={note}>
-      {again("Choose more")}
-    </State>
-  );
+type Reply = { at: number; result: Result<Question> };
+
+const useAsked = (client: CramClient) => {
+  const asked = useRef(new Map<StudyItemId, Promise<Result<Question>>>());
+  return {
+    ask: ({ id }: Choice) => {
+      if (!asked.current.has(id)) asked.current.set(id, client.question(id));
+      return asked.current.get(id)!;
+    },
+    forget: ({ id }: Choice) => void asked.current.delete(id),
+  };
 };
 
-export type PracticeItem = { id: StudyItemId; label: string };
-
-export const Practice = ({ items, client, onDone }: { items: PracticeItem[]; client: CramClient; onDone: () => void }) => {
-  const [at, setAt] = useState(0);
-  const [right, setRight] = useState(0);
-  const [question, setQuestion] = useState<Question | null>(null);
-  const [skipped, setSkipped] = useState<string[]>([]);
-  const item = items[at];
+const useQuestion = (items: Choice[], at: number, client: CramClient, onNone: (item: Choice) => void) => {
+  const { ask, forget } = useAsked(client);
+  const [attempt, setAttempt] = useState({});
+  const [reply, setReply] = useState<Reply | null>(null);
 
   useEffect(() => {
-    setQuestion(null);
+    const [item, following] = items.slice(at);
     if (!item) return;
-    let current = true;
-    client.question(item.id).then((result) => {
-      if (!current) return;
-      if (result.ok) return setQuestion(result.data);
-      setSkipped((now) => [...now, item.label]);
-      setAt((n) => n + 1);
+    void ask(item).then((result) => {
+      if (!result.ok && result.status === 404) return onNone(item);
+      if (!result.ok) forget(item);
+      setReply({ at, result });
     });
-    return () => void (current = false);
-  }, [at, items]);
+    if (following) void ask(following);
+  }, [at, attempt]);
 
-  if (!item) return <Summary right={right} asked={items.length - skipped.length} skipped={skipped} onDone={onDone} />;
-  return (
-    <>
-      <p className="muted">
-        {at + 1} of {items.length}
-      </p>
-      {question ? (
-        <QuestionCard
-          key={`${at}:${question.exampleId}`}
-          question={question}
-          client={client}
-          onNext={(passed) => {
-            setRight((n) => n + Number(passed));
-            setAt((n) => n + 1);
-          }}
-        />
-      ) : (
-        <Loading status />
-      )}
-    </>
-  );
+  const retry = () => {
+    setReply(null);
+    setAttempt({});
+  };
+  return { result: reply?.at === at ? reply.result : null, retry };
 };
+
+const patternIn = ({ cards, studyItemId }: Question) => cards.find((c) => c.studyItemId === studyItemId)!.pattern;
+
+const Waiting = ({ children }: { children: ReactNode }) => <div className="mat-screen cram-waiting">{children}</div>;
+
+const Failed = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
+  <Waiting>
+    <p role="alert">{message}</p>
+    <Button variant="primary" hotkey="Enter" onClick={onRetry}>
+      Try again
+    </Button>
+  </Waiting>
+);
+
+type Props = { items: Choice[]; client: CramClient; onMore: (practised: Choice[]) => void };
+
+const Run = ({ items, client, onMore }: Props) => {
+  const [at, setAt] = useState(0);
+  const [outcomes, setOutcomes] = useState<Outcome[]>([]);
+  const [skipped, setSkipped] = useState<Choice["pattern"][]>([]);
+  const [down, setDown] = useState(false);
+  const { result, retry } = useQuestion(items, at, client, (item) => {
+    setSkipped((now) => [...now, item.pattern]);
+    setAt((n) => n + 1);
+  });
+
+  if (at === items.length) return <PracticeEnd outcomes={outcomes} skipped={skipped} onMore={() => onMore(outcomes.map(({ id, pattern }) => ({ id, pattern })))} />;
+  if (!result) return <Waiting><Loading status /></Waiting>;
+  if (!result.ok) return <Failed message={result.message} onRetry={retry} />;
+  const question = result.data;
+  const next = (passed: boolean) => {
+    setOutcomes((now) => [...now, { id: question.studyItemId, pattern: patternIn(question), passed }]);
+    setAt((n) => n + 1);
+  };
+  return <QuestionCard key={at} question={question} client={client} left={items.length - at} progress={at / items.length} down={down} onTurn={() => setDown((now) => !now)} onNext={next} />;
+};
+
+export const Practice = (props: Props) => (
+  <>
+    <h1 className="visually-hidden">Cram</h1>
+    <Run {...props} />
+  </>
+);

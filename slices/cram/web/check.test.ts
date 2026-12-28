@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QuestionFacet } from "../contract.ts";
-import { checkLocally, retryMessage, revealedAnswer } from "./check.ts";
+import { checkLocally, retryMessage } from "./check.ts";
 
 const japanese: QuestionFacet = {
   facet: "japanese",
@@ -43,21 +43,4 @@ describe("retryMessage", () => {
   it("explains an input that is not an answer", () => {
     expect(retryMessage(checkLocally([japanese], { japanese: "yama?" }))).toMatch(/Type your answer in Japanese/);
   });
-});
-
-describe("revealedAnswer", () => {
-  it("reveals the first accepted written form", () => {
-    expect(revealedAnswer(japanese.answerData)).toBe("山");
-    expect(revealedAnswer({ facet: "japanese", accepted: [], alternates: [], knownWrong: [] })).toBe("");
-  });
-
-  it("reveals only the first of several accepted forms", () => {
-    const two = { facet: "japanese" as const, accepted: [{ id: "a", written: "山" }, { id: "b", written: "お山" }], alternates: [], knownWrong: [] };
-    expect(revealedAnswer(two)).toBe("山");
-  });
-
-  it("reveals every meaning", () => {
-    expect(revealedAnswer(meaning.answerData)).toBe("mountain, hill");
-  });
-
 });

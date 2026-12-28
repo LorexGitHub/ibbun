@@ -6,7 +6,7 @@ export { SHUT_MS, usePassage } from "./doors.tsx";
 export { Mark } from "./mark.tsx";
 export { DOCK, inDockOrder, levelOf, STILL, type Water } from "./sea.ts";
 export { Screen, useSwell, useWater } from "./tide.tsx";
-export { SessionCount, SessionCountSlot } from "./session.tsx";
+export { SessionCount, SessionCountSlot, SessionTitle, SessionTitleSlot, SlotContext, useLeaveBy, WayOutContext, WidgetSlot, type WayOut } from "./session.tsx";
 export { onGoTo, openGoTo } from "./go-to.ts";
 export { HomeContext, useHome, type Home, type Waiting } from "./home.ts";
 export { TrialContext, useTrial, type Trial } from "./trial.ts";
@@ -14,6 +14,6 @@ export { LevelFilter, levelIn, levelQuery, useLevelFilter } from "./level-filter
 export { applyTheme, MODES, PALETTES, parseTheme, revealTheme, setTheme, ThemePicker, useSystemModeSync, useTheme, type PaletteKey, type Theme, type ThemeMode } from "./theme.tsx";
 export { Filled, Gap, GrabCard, Rail, ReadingCard, type RailPlace } from "./karuta.tsx";
 export { Mat, MatScreen, TableScreen, type MatCard } from "./mat.tsx";
-export { centreInSheet, ReadingSheet, SheetScreen, Switch, TextButton, useUpright } from "./reading-sheet.tsx";
+export { centreInSheet, ReadingSheet, SheetPanel, SheetScreen, Switch, TextButton, useUpright } from "./reading-sheet.tsx";
 export { Loading, State } from "./state.tsx";
 export { Button, buttonClass, Card, Pill, pillClass, Sheet, type ButtonLook, type ButtonVariant, type Fill, type Tear } from "./paper.tsx";

@@ -9,6 +9,7 @@ type MatProps = {
   cards: Cards;
   onTake?: (id: string) => void;
   raised?: string;
+  missed?: string;
   faceDown?: boolean;
 };
 
@@ -36,24 +37,24 @@ const useEntrance = (faceDown: boolean) => {
   return turned ? "turn" : "deal";
 };
 
-const Place = ({ card, place, onTake, raised, faceDown }: { card: MatCard | null; place: number; onTake?: (id: string) => void; raised: boolean; faceDown: boolean }) => {
+const Place = ({ card, place, onTake, raised, missed, faceDown }: { card: MatCard | null; place: number; onTake?: (id: string) => void; raised: boolean; missed: boolean; faceDown: boolean }) => {
   if (!card) return <span className="grab-empty" aria-hidden style={at(place)} />;
   if (faceDown && !raised) return <span className="grab-back" aria-hidden style={at(place)} />;
   return (
-    <button type="button" className="grab" aria-label={card.pattern} disabled={!onTake} data-raised={raised || undefined} style={at(place)} onClick={() => onTake?.(card.id)}>
+    <button type="button" className="grab" aria-label={card.pattern} disabled={!onTake} data-raised={raised || undefined} data-missed={missed || undefined} style={at(place)} onClick={() => onTake?.(card.id)}>
       <GrabCard pattern={card.pattern} />
     </button>
   );
 };
 
-export const Mat = ({ cards, onTake, raised, faceDown = false }: MatProps) => {
+export const Mat = ({ cards, onTake, raised, missed, faceDown = false }: MatProps) => {
   const { swept, clear } = useSwept(cards);
   const entrance = useEntrance(faceDown);
   return (
     <div className="mat">
       <div className="mat-cards" role="group" aria-label="Cards on the mat" data-entrance={entrance}>
         {cards.map((card, place) => (
-          <Place key={card ? `card ${card.id}` : `empty ${place}`} card={card} place={place} onTake={onTake} raised={card?.id === raised} faceDown={faceDown} />
+          <Place key={card ? `card ${card.id}` : `empty ${place}`} card={card} place={place} onTake={onTake} raised={card?.id === raised} missed={card !== null && card.id === missed} faceDown={faceDown} />
         ))}
         {swept.map((gone) => (
           <span key={`swept ${gone.card.id}`} className="grab-swept" aria-hidden style={at(gone.place)} onAnimationEnd={() => clear(gone)}>
