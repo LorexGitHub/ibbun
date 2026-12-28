@@ -18,6 +18,7 @@
     "test:packages": "pnpm gen && node scripts/gates/vitest-per-package.ts",
     "depcruise": "node scripts/gates/depcruise.ts",
     "gate:strict": "node scripts/gates/strict.ts",
+    "gate:licences": "node scripts/infra/build.mjs && node scripts/gates/licences.ts",
     "gate:dryer": "node scripts/gates/dryer.ts",
     "gate:mutator": "node scripts/gates/mutator.ts",
     "e2e": "pnpm gen && playwright test",

@@ -58,7 +58,14 @@ const Shown = ({ credits, onRetry }: { credits: Loaded; onRetry: () => void }) =
 
 export const CreditsState = (props: { credits: Loaded; onRetry: () => void }) => (
   <TableScreen>
-    <article className="credits"><Shown {...props} /></article>
+    <article className="credits">
+      <Shown {...props} />
+      <section className="credits-paper" aria-labelledby="software-heading">
+        <h2 id="software-heading">Software</h2>
+        <p>ibbun's web app contains open source packages. Their copyright lines and licences are in one text file.</p>
+        <p><a href="/licences.txt" target="_blank" rel="noreferrer">Open source licences</a></p>
+      </section>
+    </article>
   </TableScreen>
 );
 

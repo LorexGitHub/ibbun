@@ -48,6 +48,11 @@ describe("Credits page", () => {
 const reply = (body: unknown, status = 200) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
 
 describe("loading the Credits page", () => {
+  it.each([["loading", null], ["failed", "failed"], ["loaded", [jmdict]]] as const)("links the open source licences in a tab of their own while %s", (_, credits) => {
+    const page = renderToString(<CreditsState credits={credits === null || credits === "failed" ? credits : [...credits]} onRetry={() => undefined} />);
+    expect(page).toContain('<a href="/licences.txt" target="_blank" rel="noreferrer">Open source licences</a>');
+  });
+
   it("shows a loading line, then the credits, or an alert when they failed", () => {
     const retry = () => undefined;
     expect(renderToString(<CreditsState credits={null} onRetry={retry} />)).toContain("Loading credits");

@@ -38,6 +38,16 @@ NonCommercial or unclear terms, so never imported: Tae Kim's Guide (BY-NC-SA), C
 2. **Credits page** (public, the `credits` slice). Every source with its licence, a link, and the version and date currently live: EDRDG, Tatoeba, Waller/Tanos and hanabira (with the required link).
 3. **Inline, where the licence needs it** (see the table). Inline credits appear on the answer and result side of a Review, in Library and in detail views. They **never appear on the prompt**, because a credit there distracts and gives nothing away.
 
+## Software licences
+
+The rules above are about content. Software has its own: the web app is a copy of the open source packages in it, and most of their licences ask for their copyright line and text to go with every copy.
+
+- **One file, written by the production build.** `apps/web/src/licences.ts` writes `/licences.txt` with the name, version, licence and licence text of every package whose JavaScript or CSS is in the build. A new package appears in it by itself. Credits links to it as "Open source licences".
+- **A package that ships no licence text fails the build.** Copy the text from the package's own repository to `apps/web/licences/<package name>.txt`.
+- **Copied code.** The components in `apps/web/src/vendor/ui` come from shadcn (MIT). The `shadcn` entry in the file covers them. If you copy code from anywhere else, its notice must get into the file too.
+- **Fonts** are loaded from Google Fonts and are not part of our build, so they need no notice. That changes if we ever host them ourselves.
+- **Check.** `pnpm gate:licences` builds the web app and fails when the file is missing, or when three.js, shadcn or Tailwind is missing from it. CI runs it.
+
 ## Computing licence and Attribution
 
 A record's inputs are the records it was made from: an override's target, an Example's Sentence, and the texts in a generation prompt.
