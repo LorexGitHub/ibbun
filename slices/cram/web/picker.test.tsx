@@ -49,6 +49,14 @@ describe("the shelf", () => {
     expect(screen.getByRole("link", { name: "Back to your cards" }).getAttribute("href")).toBe("/browse");
   });
 
+  it("prints the meaning in short, keeps the whole of it at hand, and prints none where there is none", async () => {
+    const meaning = "Used to express 'anyone' or 'everyone'.";
+    openCram(fakeClient({ items: async () => ({ ok: true, data: [{ ...YAMA, meaning }, { ...KAWA, meaning: null }] }) }));
+    const [short, none] = [await card(/山/), await card(/川/)].map((one) => one.querySelector("small"));
+    expect([short!.textContent, short!.title]).toEqual(["anyone, everyone", meaning]);
+    expect(none).toBeNull();
+  });
+
   it("deals the cards one after another, and those far down together", async () => {
     const many = Array.from({ length: 20 }, (_, n): CramItem => ({ ...YAMA, id: `${ID_A.slice(0, -2)}${n + 10}` as typeof ID_A }));
     openCram(fakeClient({ items: async () => ({ ok: true, data: many }) }));

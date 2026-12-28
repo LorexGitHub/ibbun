@@ -77,7 +77,7 @@ const Pick = ({ item, place, chosen, onPick }: { item: CramItem; place: number; 
       <span className="cram-pick-card" aria-hidden="true">
         <GrabCard pattern={item.pattern} />
       </span>
-      <span lang="ja" className="visually-hidden">{item.label}</span> <small title={item.meaning ?? undefined}>{item.meaning && glossOf(item.meaning)}</small>
+      <span lang="ja" className="visually-hidden">{item.label}</span> {item.meaning && <small title={item.meaning}>{glossOf(item.meaning)}</small>}
     </button>
   </li>
 );

@@ -50,8 +50,17 @@ const today = (reviews: ReviewPrompt[], load?: () => Promise<DueResponse>) => {
 };
 const press = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
 
-describe("the cards turned down", () => {
-  it("leave a field for the missing part", async () => {
+describe("the cards on the mat", () => {
+  it("leave nothing beside them once the session runs", async () => {
+    today([prompt("a"), prompt("b")]);
+    await press("より");
+    await press("Next");
+    await screen.findByRole("button", { name: "より" });
+    expect(document.querySelector(".review-beside")).toBeNull();
+    expect(document.querySelector(".mat-screen")!.textContent).not.toContain("null");
+  });
+
+  it("leave a field for the missing part when turned down", async () => {
     today([prompt("a")]);
     await press("Cards down");
     expect(screen.getByPlaceholderText("Type the missing part")).toBeTruthy();

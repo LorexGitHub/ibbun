@@ -95,6 +95,14 @@ describe("the box of cards", () => {
     expect(link.querySelector(".held-text")!.textContent).toBe("〜が subject markerLearning");
   });
 
+  it("prints the meaning in short, keeps the whole of it at hand, and prints none where there is none", () => {
+    const meaning = "Used to express 'anyone' or 'everyone'.";
+    view({ tiles: [tile({ meaning }), tile({ id: id(2), label: "〜が", meaning: null })] });
+    const [short, none] = rows("New, still face down").map((row) => row.querySelector<HTMLElement>(".held-meaning"));
+    expect([short!.textContent, short!.title]).toEqual(["anyone, everyone", meaning]);
+    expect(none).toBeNull();
+  });
+
   it("lays only New cards face down, with their pattern and meaning printed below", () => {
     view({ tiles: [tile(), tile({ id: id(2), mastery: "young" })] });
     expect(rows("New, still face down")[0]!.querySelector("[data-down]")).toBeTruthy();
