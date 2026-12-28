@@ -138,6 +138,17 @@ const useFilter = () => {
   return [filter, (change: Partial<Filter>) => setFilter((now) => ({ ...now, ...change }))] as const;
 };
 
+const Shelf = ({ shown, filter, chosen, onPick }: { shown: CramItem[]; filter: Filter; chosen: Chosen; onPick: (item: CramItem, box: DOMRect) => void }) =>
+  shown.length === 0 ? (
+    <p>{nothingAt(filter)}</p>
+  ) : (
+    <ul className="cram-shelf" aria-label="Cards to choose">
+      {shown.map((item, place) => (
+        <Pick key={item.id} item={item} place={place} chosen={chosen.has(item.id)} onPick={(box) => onPick(item, box)} />
+      ))}
+    </ul>
+  );
+
 type PickerProps = { client: CramClient; problem: string | null; before: Choice[]; onStart: (items: Choice[]) => void };
 
 export const Picker = ({ client, problem, before, onStart }: PickerProps) => {
@@ -145,7 +156,7 @@ export const Picker = ({ client, problem, before, onStart }: PickerProps) => {
   const { shown, error } = useItems(client, filter);
   const { chosen, toggle, add, clear } = useChosen(before);
   const lifted = useRef<Lifted | null>(null);
-  const pick = (item: CramItem) => (box: DOMRect) => {
+  const pick = (item: CramItem, box: DOMRect) => {
     lifted.current = chosen.has(item.id) ? null : { id: item.id, box };
     toggle(item);
   };
@@ -172,14 +183,7 @@ export const Picker = ({ client, problem, before, onStart }: PickerProps) => {
         </div>
         {error && <p role="alert">{error}</p>}
         {!shown && !error && <Loading />}
-        {shown?.length === 0 && <p>{nothingAt(filter)}</p>}
-        {shown && shown.length > 0 && (
-          <ul className="cram-shelf" aria-label="Cards to choose">
-            {shown.map((item, place) => (
-              <Pick key={item.id} item={item} place={place} chosen={chosen.has(item.id)} onPick={pick(item)} />
-            ))}
-          </ul>
-        )}
+        {shown && <Shelf shown={shown} filter={filter} chosen={chosen} onPick={pick} />}
       </section>
     </TableScreen>
   );

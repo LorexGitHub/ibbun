@@ -7,21 +7,24 @@ import type { CramClient, Result } from "./client.ts";
 import { PracticeEnd, type Outcome } from "./PracticeEnd.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
 
-
 type Reply = { at: number; result: Result<Question> };
 
-const useQuestion = (items: Choice[], at: number, client: CramClient, onNone: (item: Choice) => void) => {
+const useAsked = (client: CramClient) => {
   const asked = useRef(new Map<StudyItemId, Promise<Result<Question>>>());
+  return {
+    ask: ({ id }: Choice) => {
+      const answer = asked.current.get(id) ?? client.question(id);
+      asked.current.set(id, answer);
+      return answer;
+    },
+    forget: ({ id }: Choice) => void asked.current.delete(id),
+  };
+};
+
+const useQuestion = (items: Choice[], at: number, client: CramClient, onNone: (item: Choice) => void) => {
+  const { ask, forget } = useAsked(client);
   const [tries, setTries] = useState(0);
   const [reply, setReply] = useState<Reply | null>(null);
-
-  const ask = ({ id }: Choice) => {
-    const known = asked.current.get(id);
-    if (known) return known;
-    const answer = client.question(id);
-    asked.current.set(id, answer);
-    return answer;
-  };
 
   useEffect(() => {
     const [item, following] = items.slice(at);
@@ -30,7 +33,7 @@ const useQuestion = (items: Choice[], at: number, client: CramClient, onNone: (i
     void ask(item).then((result) => {
       if (!current) return;
       if (!result.ok && result.status === 404) return onNone(item);
-      if (!result.ok) asked.current.delete(item.id);
+      if (!result.ok) forget(item);
       setReply({ at, result });
     });
     if (following) void ask(following);

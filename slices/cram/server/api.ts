@@ -107,6 +107,11 @@ export const createCramApi = (deps: CramDeps) => {
     return page && cardOf(page.item).pattern;
   };
 
+  const exampleOf = async ({ studyItemId, exampleId }: Submission) => {
+    const page = await contentGraph.studyItem(studyItemId);
+    return page?.examples.find((example) => example.id === exampleId);
+  };
+
   return new Hono<AuthEnv>()
     .use(requireLearner())
     .get("/items", async (c) => {
@@ -132,8 +137,7 @@ export const createCramApi = (deps: CramDeps) => {
         const body = Submission.safeParse(await c.req.json().catch(() => null));
         if (!body.success) return fail(c, 400, z.prettifyError(body.error));
         const submission = body.data;
-        const page = await contentGraph.studyItem(submission.studyItemId);
-        const example = page?.examples.find((e) => e.id === submission.exampleId);
+        const example = await exampleOf(submission);
         if (!example) return fail(c, 404, "no such Example for that Study Item");
         const asked = pairFacets(answerDataFor(example), submission.facets);
         if (!asked) return fail(c, 400, "the facets are not the ones this Example asks");
