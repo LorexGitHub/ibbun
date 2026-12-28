@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { faintTexts, LOOKS, misfits, movingParts, openIn, shoot, SIZES } from "../../../e2e/karuta-checks.ts";
+import { faintTexts, LOOKS, misfits, movingParts, openIn, shoot, SIZES } from "../../../e2e/tests/karuta-checks.ts";
 
 const EDRDG = "EDRDG Licence (CC BY-SA 4.0)";
 const SOURCES = [

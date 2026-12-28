@@ -12,7 +12,7 @@ import { Welcome } from "./Home.tsx";
 import { LevelLinks } from "./LevelLinks.tsx";
 import { dockEntries, takesLevel, visibleTo, welcomeEntries, type Who } from "./places.ts";
 import type { Shell } from "./slices.ts";
-import { roomAt, SessionName, TableRail, TableTitle, useTable } from "./table.tsx";
+import { picksOwnLevel, roomAt, SessionName, TableRail, TableTitle, useTable } from "./table.tsx";
 import { TrialNotice } from "./trial/TrialNotice.tsx";
 import { useTrialShell, type TrialPort } from "./trial/use-trial-shell.ts";
 import { WakingDatabase } from "./WakingDatabase.tsx";
@@ -49,18 +49,18 @@ const Done = () => {
 };
 
 const useLevels = (nav: NavEntry[], who: Who, pathname: string, map: boolean) => {
-  const filtered = useLevelFilter() !== undefined && who.state === "in" && takesLevel(nav, pathname);
+  const filtered = useLevelFilter() !== undefined && who.state === "in" && takesLevel(nav, pathname) && !picksOwnLevel(pathname);
   if (filtered) return <LevelFilter />;
   return map ? <LevelLinks /> : undefined;
 };
 
-type Standing = { nav: NavEntry[]; session: NavEntry | undefined; resting: boolean; karuta: boolean; place: NavEntry | undefined; counts: Waiting };
+type Standing = { nav: NavEntry[]; session: NavEntry | undefined; resting: boolean; karuta: boolean; pathname: string; counts: Waiting };
 
 const titleOf = ({ session, resting, counts }: Standing) => (resting ? <TableTitle count={counts["/"]} /> : session && <SessionName session={session} />);
 
-const dockOf = ({ nav, karuta, place, counts }: Standing, map: boolean) => {
+const dockOf = ({ nav, karuta, pathname, counts }: Standing, map: boolean) => {
   if (!map) return null;
-  return karuta ? <TableRail nav={nav} counts={counts} at={place?.path} /> : <AppDock entries={dockEntries(nav)} />;
+  return karuta ? <TableRail nav={nav} counts={counts} at={pathname} /> : <AppDock entries={dockEntries(nav)} />;
 };
 
 const Unpainted = ({ children }: { children: ReactNode }) => <main>{children}</main>;
@@ -112,7 +112,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const who = initialWho ?? fetched;
   const nav = visibleTo(shell.nav, who);
   const beside = useMemo(() => <Slot shell={shell} name="home-beside" />, [shell]);
-  const { session, resting, karuta, place, counts, home } = useTable({ nav, routes: shell.routes, who, pathname, visit: key, beside });
+  const { session, resting, karuta, counts, home } = useTable({ nav, routes: shell.routes, who, pathname, visit: key, beside });
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useCallback(() => setMenuOpen(true), []);
   useCommandKey(openMenu);
@@ -122,7 +122,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const signOut = useSignOut(setWho, end);
 
   const map = who.state === "in" && !session;
-  const standing = { nav, session, resting, karuta, place, counts };
+  const standing = { nav, session, resting, karuta, pathname, counts };
   const levels = useLevels(nav, who, pathname, map && !karuta);
   const Frame = frameOf(standing, pathname === "/" && who.state === "loading" && !showcase);
   const title = titleOf(standing);

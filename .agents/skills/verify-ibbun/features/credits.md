@@ -28,7 +28,7 @@ Preconditions:
 - **No retired credits.** `page.aria.txt` contains none of `KanjiVG`, `UniDic`, `Wiktionary`, `VOICEVOX`, `National Institute for Japanese Language and Linguistics`, `Neither the name of the copyright holder`.
 - **Footer entry.** Open `/`, click the `Credits` link in the footer. The URL becomes `/credits`.
 - **No sign-in.** Run `curl -s http://localhost:5173/api/credits`. It prints JSON starting `{"credits":[{"name":"JMdict"`, with no cookie sent.
-- **Fit, looks and motion.** `slices/credits/tests/table.spec.ts` checks every source and licence, the six sizes, the eight looks and reduced motion, with the shared checks in `e2e/karuta-checks.ts`. Set `KARUTA_SHOTS=<folder>` to keep a screenshot of each.
+- **Fit, looks and motion.** `slices/credits/tests/table.spec.ts` checks every source and licence, the six sizes, the eight looks and reduced motion, with the shared checks in `e2e/tests/karuta-checks.ts`. Set `KARUTA_SHOTS=<folder>` to keep a screenshot of each.
 - **Slice spec.** `slices/credits/tests/credits.spec.ts` covers the footer journey. It runs in the `learner` project, which exists once `slices/account/register.ts` does; until then run it with a config whose `testMatch` is `slices/*/tests/**/*.spec.ts`.
 
 ## Gotchas

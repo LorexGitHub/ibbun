@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { faintTexts, LOOKS, misfits, movingParts, openIn, shoot, SIZES } from "../../../e2e/karuta-checks.ts";
+import { faintTexts, LOOKS, misfits, movingParts, openIn, shoot, SIZES } from "../../../e2e/tests/karuta-checks.ts";
 
 const id = (n: number) => `6b0d2c1e-3f4a-4b5c-8d6e-7f8091a2b3c${n}`;
 const run = (n: number, dataset: string, over: object = {}) => ({

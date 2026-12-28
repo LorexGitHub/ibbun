@@ -1,27 +1,32 @@
-.level-sky { padding-top: 4vh; }
-.level-name { margin: 0; font-size: var(--text-hero); font-weight: 800; line-height: 0.9; }
-.level-due { margin: 0; font: 800 var(--text-hero) / 0.9 var(--font-display); }
-.level-due small { font: 500 var(--text-title) var(--font-display); }
-.tide-surface .level-due { position: absolute; right: 7vw; top: var(--tide-y); transform: translateY(-70%); }
-.level-more { display: grid; gap: var(--space-sm); width: 100%; max-width: 760px; margin-top: var(--space-sm); }
+.way-up { display: grid; gap: 22px; min-width: 0; }
+.way-up > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
+.way-up h1 { font: 700 clamp(26px, 5dvh, 40px) / 1.2 var(--font-display); }
+.way-up > header > a { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; color: inherit; font-weight: 700; }
+.way-up > header > p { flex-basis: 100%; }
+.ways { display: grid; gap: 14px; max-width: 980px; margin: 0; padding: 0; list-style: none; }
+.way { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; align-items: center; gap: 22px; padding: 14px 22px 14px 14px; background: var(--karuta-lacquer); color: var(--karuta-on-lacquer); --color-focus: var(--karuta-gold); }
+.way-card { width: 72px; }
+.way .grab-card > span { font-size: 50cqw; }
+.way[aria-current] .grab-card { outline: 3px solid var(--karuta-gold); }
+.way h2 { font: 700 19px / 1.3 var(--font-display); }
+.way-line { height: 6px; margin-top: 8px; background: color-mix(in oklab, var(--karuta-on-lacquer), transparent 82%); }
+.way-line > span { display: block; height: 100%; background: var(--karuta-act); transform-origin: left; }
+.way-doors { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.way-doors a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: inherit; font-weight: 700; text-underline-offset: 4px; }
 
-.level-tracks { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
-.level-tracks li { display: grid; grid-template-columns: 6rem minmax(0, 1fr) 11rem; align-items: center; gap: var(--space-md); }
-.level-tracks b { font: 500 var(--text-lead) var(--font-display); }
-.level-tracks small { opacity: 0.8; font-size: var(--text-sm); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-.level-tracks li.plain { grid-template-columns: 6rem minmax(0, 1fr); }
-.level-tracks li.plain small { text-align: left; }
-.level-bar { display: block; height: 3px; border-radius: 2px; background: color-mix(in oklab, currentColor 30%, transparent); }
-.level-bar span { display: block; height: 100%; border-radius: 2px; background: currentColor; }
+.way-up > header > *, .way { animation: ma-rise 480ms var(--ease-out) 60ms backwards; --rise: 26px; }
+.way:nth-child(2) { animation-delay: 92ms; } .way:nth-child(3) { animation-delay: 124ms; } .way:nth-child(4) { animation-delay: 156ms; } .way:nth-child(5) { animation-delay: 188ms; }
 
-.level-doors { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); padding-top: var(--space-sm); border-top: 1px solid color-mix(in oklab, currentColor 30%, transparent); }
-.level-door { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: var(--space-xs); color: inherit; text-decoration: none; }
-.level-door .jp { font-size: var(--text-lead); }
-.level-door b { font: 500 var(--text-lead) var(--font-display); }
-.level-door small { grid-column: 1 / -1; opacity: 0.8; font-size: var(--text-xs); }
-.level-door:hover b, .level-door:focus-visible b { text-decoration: underline; }
-
-@media (max-width: 560px) {
-  .level-tracks li { grid-template-columns: 1fr auto; }
-  .level-bar { grid-column: 1 / -1; grid-row: 2; }
+@media (max-width: 860px) {
+  .way-up { gap: 12px; }
+  .way { grid-template-columns: 52px minmax(0, 1fr); gap: 14px; }
+  .way-card { width: 50px; }
+  .way-doors { grid-column: 1 / -1; }
+}
+@media (max-width: 500px) {
+  .way-up > header { column-gap: 8px; }
+  .way-up h1 { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .way-up > header > *, .way { animation: none; }
 }
