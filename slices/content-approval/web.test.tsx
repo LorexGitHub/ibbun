@@ -17,15 +17,16 @@ const item = (over: Partial<QueueItem>): QueueItem => ({
   ...over,
 });
 
-const render = (items: QueueItem[], error?: string) =>
-  renderToString(<QueueScreen items={items} reasons={["escalated", "generation failed"]} filter={{ reason: "", lane: "" }} onFilter={() => {}} onResolve={() => {}} error={error} />);
+const render = (items: QueueItem[], error?: string, leaving: string[] = []) =>
+  renderToString(<QueueScreen items={items} reasons={["escalated", "generation failed"]} filter={{ reason: "", lane: "" }} onFilter={() => {}} onResolve={() => {}} error={error} leaving={leaving} />);
 
 describe("queue screen", () => {
   it("shows each entry with its reason and lane, and a resolve button", () => {
     const html = render([item({}), item({ id: "33333333-3333-4333-8333-333333333333", reason: "generation failed", lane: "supervisor", detail: { attempts: 3 } })]);
-    expect(html).toContain("escalated");
-    expect(html).toContain("operational: goes straight to the supervisor");
-    expect(html).toContain("the reviewer agent decides");
+    expect(html).toContain("<strong>Escalated by the reviewer</strong>");
+    expect(html).toContain("<strong>Generation failed</strong>");
+    expect(html).toContain("Operational: goes straight to the supervisor.");
+    expect(html).toContain("Content: the reviewer agent decides, the supervisor samples.");
     expect(html).toContain("&quot;attempts&quot;: 3");
     expect(html.match(/Resolve/g)).toHaveLength(2);
     expect(html).not.toContain("Nothing is waiting.");
@@ -33,7 +34,7 @@ describe("queue screen", () => {
   });
 
   it("offers every reason as a filter", () => {
-    expect(render([])).toContain("<option>generation failed</option>");
+    expect(render([])).toContain('<option value="generation failed">Generation failed</option>');
   });
 
   it("says when nothing waits, or why the queue could not load", () => {
@@ -43,9 +44,15 @@ describe("queue screen", () => {
 });
 
 describe("queue screen details", () => {
-  it("marks operational entries as ink pills and leaves reviewer ones plain", () => {
-    expect(render([item({ lane: "supervisor" })])).toContain('class="pill pill--ink"');
-    expect(render([item({ lane: "reviewer" })])).not.toContain("pill--ink");
+  it("names a flagged answer in words", () => {
+    expect(render([item({ reason: "answer flag" })])).toContain("<strong>Answer flagged by a Learner</strong>");
+  });
+
+  it("slides only the entry that is being resolved, and takes no second press for it", () => {
+    const html = render([item({}), item({ id: "33333333-3333-4333-8333-333333333333" })], undefined, ["33333333-3333-4333-8333-333333333333"]);
+    expect(html.match(/data-leaving="true"/g)).toHaveLength(1);
+    expect(html.match(/disabled=""/g)).toHaveLength(1);
+    expect(html.indexOf("data-leaving")).toBeGreaterThan(html.indexOf("Resolve"));
   });
 
   it("names the record and the Generation Request only when the entry has them", () => {

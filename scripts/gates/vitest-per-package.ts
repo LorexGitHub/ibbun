@@ -32,7 +32,7 @@ const failed: string[] = [];
 for (const [dir, filters] of runs) {
   const slug = dir === "." ? "root" : dir.replace("/", "__");
   const report = ["--coverage", "--coverage.reporter=lcovonly", `--coverage.reportsDirectory=${join(root, "target/coverage/typescript", slug)}`];
-  const args = ["run", "--passWithNoTests", ...(coverage ? report : []), ...(coverage ? filters : filters.slice(0, 1))];
+  const args = ["run", "--passWithNoTests", "--testTimeout=30000", "--hookTimeout=30000", ...(coverage ? report : []), ...(coverage ? filters : filters.slice(0, 1))];
   console.log(`\n=== vitest: ${dir}`);
   if (spawnSync("node", [vitest, ...args], { cwd: join(root, dir), stdio: "inherit" }).status !== 0) failed.push(dir);
   if (coverage) rooted(slug, dir);

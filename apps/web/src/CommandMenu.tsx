@@ -18,8 +18,9 @@ export const matchScore = (value: string, search: string, keywords: string[] = [
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
-export const useCommandKey = (open: () => void) => {
+export const useCommandKey = (open: (() => void) | undefined) => {
   useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       const chord = e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey);
       if (!chord && !(e.key === "/" && !typing(e.target))) return;
@@ -93,11 +94,11 @@ export const CommandMenu = ({
       onOpenChange={change}
       title="Where to?"
       description="Jump to any screen in ibbun, for every level or for one."
-      className="cmd zoom-in-100 zoom-out-100 sm:max-w-3xl"
+      className="paper cmd zoom-in-100 zoom-out-100 sm:max-w-3xl"
     >
       <Command filter={matchScore} className="cmd-doors">
-        <CommandInput placeholder="Where to? Try “listen” or “kanji”" />
-        <CommandList className="max-h-[min(60vh,28rem)]">
+        <CommandInput placeholder="A place, or a word like “story”" />
+        <CommandList className="max-h-[min(56dvh,28rem)]">
           <CommandEmpty>Nothing goes by that name.</CommandEmpty>
           {level && (
             <CommandGroup heading={level.name}>

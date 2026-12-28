@@ -1,17 +1,19 @@
 import type { CurrentLearner } from "@ibbun/learner/client";
 import type { NavEntry, Place } from "@ibbun/slice";
-import { inDockOrder } from "@ibbun/ui";
 import { matchPath } from "react-router";
+import { DOORS } from "./trial/use-trial-shell.ts";
 
 export type Who = { state: "loading" } | { state: "out" } | { state: "in"; learner: CurrentLearner };
 
-export const PLACES: Record<Place, { heading: string; onWelcome: boolean; byLevel: boolean }> = {
-  home: { heading: "Today", onWelcome: false, byLevel: false },
-  study: { heading: "Study", onWelcome: true, byLevel: true },
-  practice: { heading: "Practice", onWelcome: true, byLevel: true },
-  library: { heading: "Library", onWelcome: true, byLevel: false },
-  account: { heading: "Account", onWelcome: false, byLevel: false },
-  supervisor: { heading: "Supervisor", onWelcome: false, byLevel: false },
+export const atDoor = (pathname: string, who: Who) => DOORS.includes(pathname) || (pathname === "/" && who.state === "out");
+
+export const PLACES: Record<Place, { heading: string; byLevel: boolean }> = {
+  home: { heading: "Today", byLevel: false },
+  study: { heading: "Study", byLevel: true },
+  practice: { heading: "Practice", byLevel: true },
+  library: { heading: "Library", byLevel: false },
+  account: { heading: "Account", byLevel: false },
+  supervisor: { heading: "Supervisor", byLevel: false },
 };
 
 export const LEVELS = [
@@ -33,10 +35,6 @@ export const visibleTo = (nav: NavEntry[], who: Who): NavEntry[] =>
   nav
     .filter((n) => n.place !== "supervisor" || (who.state === "in" && who.learner.role === "supervisor"))
     .sort(byPlace);
-
-export const dockEntries = (nav: NavEntry[]) => inDockOrder(nav);
-
-export const welcomeEntries = (nav: NavEntry[]) => nav.filter((n) => PLACES[n.place].onWelcome);
 
 export const entriesAt = (nav: NavEntry[], place: Place) => nav.filter((n) => n.place === place);
 

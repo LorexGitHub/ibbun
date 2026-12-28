@@ -2,10 +2,10 @@ import { expect, test } from "@playwright/test";
 
 test("a Learner browses the Grammar Points of a level, searches them, and opens one with Learn now", async ({ page }) => {
   await page.goto("/browse");
-  await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Your cards" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "N5" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tab", { name: "Kanji" })).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "N5 Grammar Points" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "New, still face down" })).toBeVisible();
 
   await page.getByRole("searchbox", { name: "Search" }).fill("topic marker");
   await expect(page.getByRole("list", { name: "Search results" })).toBeVisible();

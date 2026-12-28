@@ -40,27 +40,32 @@ const links = async () => {
 describe("NextUp", () => {
   it("stands beside the mat on Today", () => expect(widgets).toEqual([{ slot: "home-beside", component: NextUp }]));
 
-  it("offers the oldest Unread text by its title and first Sentence, then the next batch", async () => {
+  it("offers the oldest Unread text by its title, then the next batch", async () => {
     const waiting = show(today);
     expect(await links()).toEqual([
-      ["/reading/texts/t-4", "Episode 4, written for you朝のお茶たろうはお茶を飲みました。"],
-      ["/learn", "12 days in a rowLearn 5 newGrammar Points"],
+      ["/reading/texts/t-4", "Unread story朝のお茶"],
+      ["/learn", "12 days in a rowLearn 5 new cards"],
     ]);
     expect(screen.getByText("朝のお茶").lang).toBe("ja");
     expect(waiting).toHaveBeenCalledExactlyOnceWith({ "/learn": 5, "/reading": 3 });
   });
 
-  it("names a text by its episode when it has no title, and leaves out a missing first Sentence", async () => {
+  it("names a text by its episode when it has no title", async () => {
     show({ ...today, unread: { next: { id: "t-9", episode: 9, title: "", opening: "" }, more: 0 } });
-    expect((await links())[0]).toEqual(["/reading/texts/t-9", "Episode 9, written for youRead episode 9"]);
+    expect((await links())[0]).toEqual(["/reading/texts/t-9", "Unread storyRead episode 9"]);
     expect(screen.getByText("Read episode 9").lang).toBe("");
-    expect(document.querySelectorAll(".slip-text > *")).toHaveLength(2);
   });
 
   it("offers only the batch when no text waits, and does not call one day a streak", async () => {
     const waiting = show({ ...today, unread: { next: null, more: 0 }, streakDays: 1 });
-    expect(await links()).toEqual([["/learn", "Next batchLearn 5 newGrammar Points"]]);
+    expect(await links()).toEqual([["/learn", "Next batchLearn 5 new cards"]]);
     expect(waiting).toHaveBeenCalledWith({ "/learn": 5, "/reading": 0 });
+  });
+
+  it("speaks of one card when the batch holds one", async () => {
+    show({ ...today, batchSize: 1 });
+    expect((await links())[1]![1]).toContain("Learn 1 new card");
+    expect((await links())[1]![1]).not.toContain("cards");
   });
 
   it("shows nothing until it knows", () => {

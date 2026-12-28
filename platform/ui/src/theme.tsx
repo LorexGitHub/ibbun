@@ -1,12 +1,14 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { GrabCard } from "./karuta.tsx";
 
 export const PALETTES = [
-  { key: "ai", name: "Ai", glyph: "藍", note: "Indigo dye on undyed cotton." },
-  { key: "shu", name: "Shu", glyph: "朱", note: "Washi paper, sumi ink, a vermilion seal." },
-  { key: "matcha", name: "Matcha", glyph: "抹茶", note: "Tea-house green, soft and calm." },
-  { key: "sakura", name: "Sakura", glyph: "桜", note: "Cherry blossom on plum bark." },
-  { key: "shiro-kuro", name: "Shiro / Kuro", glyph: "白黒", note: "Pure white and pure black, no colour at all." },
+  { key: "tatami", name: "Tatami", glyph: "畳", note: "Rush mat, paper, a green edge." },
+  { key: "indigo", name: "Indigo", glyph: "藍", note: "Dyed blue cloth." },
+  { key: "felt", name: "Red felt", glyph: "緋", note: "The red of a tea ceremony." },
+  { key: "snow", name: "Snow", glyph: "雪", note: "White paper and ink." },
 ] as const;
+
+const RETIRED: readonly unknown[] = ["ai", "shu", "matcha", "sakura", "shiro-kuro"];
 
 export type PaletteKey = (typeof PALETTES)[number]["key"];
 export type ThemeMode = "light" | "dark" | "system";
@@ -19,7 +21,7 @@ export const MODES: { key: ThemeMode; label: string; short: string; glyph: strin
 ];
 
 const KEY = "ibbun.theme";
-const DEFAULT: Theme = { palette: "ai", mode: "system" };
+const DEFAULT: Theme = { palette: "tatami", mode: "system" };
 
 const paletteKey = (value: unknown) => PALETTES.find((p) => p.key === value)?.key;
 const modeKey = (value: unknown) => MODES.find((m) => m.key === value)?.key;
@@ -27,7 +29,7 @@ const modeKey = (value: unknown) => MODES.find((m) => m.key === value)?.key;
 export const parseTheme = (raw: string): Theme => {
   const saved: unknown = JSON.parse(raw);
   if (typeof saved !== "object" || saved === null || !("palette" in saved) || !("mode" in saved) || Object.keys(saved).length !== 2) throw new Error("Saved theme is not a theme");
-  const palette = paletteKey(saved.palette);
+  const palette = RETIRED.includes(saved.palette) ? DEFAULT.palette : paletteKey(saved.palette);
   const mode = modeKey(saved.mode);
   if (palette === undefined || mode === undefined) throw new Error("Saved theme names an unknown palette or mode");
   return { palette, mode };
@@ -91,8 +93,9 @@ export const useSystemModeSync = () => {
 
 const Swatch = ({ palette, mode }: { palette: PaletteKey; mode: "light" | "dark" }) => (
   <span className="swatch" data-palette={palette} data-mode={mode} aria-hidden="true">
-    <span className="swatch-seal" lang="ja">文</span>
-    <span className="swatch-lines" />
+    <span className="swatch-card">
+      <GrabCard pattern="ながら" />
+    </span>
   </span>
 );
 
@@ -132,7 +135,7 @@ export const ThemePicker = () => {
             onClick={(e) => revealTheme({ mode: m.key }, e.currentTarget)}
           >
             <span className="theme-mode-glyph" lang="ja" aria-hidden="true">{m.glyph}</span>
-            <span aria-hidden="true">{m.short}</span>
+            <span aria-hidden="true">{m.label}</span>
           </button>
         ))}
       </div>

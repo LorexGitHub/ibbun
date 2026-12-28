@@ -51,11 +51,11 @@ describe("placement", () => {
     expect((await s.api.request("/N5", { method: "POST", body: "{}" })).status).toBe(401);
   });
 
-  it("lists the Grammar Points of a level with pattern, meaning and first Example, none Known yet", async () => {
+  it("lists the Grammar Points of a level with the pattern its card prints and its meaning, none Known yet", async () => {
     const body = await list(await s.get("N5"));
     expect(body.level).toBe("N5");
     expect(body.items).toHaveLength(10);
-    expect(body.items[0]).toMatchObject({ id: s.ids.grammar["〜です"], pattern: "〜です", meaning: "to be (polite)", example: { text: "わたしは学生です。", target: { start: 6, end: 8 } } });
+    expect(body.items[0]).toEqual({ id: s.ids.grammar["〜です"], label: "〜です", pattern: "です", meaning: "to be (polite)", known: false });
     expect(body.items.some((i) => i.known)).toBe(false);
   });
 
@@ -126,6 +126,9 @@ describe("placement", () => {
     const body = JSON.stringify({ studyItemIds: [id] });
     expect((await s.raw("N5", { body, contentType: "text/plain" })).status).toBe(415);
     expect((await s.raw("N5", { body })).status).toBe(415);
+    expect((await s.raw("N5", { body, contentType: "application/jsonp" })).status).toBe(415);
+    expect((await s.api.request("/N5", { method: "POST", headers: s.headers, body: new TextEncoder().encode(body) })).status).toBe(415);
+    expect((await s.raw("N5", { body, contentType: "Application/JSON" })).status).toBe(200);
     expect((await s.raw("N5", { body: "{", contentType: "application/json" })).status).toBe(400);
     expect((await s.raw("N5", { body, contentType: "application/json; charset=utf-8" })).status).toBe(200);
   });

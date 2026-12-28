@@ -1,4 +1,5 @@
 import type { Attribution, Example as CoreExample, StudyItemLink, StudyItemPage, StudyItemSummary } from "@ibbun/content-graph";
+import { patternOf } from "@ibbun/content-graph/pattern";
 import type { Credit, Example, ItemPage, Mastery, Related, Summary } from "../contract.ts";
 
 export const creditsOf = (attribution: Attribution): Credit[] =>
@@ -20,7 +21,7 @@ export const itemPageOf = ({ item, examples, links, attribution }: StudyItemPage
         id: item.id,
         level: item.level,
         ...learner,
-        detail: { title: item.title, forms: item.forms, formation: item.formation, register: item.register, meaning: item.meaning, japaneseExplanation: item.japaneseExplanation, notes: item.notes },
+        detail: { title: item.title, pattern: patternOf(item.title), forms: item.forms, formation: item.formation, register: item.register, meaning: item.meaning, japaneseExplanation: item.japaneseExplanation, notes: item.notes },
         examples: examples.map(exampleOf),
         related: relatedOf(links),
         credits: creditsOf(attribution),

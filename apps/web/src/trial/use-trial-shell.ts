@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 
 export type TrialPort = { open: () => Promise<void>; leave: (path: string) => void };
 
-const DOORS = ["/signup", "/login", "/forgot-password", "/reset-password"];
+export const DOORS = ["/signup", "/login", "/forgot-password", "/reset-password"];
 
 const NO_TRIAL: TrialPort = {
   open: async () => {
@@ -25,12 +25,12 @@ export const inAppPath = (event: MouseEvent, origin: string): string | null => {
   return to === origin && !DOORS.includes(pathname) ? pathname + search + hash : null;
 };
 
-export const useTrialShell = (port: TrialPort = NO_TRIAL): { trial: Trial; visit: number; end: (() => void) | undefined } => {
+export const useTrialShell = (port: TrialPort = NO_TRIAL): { trial: Trial; visit: number | undefined; end: (() => void) | undefined } => {
   const { pathname, search, key } = useLocation();
   const navigate = useNavigate();
   const opened = useRef(false);
   const [active, setActive] = useState(false);
-  const [visit, setVisit] = useState(0);
+  const [visit, setVisit] = useState<number>();
 
   useEffect(() => {
     if (!opened.current) return;
@@ -45,7 +45,7 @@ export const useTrialShell = (port: TrialPort = NO_TRIAL): { trial: Trial; visit
       const path = inAppPath(event, location.origin);
       if (path === null) return;
       event.preventDefault();
-      setVisit((n) => n + 1);
+      setVisit(event.timeStamp);
       navigate(path);
     };
     document.addEventListener("click", onClick);

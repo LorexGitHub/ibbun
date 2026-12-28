@@ -6,17 +6,11 @@ export { JlptLevel };
 export const MAX_SUBMITTED_POINTS = 2000;
 const Text = z.string().max(2000);
 
-export const PlacementExample = z.strictObject({
-  text: Text,
-  target: z.strictObject({ start: z.number().int().nonnegative().max(2000), end: z.number().int().nonnegative().max(2000) }),
-});
-export type PlacementExample = z.infer<typeof PlacementExample>;
-
 export const PlacementItem = z.strictObject({
   id: StudyItemId,
-  pattern: Text,
+  label: Text.min(1),
+  pattern: Text.min(1),
   meaning: Text,
-  example: PlacementExample.nullable(),
   known: z.boolean(),
 });
 export type PlacementItem = z.infer<typeof PlacementItem>;

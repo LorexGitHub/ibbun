@@ -45,7 +45,7 @@ export const centreInSheet = (word: Element) => {
   sheet.scrollBy({ left: to.x - from.x, top: to.y - from.y, behavior: still ? "auto" : "smooth" });
 };
 
-type SheetProps = { label: string; upright: boolean; onEnd: () => void; children: ReactNode };
+type SheetProps = { label: string; upright: boolean; onEnd?: () => void; children: ReactNode };
 
 export const ReadingSheet = ({ label, upright, onEnd, children }: SheetProps) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -59,7 +59,7 @@ export const ReadingSheet = ({ label, upright, onEnd, children }: SheetProps) =>
     share.current = room > 0 ? place / room : 0;
     if (ended.current || room - place > END_ROOM_PX) return;
     ended.current = true;
-    onEnd();
+    onEnd?.();
   };
 
   useLayoutEffect(() => {
@@ -100,9 +100,17 @@ export const TextButton = ({ onPress, ...rest }: TextButtonProps) => {
 };
 
 export const Switch = ({ label, on, onFlip }: { label: string; on: boolean; onFlip: (on: boolean) => void }) => (
-  <button type="button" className="panel-button" aria-pressed={on} onClick={() => onFlip(!on)}>
+  <button type="button" role="switch" className="sheet-switch" aria-checked={on} onClick={() => onFlip(!on)}>
     {label}
+    <i aria-hidden="true" />
   </button>
+);
+
+export const SheetPanel = ({ children, done }: { children: ReactNode; done?: ReactNode }) => (
+  <div className="sheet-panel">
+    <div className="sheet-aside">{children}</div>
+    {done}
+  </div>
 );
 
 export const SheetScreen = ({ sheet, panel }: { sheet: ReactNode; panel: ReactNode }) => (

@@ -19,7 +19,7 @@ ibbun is a showcase side project with no public release planned. The obligations
 
 | Licence | ShareAlike | Inline credit | Used by |
 |---|---|---|---|
-| EDRDG Licence (CC BY-SA 4.0 + extra terms) | yes | no (footer instead) | JMdict, KANJIDIC2, KRADFILE, JmdictFurigana |
+| EDRDG Licence (CC BY-SA 4.0 + extra terms) | yes | no (Settings instead) | JMdict, KANJIDIC2, KRADFILE, JmdictFurigana |
 | CC BY 2.0 FR | no | yes: author username, linked to the sentence | Tatoeba Sentences and `jpn_indices` |
 | CC BY 4.0 | no | no | hanabira Grammar Points (link to hanabira.org required) |
 | CC BY, version unstated | no | no | Jonathan Waller's Tanos lists ("credit my site", link back). Not the N1/N2 grammar-usage pages (Kanzen Master, #21) |
@@ -34,9 +34,19 @@ NonCommercial or unclear terms, so never imported: Tae Kim's Guide (BY-NC-SA), C
 
 ## Where Attribution appears
 
-1. **Footer on every Learner screen.** The EDRDG acknowledgement (using EDRDG's sample wording) plus a link to Credits. Almost every screen shows JMdict or KANJIDIC2 data, so one global footer is simpler than deciding screen by screen.
+1. **Settings.** The EDRDG acknowledgement, in EDRDG's sample wording, once in Settings, with a link to Credits. The [EDRDG licence](https://www.edrdg.org/edrdg/licence.html) asks a website for it on each screen only when the site is a dictionary or shows words from the files alone. Where they are mixed with other sources, as here, one general acknowledgement is enough.
 2. **Credits page** (public, the `credits` slice). Every source with its licence, a link, and the version and date currently live: EDRDG, Tatoeba, Waller/Tanos and hanabira (with the required link).
 3. **Inline, where the licence needs it** (see the table). Inline credits appear on the answer and result side of a Review, in Library and in detail views. They **never appear on the prompt**, because a credit there distracts and gives nothing away.
+
+## Software licences
+
+The rules above are about content. Software has its own: the web app is a copy of the open source packages in it, and most of their licences ask for their copyright line and text to go with every copy.
+
+- **One file, written by the production build.** `apps/web/src/licences.ts` writes `/licences.txt` with the name, version, licence and licence text of every package whose JavaScript or CSS is in the build. A new package appears in it by itself. Credits links to it as "Open source licences".
+- **A package that ships no licence text fails the build.** Copy the text from the package's own repository to `apps/web/licences/<package name>.txt`.
+- **Copied code.** The components in `apps/web/src/vendor/ui` come from shadcn (MIT). The `shadcn` entry in the file covers them. If you copy code from anywhere else, its notice must get into the file too.
+- **Fonts** are loaded from Google Fonts and are not part of our build, so they need no notice. That changes if we ever host them ourselves.
+- **Check.** `pnpm gate:licences` builds the web app and fails when the file is missing, or when three.js, shadcn or Tailwind is missing from it. CI runs it.
 
 ## Computing licence and Attribution
 

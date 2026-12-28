@@ -93,6 +93,10 @@ describe("web parts", () => {
     expect(parseWebPart(slice, part).routes).toHaveLength(1);
   });
 
+  it("refuses a route with a key it does not know", () => {
+    expect(() => parseWebPart(slice, { routes: [{ path: "/x", component, look: "karuta" }] })).toThrow(/slice "learn" web part/);
+  });
+
   it("accepts a wrapped component such as a memo", () => {
     const memo = { $$typeof: Symbol.for("react.memo") };
     expect(parseWebPart(slice, { routes: [{ path: "/x", component: memo }] }).routes).toHaveLength(1);

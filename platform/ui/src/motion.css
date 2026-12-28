@@ -5,8 +5,6 @@
 @keyframes ma-draw { from { scale: 0 1; } }
 @keyframes ma-sweep { from { translate: -100% 0; } to { translate: 250% 0; } }
 
-.app-main > * { animation: ma-rise var(--dur-long) var(--ease-out) backwards; }
-
 .btn { transition: scale var(--dur-micro) var(--ease-out), background-color var(--dur-short), color var(--dur-short), box-shadow var(--dur-short) var(--ease-out); }
 .btn:active:not(:disabled) { scale: 0.97; transition-duration: 60ms; }
 
@@ -17,17 +15,13 @@
 .loading-line { position: relative; width: 120px; height: 1px; overflow: hidden; background: var(--color-rule); }
 .loading-line::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--color-ink); animation: ma-sweep 1.4s var(--ease-in-out) infinite; }
 
-.app-dock > * { animation: ma-rise var(--dur-long) var(--ease-out) 120ms both; --rise: 24px; }
-.dock-link.active::after { animation: ma-stamp 360ms var(--ease-out) backwards; }
-
 ::view-transition-old(root) { animation: none; }
 ::view-transition-new(root) { animation: ma-reveal 620ms var(--ease-in-out) both; }
 @keyframes ma-reveal { from { clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 50%)); } to { clip-path: circle(150vmax at var(--reveal-x, 50%) var(--reveal-y, 50%)); } }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --rise: 0px; --stagger: 0ms; --dur-focal: 0ms; }
-  .app-dock > * { --rise: 0px; }
-  [role="status"] .pill--ink, .dock-link.active::after { animation-name: ma-fade; }
+  [role="status"] .pill--ink { animation-name: ma-fade; }
   .btn:active:not(:disabled) { scale: 1; }
   .loading-line::after { animation: none; translate: 75% 0; }
   ::view-transition-new(root) { animation: ma-fade var(--dur-short) linear both; }

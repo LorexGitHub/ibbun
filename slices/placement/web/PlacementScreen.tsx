@@ -1,74 +1,83 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { useLevelFilter } from "@ibbun/ui";
 import { PlacementList, PlacementResult, type JlptLevel } from "../contract.ts";
-import { PlacementView } from "./PlacementView.tsx";
+import { sweepAway } from "./motion.ts";
+import { openItems, PlacementView, type Shown } from "./PlacementView.tsx";
 
-const flipped = (ticked: ReadonlySet<string>, ids: string[]): ReadonlySet<string> => {
-  const next = new Set(ticked);
+const flipped = (chosen: ReadonlySet<string>, ids: string[]): ReadonlySet<string> => {
+  const next = new Set(chosen);
   const all = ids.every((id) => next.has(id));
   for (const id of ids) all ? next.delete(id) : next.add(id);
   return next;
 };
 
-const fetchList = async (level: JlptLevel): Promise<PlacementList | string> => {
+const NOT_LOADED: Shown = { state: "failed", message: "Placement could not load this level." };
+
+const fetchList = async (level: JlptLevel): Promise<Shown> => {
   const res = await fetch(`/api/placement/${level}`);
-  const parsed = res.ok ? PlacementList.safeParse(await res.json()) : null;
-  if (parsed?.success) return parsed.data;
-  return res.status === 401 ? "Log in to use Placement." : "Placement could not load this level.";
+  if (res.status === 401) return { state: "failed", message: "Log in to use Placement." };
+  const parsed = PlacementList.safeParse(await res.json());
+  return parsed.success ? { state: "ready", items: parsed.data.items } : NOT_LOADED;
 };
 
-const saveTicks = async (level: JlptLevel, studyItemIds: string[]): Promise<number | null> => {
+const saveChoice = async (level: JlptLevel, studyItemIds: string[]): Promise<boolean> => {
   const res = await fetch(`/api/placement/${level}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ studyItemIds }),
   });
-  const result = res.ok ? PlacementResult.safeParse(await res.json()) : null;
-  return result?.success ? result.data.recorded : null;
+  return res.ok && PlacementResult.safeParse(await res.json()).success;
 };
 
-export const PlacementScreen = () => {
-  const filter = useLevelFilter();
-  const [picked, setLevel] = useState<JlptLevel>("N5");
-  const level = filter || picked;
-  const [list, setList] = useState<PlacementList | null>(null);
-  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
-  const [message, setMessage] = useState<string | null>(null);
-  const [saving, setSaving] = useState<boolean>();
-  const current = useRef(level);
-  current.current = level;
+const useLevel = () => {
+  const inAddress = useLevelFilter();
+  const [level, setLevel] = useState<JlptLevel>(inAddress || "N5");
+  useEffect(() => {
+    if (inAddress) setLevel(inAddress);
+  }, [inAddress]);
+  return [level, setLevel] as const;
+};
 
-  const load = useCallback(async (l: JlptLevel) => {
-    const result = await fetchList(l);
-    if (l !== current.current) return;
-    if (typeof result === "string") setMessage(result);
-    else setList(result);
-  }, []);
+const chosenCards = () => [...document.querySelectorAll('.pick[aria-pressed="true"] > .pick-card')];
+
+type Desk = { shown: Shown; chosen: ReadonlySet<string>; message: string | null; saving: boolean };
+
+const CLEAR: Desk = { shown: { state: "loading" }, chosen: new Set(), message: null, saving: false };
+
+export const PlacementScreen = () => {
+  const navigate = useNavigate();
+  const [level, setLevel] = useLevel();
+  const [desk, setDesk] = useState(CLEAR);
+  const visit = useRef<object>(null);
+  const change = (part: Partial<Desk>) => setDesk((now) => ({ ...now, ...part }));
 
   useEffect(() => {
-    setList(null);
-    setTicked(new Set());
-    setMessage(null);
-    setSaving(false);
-    void load(level);
-  }, [level, load]);
+    const mine = {};
+    visit.current = mine;
+    const show = (shown: Shown) => {
+      if (visit.current === mine) change({ shown });
+    };
+    setDesk(CLEAR);
+    fetchList(level).then(show, () => show(NOT_LOADED));
+    return () => {
+      visit.current = null;
+    };
+  }, [level]);
 
-  const toggle = (id: string) => setTicked((prev) => flipped(prev, [id]));
-  const tickAll = () => setTicked((prev) => flipped(prev, list!.items.filter((item) => !item.known).map((item) => item.id)));
+  const flip = (ids: string[]) => setDesk((now) => ({ ...now, chosen: flipped(now.chosen, ids), message: null }));
 
   const submit = async () => {
-    const saved = level;
-    setSaving(true);
-    const recorded = await saveTicks(saved, [...ticked]);
-    if (saved !== current.current) return;
-    setSaving(false);
-    if (recorded === null) return setMessage("Placement could not save your ticks.");
-    setTicked(new Set());
-    setMessage(`${recorded} marked as Known.`);
-    await load(level);
+    const mine = visit.current;
+    change({ saving: true, message: null });
+    const saved = await saveChoice(level, [...desk.chosen]).catch(() => false);
+    if (visit.current !== mine) return;
+    if (!saved) return change({ saving: false, message: "Not saved. Try again." });
+    await sweepAway(chosenCards());
+    if (visit.current === mine) navigate(`/browse?level=${level.toLowerCase()}`);
   };
 
   return (
-    <PlacementView level={level} list={list} ticked={ticked} message={message} saving={saving} onLevel={filter ? undefined : setLevel} onToggle={toggle} onAll={tickAll} onSubmit={submit} />
+    <PlacementView {...desk} level={level} onLevel={setLevel} onToggle={(id) => flip([id])} onAll={() => flip(openItems(desk.shown).map((item) => item.id))} onSubmit={submit} />
   );
 };

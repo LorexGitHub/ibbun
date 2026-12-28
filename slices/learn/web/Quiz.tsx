@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { SessionCount } from "@ibbun/ui";
+import { SessionTitle } from "@ibbun/ui";
 import type { Batch, QuizAnswer, QuizPrompt } from "../contract.ts";
+import { Progress } from "./Progress.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
 import { answered, isFinished, startQuiz } from "./queue.ts";
 
@@ -12,19 +13,26 @@ export const Quiz = ({ prompts, preferences, failed, onPassed }: Props) => {
   const prompt = quiz.queue[0];
   if (!prompt) return null;
   return (
-    <QuestionCard
-      key={quiz.asked}
-      prompt={prompt}
-      preferences={preferences}
-      down={down}
-      onTurn={() => setDown(!down)}
-      count={<SessionCount at={quiz.answers.length + 1} of={prompts.length} />}
-      failed={failed}
-      onDone={(reply) => {
-        const next = answered(quiz, reply);
-        if (isFinished(next)) onPassed(next.answers);
-        else setQuiz(next);
-      }}
-    />
+    <>
+      <SessionTitle>
+        <h1>
+          <b>{quiz.queue.length}</b> to take
+        </h1>
+      </SessionTitle>
+      <QuestionCard
+        key={quiz.asked}
+        prompt={prompt}
+        preferences={preferences}
+        down={down}
+        onTurn={() => setDown(!down)}
+        progress={<Progress done={quiz.answers.length} of={prompts.length} />}
+        failed={failed}
+        onDone={(reply) => {
+          const next = answered(quiz, reply);
+          if (isFinished(next)) onPassed(next.answers);
+          else setQuiz(next);
+        }}
+      />
+    </>
   );
 };

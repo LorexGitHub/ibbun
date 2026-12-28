@@ -4,7 +4,6 @@ import { HomeContext } from "@ibbun/ui";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EpisodeLists, LookupView, MarkRequest, Run, TextView } from "../contract.ts";
-import type { Finish } from "../web/Ending.tsx";
 import { EpisodeList } from "../web/EpisodeList.tsx";
 import { piecesOf, wordsOf } from "../web/pieces.ts";
 import { TextReader } from "../web/TextReader.tsx";
@@ -67,17 +66,16 @@ const text: TextView = {
 
 const wordLookup: LookupView = { kind: "word", label: "食べる", reading: "たべる", meanings: ["to eat", "to devour"], level: "N5" };
 const grammarLookup = (met = true): LookupView => ({ kind: "grammar_point", id: BATCH_POINT as never, pattern: "〜を食べる", meaning: "eating something", formation: ["noun + を + verb", "をめしあがる"], met });
-const NEXT = "00000000-0000-7000-8000-0000000000a2";
 
-const finishing = (next: string | null = null): Finish => ({ read: vi.fn().mockResolvedValue(next), back: { to: "/", label: "Back to Today" } });
-type Over = { value?: TextView; onLookup?: ReturnType<typeof vi.fn>; finish?: Finish; onMark?: ((mark: MarkRequest) => Promise<void>) | null };
-const read = ({ value = text, onLookup = vi.fn(async ({ kind }) => (kind === "word" ? wordLookup : grammarLookup())), finish = finishing(), onMark = vi.fn().mockResolvedValue(undefined) }: Over = {}) => ({
+type Over = { value?: TextView; onLookup?: ReturnType<typeof vi.fn>; onRead?: () => Promise<unknown>; onDone?: () => void; onMark?: ((mark: MarkRequest) => Promise<void>) | null };
+const read = ({ value = text, onLookup = vi.fn(async ({ kind }) => (kind === "word" ? wordLookup : grammarLookup())), onRead = vi.fn().mockResolvedValue(undefined), onDone = vi.fn(), onMark = vi.fn().mockResolvedValue(undefined) }: Over = {}) => ({
   onLookup,
-  finish,
+  onRead,
+  onDone,
   onMark,
   ...render(
     <MemoryRouter>
-      <TextReader text={value} onLookup={onLookup as never} onMark={onMark} finish={finish} />
+      <TextReader text={value} onLookup={onLookup as never} onMark={onMark} onRead={onRead} onDone={onDone} />
     </MemoryRouter>,
   ),
 });
@@ -87,6 +85,8 @@ const batchHit = () => sheet().querySelector<HTMLElement>('[data-grammar="batch"
 const earlierHit = () => sheet().querySelector<HTMLElement>('[data-grammar="earlier"]')!;
 const card = (name: "Word" | "Grammar Point" = "Grammar Point") => screen.queryByRole("region", { name });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const isOn = (name: string) => screen.getByRole("switch", { name }).getAttribute("aria-checked");
+const flip = (name: string) => fireEvent.click(screen.getByRole("switch", { name }));
 const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
 const words = () => screen.queryByRole("region", { name: "Words" });
 const escape = () => fireEvent.keyDown(document.body, { key: "Escape" });
@@ -94,7 +94,7 @@ const escape = () => fireEvent.keyDown(document.body, { key: "Escape" });
 describe("TextReader", () => {
   it("opens upright with furigana, and offers no grade, audio or translation", () => {
     const { container } = read();
-    expect(within(screen.getByRole("group", { name: "Reader" })).getAllByRole("button").map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual([["Furigana", "true"], ["Upright", "true"], ["Words", "false"]]);
+    expect(within(screen.getByRole("group", { name: "Reader" })).getAllByRole("switch").map((b) => [b.textContent, b.getAttribute("aria-checked")])).toEqual([["Furigana", "true"], ["Set upright", "true"]]);
     expect(sheet().dataset.upright).toBe("true");
     expect(container.querySelector("audio")).toBeNull();
     expect(screen.queryByRole("button", { name: /again|good|easy|hard|check|submit|translat/i })).toBeNull();
@@ -102,19 +102,19 @@ describe("TextReader", () => {
 
   it("turns sideways and back", () => {
     read();
-    press("Upright");
+    flip("Set upright");
     expect(sheet().dataset.upright).toBe("false");
-    expect(pressed("Upright")).toBe("false");
-    press("Upright");
+    expect(isOn("Set upright")).toBe("false");
+    flip("Set upright");
     expect(sheet().dataset.upright).toBe("true");
   });
 
   it("draws furigana only where the server sent a reading, and none once the switch is off", () => {
     const { container } = read();
     expect([...container.querySelectorAll("rt")].map((rt) => rt.textContent)).toEqual(["たべる", "たべる"]);
-    press("Furigana");
+    flip("Furigana");
     expect(container.querySelectorAll("rt")).toHaveLength(0);
-    press("Furigana");
+    flip("Furigana");
     expect(container.querySelectorAll("rt")).toHaveLength(2);
   });
 
@@ -196,7 +196,7 @@ describe("a Grammar Point in the text", () => {
     for (const key of ["Enter", " "]) {
       expect(fireEvent.keyDown(batchHit(), { key })).toBe(false);
       expect(card()).toBeTruthy();
-      press("Close");
+      press("Back to the cards");
       expect(card()).toBeNull();
     }
     expect(fireEvent.keyDown(batchHit(), { key: "a" })).toBe(true);
@@ -209,7 +209,7 @@ describe("closing a card", () => {
     read();
     fireEvent.click(batchHit());
     const focus = vi.spyOn(batchHit(), "focus");
-    press("Close");
+    press("Back to the cards");
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(card()).toBeNull();
     expect(screen.getByRole("group", { name: "Reader" })).toBeTruthy();
@@ -238,7 +238,7 @@ describe("closing a card", () => {
     read();
     fireEvent.click(batchHit());
     expect(keys(add)).toEqual([["keydown", expect.any(Function), true]]);
-    press("Close");
+    press("Back to the cards");
     expect(keys(remove)).toEqual(keys(add));
     add.mockRestore();
     remove.mockRestore();
@@ -273,7 +273,7 @@ describe("Words", () => {
     const { onLookup } = read();
     fireEvent.click(inText("見る"));
     await screen.findByText("to eat; to devour");
-    press("Close");
+    press("Back to the cards");
     fireEvent.click(inText("見る"));
     await screen.findByText("to eat; to devour");
     expect(onLookup).toHaveBeenCalledTimes(1);
@@ -303,7 +303,7 @@ describe("Words", () => {
 });
 
 describe("the cards in a text", () => {
-  const cardsShown = () => screen.queryByRole("region", { name: "Cards in this text" });
+  const cardsShown = () => screen.queryByRole("region", { name: "Cards in this story" });
 
   it("lie in the panel and lead to where each is used first", async () => {
     read();
@@ -317,6 +317,14 @@ describe("the cards in a text", () => {
     expect(scrollBy).toHaveBeenCalledTimes(1);
   });
 
+  it("are named for a story, or for a text where there is no episode, and left out where there are none", () => {
+    read({ value: { ...text, episode: null } });
+    expect(screen.getByRole("heading", { level: 2, name: "Cards in this text" })).toBeTruthy();
+    cleanup();
+    read({ value: { ...text, cards: [] } });
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+  });
+
   it("leave out a card the text shows nowhere", () => {
     read({ value: { ...text, cards: [...text.cards, { id: WORD as never, pattern: "まで" }] } });
     expect(within(cardsShown()!).getAllByRole("button")).toHaveLength(2);
@@ -325,32 +333,34 @@ describe("the cards in a text", () => {
   it("give way to the Words while those are listed", () => {
     read();
     expect(words()).toBeNull();
-    press("Words");
-    expect(pressed("Words")).toBe("true");
+    press("Words in this text");
     expect(cardsShown()).toBeNull();
     expect(within(words()!).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["食べる(たべる)", "見る"]);
     expect(screen.queryByText("This text has no Words to look up.")).toBeNull();
-    press("Furigana");
-    expect(within(words()!).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["食べる", "見る"]);
-    press("Words");
+    press("Back to the cards");
     expect(words()).toBeNull();
     expect(cardsShown()).toBeTruthy();
+    flip("Furigana");
+    press("Words in this text");
+    expect(within(words()!).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["食べる", "見る"]);
+    escape();
+    expect(words()).toBeNull();
   });
 
   it("let a Word inside a pattern be looked up from the list", async () => {
     const { onLookup } = read();
-    press("Words");
+    press("Words in this text");
     fireEvent.click(within(words()!).getByRole("button", { name: /食べる/ }));
     await screen.findByText("to eat; to devour");
     expect(onLookup).toHaveBeenCalledWith({ kind: "word", targetId: WORD, passageId: PASSAGE });
     expect(sheet().querySelector('[aria-expanded="true"]')).toBeNull();
-    press("Close");
+    press("Back to the cards");
     expect(card("Word")).toBeNull();
   });
 
   it("say so when the text has no Words", () => {
     read({ value: { ...text, sentences: [{ id: "00000000-0000-7000-8000-000000000004", runs: [run("パン")] }] } });
-    press("Words");
+    press("Words in this text");
     expect(within(words()!).getByText("This text has no Words to look up.")).toBeTruthy();
   });
 
@@ -435,44 +445,34 @@ describe("Comprehension Marks", () => {
   });
 });
 
-describe("the ending", () => {
-  it("ends the text with おわり, that nothing here is graded, and the way back to Today", () => {
-    read();
-    expect(screen.getByText("おわり").lang).toBe("ja");
-    expect(screen.getByText("Read. Nothing here is graded.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Back to Today" }).getAttribute("href")).toBe("/");
+describe("Done", () => {
+  it("is the one way to end a text: it saves that it was read, then leaves", async () => {
+    let saved = () => {};
+    const { onRead, onDone } = read({ onRead: vi.fn(() => new Promise<void>((resolve) => (saved = resolve))) });
+    expect(onRead).not.toHaveBeenCalled();
+    press("Done");
+    expect(onRead).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Done" }).disabled).toBe(true);
+    expect(onDone).not.toHaveBeenCalled();
+    await act(async () => saved());
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it("offers Next Unread once the text is marked read and another waits, and not otherwise", async () => {
-    const { finish } = read({ finish: finishing(NEXT) });
-    const next = await screen.findByRole("link", { name: "Next Unread" });
-    expect(next.getAttribute("href")).toBe(`/reading/texts/${NEXT}`);
-    expect(next.className).toContain("btn--primary");
-    expect(finish.read).toHaveBeenCalledTimes(1);
-    cleanup();
-    const last = read().finish;
-    await waitFor(() => expect(last.read).toHaveBeenCalled());
-    expect(screen.queryByRole("link", { name: "Next Unread" })).toBeNull();
-  });
-
-  it("marks the text read only once the Learner reaches the ending", async () => {
-    for (const [key, size] of [["scrollWidth", 1000], ["clientWidth", 400]] as const) Object.defineProperty(HTMLElement.prototype, key, { configurable: true, get: () => size });
-    const { finish } = read();
-    expect(finish.read).not.toHaveBeenCalled();
-    sheet().scrollLeft = -600;
-    fireEvent.scroll(sheet());
-    await waitFor(() => expect(finish.read).toHaveBeenCalledTimes(1));
-  });
-
-  it("says so when the text could not be marked read, and tries again on request", async () => {
-    const finish = { read: vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(NEXT), back: { to: "/", label: "Back to Today" } };
-    read({ finish });
-    expect((await screen.findByRole("alert")).textContent).toContain("could not be saved");
-    expect(screen.queryByRole("link", { name: "Next Unread" })).toBeNull();
-    press("Try again");
-    await screen.findByRole("link", { name: "Next Unread" });
+  it("stays on the text and says so when that could not be saved, and saves it on the next Done", async () => {
+    const { onRead, onDone } = read({ onRead: vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(undefined) });
+    press("Done");
+    expect((await screen.findByRole("alert")).textContent).toBe("That you read this could not be saved. Tap Done again.");
+    expect(onDone).not.toHaveBeenCalled();
+    press("Done");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(finish.read).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(onRead).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays beside an open card", () => {
+    read();
+    fireEvent.click(batchHit());
+    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
   });
 });
 
@@ -483,7 +483,8 @@ describe("EpisodeList", () => {
   const B2 = "00000000-0000-7000-8000-0000000000b2";
   const B3 = "00000000-0000-7000-8000-0000000000b3";
   const lists: EpisodeLists = {
-    lead: { opening: "公園で友だちを待ちました。", cards: ["より", "ながら", "たい", "まで", "しか"].map((pattern, i) => ({ id: `00000000-0000-7000-8000-0000000000c${i}` as never, pattern })) },
+    every: 3,
+    lead: { opening: "公園で友だちを待ちました。" },
     unread: [
       { id: U1, episode: 3, title: "公園", at: "2026-02-04T10:00:00Z", level: "N5" },
       { id: U2, episode: 1, title: "雨", at: "2026-02-05T10:00:00Z", level: "N4" },
@@ -499,7 +500,7 @@ describe("EpisodeList", () => {
       { level: "unlevelled", episodes: [{ id: B2, episode: 1, title: "旅", at: "2026-02-02T10:00:00Z" }] },
     ],
   };
-  const none: EpisodeLists = { lead: null, unread: [], levels: [] };
+  const none: EpisodeLists = { every: 3, lead: null, unread: [], levels: [] };
   const waiting = vi.fn();
   beforeEach(() => waiting.mockClear());
   const show = (value: EpisodeLists, counted = true) =>
@@ -511,19 +512,33 @@ describe("EpisodeList", () => {
       </HomeContext>,
     );
 
-  it("leads with the first story's opening Sentence and up to four of its cards", () => {
-    const { container } = show(lists);
-    expect(screen.getByRole("article").textContent).toContain("公園で友だちを待ちました。");
-    expect(within(screen.getByRole("list", { name: "Cards in it" })).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["より", "ながら", "たい", "まで"]);
-    expect(container.querySelectorAll(".story-lead")).toHaveLength(1);
+  const lead = () => screen.queryByRole("link", { name: "公園 Episode 3, N5 Unread" });
+
+  it("leads with the first story to read as one link: how it opens, its title and that it is Unread", () => {
+    show(lists);
+    expect(lead()!.getAttribute("href")).toBe(`/reading/texts/${U1}`);
+    expect(within(lead()!).getByText("公園で友だちを待ちました。").lang).toBe("ja");
+    expect(within(lead()!).getByText("公園").lang).toBe("ja");
   });
 
-  it("has no Unread section without both a story and its opening", () => {
+  it("says after how many Learn batches a new story comes", () => {
+    show(lists);
+    expect(screen.getByText("A new one comes after every 3 Learn batches.")).toBeTruthy();
+    cleanup();
+    show({ ...lists, every: 1 });
+    expect(screen.getByText("A new one comes after every Learn batch.")).toBeTruthy();
+    cleanup();
+    show(none);
+    expect(screen.queryByText(/A new one comes/)).toBeNull();
+  });
+
+  it("leads with nothing without both a story and its opening", () => {
     show({ ...lists, lead: null });
-    expect(screen.queryByRole("region", { name: "Unread" })).toBeNull();
+    expect(lead()).toBeNull();
     cleanup();
     show({ ...lists, unread: [] });
-    expect(screen.queryByRole("region", { name: "Unread" })).toBeNull();
+    expect(lead()).toBeNull();
+    expect(screen.queryByRole("region", { name: "Also unread" })).toBeNull();
   });
 
   it("reports how many wait to the rail, and only when every level is listed", () => {
@@ -535,57 +550,29 @@ describe("EpisodeList", () => {
     expect(waiting).not.toHaveBeenCalled();
   });
 
-  it("lists the Unread texts first, the first to read leading with a Read button that opens it", () => {
+  it("lists the other Unread stories below the lead, and the read ones to read again below those", () => {
     show(lists);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Reading");
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["Unread", "Earlier episodes"]);
-    expect(screen.getByRole("heading", { level: 3, name: "公園" })).toBeTruthy();
-    expect(screen.getByText("Episode 3, N5")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Read" }).getAttribute("href")).toBe(`/reading/texts/${U1}`);
-    expect(screen.getByRole("link", { name: "Read" }).className).toContain("btn--primary");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Stories written from your cards");
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Also unread", "Read them again"]);
+    const linksIn = (name: string) => within(screen.getByRole("region", { name })).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]);
+    expect(linksIn("Also unread")).toEqual([["雨Episode 1, N4", `/reading/texts/${U2}`]]);
+    expect(linksIn("Read them again")).toEqual([
+      ["朝ごはんEpisode 1, N5", `/reading/texts/${B1}`],
+      ["学校Episode 2, N5", `/reading/texts/${B3}`],
+      ["旅Episode 1, Unlevelled", `/reading/texts/${B2}`],
+    ]);
   });
 
-  it("lists the other Unread texts plainly below it, each linking to its text", () => {
-    show(lists);
-    const unread = [...screen.getByRole("region", { name: "Unread" }).querySelectorAll<HTMLElement>(".story-list li")];
-    expect(unread.map((li) => li.textContent)).toEqual(["雨Episode 1, N4"]);
-    expect(within(unread[0]!).getByRole("link").getAttribute("href")).toBe(`/reading/texts/${U2}`);
-  });
-
-  it("lists earlier episodes per level, in order, below the Unread ones", () => {
-    show(lists);
-    const earlier = within(screen.getByRole("region", { name: "Earlier episodes" }));
-    expect(earlier.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["N5", "Unlevelled"]);
-    expect(earlier.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["朝ごはんEpisode 1", "学校Episode 2", "旅Episode 1"]);
-    expect(within(earlier.getAllByRole("listitem")[1]!).getByRole("link").getAttribute("href")).toBe(`/reading/texts/${B3}`);
-  });
-
-  it("has no Unread section when everything is read", () => {
-    show({ lead: null, unread: [], levels: lists.levels });
-    expect(screen.queryByRole("heading", { name: "Unread" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Read" })).toBeNull();
-    expect(screen.getByRole("region", { name: "Earlier episodes" })).toBeTruthy();
+  it("has only stories to read again when everything is read", () => {
+    show({ every: 3, lead: null, unread: [], levels: lists.levels });
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Read them again"]);
     expect(screen.queryByText(/No stories yet/)).toBeNull();
   });
 
-  it("lists a lone Unread text with its Read button and no list below it", () => {
-    const { container } = show({ ...lists, unread: [lists.unread[0]!], levels: [] });
-    expect(screen.getByRole("link", { name: "Read" })).toBeTruthy();
-    expect(container.querySelector("ul.story-list")).toBeNull();
-  });
-
-  it("lists earlier episodes even when only one level has any", () => {
-    show({ lead: null, unread: [], levels: [lists.levels[0]!] });
-    const earlier = within(screen.getByRole("region", { name: "Earlier episodes" }));
-    expect(earlier.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["N5"]);
-  });
-
-  it("has no earlier episodes to list when nothing was read yet", () => {
-    show({ ...lists, levels: [] });
-    expect(screen.getByRole("link", { name: "Read" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Earlier episodes" })).toBeNull();
-    expect(screen.queryByText(/No stories yet/)).toBeNull();
+  it("has only the lead when it is the one story there is", () => {
+    show({ ...lists, unread: [lists.unread[0]!], levels: [] });
+    expect(lead()).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
   });
 
   it("links to the Practice Texts, with stories or without", () => {

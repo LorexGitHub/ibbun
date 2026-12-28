@@ -28,13 +28,12 @@ describe("spot-checks screen", () => {
     const html = render();
     expect(html).toContain("Examples");
     expect(html).toContain("Error rate 10% of the last 10 sampled (up to 50)");
-    expect(html).toContain("auto-approving");
+    expect(html).toContain("Auto-approving");
     expect(html).toContain("水を飲む。");
     expect(html).toContain("<p>I drink water.</p>");
-    expect(html).toContain('<span class="pill">random</span>');
     expect(html).not.toContain('role="alert"');
     expect(html).toContain("opus, rubric v1");
-    expect(html).toContain("random sample of the reviewer&#x27;s approvals");
+    expect(html).toContain("Random sample of the reviewer&#x27;s approvals");
     expect(html).toContain("Looks right");
     expect(html).toContain("Reject");
   });
@@ -42,11 +41,21 @@ describe("spot-checks screen", () => {
   it("offers Resume only on a paused kind, and says approvals wait", () => {
     expect(render()).not.toContain("Resume");
     const html = render({ kinds: [kind({ paused: true, errorRate: 0.2 })], samples: [sample({ reason: "held" })] });
-    expect(html).toContain("auto-approval paused");
-    expect(html).toContain('<span class="pill pill--ink">held</span>');
+    expect(html).toContain("Auto-approval paused");
+    expect(html).toContain("Held: this kind is paused");
     expect(html).toContain("Resume Examples");
     expect(html).toContain("not live until you approve it");
     expect(html).toContain(">Approve<");
+  });
+
+  it("marks only a paused kind as paused", () => {
+    expect(render({ kinds: [kind({ paused: true })] })).toContain('<p data-paused="true">Auto-approval paused</p>');
+    expect(render()).toContain("<p>Auto-approving</p>");
+  });
+
+  it("leaves Auto-approval out when there is no kind to show", () => {
+    expect(render()).toContain("Auto-approval</h2>");
+    expect(render({ kinds: [] })).not.toContain("Auto-approval</h2>");
   });
 
   it("says when a kind is calibrating", () => {

@@ -47,7 +47,7 @@ describe("itemPageOf", () => {
   it("shows the point's pattern, forms, formation, register, meaning, explanation and notes, with the Learner's own state", () => {
     expect(itemPageOf(point, { locked: true, introduced: true, mastery: "young" })).toEqual({
       id: id(1), level: null, locked: true, introduced: true, mastery: "young",
-      detail: { title: "〜ます", forms: [{ text: "ます", register: "polite" }], formation: ["V-stem", "ます"], register: "polite", meaning: "polite ending", japaneseExplanation: "ていねい。", notes: "Use with strangers." },
+      detail: { title: "〜ます", pattern: "ます", forms: [{ text: "ます", register: "polite" }], formation: ["V-stem", "ます"], register: "polite", meaning: "polite ending", japaneseExplanation: "ていねい。", notes: "Use with strangers." },
       examples: [], related: [], credits: [],
     });
   });

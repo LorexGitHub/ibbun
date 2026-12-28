@@ -1,5 +1,5 @@
-import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
-import { Button, Card, Input, STILL, useWater } from "@ibbun/ui";
+import { useId, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
+import { Button, Input } from "@ibbun/ui";
 import type { Result } from "@ibbun/learner/client";
 import "./account.css";
 
@@ -29,15 +29,27 @@ export const Field = ({ label, ...input }: { label: string } & InputHTMLAttribut
   </label>
 );
 
+export const NewPassword = (input: { label: string } & InputHTMLAttributes<HTMLInputElement>) => {
+  const hint = useId();
+  return (
+    <div className="new-password">
+      <Field type="password" autoComplete="new-password" minLength={12} maxLength={128} required aria-describedby={hint} {...input} />
+      <p id={hint}>12 to 128 characters.</p>
+    </div>
+  );
+};
+
 export const Form = ({
   submit,
   onSubmit,
   disabled = false,
+  quiet = false,
   children,
 }: {
   submit: string;
   onSubmit: () => Promise<unknown>;
   disabled?: boolean;
+  quiet?: boolean;
   children: ReactNode;
 }) => {
   const send = (event: FormEvent) => {
@@ -47,39 +59,9 @@ export const Form = ({
   return (
     <form className="account-form" onSubmit={send}>
       {children}
-      <Button type="submit" variant="primary" disabled={disabled}>
+      <Button type="submit" variant={quiet ? "secondary" : "primary"} disabled={disabled}>
         {submit}
       </Button>
     </form>
-  );
-};
-
-export const Split = ({ title, above, children }: { title: string; above?: ReactNode; children: ReactNode }) => {
-  useWater(STILL);
-  return (
-    <section className="account-split">
-      <div className="account-panel">
-        <p className="account-line" lang="ja">
-          一文ずつ。
-        </p>
-        <p>One sentence at a time.</p>
-        <p>Learn Japanese Grammar Points one by one, then read texts that use them.</p>
-      </div>
-      <div className="account-side">
-        {above}
-        <h1>{title}</h1>
-        {children}
-      </div>
-    </section>
-  );
-};
-
-export const Screen = ({ title, children }: { title: string; children: ReactNode }) => {
-  useWater(STILL);
-  return (
-    <section className="account-screen">
-      <h1>{title}</h1>
-      <Card className="account-card">{children}</Card>
-    </section>
   );
 };

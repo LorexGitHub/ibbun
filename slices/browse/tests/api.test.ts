@@ -50,7 +50,7 @@ describe("browse api", () => {
       expect(mine).not.toBe("new");
 
       const { items } = parsed(LevelList, await (await s.get("/levels/N5")).json());
-      expect(items.find((i) => i.id === topic)!.mastery).toBe(mine);
+      expect(items.find((i) => i.id === topic)).toMatchObject({ label: "〜は", pattern: "は", mastery: mine });
       expect(new Set(items.filter((i) => i.id !== topic).map((i) => i.mastery))).toEqual(new Set(["new"]));
 
       const other = await s.api.request("/levels/N5", { headers: s.sessions.signIn({ ...learner, learnerId: OTHER }) });

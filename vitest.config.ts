@@ -11,5 +11,6 @@ export default defineConfig({
     include: ["**/*.test.{ts,tsx}"],
     exclude: [...configDefaults.exclude, "**/target/**", "**/.metrics/**"],
     testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

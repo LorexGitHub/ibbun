@@ -13,11 +13,14 @@ export const MAX_SUBMISSION_BYTES = 16 * 1024;
 const Text = z.string().max(10_000);
 const ExampleId = z.uuid();
 
+const Pattern = z.string().min(1).max(200);
+
 const CramItem = z.strictObject({
   id: StudyItemId,
   type: z.enum(["kanji", "word", "grammar_point"]),
   level: JlptLevel.nullable(),
   label: Text,
+  pattern: Pattern,
   reading: Text.nullable(),
   meaning: Text.nullable(),
   mastery: CramMastery,
@@ -57,6 +60,9 @@ const MeaningAnswerData = z.strictObject({
 const QuestionFacet = z.strictObject({ facet: FacetName, label: Text, answerData: z.discriminatedUnion("facet", [JapaneseAnswerData, MeaningAnswerData]) });
 export type QuestionFacet = z.infer<typeof QuestionFacet>;
 
+const GrabCard = z.strictObject({ studyItemId: StudyItemId, pattern: Pattern, meaning: Text });
+export type GrabCard = z.infer<typeof GrabCard>;
+
 export const Question = z.strictObject({
   studyItemId: StudyItemId,
   exampleId: ExampleId,
@@ -64,6 +70,7 @@ export const Question = z.strictObject({
   translationEn: Text.nullable(),
   hint: Text.nullable(),
   facets: z.array(QuestionFacet).min(1).max(2),
+  cards: z.array(GrabCard).min(1).max(8),
 });
 export type Question = z.infer<typeof Question>;
 
@@ -78,9 +85,11 @@ export const Submission = z
     attempts: z.array(Attempt).max(MAX_ATTEMPTS),
     hintsOpened: z.array(z.literal("hint")).max(1),
     revealed: z.boolean(),
+    taken: StudyItemId.optional(),
     timeToAnswerMs: z.number().int().nonnegative().max(MAX_ANSWER_MS).optional(),
   })
-  .refine((s) => s.revealed || s.facets.every((f) => f.input.trim() !== ""), { message: "type an answer or reveal it", path: ["facets"] });
+  .refine((s) => s.revealed || s.taken !== undefined || s.facets.every((f) => f.input.trim() !== ""), { message: "take a card, type an answer or reveal it", path: ["facets"] })
+  .refine((s) => s.taken === undefined || (!s.revealed && s.facets.every((f) => f.input === "")), { message: "a taken card is the whole answer", path: ["taken"] });
 export type Submission = z.infer<typeof Submission>;
 
 export const FacetOutcome = z.strictObject({

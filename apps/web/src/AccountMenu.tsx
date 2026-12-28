@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/vendor/ui/dropdown-menu";
-import { entriesAt, type Who } from "./places.ts";
+import { atDoor, entriesAt, type Who } from "./places.ts";
 
 const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }) => {
   const navigate = useNavigate();
@@ -30,11 +30,11 @@ const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }
   );
 };
 
-export const AccountMenu = ({ who, nav, onSignOut }: { who: Who; nav: NavEntry[]; onSignOut: () => void }) => {
+export const AccountMenu = ({ at, who, nav, onSignOut }: { at: string; who: Who; nav: NavEntry[]; onSignOut: () => void }) => {
   const { active: trying } = useTrial();
   if (who.state === "loading") return <span className="who" aria-hidden />;
   if (who.state === "out")
-    return (
+    return atDoor(at, who) ? null : (
       <Link className={buttonClass()} to="/login">
         Log in
       </Link>
@@ -45,7 +45,7 @@ export const AccountMenu = ({ who, nav, onSignOut }: { who: Who; nav: NavEntry[]
       <DropdownMenuTrigger className="who" aria-label={`Account: ${name}`}>
         {name.charAt(0).toUpperCase()}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={10} className="menu zoom-in-100 zoom-out-100 w-64">
+      <DropdownMenuContent align="end" sideOffset={10} className="paper menu zoom-in-100 zoom-out-100 w-64">
         <DropdownMenuLabel className="menu-email">{name}</DropdownMenuLabel>
         <Entries entries={entriesAt(nav, "account")} />
         <Entries heading="Supervisor" entries={entriesAt(nav, "supervisor")} />

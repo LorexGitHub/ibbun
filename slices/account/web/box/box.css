@@ -1,0 +1,85 @@
+.karuta-main:has(> .box-login) { flex: 1 0 auto; height: auto; display: grid; }
+.karuta-main:has(> .box-login) > .karuta-bar { width: auto; right: 14px; --color-ink: var(--karuta-on-lacquer); color: var(--karuta-on-lacquer); --color-focus: var(--karuta-gold); }
+.box-login { overflow: clip; display: grid; grid-template-rows: minmax(190px, 1fr) auto; min-width: 0; padding: 48px 24px 24px; background: var(--karuta-lacquer); }
+.box-login:not(:last-child) { min-height: calc(100dvh - 60px); }
+.box-login > .account-paper { z-index: 1; justify-self: center; width: min(1000px, 100%); padding: 14px 24px 8px; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 4px 18px; box-shadow: 0 18px 50px color-mix(in oklab, black, transparent 60%); transition: opacity 350ms, translate 600ms cubic-bezier(0.6, 0, 0.2, 1); }
+.box-login > .account-paper[inert] { opacity: 0; translate: 0 90px; }
+.box-login > .account-paper > :not(h1, form) { grid-column: 1 / -1; }
+.box-login h1 { padding-bottom: 7px; }
+.box-login .account-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 170px; align-items: end; gap: 8px 18px; }
+.box-login .account-form:not(:has(.field ~ .field, .field ~ .new-password)) { grid-template-columns: minmax(0, 1fr) 170px; }
+.box-login > .account-paper > * { animation: ma-fade 300ms backwards; }
+.box-login .account-links > p { margin: 0; }
+.box-login > .account-paper > form:last-child { margin-bottom: 12px; }
+.box-login .account-form > .notice { grid-row: 1; grid-column: 1 / -1; }
+.box-login .field .input { min-height: 48px; }
+.box-login > .account-paper > .account-links { margin: 8px 0; }
+.box-login > .account-paper > .account-links > .btn { margin-left: auto; }
+
+.box-look { position: absolute; z-index: 2; top: 14px; left: 14px; background: var(--karuta-card); color: var(--karuta-on-card); }
+.box-look:not(:focus-visible) { clip-path: inset(50%); }
+.box-login > .account-paper { grid-row: 2; grid-column: 1; }
+.box-login[data-near="true"] > .account-paper[inert] { opacity: 0; translate: none; }
+.box-login > .card-sheet { z-index: 2; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 12px 28px; padding-bottom: 14px; animation: ma-fade 350ms 150ms backwards; }
+.box-login > .account-paper.card-sheet > * { grid-column: auto; }
+.card-sheet-part { display: grid; gap: 6px; min-width: 0; font-size: 16px; line-height: 1.45; animation: ma-fade 300ms backwards; }
+.card-sheet h2 { font-size: 24px; }
+.card-sheet-example { font-size: 21px; font-weight: 600; }
+.card-sheet-actions { display: grid; gap: 10px; }
+.still-near { position: absolute; inset: 0; display: grid; place-items: center; container-type: size; }
+.still-near > .grab-card { width: min(62cqh, 80cqw); font-size: 16px; }
+[data-near="true"]:not([data-picture="live"]) .still { opacity: 0; pointer-events: none; }
+
+.box-picture { position: relative; min-height: 0; touch-action: pan-y; }
+/* why: a wheel or a swipe over a fixed canvas does not scroll the page, so the picture takes the pointer in its place. */
+.box-picture::before { content: ""; position: absolute; inset: -48px -24px -100dvh; }
+.box-picture > canvas { pointer-events: none; position: fixed; inset: 0; width: 100%; height: 100%; animation: ma-fade 700ms backwards; }
+.box-leaving { position: fixed; z-index: 50; inset: 0; width: 100%; height: 100%; }
+.still { position: absolute; inset: 0; container-type: size; transition: opacity 700ms; }
+[data-picture="live"] .still { opacity: 0; }
+.still-scene { position: absolute; top: 50%; left: 50%; transform-style: preserve-3d; perspective-origin: 0 0; }
+.still-wide { font-size: min(15.2cqh, 11.5cqw); transform: perspective(14.07em) rotateX(-5.7deg); }
+.still-tall { display: none; font-size: min(17cqh, 24cqw); transform: perspective(12.58em) rotateX(-9.6deg); }
+.still-part, .still-card { position: absolute; }
+.still-part > svg { display: block; width: 100%; height: 100%; stroke: var(--karuta-gold); stroke-linecap: round; }
+.still-card { cursor: pointer; width: 0.58em; aspect-ratio: 58 / 81; transform-style: preserve-3d; transition: opacity 350ms; }
+.still-card > * { position: absolute; inset: 0; width: 100%; height: 100%; font-size: 10px; backface-visibility: hidden; }
+.still-card > .grab-back { transform: rotateY(180deg); }
+[data-picture="loading"] .still-card { opacity: 0; }
+@media (orientation: portrait) {
+  .still-wide { display: none; }
+  .still-tall { display: block; }
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  .karuta-main:has(> .box-login) { min-height: 100%; }
+}
+@media (max-width: 860px) {
+  .box-login { padding: 48px 10px 10px; }
+  .box-login :is(.field .input, .account-form .btn) { min-height: 44px; }
+}
+@media (max-width: 860px) and (min-height: 501px), (max-width: 599px) {
+  .box-login { grid-template-rows: minmax(170px, 1fr) auto; }
+  .box-login > .account-paper { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 16px 18px 6px; }
+  .box-login h1 { padding: 0; font-size: 23px; }
+  .box-login > .card-sheet { align-self: start; gap: 14px; padding-bottom: 16px; }
+  .card-sheet-actions { grid-template-columns: 1fr 1fr; }
+  .box-login .account-form, .box-login .account-form:not(:has(.field ~ .field, .field ~ .new-password)) { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .box-login > .account-paper > .account-links { margin: 0 0 10px; }
+  .box-login > .account-paper > .account-links > .btn { width: 100%; }
+}
+@media (max-height: 500px) and (min-width: 600px) {
+  .box-login { grid-template-rows: minmax(110px, 1fr) auto; }
+  .box-login > .account-paper { padding: 6px 14px 0; gap: 0 14px; }
+  .box-login h1 { font-size: 22px; }
+  .box-login > .card-sheet { gap: 4px 16px; padding-bottom: 6px; }
+  .card-sheet-part { gap: 2px; font-size: 15px; line-height: 1.35; }
+  .card-sheet h2 { font-size: 19px; }
+  .card-sheet-example { font-size: 18px; }
+  .card-sheet-actions { gap: 6px; }
+  .box-login .account-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px; gap: 6px 12px; }
+  .box-login > .account-paper > .account-links { margin: 4px 0 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .box-login > .account-paper, .still, .still-card { transition: none; }
+}

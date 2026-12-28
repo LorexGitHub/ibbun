@@ -2,17 +2,12 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { STILL, TrialContext, useWater } from "@ibbun/ui";
+import { TrialContext } from "@ibbun/ui";
 import type { ActiveSession, LearnerClient, Preferences, Result } from "@ibbun/learner/client";
 import { ClientContext, LevelsContext, type LevelsClient } from "../web/client.ts";
 import { routes, widgets } from "../web/index.ts";
 import { deviceName } from "../web/settings.tsx";
 import type { ActiveLevels } from "../contract.ts";
-
-vi.mock("@ibbun/ui", async (original) => {
-  const ui = await original<typeof import("@ibbun/ui")>();
-  return { ...ui, useWater: vi.fn(ui.useWater) };
-});
 
 afterEach(cleanup);
 
@@ -61,7 +56,7 @@ const fakeLevels = (saved: ActiveLevels["levels"] = ["N5"]) => {
 };
 
 const open = (path: string, client = fakeClient(), levels: LevelsClient = fakeLevels()) => {
-  render(
+  const { container } = render(
     <ClientContext.Provider value={client}>
       <LevelsContext.Provider value={levels}>
         <MemoryRouter initialEntries={[path]}>
@@ -76,7 +71,7 @@ const open = (path: string, client = fakeClient(), levels: LevelsClient = fakeLe
       </LevelsContext.Provider>
     </ClientContext.Provider>,
   );
-  return client;
+  return Object.assign(client, { container });
 };
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -158,25 +153,30 @@ describe("guest login", () => {
   });
 });
 
-describe("the split", () => {
-  it("sets the line upright in Japanese beside the sign-up form, with Log in and the trial under it", () => {
+describe("the way in", () => {
+  it("offers Log in and the trial under the sign-up form", () => {
     open("/signup");
-    expect(screen.getByText("一文ずつ。").getAttribute("lang")).toBe("ja");
     expect(screen.getByRole("heading", { level: 1, name: "Sign up" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
     expect(screen.getByRole("button", { name: "Try the whole app" })).toBeTruthy();
   });
 
-  it("is the same for log in", () => {
-    open("/login");
-    expect(screen.getByText("一文ずつ。")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "Log in" })).toBeTruthy();
+  it.each([
+    ["/login", "Log in"],
+    ["/signup", "Sign up"],
+    ["/forgot-password", "Reset your password"],
+    ["/reset-password", "Choose a new password"],
+    ["/reset-password?token=t", "Choose a new password"],
+  ])("stands before the box of cards at %s", (path, title) => {
+    const { container } = open(path);
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
+    expect(container.querySelectorAll(".box-picture .grab-card").length).toBeGreaterThan(0);
   });
 
   it("is what the shell shows a visitor first", () => {
     expect(widgets.map((w) => w.slot)).toEqual(["welcome"]);
     const Welcome = widgets[0]!.component;
-    render(
+    const { container } = render(
       <ClientContext.Provider value={fakeClient()}>
         <MemoryRouter>
           <Welcome />
@@ -184,6 +184,8 @@ describe("the split", () => {
       </ClientContext.Provider>,
     );
     expect(screen.getByRole("button", { name: "Sign up" })).toBeTruthy();
+    expect(container.querySelectorAll(".box-picture .grab-card").length).toBeGreaterThan(0);
+    expect(routes.map((route) => route.path)).not.toContain("/");
   });
 });
 
@@ -222,6 +224,16 @@ describe("the trial of the whole app", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("is offered at log in too, behind the same question", async () => {
+    const start = vi.fn(async () => {});
+    openTrial(start, "/login");
+    press("Try the whole app");
+    expect(screen.getByRole("dialog", { name: "Try without an account?" })).toBeTruthy();
+    expect(start).not.toHaveBeenCalled();
+    press("Try without saving");
+    await waitFor(() => expect(start).toHaveBeenCalledOnce());
+  });
+
   it("goes back to sign-up on Cancel without starting", () => {
     const start = vi.fn(async () => {});
     openTrial(start);
@@ -242,9 +254,9 @@ describe("the trial of the whole app", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
-  it("is not offered in showcase mode, which has its own guest login", () => {
+  it.each(["/signup", "/login"])("is not offered at %s in showcase mode, which has its own guest login", (path) => {
     vi.stubEnv("VITE_SHOWCASE", "1");
-    openTrial(async () => {});
+    openTrial(async () => {}, path);
     expect(screen.queryByRole("button", { name: "Try the whole app" })).toBeNull();
     vi.unstubAllEnvs();
   });
@@ -344,11 +356,11 @@ describe("settings", () => {
     await waitFor(() => expect(where()).toBe("/login"));
   });
 
-  it("lays Look, Study and Account side by side with Devices in a pane of its own, and no Save button", async () => {
+  it("puts Look, Study, Account and Devices on papers of their own, with no Save button", async () => {
     open("/settings");
     await screen.findByLabelText("Off");
     const column = (name: string) => within(screen.getByRole("region", { name }));
-    expect(column("Look").getByText(/Pick a look/)).toBeTruthy();
+    expect(column("Look").getByText("Saved on this device.")).toBeTruthy();
     expect(column("Study").getByLabelText("Show the English translation")).toBeTruthy();
     expect(column("Account").getByRole("button", { name: "Change email" })).toBeTruthy();
     expect(column("Account").getByRole("button", { name: "Log out" })).toBeTruthy();
@@ -358,6 +370,13 @@ describe("settings", () => {
     expect(devices.getByRole("button", { name: "Log out everywhere" })).toBeTruthy();
     expect(devices.queryByRole("button", { name: "Log out" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
+  });
+
+  it("credits the dictionaries once, with a link to every source", async () => {
+    open("/settings");
+    const credits = within(await screen.findByRole("region", { name: "Credits" }));
+    expect(credits.getByText(/property of the/).textContent).toContain("Electronic Dictionary Research and Development Group");
+    expect(credits.getByRole("link", { name: "All sources and licences" }).getAttribute("href")).toBe("/credits");
   });
 
   it("shows the email and changes it", async () => {
@@ -443,7 +462,7 @@ describe("preferences", () => {
 
   it("saves each change at once and shows what the server kept", async () => {
     const client = open("/settings");
-    await screen.findByLabelText("Only on words still new to me");
+    await screen.findByLabelText("New words");
     fireEvent.click(screen.getByLabelText("Off"));
     await waitFor(() => expect(client.changePreferences).toHaveBeenCalledWith({ furigana: "off" }));
     expect(((await screen.findByLabelText("Off")) as HTMLInputElement).checked).toBe(true);
@@ -456,24 +475,24 @@ describe("preferences", () => {
 
   it("saves the batch size, ignores an emptied field, and offers no daily limit", async () => {
     const client = open("/settings");
-    const batch = (await screen.findByLabelText("Grammar Points per Learn batch")) as HTMLInputElement;
+    const batch = (await screen.findByLabelText("Cards in a Learn batch")) as HTMLInputElement;
     expect([batch.min, batch.max]).toEqual(["1", "20"]);
     expect(screen.queryByLabelText(/per day/)).toBeNull();
-    type("Grammar Points per Learn batch", "8");
+    type("Cards in a Learn batch", "8");
     await waitFor(() => expect(client.changePreferences).toHaveBeenCalledWith({ batchSize: 8 }));
-    type("Grammar Points per Learn batch", "");
+    type("Cards in a Learn batch", "");
     expect(client.changePreferences).toHaveBeenCalledTimes(1);
   });
 
-  it("offers a reading text every 3 or every 5 batches and saves the choice", async () => {
+  it("offers a new story every 3 or every 5 batches and saves the choice", async () => {
     const client = open("/settings");
-    const group = within(await screen.findByRole("radiogroup", { name: "Reading text" }));
+    const group = within(await screen.findByRole("radiogroup", { name: "A new story" }));
     const options = () => (group.getAllByRole("radio") as HTMLInputElement[]).map((r) => [r.labels![0]!.textContent, r.checked]);
     expect(options()).toEqual([
-      ["A reading text every 3 batches", true],
-      ["A reading text every 5 batches", false],
+      ["Every 3 batches", true],
+      ["Every 5 batches", false],
     ]);
-    fireEvent.click(group.getByLabelText("A reading text every 5 batches"));
+    fireEvent.click(group.getByLabelText("Every 5 batches"));
     await screen.findByText("Saved.");
     expect(client.changePreferences.mock.calls).toEqual([[{ batchTextEvery: 5 }]]);
     expect(options().map(([, checked]) => checked)).toEqual([false, true]);
@@ -482,7 +501,7 @@ describe("preferences", () => {
   it("never lets both explanations be off", async () => {
     const client = open("/settings");
     const english = (await screen.findByLabelText("Show the English translation")) as HTMLInputElement;
-    const japanese = screen.getByLabelText("Show the Japanese Explanation") as HTMLInputElement;
+    const japanese = screen.getByLabelText("Show the Japanese explanation") as HTMLInputElement;
     expect([english.checked, japanese.checked]).toEqual([true, false]);
     expect(english.disabled).toBe(true);
 
@@ -508,7 +527,7 @@ describe("preferences", () => {
     open("/settings", fakeClient({ changePreferences: vi.fn(async () => fail(400, "those preferences are not valid")) }));
     fireEvent.click(await screen.findByLabelText("Off"));
     expect((await screen.findByText("those preferences are not valid")).getAttribute("role")).toBe("alert");
-    expect((screen.getByLabelText("Only on words still new to me") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("New words") as HTMLInputElement).checked).toBe(true);
   });
 });
 
@@ -566,27 +585,18 @@ describe("Active Levels", () => {
   });
 });
 
-describe("the sea", () => {
-  it.each(["/settings", "/signup", "/login", "/forgot-password", "/reset-password?token=t"])("holds still water on %s", async (path) => {
-    vi.mocked(useWater).mockClear();
-    open(path);
-    await waitFor(() => expect(vi.mocked(useWater).mock.calls.length).toBeGreaterThan(0));
-    for (const [water] of vi.mocked(useWater).mock.calls) expect(water).toBe(STILL);
-  });
-});
-
 describe("the copy a visitor reads", () => {
-  it.each(["/signup", "/login"])("describes Grammar Points and texts, and no Kanji, Words or listening, on %s", (path) => {
+  it("speaks of grammar and stories, and of no Kanji, Words or listening", () => {
+    const Welcome = widgets[0]!.component;
     const { container } = render(
       <ClientContext.Provider value={fakeClient()}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>{routes.map((r) => <Route key={r.path} path={r.path} element={<r.component />} />)}</Routes>
+        <MemoryRouter>
+          <Welcome />
         </MemoryRouter>
       </ClientContext.Provider>,
     );
     const text = container.textContent!;
-    expect(text).toContain("Grammar");
-    expect(text).toContain("texts");
+    expect(text).toContain("Sign up");
     expect(text).not.toMatch(/kanji|listening|vocab/i);
   });
 });

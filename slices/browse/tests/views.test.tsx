@@ -1,5 +1,6 @@
 import { parsed } from "./parsed.ts";
 import { renderToString } from "react-dom/server";
+import { SlotContext } from "@ibbun/ui";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
@@ -20,6 +21,7 @@ const point = (over: Partial<ItemPage> = {}): ItemPage => ({
   mastery: "new",
   detail: {
     title: "〜ます",
+    pattern: "ます",
     forms: [{ text: "ます", register: "polite" }, { text: "る", register: "casual" }],
     formation: ["V-stem", "ます"],
     register: "polite",
@@ -34,25 +36,35 @@ const point = (over: Partial<ItemPage> = {}): ItemPage => ({
 });
 
 const page = (over: Partial<ItemPage> = {}) => inRouter(<ItemView page={point(over)} />);
-const zone = (html: string, name: "sky" | "seabed") => html.match(new RegExp(`<div data-tide="${name}">(.*?)</div></div>(?:<div class="tide-seabed"|$|<div class="tide-surface)`, "s"))?.[1] ?? "";
+const [aside, panel] = [(html: string) => html.split('<div class="mat-panel">')[0]!, (html: string) => html.split('<div class="mat-panel">')[1]!];
 
-describe("the item page's place on the sea", () => {
-  it("holds still water at one fixed tide", () => {
-    expect(page()).toContain("--tide-low:0.2");
-    expect(page()).toContain("--tide-high:0.2");
-  });
-
-  it("reads in the sky and acts in the seabed", () => {
+describe("the card page on the table", () => {
+  it("lies on the tatami, with the grab card beside its facts and the actions in the panel", () => {
     const html = page();
-    expect(zone(html, "sky")).toContain(">〜ます</h1>");
-    expect(zone(html, "sky")).not.toContain("Learn now");
-    expect(zone(html, "seabed")).toContain(">Learn now</a>");
+    expect(html).toContain('class="mat-screen table-screen"');
+    expect(aside(html)).toContain('class="grab-card"');
+    expect(aside(html)).toContain(">〜ます</h1>");
+    expect(aside(html)).not.toContain("Learn now");
+    expect(panel(html)).toContain(">Learn now</a>");
+    expect(panel(html)).toContain(">Cram this</a>");
   });
 });
 
 describe("ItemView", () => {
-  it("links back to the Library", () => {
-    expect(page()).toContain('<a href="/browse" data-discover="true">Library</a>');
+  it("keeps a place for the texts the card was met in, between its Sentences and its related cards", () => {
+    const html = renderToString(
+      <SlotContext value={(name) => <p>slot {name}</p>}>
+        <MemoryRouter>
+          <ItemView page={point()} />
+        </MemoryRouter>
+      </SlotContext>,
+    );
+    expect(html).toMatch(/Sentences with this card.*slot <!-- -->item-texts.*Related grammar/);
+    expect(page()).not.toContain("item-texts");
+  });
+
+  it("links back to the cards", () => {
+    expect(page()).toMatch(/<a class="item-back" href="\/browse"[^>]*>Back to your cards<\/a>/);
   });
 
   it("heads the page with the pattern and tags it with its level and Mastery as plain pills", () => {
@@ -96,24 +108,24 @@ describe("ItemView", () => {
     expect(page({ related: [] })).not.toContain("Related grammar");
   });
 
-  it("shows the Examples with their translation and credit, and no Examples part when there are none", () => {
+  it("shows the Examples with their translation and credit, and no part for them when there are none", () => {
     const html = page();
-    expect(html).toContain("<h2>Examples</h2>");
+    expect(html).toContain("<h2>Sentences with this card</h2>");
     expect(html).toContain("食べます。");
-    expect(html).toMatch(/<small> (<!-- -->)?I eat\.<\/small>/);
+    expect(html).toContain('<div class="reading-en">I eat.</div>');
     expect(html).toContain('href="https://tatoeba.org/sentences/show/1"');
     const none = page({ examples: [], related: [] });
-    expect(none).not.toContain("Examples");
-    expect(page({ related: [], examples: [{ id: "e2", text: "食べる。", translation: null, credits: [] }] })).not.toContain("<small");
+    expect(none).not.toContain("Sentences with this card");
+    expect(page({ related: [], examples: [{ id: "e2", text: "食べる。", translation: null, credits: [] }] })).not.toContain("reading-en");
   });
 
   it("shows the page's own credit", () => {
     expect(page({ credits: [{ text: "Wiktionary", href: "https://ja.wiktionary.org" }] })).toContain('href="https://ja.wiktionary.org"');
   });
 
-  it("sets the details, related Grammar Points and Examples apart as parts", () => {
+  it("sets the Sentences and related Grammar Points apart as parts", () => {
     const html = page();
-    expect(html.match(/<section class="item-part">/g)).toHaveLength(3);
+    expect(html.match(/<section class="item-part">/g)).toHaveLength(2);
     expect(html).toContain('<article aria-labelledby="item-title" class="item">');
   });
 

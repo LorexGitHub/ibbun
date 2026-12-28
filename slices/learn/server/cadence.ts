@@ -27,7 +27,7 @@ export const createCadence = ({ contentGraph, learners, learnBatches, texts, job
     const pages = await Promise.all(ids.map((id) => contentGraph.studyItem(id)));
     return ids.flatMap((studyItemId, i) => {
       const page = pages[i];
-      return page ? [{ studyItemId, pattern: patternOf(page.item.title) }] : [];
+      return page ? [{ studyItemId, pattern: patternOf(page.item.title), meaning: page.item.meaning, formation: page.item.formation }] : [];
     });
   };
 

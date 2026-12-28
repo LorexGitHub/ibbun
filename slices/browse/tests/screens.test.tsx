@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 const id = (n: number) => parsed(StudyItemId, `00000058-0000-7000-8000-${n.toString().padStart(12, "0")}`);
-const tile = (over: Partial<Tile> = {}): Tile => ({ id: id(1), type: "grammar_point", level: "N5", label: "〜は", reading: null, meaning: "topic marker", mastery: "new", ...over });
+const tile = (over: Partial<Tile> = {}): Tile => ({ id: id(1), type: "grammar_point", level: "N5", label: "〜は", pattern: "は", reading: null, meaning: "topic marker", mastery: "new", ...over });
 
 const page: ItemPage = {
   id: id(2),
@@ -33,7 +33,7 @@ const page: ItemPage = {
   locked: true,
   introduced: false,
   mastery: "new",
-  detail: { title: "〜が", forms: [{ text: "が", register: "polite" }], formation: ["N", "が"], register: "neutral", meaning: "subject marker", japaneseExplanation: null, notes: null },
+  detail: { title: "〜が", pattern: "が", forms: [{ text: "が", register: "polite" }], formation: ["N", "が"], register: "neutral", meaning: "subject marker", japaneseExplanation: null, notes: null },
   examples: [],
   related: [],
   credits: [],
@@ -56,17 +56,17 @@ const view = (over: Partial<BrowseViewProps> = {}) => {
   return on;
 };
 
-const rows = () => within(screen.getByRole("list")).getAllByRole("listitem");
+const rows = (name?: string) => within(screen.getByRole("list", { name })).getAllByRole("listitem");
 const selected = () =>
   within(screen.getByRole("tablist", { name: "JLPT Level" }))
     .getAllByRole("tab")
     .filter((tab) => tab.getAttribute("aria-selected") === "true")
     .map((tab) => tab.textContent);
 
-describe("the Library's list", () => {
-  it("is headed Library, with the five levels as tabs and no Track tabs", () => {
+describe("the box of cards", () => {
+  it("is headed Your cards, with the five levels as tabs and no Track tabs", () => {
     view({ level: "N4" });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Library");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your cards");
     expect(within(screen.getByRole("tablist", { name: "JLPT Level" })).getAllByRole("tab").map((t) => t.textContent)).toEqual(["N5", "N4", "N3", "N2", "N1"]);
     expect(selected()).toEqual(["N4"]);
     expect(screen.queryByRole("tablist", { name: "Track" })).toBeNull();
@@ -78,27 +78,50 @@ describe("the Library's list", () => {
     expect(on.onLevel).toHaveBeenCalledWith("N3");
   });
 
-  it("lists each Grammar Point of the level as a link to its page, with its pattern, meaning and Mastery", () => {
-    view({ tiles: [tile(), tile({ id: id(2), label: "〜が", meaning: "subject marker", mastery: "learning" })] });
-    expect(screen.getByRole("list", { name: "N5 Grammar Points" })).toBeTruthy();
-    expect(rows().map((row) => row.textContent)).toEqual(["〜は" + "topic marker" + "New", "〜が" + "subject marker" + "Learning"]);
-    expect(within(rows()[1]!).getByRole("link").getAttribute("href")).toBe(`/browse/items/${id(2)}`);
-    expect(rows()[1]!.querySelector(".point-mastery")!.getAttribute("data-mastery")).toBe("learning");
+  it("sorts the cards by Mastery, Learning first and New last, each a link to its page", () => {
+    view({
+      tiles: [
+        tile(),
+        tile({ id: id(2), label: "〜が", pattern: "が", meaning: "subject marker", mastery: "learning" }),
+        tile({ id: id(3), label: "〜を", pattern: "を", mastery: "relearning" }),
+        tile({ id: id(4), label: "〜も", pattern: "も", mastery: "mature" }),
+        tile({ id: id(5), label: "〜に", pattern: "に", mastery: "young" }),
+      ],
+    });
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Learning 2", "Young 1", "Mature 1", "New, still face down 1"]);
+    expect(rows("Learning").map((row) => row.querySelector(".pattern-front")!.textContent)).toEqual(["が", "を"]);
+    const link = within(rows("Learning")[0]!).getByRole("link");
+    expect(link.getAttribute("href")).toBe(`/browse/items/${id(2)}`);
+    expect(link.querySelector(".held-text")!.textContent).toBe("〜が subject markerLearning");
   });
 
-  it("shows no level beside a point on a level's own list", () => {
+  it("lays only New cards face down, with their pattern and meaning printed below", () => {
+    view({ tiles: [tile(), tile({ id: id(2), mastery: "young" })] });
+    expect(rows("New, still face down")[0]!.querySelector("[data-down]")).toBeTruthy();
+    expect(within(rows("New, still face down")[0]!).getByText("topic marker")).toBeTruthy();
+    expect(rows("Young")[0]!.querySelector("[data-down]")).toBeNull();
+  });
+
+  it("leaves out a part of the box that holds nothing, and shows no level on a level's own cards", () => {
     view();
-    expect(rows()[0]!.querySelector(".point-level")).toBeNull();
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
+    expect(rows()[0]!.querySelector("small")!.textContent).toBe("New");
   });
 
-  it("counts the points and what has been started, lightest Mastery first", () => {
+  it("leads to the way up at the level shown, to Cram and to Placement", () => {
+    view({ level: "N4" });
+    const ways = within(screen.getByRole("navigation", { name: "From your cards" })).getAllByRole("link");
+    expect(ways.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["Your way up", "/level/n4"], ["Cram", "/cram"], ["Placement", "/placement"]]);
+  });
+
+  it("counts the points of the level", () => {
     view({ tiles: [tile({ mastery: "mature" }), tile({ id: id(2), mastery: "learning" }), tile({ id: id(3), mastery: "learning" }), tile({ id: id(4) })] });
-    expect(screen.getByText("4 Grammar Points at N5. 2 Learning, 1 Mature.")).toBeTruthy();
+    expect(screen.getByText("4 Grammar Points at N5.")).toBeTruthy();
   });
 
-  it("says a single point in the singular, and when none has been started", () => {
+  it("says a single point in the singular", () => {
     view();
-    expect(screen.getByText("1 Grammar Point at N5. None started yet.")).toBeTruthy();
+    expect(screen.getByText("1 Grammar Point at N5.")).toBeTruthy();
   });
 
   it("says when a level has no Grammar Points yet", () => {
@@ -112,8 +135,8 @@ describe("the Library's list", () => {
     expect(screen.getByText("Loading…")).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
     cleanup();
-    view({ tiles: null, message: "The Library could not load this." });
-    expect(screen.getByRole("status").textContent).toBe("The Library could not load this.");
+    view({ tiles: null, message: "Your cards could not load." });
+    expect(screen.getByRole("status").textContent).toBe("Your cards could not load.");
     expect(screen.queryByText("Loading…")).toBeNull();
   });
 
@@ -124,7 +147,7 @@ describe("the Library's list", () => {
   });
 });
 
-describe("searching the Library", () => {
+describe("searching the cards", () => {
   it("hands on what is typed", () => {
     const on = view();
     fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), { target: { value: "ている" } });
@@ -135,7 +158,7 @@ describe("searching the Library", () => {
     view({ query: "marker", tiles: [tile(), tile({ id: id(2), level: null, label: "〜が", mastery: "young" })] });
     expect(screen.queryByRole("tablist", { name: "JLPT Level" })).toBeNull();
     expect(screen.getByRole("list", { name: "Search results" })).toBeTruthy();
-    expect(rows().map((row) => row.querySelector(".point-level")!.textContent)).toEqual(["N5", "Unlevelled"]);
+    expect(rows().map((row) => row.querySelector("small")!.textContent)).toEqual(["N5, New", "Unlevelled, Young"]);
     expect(screen.getByText('2 Grammar Points match "marker".')).toBeTruthy();
   });
 
@@ -154,17 +177,7 @@ describe("searching the Library", () => {
   it("treats a blank search as no search", () => {
     view({ query: "   " });
     expect(screen.getByRole("tablist", { name: "JLPT Level" })).toBeTruthy();
-    expect(screen.getByRole("list", { name: "N5 Grammar Points" })).toBeTruthy();
-  });
-});
-
-describe("the Library on the sea", () => {
-  it("reads in the sky, over still water at one fixed tide", () => {
-    view();
-    const stage = document.querySelector(".tide-screen") as HTMLElement;
-    expect(stage.style.getPropertyValue("--tide-low")).toBe("0.2");
-    expect(stage.style.getPropertyValue("--tide-high")).toBe("0.2");
-    expect(stage.querySelector(".tide-sky")!.contains(screen.getByRole("searchbox", { name: "Search" }))).toBe(true);
+    expect(screen.getByRole("list", { name: "New, still face down" })).toBeTruthy();
   });
 });
 
@@ -186,12 +199,26 @@ describe("BrowseScreen", () => {
     await screen.findByRole("link", { name: /^〜は/ });
     expect(fetch).toHaveBeenCalledWith("/api/browse/levels/N5");
     expect(selected()).toEqual(["N5"]);
-    expect(rows()).toHaveLength(2);
+    expect([...rows("Learning"), ...rows("New, still face down")]).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("tab", { name: "N4" }));
     expect(screen.getByText("Loading…")).toBeTruthy();
     await screen.findByRole("link", { name: /^〜ている/ });
     expect(screen.queryByRole("link", { name: /^〜は/ })).toBeNull();
+  });
+
+  it("keeps the level last picked when an earlier answer arrives late", async () => {
+    let late: (answer: Response) => void = () => {};
+    const json = (body: unknown) => new Response(JSON.stringify(body));
+    vi.stubGlobal("fetch", vi.fn((url: string) => (url.endsWith("/N5") ? new Promise<Response>((answer) => (late = answer)) : Promise.resolve(json(answers["/api/browse/levels/N4"][1])))));
+    browse();
+    fireEvent.click(screen.getByRole("tab", { name: "N4" }));
+    await screen.findByRole("link", { name: /^〜ている/ });
+    await act(async () => {
+      late(json(answers["/api/browse/levels/N5"][1]));
+      await new Promise((settled) => setTimeout(settled, 20));
+    });
+    expect(screen.getByRole("link", { name: /^〜ている/ })).toBeTruthy();
   });
 
   it("starts at the level in the address, and follows the level filter when it moves", async () => {
@@ -234,13 +261,13 @@ describe("BrowseScreen", () => {
   it("asks a logged-out Learner to log in", async () => {
     serve({ "/api/browse/levels/N5": [401, {}] });
     browse();
-    expect((await screen.findByRole("status")).textContent).toBe("Log in to open the Library.");
+    expect((await screen.findByRole("status")).textContent).toBe("Log in to open your cards.");
   });
 
-  it("says the Library could not load for any other failure", async () => {
+  it("says the cards could not load for any other failure", async () => {
     serve({ "/api/browse/levels/N5": [500, {}] });
     browse();
-    expect((await screen.findByRole("status")).textContent).toBe("The Library could not load this.");
+    expect((await screen.findByRole("status")).textContent).toBe("Your cards could not load.");
   });
 });
 
@@ -263,10 +290,10 @@ describe("ItemScreen", () => {
     expect(screen.getByRole("link", { name: "Learn now" }).getAttribute("href")).toBe(`/learn?now=${id(2)}`);
   });
 
-  it("links back to the Library", async () => {
+  it("links back to the cards", async () => {
     serve({ [`/api/browse/items/${id(2)}`]: [200, page] });
     itemAt(id(2));
-    expect((await screen.findByRole("link", { name: "Library" })).getAttribute("href")).toBe("/browse");
+    expect((await screen.findByRole("link", { name: "Back to your cards" })).getAttribute("href")).toBe("/browse");
   });
 
   it("keeps the Grammar Point it was last asked for when an earlier answer arrives late", async () => {
@@ -303,28 +330,28 @@ describe("ItemScreen", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("says the Library could not load when the page comes back with an unknown field", async () => {
+  it("says the cards could not load when the page comes back with an unknown field", async () => {
     serve({ [`/api/browse/items/${id(2)}`]: [200, { ...page, surprise: true }] });
     itemAt(id(2));
-    expect((await screen.findByRole("status")).textContent).toBe("The Library could not load this.");
+    expect((await screen.findByRole("status")).textContent).toBe("Your cards could not load.");
   });
 
-  it("says the Library could not load when the network fails", async () => {
+  it("says the cards could not load when the network fails", async () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline"))));
     itemAt(id(2));
-    expect((await screen.findByRole("status")).textContent).toBe("The Library could not load this.");
+    expect((await screen.findByRole("status")).textContent).toBe("Your cards could not load.");
   });
 
   it("asks a logged-out Learner to log in", async () => {
     serve({ [`/api/browse/items/${id(3)}`]: [401, {}] });
     itemAt(id(3));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Log in to open the Library."));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Log in to open your cards."));
   });
 });
 
 describe("register", () => {
-  it("adds the Library to the nav, for Grammar Points, and mounts its routes", async () => {
-    expect(slice.nav).toMatchObject({ label: "Library", path: "/browse", place: "library", blurb: "Look up any Grammar Point." });
+  it("adds Cards to the nav, on the karuta table, for Grammar Points, and mounts its routes", async () => {
+    expect(slice.nav).toMatchObject({ label: "Cards", path: "/browse", place: "library", blurb: "Look up any Grammar Point." });
     const web = await slice.web!();
     expect(web.routes?.map((r) => r.path)).toEqual(["/browse", "/browse/items/:id"]);
   });

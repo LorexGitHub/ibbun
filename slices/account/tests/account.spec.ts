@@ -35,9 +35,13 @@ test.describe("a visitor", () => {
     await expect(page).not.toHaveURL(/\/login/);
   });
 
-  test("meets the sign-up split first and can turn the trial down", async ({ page }) => {
+  test("meets the sign-up form before the box of cards first and can turn the trial down", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("一文ずつ。")).toBeVisible();
+    await expect(page.locator(".box-login")).toHaveAttribute("data-picture", /live|still/);
+    await expect(page.getByRole("button", { name: "Where to?" })).toHaveCount(0);
+    await page.mouse.move(640, 120);
+    await page.mouse.wheel(0, 2000);
+    await expect(page.getByRole("heading", { name: "Read", exact: true })).toBeInViewport();
     await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
     await page.getByRole("button", { name: "Try the whole app" }).click();
     await expect(page.getByRole("dialog")).toContainText("Nothing you do is saved");
@@ -46,26 +50,6 @@ test.describe("a visitor", () => {
     await expect(page.getByRole("complementary", { name: "Trial" })).toBeHidden();
     await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
   });
-
-  for (const [width, height] of [[360, 560], [390, 664], [430, 800], [780, 340], [768, 1024]] as const) {
-    test(`reads the whole welcome at ${width}x${height}`, async ({ page }) => {
-      await page.setViewportSize({ width, height });
-      await page.goto("/");
-      await expect(page.getByText("一文ずつ。")).toBeVisible();
-      const cut = await page.evaluate(() => {
-        const panel = document.querySelector(".account-panel")!.getBoundingClientRect();
-        const outside = [...document.querySelectorAll(".account-panel p")].filter((line) => {
-          const { left, right, top, bottom } = line.getBoundingClientRect();
-          return left < panel.left || right > panel.right || top < panel.top || bottom > panel.bottom;
-        });
-        return outside.map((line) => line.textContent);
-      });
-      expect(cut).toEqual([]);
-      const field = (await page.getByLabel("Password").boundingBox())!;
-      expect(field.x).toBeGreaterThanOrEqual(0);
-      expect(field.x + field.width).toBeLessThanOrEqual(width);
-    });
-  }
 
   test("tries the whole app without one call to the server, and loses it on reload", async ({ page }) => {
     await page.goto("/signup");
@@ -93,12 +77,11 @@ test.describe("a visitor", () => {
     await page.getByRole("button", { name: "Start", exact: true }).click();
     await page.getByRole("button", { name: "Turn it over" }).click();
     await expect(page.getByRole("button", { name: "Mark as Known" })).toBeVisible();
-    await page.getByRole("link", { name: "Done for now" }).click();
+    await page.getByRole("link", { name: "Done", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(notice).toBeVisible();
 
-    for (const [door, path] of [["Library", "/browse"], ["Reading", "/reading"], ["Cram", "/cram"], ["Reviews", "/reviews"], ["Settings", "/settings"]] as const) {
-      if (await page.getByRole("link", { name: "Done for now" }).isVisible()) await page.getByRole("link", { name: "Done for now" }).click();
+    for (const [door, path] of [["Cards", "/browse"], ["Reading", "/reading"], ["Cram", "/cram"], ["Reviews", "/reviews"], ["Settings", "/settings"]] as const) {
       await goTo(door);
       await expect(page).toHaveURL(new RegExp(`${path}$`));
     }
@@ -129,7 +112,7 @@ test("settings shows the Learner, their session and their preferences", async ({
   for (const name of ["Look", "Study", "Account"]) await expect(page.getByRole("region", { name })).toBeVisible();
 
   const english = page.getByLabel("Show the English translation");
-  const japanese = page.getByLabel("Show the Japanese Explanation");
+  const japanese = page.getByLabel("Show the Japanese explanation");
   await expect(english).toBeVisible();
   if (await japanese.isChecked()) {
     await japanese.click();
@@ -152,8 +135,8 @@ test("settings keeps how often a reading text comes, and the API takes only 3 or
   const put = (batchTextEvery: unknown) => page.request.put("/api/auth/preferences", { headers, data: { batchTextEvery } });
   expect((await put(3)).status()).toBe(200);
   await page.reload();
-  const every3 = page.getByLabel("A reading text every 3 batches");
-  const every5 = page.getByLabel("A reading text every 5 batches");
+  const every3 = page.getByLabel("Every 3 batches");
+  const every5 = page.getByLabel("Every 5 batches");
   await every5.click();
   await expect(page.getByText("Saved.")).toBeVisible();
   await page.reload();

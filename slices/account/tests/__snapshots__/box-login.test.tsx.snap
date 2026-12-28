@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the still picture > is the same box and ring, drawn with the look's own colours 1`] = `
+[
+  "transform: translate(-50%, -50%) translate3d(0.000em, 2.200em, 0.000em) rotateX(90deg); width: 2.3em; height: 1.7em;",
+  "transform: translate(-50%, -50%) translate3d(0.000em, 1.675em, -0.850em); width: 2.3em; height: 1.15em; background: #a32a1c;",
+  "transform: translate(-50%, -50%) translate3d(-1.150em, 1.675em, 0.000em) rotateY(90deg); width: 1.7em; height: 1.15em;",
+  "transform: translate(-50%, -50%) translate3d(1.150em, 1.675em, 0.000em) rotateY(90deg); width: 1.7em; height: 1.15em;",
+  "transform: translate(-50%, -50%) translate3d(0.000em, 1.675em, 0.850em); width: 2.3em; height: 1.15em; background: var(--karuta-edge); border-top-width: var(--karuta-gold); border-top-style: var(--karuta-gold); border-top-color: var(--karuta-gold);",
+  "transform: translate(-50%, -50%) translate3d(1.205em, 1.165em, 0.150em) rotateZ(1.25rad) rotateX(90deg); width: 2.42em; height: 1.86em; background: #a32a1c;",
+  "transform: translate(-50%, -50%) translate3d(1.347em, 1.118em, 1.080em) rotateZ(1.25rad); width: 2.42em; height: 0.3em; background: var(--karuta-edge);",
+  "transform: translate(-50%, -50%) translate3d(2.272em, 0.100em, 1.803em) rotateX(0.08000000000000007rad) rotateY(0.9rad) rotateZ(-0.1rad) scale(1.2);",
+  "transform: translate(-50%, -50%) translate3d(1.120em, -0.229em, -3.007em) rotateX(0.08000000000000007rad) rotateY(2.784955592153876rad) rotateZ(-0.1rad) scale(1.2);",
+  "transform: translate(-50%, -50%) translate3d(-3.485em, -0.462em, -0.148em) rotateX(0.08000000000000007rad) rotateY(4.669911184307752rad) rotateZ(-0.1rad) scale(1.2);",
+  "transform: translate(-50%, -50%) translate3d(0.995em, -0.656em, 3.573em) rotateX(0.08000000000000007rad) rotateY(6.554866776461628rad) rotateZ(-0.1rad) scale(1.2);",
+  "transform: translate(-50%, -50%) translate3d(3.209em, -0.996em, -2.129em) rotateX(0.08000000000000007rad) rotateY(8.439822368615504rad) rotateZ(-0.1rad) scale(1.2);",
+  "transform: translate(-50%, -50%) translate3d(-3.055em, -1.184em, -2.424em) rotateX(0.08000000000000007rad) rotateY(10.32477796076938rad) rotateZ(-0.1rad) scale(1.2);",
+  "transform: translate(-50%, -50%) translate3d(-1.344em, -1.425em, 3.609em) rotateX(0.08000000000000007rad) rotateY(12.209733552923256rad) rotateZ(-0.1rad) scale(1.2);",
+  "transform: translate(-50%, -50%) translate3d(3.706em, -1.749em, 0.158em) rotateX(0.08000000000000007rad) rotateY(14.094689145077131rad) rotateZ(-0.1rad) scale(1.2);",
+  "transform: translate(-50%, -50%) translate3d(-0.936em, -1.911em, -3.360em) rotateX(0.08000000000000007rad) rotateY(15.979644737231007rad) rotateZ(-0.1rad) scale(1.2);",
+  "transform: translate(-50%, -50%) translate3d(-2.674em, -2.202em, 1.774em) rotateX(0.08000000000000007rad) rotateY(17.86460032938488rad) rotateZ(-0.1rad) scale(1.2);",
+]
+`;
+
+exports[`the still picture > is the same box and ring, drawn with the look's own colours 2`] = `
+[
+  "transform: translate(-50%, -50%) translate3d(0.000em, 2.200em, 0.000em) rotateX(90deg); width: 2.3em; height: 1.7em;",
+  "transform: translate(-50%, -50%) translate3d(0.000em, 1.675em, -0.850em); width: 2.3em; height: 1.15em; background: #a32a1c;",
+  "transform: translate(-50%, -50%) translate3d(-1.150em, 1.675em, 0.000em) rotateY(90deg); width: 1.7em; height: 1.15em;",
+  "transform: translate(-50%, -50%) translate3d(1.150em, 1.675em, 0.000em) rotateY(90deg); width: 1.7em; height: 1.15em;",
+  "transform: translate(-50%, -50%) translate3d(0.000em, 1.675em, 0.850em); width: 2.3em; height: 1.15em; background: var(--karuta-edge); border-top-width: var(--karuta-gold); border-top-style: var(--karuta-gold); border-top-color: var(--karuta-gold);",
+  "transform: translate(-50%, -50%) translate3d(1.205em, 1.165em, 0.150em) rotateZ(1.25rad) rotateX(90deg); width: 2.42em; height: 1.86em; background: #a32a1c;",
+  "transform: translate(-50%, -50%) translate3d(1.347em, 1.118em, 1.080em) rotateZ(1.25rad); width: 2.42em; height: 0.3em; background: var(--karuta-edge);",
+  "transform: translate(-50%, -50%) translate3d(1.253em, 0.100em, 0.995em) rotateX(0.08000000000000007rad) rotateY(0.9rad) rotateZ(-0.1rad) scale(1.2);",
+]
+`;
+
+exports[`the still picture > is the same box and ring, drawn with the look's own colours 3`] = `"<svg viewBox="0 0 1024 512" preserveAspectRatio="none"><path d="M-262 358q131 40 262 0t262 0 262 0 262 0 262 0 262 0" stroke-width="3" fill="none"></path><path d="M-304 387q131 40 262 0t262 0 262 0 262 0 262 0 262 0" stroke-width="3" fill="none"></path><path d="M-345 415q131 40 262 0t262 0 262 0 262 0 262 0 262 0" stroke-width="3" fill="none"></path><path d="M-387 443q131 40 262 0t262 0 262 0 262 0 262 0 262 0" stroke-width="3" fill="none"></path><path d="M-429 471q131 40 262 0t262 0 262 0 262 0 262 0 262 0" stroke-width="3" fill="none"></path><path d="M706 174a72 72 0 1 0 144 0a72 72 0 1 0-144 0z" fill="var(--karuta-gold)"></path><path d="M133 420C246 338 123 256 266 133" stroke-width="15" fill="none"></path><path d="M189 287Q307 317 420 256" stroke-width="8" fill="none"></path><path d="M158.48 133a107.52000000000001 57.599999999999994 0 0 1 215.04000000000002 0z" stroke-width="4" fill="var(--karuta-edge)"></path><path d="M246.9 131.2L168.6 123.8M247.8 129.5L173.0 114.9M249.2 127.8L180.3 106.5M251.2 126.3L190.2 98.9M253.6 125.1L202.4 92.4M256.3 124.0L216.5 87.1M259.4 123.3L232.2 83.2M262.6 122.8L248.8 80.8M266.0 122.6L266.0 80.0M269.4 122.8L283.2 80.8M272.6 123.3L299.8 83.2M275.7 124.0L315.5 87.1M278.4 125.1L329.6 92.4M280.8 126.3L341.8 98.9M282.8 127.8L351.7 106.5M284.2 129.5L359.0 114.9M285.1 131.2L363.4 123.8" stroke-width="2.5" fill="none"></path><path d="M338.15999999999997 246a91.84 49.199999999999996 0 0 1 183.68 0z" stroke-width="4" fill="var(--karuta-edge)"></path><path d="M413.7 244.5L346.8 238.1M414.5 243.0L350.6 230.5M415.7 241.6L356.8 223.4M417.3 240.3L365.3 216.9M419.4 239.2L375.7 211.3M421.7 238.3L387.8 206.8M424.3 237.7L401.1 203.5M427.1 237.3L415.3 201.4M430.0 237.1L430.0 200.7M432.9 237.3L444.7 201.4M435.7 237.7L458.9 203.5M438.3 238.3L472.2 206.8M440.6 239.2L484.3 211.3M442.7 240.3L494.7 216.9M444.3 241.6L503.2 223.4M445.5 243.0L509.4 230.5M446.3 244.5L513.2 238.1" stroke-width="2.5" fill="none"></path><path d="M9.11999999999999 236a82.88000000000001 44.4 0 0 1 165.76000000000002 0z" stroke-width="4" fill="var(--karuta-edge)"></path><path d="M77.3 234.6L16.9 228.9M78.0 233.3L20.3 222.0M79.1 232.0L26.0 215.6M80.6 230.9L33.6 209.7M82.4 229.9L43.0 204.7M84.5 229.1L53.9 200.6M86.9 228.5L65.9 197.6M89.4 228.1L78.8 195.8M92.0 228.0L92.0 195.2M94.6 228.1L105.2 195.8M97.1 228.5L118.1 197.6M99.5 229.1L130.1 200.6M101.6 229.9L141.0 204.7M103.4 230.9L150.4 209.7M104.9 232.0L158.0 215.6M106.0 233.3L163.7 222.0M106.7 234.6L167.1 228.9" stroke-width="2.5" fill="none"></path></svg>"`;

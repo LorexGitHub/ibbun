@@ -198,7 +198,6 @@ describe("a door opened for one level", () => {
   it("shows no filter without a level, on a screen that takes none, or to a visitor", async () => {
     await open("/sample");
     expect(filter()).toBeNull();
-    expect(screen.getByRole("navigation", { name: "Levels" })).toBeTruthy();
     cleanup();
     await open("/book?level=n3");
     expect(filter()).toBeNull();
@@ -221,9 +220,9 @@ describe("Esc on a session screen", () => {
   };
   const where = () => screen.getByLabelText("where").textContent;
 
-  it("is Done for now: it shows on the link and leaves for Today", async () => {
+  it("is Done: it shows on the link and leaves for Today", async () => {
     await open("/drill");
-    const done = screen.getByRole("link", { name: "Done for now" });
+    const done = screen.getByRole("link", { name: "Done" });
     expect(done.querySelector("kbd")?.textContent).toBe("Esc");
     expect(done.getAttribute("aria-keyshortcuts")).toBe("Escape");
     fireEvent.keyDown(document.body, { key: "Escape" });
