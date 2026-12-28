@@ -35,7 +35,7 @@ export const TallyScreen = ({ tally, next, limited = false, onMore }: Props) => 
       </div>
     }
   >
-    <section className="learn-start">
+    <section className="learn-start learn-tally">
       <h1>{tally.learned} learned</h1>
       <p>{tally.learned > 0 ? "They come back in Reviews, each in a sentence." : "You marked every card as Known."}</p>
       <CardList label="This batch" cards={tally.items.map((item) => ({ ...item, note: item.known ? "Known" : "Learned" }))} />
@@ -49,7 +49,7 @@ type EndingProps = { tally: Tally; story: StoryStart; loaded: { state: State; ba
 export const Ending = ({ tally, story, loaded, api, onMore }: EndingProps) => {
   const [reading, setReading] = useState(story.status === "writing");
   if (reading && story.status === "writing") {
-    return <ReadingStep api={api} cards={story.cards.map(({ studyItemId, pattern }) => ({ id: studyItemId, pattern }))} onDone={() => setReading(false)} />;
+    return <ReadingStep api={api} cards={story.cards} onDone={() => setReading(false)} />;
   }
   return <TallyScreen tally={tally} next={loaded?.state.nextText} limited={story.status === "limit"} onMore={loaded ? () => onMore(loaded.batch) : undefined} />;
 };

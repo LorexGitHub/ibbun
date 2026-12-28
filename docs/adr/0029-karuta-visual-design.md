@@ -106,7 +106,7 @@ The owner tried a second prototype of the whole app and chose the following. Whe
 
 - **Four looks**, each with a light and a dark version, chosen in Settings: Tatami (green, the default), Indigo, Red felt and Snow. They change the colour of the mat, the lacquer and the card edges, not the material. Every look sets the same roles in `platform/ui/src/palettes.css`, and `looks.test.ts` holds every text at 4.5 to 1 or more, also where the sun falls on the mat. A look saved before this becomes Tatami and keeps its light or dark.
 - **Paper doors** slide shut and open again when the Learner goes from one place to another (Today, Learn, Read, Cards and the rest). Moves inside a place have no doors. Under reduced motion there are none.
-- **Cards** (the Library) is a lacquer box with a part for Learning, Young and Mature. New cards lie face down under it. The pressed card flies to its page, turning over if it was face down, and flies back. The page leads with the card, then its meaning, then its Sentences. The texts it was met in are not shown yet: that needs data from `reading`.
+- **Cards** (the Library) is a lacquer box with a part for Learning, Young and Mature. New cards lie face down under it. The pressed card flies to its page, turning over if it was face down, and flies back. The page leads with the card, then its meaning, then its Sentences. Under them are the texts it was met in, a widget of `reading`.
 - **"Done"** is the one label for the way out of a session and for ending a text. "Done for now" and "I read it" go.
 - **A story is written and read on one screen.**
 - **No scrollbars are shown**, and text must fit its card.

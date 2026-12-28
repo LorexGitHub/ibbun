@@ -314,7 +314,7 @@ describe("the Batch Text cadence", () => {
     const sets = (await queued()).map((job) => job.itemIds);
     expect(sets.flat()).toEqual(all);
     expect(sets.every((set) => set.length <= 5)).toBe(true);
-    expect(third.story).toMatchObject({ status: "writing", cards: sets[0]!.map((studyItemId) => ({ studyItemId })) });
+    expect(third.story).toMatchObject({ status: "writing", cards: sets[0]!.map((studyItemId) => ({ studyItemId, meaning: expect.any(String), formation: expect.any(Array) })) });
     expect((await t.state()).nextText).toEqual({ done: 0, every: 3 });
   });
 
@@ -455,6 +455,7 @@ const buildGraph = (): Graph => {
     { id: ID(60), sentenceId: ID(2), wordId: TABERU, formId: null, readingId: null, senseId: null, spanStart: 0, spanEnd: 3, ...life },
     { id: ID(61), sentenceId: ID(2), wordId: MIRU, formId: null, readingId: null, senseId: null, spanStart: 3, spanEnd: 5, ...life },
   );
+  graph.sentenceDemonstratesGrammar.push({ id: ID(62), sentenceId: ID(2), grammarPointId: TE, spanStart: 2, spanEnd: 3, ...life });
   graph.readingPassage.push({ id: PASSAGE, title: "朝ごはん", form: "prose", comprehensionQuestions: [], ...life });
   graph.passageContainsSentence.push({ id: ID(70), passageId: PASSAGE, sentenceId: ID(2), position: 0, speaker: null, ...life });
   return graph;
@@ -509,6 +510,18 @@ describe("the Batch Text hand-off", () => {
       expect(status.text.sentences[0]!.runs.map((r) => [r.text, r.highlight])).toEqual([
         ["食べて", "batch"], ["見る", "earlier"], ["。", null],
       ]);
+    });
+
+    it("marks where the story uses a card of the batch, and no other card", async () => {
+      await t.record([TE]);
+      const cardsOf = async (id: string) => {
+        const status = await t.status([id]);
+        if (status.status !== "ready") throw new Error("not ready");
+        return status.text.sentences[0]!.runs.map((r) => r.card);
+      };
+      expect(await cardsOf(TE)).toEqual([TE, null, null]);
+      await t.record([KARA]);
+      expect(await cardsOf(KARA)).toEqual([null, null, null]);
     });
 
     it("gives furigana to New Words under the default Mixed setting", async () => {

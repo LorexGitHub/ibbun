@@ -7,6 +7,7 @@ const SIZES = [
   { width: 780, height: 340 },
   { width: 768, height: 1024 },
   { width: 1280, height: 720 },
+  { width: 1280, height: 800 },
 ];
 
 const LOOKS = ["tatami", "indigo", "felt", "snow"].flatMap((palette) => ["light", "dark"].map((mode) => ({ palette, mode })));
@@ -33,9 +34,12 @@ const page3 = {
   related: [{ summary: { id: id(5), type: "grammar_point", level: "N5", label: "〜てください", reading: null, meaning: "please do", }, note: "a softer way to say it" }],
 };
 
+const met = ["駅の猫", "雨の日の駅前と小さな喫茶店", "はじめての図書館で会った人"].map((title, n) => ({ id: id(60 + n), episode: n + 1, title, at: "2026-12-20T10:00:00Z", level: "N5" }));
+
 const open = async (page: Page, path: string, look = { palette: "tatami", mode: "light" }) => {
   await page.route("**/api/browse/levels/*", (route) => route.fulfill({ json: { level: "N5", items: tiles } }));
   await page.route("**/api/browse/items/*", (route) => route.fulfill({ json: page3 }));
+  await page.route("**/api/reading/met/*", (route) => route.fulfill({ json: { texts: met } }));
   await page.addInitScript((theme) => localStorage.setItem("ibbun.theme", JSON.stringify(theme)), look);
   await page.goto(path);
   await expect(page.locator("html")).toHaveAttribute("data-palette", look.palette);
@@ -49,13 +53,13 @@ const problems = (page: Page) =>
     const found: string[] = [];
     const bar = document.querySelector(".karuta-bar")!.getBoundingClientRect();
     for (const box of document.querySelectorAll(".karuta, .karuta-stage, .table-body, .box-cards")) if (box.scrollWidth > box.clientWidth + 1) found.push(`${box.className} scrolls sideways`);
-    for (const text of document.querySelectorAll(".grab-card, .reading-ja, .shelf .held-text, .item-about, .box-part h2")) {
+    for (const text of document.querySelectorAll(".grab-card, .reading-ja, .shelf .held-text, .item-about, .met-texts a, .box-part h2")) {
       if (text.scrollWidth > text.clientWidth + 2) found.push(`cut across: ${text.textContent}`);
     }
     for (const card of document.querySelectorAll(".grab-card")) if (card.scrollHeight > card.clientHeight + 2) found.push(`cut down: ${card.textContent}`);
     const top = document.querySelector(".table-body")!.getBoundingClientRect();
     if (top.top < bar.bottom - 1 && top.left < bar.right) found.push("the bar covers the screen");
-    for (const target of document.querySelectorAll(".held, .box-levels button, .box-ways a, .item-back, .item-actions a, .item-links a, .card-box .input")) {
+    for (const target of document.querySelectorAll(".held, .box-levels button, .box-ways a, .item-back, .item-actions a, .item-links a, .met-texts a, .card-box .input")) {
       const { width, height } = target.getBoundingClientRect();
       if (width < 44 || height < 44) found.push(`${target.textContent || "search"} is ${Math.round(width)}x${Math.round(height)}`);
     }
@@ -81,6 +85,10 @@ for (const viewport of SIZES) {
       await shoot(page, `card-${viewport.width}`);
       expect(await problems(page)).toEqual([]);
       await expect(page.getByRole("link", { name: "Cram this" })).toBeInViewport({ ratio: 1 });
+      const slip = page.getByRole("link", { name: "駅の猫 Episode 1, N5" });
+      await slip.scrollIntoViewIfNeeded();
+      await expect(slip).toHaveAttribute("href", `/reading/texts/${met[0]!.id}`);
+      await shoot(page, `met-${viewport.width}`);
       await page.getByRole("link", { name: "Back to your cards" }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Your cards" })).toBeVisible();
     });

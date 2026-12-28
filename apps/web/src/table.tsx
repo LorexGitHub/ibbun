@@ -1,5 +1,5 @@
 import type { NavEntry, WebRoute } from "@ibbun/slice";
-import { Rail, SessionCountSlot, type Home, type RailPlace, type Waiting } from "@ibbun/ui";
+import { Rail, SessionCountSlot, SessionTitleSlot, type Home, type RailPlace, type Waiting } from "@ibbun/ui";
 import { useCallback, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Link, matchPath } from "react-router";
 import { entryAt, sessionAt, type Who } from "./places.ts";
@@ -29,13 +29,14 @@ export const TableTitle = ({ count = 0 }: { count?: number }) => (
 );
 
 export const SessionName = ({ session }: { session: NavEntry }) => (
-  <span className="session-name">
+  <div className="session-name">
     <span className="jp" lang="ja" aria-hidden>
       {session.glyph}
     </span>
-    {session.label}
+    <span className="session-label">{session.label}</span>
+    <SessionTitleSlot />
     <SessionCountSlot />
-  </span>
+  </div>
 );
 
 const inKaruta = (routes: WebRoute[], pathname: string, entry: NavEntry | undefined) =>
@@ -47,12 +48,12 @@ export const useTable = ({ nav, routes, who, pathname, visit, beside }: At) => {
   const [begun, setBegun] = useState<{ visit: string; path: string }>();
   const [counts, setCounts] = useState<Waiting>({});
   const atTable = pathname === "/" && who.state === "in";
-  const session = sessionAt(nav, atTable && begun?.visit === visit ? begun.path : pathname);
+  const session = sessionAt(nav, who.state === "in" && begun?.visit === visit ? begun.path : pathname);
   const resting = atTable && !session;
   const place = entryAt(nav, pathname);
   const karuta = resting || inKaruta(routes, pathname, session ?? place);
   const begin = useCallback((path: string) => setBegun({ visit, path }), [visit]);
   const waiting = useCallback((more: Waiting) => setCounts((now) => ({ ...now, ...more })), []);
   const home = useMemo<Home>(() => ({ resting, beside: resting ? beside : null, begin, waiting }), [resting, beside, begin, waiting]);
-  return { session, resting, karuta, counts, home };
+  return { session, resting, karuta, place, counts, home };
 };

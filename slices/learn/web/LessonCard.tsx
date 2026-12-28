@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Button, Filled, GrabCard, ReadingCard, TableScreen } from "@ibbun/ui";
+import { Button, Filled, GrabCard, ReadingCard, SessionTitle, TableScreen } from "@ibbun/ui";
 import type { Lesson } from "../contract.ts";
+import { Progress } from "./Progress.tsx";
 
 const factsOf = ({ formation, casualForms, notes }: Lesson) =>
   [
@@ -11,9 +12,6 @@ const factsOf = ({ formation, casualForms, notes }: Lesson) =>
 
 const Back = ({ lesson }: { lesson: Lesson }) => (
   <div className="lesson-back">
-    <h2 aria-label={lesson.pattern}>
-      <GrabCard pattern={lesson.pattern} />
-    </h2>
     <p className="lesson-meaning" lang="en">
       {lesson.meaning}
     </p>
@@ -25,21 +23,28 @@ const Back = ({ lesson }: { lesson: Lesson }) => (
         </div>
       ))}
     </dl>
-    {lesson.japaneseExplanation && (
-      <p lang="ja" className="lesson-explanation">
-        {lesson.japaneseExplanation}
-      </p>
-    )}
+    {lesson.japaneseExplanation && <p lang="ja">{lesson.japaneseExplanation}</p>}
   </div>
 );
 
-const Front = ({ pattern, onTurn }: { pattern: string; onTurn: () => void }) => (
-  <h2 className="lesson-front">
-    <button type="button" aria-label={pattern} onClick={onTurn}>
-      <GrabCard pattern={pattern} />
-    </button>
-  </h2>
-);
+const Turning = ({ lesson, turned, onTurn }: { lesson: Lesson; turned: boolean; onTurn: () => void }) => {
+  const [seen, setSeen] = useState(turned);
+  if (turned && !seen) setSeen(true);
+  return (
+    <div className="lesson-turn" onClick={onTurn}>
+      <div className="lesson-faces">
+        <h2 className="lesson-front">
+          <button type="button" aria-label={lesson.pattern} aria-pressed={turned}>
+            <GrabCard pattern={lesson.pattern} />
+          </button>
+        </h2>
+        <div className="lesson-behind" aria-hidden={!turned}>
+          {seen && <Back lesson={lesson} />}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const Sentences = ({ examples, turned }: { examples: Lesson["examples"]; turned: boolean }) => (
   <div className="lesson-sentences">
@@ -53,33 +58,40 @@ const Sentences = ({ examples, turned }: { examples: Lesson["examples"]; turned:
   </div>
 );
 
-const askOf = (count: number, turned: boolean) => {
-  if (turned) return `Read ${count === 1 ? "it" : "them"} again with the meaning in mind.`;
-  return `Read the ${count === 1 ? "sentence" : `${count} sentences`}. What does the card do?`;
+const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+const takeThe = (cards: number) => (cards === 1 ? "Take the card" : `Take the ${NUMBERS[cards] ?? cards} cards`);
+
+const mainOf = (turned: boolean, toTake: number | null) => {
+  if (!turned) return "Turn it over";
+  return toTake === null ? "Next card" : takeThe(toTake);
 };
 
-type Props = { lesson: Lesson; last: boolean; count: ReactNode; onNext: () => void; onKnown: () => void };
+type Props = { lesson: Lesson; at: number; of: number; toTake: number | null; alert: ReactNode; onNext: () => void; onKnown: () => void };
 
-export const LessonCard = ({ lesson, last, count, onNext, onKnown }: Props) => {
+export const LessonCard = ({ lesson, at, of, toTake, alert, onNext, onKnown }: Props) => {
   const [turned, setTurned] = useState(false);
-  const turn = () => setTurned(true);
+  const turn = () => setTurned(!turned);
   return (
     <TableScreen
       panel={
         <div className="learn-actions">
+          {alert}
           {turned && <Button onClick={onKnown}>Mark as Known</Button>}
           <Button variant="primary" hotkey="Enter" onClick={turned ? onNext : turn}>
-            {turned ? (last ? "Start quiz" : "Next") : "Turn it over"}
+            {mainOf(turned, toTake)}
           </Button>
         </div>
       }
     >
+      <SessionTitle>
+        <h1>
+          New card {at} of {of}
+        </h1>
+      </SessionTitle>
+      <Progress done={at - 1} of={of} />
       <section className="lesson" data-turned={turned}>
-        <div className="lesson-ask">
-          {count}
-          <p>{askOf(lesson.examples.length, turned)}</p>
-        </div>
-        {turned ? <Back lesson={lesson} /> : <Front pattern={lesson.pattern} onTurn={turn} />}
+        <Turning lesson={lesson} turned={turned} onTurn={turn} />
         <Sentences examples={lesson.examples} turned={turned} />
       </section>
     </TableScreen>

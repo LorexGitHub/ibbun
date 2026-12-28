@@ -129,5 +129,5 @@ export const PracticeScreen = () => {
 
 export const PracticeTextScreen = () => {
   const { id = "" } = useParams();
-  return <TextShown loaded={useLoaded(() => loadPracticeText(id), `practice:${id}`)} finish={{ read: () => Promise.resolve(null), back: { to: "/reading/practice", label: "Back to Practice texts" } }} />;
+  return <TextShown loaded={useLoaded(() => loadPracticeText(id), `practice:${id}`)} way={{ to: "/reading/practice", label: "Practice texts" }} />;
 };

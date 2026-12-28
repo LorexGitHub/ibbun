@@ -54,6 +54,7 @@
 .item-facts dd { margin: 0; }
 .item [lang="ja"] { overflow-wrap: anywhere; }
 .item-part { display: grid; gap: 12px; min-width: 0; }
+.item-part:empty { display: none; }
 .item-sentences { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; }
 .item-sentences li { display: grid; grid-template-rows: 350px auto; align-content: start; gap: 6px; min-width: 0; }
 .item .attribution { color: inherit; }

@@ -126,7 +126,7 @@ describe("Today as the karuta table", () => {
   });
 
   it("stands without the rail for a visitor on a karuta place", () => {
-    const { container } = open("/reading", { state: "out" });
+    const { container } = open("/browse", { state: "out" }, [entry("/browse", "Library", { place: "library", look: "karuta" })]);
     expect(container.querySelector(".karuta")).toBeTruthy();
     expect(rail()).toBeNull();
   });
