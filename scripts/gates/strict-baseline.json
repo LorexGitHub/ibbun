@@ -14,8 +14,7 @@
     "comment-reference": 1
   },
   "e2e": {
-    "comment-not-why": 7,
-    "comment-reference": 1
+    "comment-not-why": 3
   },
   "scripts": {
     "comment-count": 4,
