@@ -43,6 +43,16 @@ describe("web shell", () => {
     expect(at({ state: "out" })).toContain('class="where-to"');
   });
 
+  it("leaves the Where to? field out at log in", async () => {
+    const shell = await buildShell(discoverSlices(modules));
+    const html = renderToString(
+      <StaticRouter location="/login">
+        <App shell={shell} initialWho={{ state: "out" }} />
+      </StaticRouter>,
+    );
+    expect(html).not.toContain('class="where-to"');
+  });
+
   it("welcomes a visitor with a way to sign up and log in instead of an empty Today", async () => {
     const shell = await buildShell(discoverSlices(modules));
     const html = renderToString(

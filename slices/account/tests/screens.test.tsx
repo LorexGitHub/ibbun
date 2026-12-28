@@ -223,6 +223,16 @@ describe("the trial of the whole app", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("is offered at log in too, behind the same question", async () => {
+    const start = vi.fn(async () => {});
+    openTrial(start, "/login");
+    press("Try the whole app");
+    expect(screen.getByRole("dialog", { name: "Try without an account?" })).toBeTruthy();
+    expect(start).not.toHaveBeenCalled();
+    press("Try without saving");
+    await waitFor(() => expect(start).toHaveBeenCalledOnce());
+  });
+
   it("goes back to sign-up on Cancel without starting", () => {
     const start = vi.fn(async () => {});
     openTrial(start);
@@ -243,9 +253,9 @@ describe("the trial of the whole app", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
-  it("is not offered in showcase mode, which has its own guest login", () => {
+  it.each(["/signup", "/login"])("is not offered at %s in showcase mode, which has its own guest login", (path) => {
     vi.stubEnv("VITE_SHOWCASE", "1");
-    openTrial(async () => {});
+    openTrial(async () => {}, path);
     expect(screen.queryByRole("button", { name: "Try the whole app" })).toBeNull();
     vi.unstubAllEnvs();
   });

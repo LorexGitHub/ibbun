@@ -118,6 +118,18 @@ describe("the box as the owner approved it", () => {
     expect(seen).toMatchSnapshot();
   });
 
+  it.each([false, true])("stands the open lid on the floor, against the box, tall %s", (tall) => {
+    make({ tall }).run(5);
+    const [box, lid] = now().scene.children as [THREE.Object3D, THREE.Object3D];
+    const lowest = new THREE.Box3().setFromObject(lid, true).min.y;
+    expect(lowest).toBeGreaterThan(-0.001);
+    expect(lowest).toBeLessThan(0.005);
+    const { max } = new THREE.Box3().setFromObject(box, true);
+    const corner = lid.worldToLocal(new THREE.Vector3(max.x, max.y, lid.position.z));
+    expect(corner.y).toBeCloseTo(-0.162, 2);
+    expect(Math.abs(corner.x)).toBeLessThan(1.21);
+  });
+
   it("mirrors everything that moves in the floor", () => {
     const { run } = make();
     run(2);

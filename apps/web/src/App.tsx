@@ -104,7 +104,8 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const [way, setWay] = useState<WayOut | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useCallback(() => setMenuOpen(true), []);
-  useCommandKey(openMenu);
+  const atLogin = pathname === "/login";
+  useCommandKey(atLogin ? undefined : openMenu);
   useSystemModeSync();
 
   const signOut = useSignOut(setWho, end);
@@ -117,7 +118,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
     <Leave way={way ?? TODAY} />
   ) : (
     <>
-      <CommandTrigger onOpen={openMenu} />
+      {!atLogin && <CommandTrigger onOpen={openMenu} />}
       <AccountMenu at={pathname} who={who} nav={nav} onSignOut={signOut} />
     </>
   );

@@ -1,12 +1,10 @@
 import type { CSSProperties } from "react";
 import { GrabCard } from "@ibbun/ui";
 import { ART, INNER, patternAt, STROKES } from "./art.ts";
-import { BOX, cardInRing, LID, LOOK_AT, TALL, WIDE, type Frame } from "./ring.ts";
+import { BOX, cardInRing, LID, LID_REST, LOOK_AT, TALL, WIDE, type Frame } from "./ring.ts";
 
 const RESTED_S = 6;
 const SPIN = 0.9;
-// why: the floor hides the lower end of the leaning lid, so the still draws only the part above it.
-const LID_SEEN = 1.9;
 
 const em = (length: number) => `${length.toFixed(3)}em`;
 
@@ -39,12 +37,14 @@ const Tray = () => (
   </>
 );
 
-const Lid = ({ frame }: { frame: Frame }) => {
+const Lid = () => {
   const lean = `rotateZ(${-LID.tilt}rad)`;
+  const { x, y, z } = LID_REST;
+  const under = LID.height / 2;
   return (
     <>
-      <Wall width={LID_SEEN} height={1.86} paint={INNER} style={at(frame.lid - 0.113, 0.854, 0, `${lean} rotateX(90deg)`)} />
-      <Wall width={LID_SEEN} height={0.3} paint={EDGE} style={at(frame.lid - 0.113, 0.854, 0.93, lean)} />
+      <Wall width={LID.width} height={LID.depth} paint={INNER} style={at(x + Math.sin(LID.tilt) * under, y - Math.cos(LID.tilt) * under, z, `${lean} rotateX(90deg)`)} />
+      <Wall width={LID.width} height={LID.height} paint={EDGE} style={at(x, y, z + LID.depth / 2, lean)} />
     </>
   );
 };
@@ -62,7 +62,7 @@ const Card = ({ place, frame }: { place: number; frame: Frame }) => {
 const Scene = ({ frame, name }: { frame: Frame; name: string }) => (
   <span className={`still-scene ${name}`}>
     <Tray />
-    <Lid frame={frame} />
+    <Lid />
     {Array.from({ length: frame.cards }, (_, place) => (
       <Card key={place} place={place} frame={frame} />
     ))}

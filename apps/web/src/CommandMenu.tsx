@@ -18,8 +18,9 @@ export const matchScore = (value: string, search: string, keywords: string[] = [
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
-export const useCommandKey = (open: () => void) => {
+export const useCommandKey = (open: (() => void) | undefined) => {
   useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       const chord = e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey);
       if (!chord && !(e.key === "/" && !typing(e.target))) return;

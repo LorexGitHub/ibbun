@@ -75,7 +75,7 @@ describe("the account menu", () => {
   });
 });
 
-const Keyed = ({ onOpen }: { onOpen: () => void }) => {
+const Keyed = ({ onOpen }: { onOpen?: () => void }) => {
   useCommandKey(onOpen);
   return <input aria-label="answer" />;
 };
@@ -167,6 +167,14 @@ describe("the command menu", () => {
     expect(open).toHaveBeenCalledTimes(2);
     fireEvent.keyDown(window, { key: "k" });
     expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves Ctrl K to the browser on a screen without the menu", () => {
+    const open = vi.fn();
+    const { rerender } = render(<Keyed onOpen={open} />);
+    rerender(<Keyed />);
+    expect(fireEvent.keyDown(window, { key: "k", ctrlKey: true })).toBe(true);
+    expect(open).not.toHaveBeenCalled();
   });
 
   it("opens on / from a focused button, which takes no typing", () => {

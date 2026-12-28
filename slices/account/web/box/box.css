@@ -9,6 +9,8 @@
 .box-login .account-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 170px; align-items: end; gap: 8px 18px; }
 .box-login .account-form > .notice { grid-row: 1; grid-column: 1 / -1; }
 .box-login .field .input { min-height: 48px; }
+.box-login > .account-paper > .account-links { margin: 8px 0; }
+.box-login > .account-paper > .account-links > .btn { margin-left: auto; }
 
 .box-picture { position: relative; min-height: 0; touch-action: pan-y; }
 .box-picture > canvas { position: fixed; inset: 0; width: 100%; height: 100%; animation: ma-fade 700ms backwards; }
@@ -41,12 +43,15 @@
   .box-login > .account-paper { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 16px 18px 6px; }
   .box-login h1 { padding: 0; font-size: 23px; }
   .box-login .account-form { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .box-login > .account-paper > .account-links { margin: 0 0 10px; }
+  .box-login > .account-paper > .account-links > .btn { width: 100%; }
 }
 @media (max-height: 500px) and (min-width: 600px) {
   .box-login { grid-template-rows: minmax(110px, 1fr) auto; }
   .box-login > .account-paper { padding: 6px 14px 0; gap: 0 14px; }
   .box-login h1 { font-size: 22px; }
   .box-login .account-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px; gap: 6px 12px; }
+  .box-login > .account-paper > .account-links { margin: 4px 0 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .box-login > .account-paper, .still, .still-card { transition: none; }

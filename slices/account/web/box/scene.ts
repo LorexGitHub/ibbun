@@ -3,7 +3,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { INNER, patternAt } from "./art.ts";
 import { damp, lerp, smooth, swing } from "./easing.ts";
-import { BOX, CARD, cardInRing, LID, LOOK_AT, TALL, WIDE, type Frame } from "./ring.ts";
+import { BOX, CARD, cardInRing, LID, LID_REST, LOOK_AT, TALL, WIDE, type Frame } from "./ring.ts";
 import { artOf, backOf, faceOf, type Paint } from "./textures.ts";
 import { wallOf } from "./wall.ts";
 
@@ -58,7 +58,7 @@ const lidOf = ({ lacquer, inner, art }: Materials) => {
   const lid = new THREE.Group();
   const top = place(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.6), art), 0, 0.156, 0);
   top.rotation.x = LEVEL;
-  lid.add(solid(new RoundedBoxGeometry(2.42, 0.3, 1.86, 4, 0.05), lacquer), top, place(solid(new THREE.BoxGeometry(BOX.width, 0.02, BOX.depth), inner), 0, -0.152, 0));
+  lid.add(solid(new RoundedBoxGeometry(LID.width, LID.height, LID.depth, 4, LID.round), lacquer), top, place(solid(new THREE.BoxGeometry(BOX.width, 0.02, BOX.depth), inner), 0, -0.152, 0));
   return lid;
 };
 
@@ -197,7 +197,7 @@ export const createScene = (canvas: HTMLCanvasElement, paint: Paint, dark: boole
     speed = damp(speed, 0.16, seconds, 1.1);
     spin += speed * seconds;
     const open = swing(clock - 0.35);
-    lid.position.set(open * frame.lid, lerp(BOX.height + 0.17, LID.height, smooth(open * 1.25 - 0.25)) + Math.sin(open * Math.PI) * 1.5, open * LID.lean);
+    lid.position.set(open * LID_REST.x, lerp(BOX.height + 0.17, LID_REST.y, smooth(open * 1.25 - 0.25)) + Math.sin(open * Math.PI) * 1.5, open * LID_REST.z);
     lid.rotation.z = open * LID.tilt;
     lamp.intensity = open * power.lamp;
     cards.forEach((card, i) => {

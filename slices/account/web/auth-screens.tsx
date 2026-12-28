@@ -116,6 +116,7 @@ export const Login = () => {
         <div className="account-links">
           <Link to="/signup">Sign up</Link>
           <Link to="/forgot-password">Forgot your password?</Link>
+          {!showcase() && <TryWholeApp />}
         </div>
       </div>
     </section>

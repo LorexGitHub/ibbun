@@ -7,8 +7,8 @@ exports[`the still picture > is the same box and ring, drawn with the look's own
   "transform: translate(-50%, -50%) translate3d(-1.150em, 1.675em, 0.000em) rotateY(90deg); width: 1.7em; height: 1.15em;",
   "transform: translate(-50%, -50%) translate3d(1.150em, 1.675em, 0.000em) rotateY(90deg); width: 1.7em; height: 1.15em;",
   "transform: translate(-50%, -50%) translate3d(0.000em, 1.675em, 0.850em); width: 2.3em; height: 1.15em; background: var(--karuta-edge); border-top-width: var(--karuta-gold); border-top-style: var(--karuta-gold); border-top-color: var(--karuta-gold);",
-  "transform: translate(-50%, -50%) translate3d(2.037em, 1.446em, 0.000em) rotateZ(1.12rad) rotateX(90deg); width: 1.9em; height: 1.86em; background: #a32a1c;",
-  "transform: translate(-50%, -50%) translate3d(2.037em, 1.446em, 0.930em) rotateZ(1.12rad); width: 1.9em; height: 0.3em; background: var(--karuta-edge);",
+  "transform: translate(-50%, -50%) translate3d(1.205em, 1.165em, 0.150em) rotateZ(1.25rad) rotateX(90deg); width: 2.42em; height: 1.86em; background: #a32a1c;",
+  "transform: translate(-50%, -50%) translate3d(1.347em, 1.118em, 1.080em) rotateZ(1.25rad); width: 2.42em; height: 0.3em; background: var(--karuta-edge);",
   "transform: translate(-50%, -50%) translate3d(2.272em, 0.100em, 1.803em) rotateX(0.08000000000000007rad) rotateY(0.9rad) rotateZ(-0.1rad) scale(1.2);",
   "transform: translate(-50%, -50%) translate3d(1.120em, -0.229em, -3.007em) rotateX(0.08000000000000007rad) rotateY(2.784955592153876rad) rotateZ(-0.1rad) scale(1.2);",
   "transform: translate(-50%, -50%) translate3d(-3.485em, -0.462em, -0.148em) rotateX(0.08000000000000007rad) rotateY(4.669911184307752rad) rotateZ(-0.1rad) scale(1.2);",
@@ -29,8 +29,8 @@ exports[`the still picture > is the same box and ring, drawn with the look's own
   "transform: translate(-50%, -50%) translate3d(-1.150em, 1.675em, 0.000em) rotateY(90deg); width: 1.7em; height: 1.15em;",
   "transform: translate(-50%, -50%) translate3d(1.150em, 1.675em, 0.000em) rotateY(90deg); width: 1.7em; height: 1.15em;",
   "transform: translate(-50%, -50%) translate3d(0.000em, 1.675em, 0.850em); width: 2.3em; height: 1.15em; background: var(--karuta-edge); border-top-width: var(--karuta-gold); border-top-style: var(--karuta-gold); border-top-color: var(--karuta-gold);",
-  "transform: translate(-50%, -50%) translate3d(1.607em, 1.446em, 0.000em) rotateZ(1.12rad) rotateX(90deg); width: 1.9em; height: 1.86em; background: #a32a1c;",
-  "transform: translate(-50%, -50%) translate3d(1.607em, 1.446em, 0.930em) rotateZ(1.12rad); width: 1.9em; height: 0.3em; background: var(--karuta-edge);",
+  "transform: translate(-50%, -50%) translate3d(1.205em, 1.165em, 0.150em) rotateZ(1.25rad) rotateX(90deg); width: 2.42em; height: 1.86em; background: #a32a1c;",
+  "transform: translate(-50%, -50%) translate3d(1.347em, 1.118em, 1.080em) rotateZ(1.25rad); width: 2.42em; height: 0.3em; background: var(--karuta-edge);",
   "transform: translate(-50%, -50%) translate3d(1.253em, 0.100em, 0.995em) rotateX(0.08000000000000007rad) rotateY(0.9rad) rotateZ(-0.1rad) scale(1.2);",
 ]
 `;
