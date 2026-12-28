@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedFiles, mutationRuns, packageOf, parseDuplicates, rootedLcov, splitDuplicates, uncoveredForms } from "./gates.ts";
+import { changedFiles, mutationRuns, packageOf, missingLicences, parseDuplicates, rootedLcov, splitDuplicates, uncoveredForms } from "./gates.ts";
 
 describe("packageOf", () => {
   it("names the workspace package of a path, or the root", () => {
@@ -125,5 +125,15 @@ describe("rootedLcov", () => {
   it("leaves the root's own files as they are, and renames every record", () => {
     expect(rootedLcov(report("scripts/gates/gates.ts"), ".")).toBe(report("scripts/gates/gates.ts"));
     expect(rootedLcov(report("a.ts") + report("b.ts"), "core/x")).toBe(report("core/x/a.ts") + report("core/x/b.ts"));
+  });
+});
+
+describe("missingLicences", () => {
+  const file = `${"=".repeat(80)}\nthree 0.170.0 (MIT)\n\nMIT\n${"=".repeat(80)}\n@a/shadcn 1.0.0 (MIT)\n\nfor use with tailwindcss 4\n`;
+
+  it("names the packages that have no entry of their own", () => {
+    expect(missingLicences(file, ["three", "@a/shadcn"])).toEqual([]);
+    expect(missingLicences(file, ["three", "shadcn", "tailwindcss", "thre"])).toEqual(["shadcn", "tailwindcss", "thre"]);
+    expect(missingLicences("", ["three"])).toEqual(["three"]);
   });
 });

@@ -15,7 +15,9 @@ const outputs = parseWebOutputs(run("terraform", ["output", "-json"], resolve(ro
 const bucket = `s3://${outputs.bucket}`;
 const dist = resolve(root, "apps/web/dist");
 run("aws", ["s3", "sync", resolve(dist, "assets"), `${bucket}/assets`, "--delete", "--cache-control", "public,max-age=31536000,immutable", "--only-show-errors"]);
-run("aws", ["s3", "sync", dist, bucket, "--delete", "--exclude", "assets/*", "--exclude", "index.html", "--cache-control", "no-cache", "--only-show-errors"]);
+run("aws", ["s3", "sync", dist, bucket, "--delete", "--exclude", "assets/*", "--exclude", "index.html", "--exclude", "licences.txt", "--cache-control", "no-cache", "--only-show-errors"]);
+// why: without a charset the browser misreads the copyright signs and names.
+run("aws", ["s3", "cp", resolve(dist, "licences.txt"), `${bucket}/licences.txt`, "--content-type", "text/plain; charset=utf-8", "--cache-control", "no-cache", "--only-show-errors"]);
 // why: uploaded last, so the page never names an asset that is not uploaded yet.
 run("aws", ["s3", "cp", resolve(dist, "index.html"), `${bucket}/index.html`, "--cache-control", "no-cache", "--only-show-errors"]);
 run("aws", ["cloudfront", "create-invalidation", "--distribution-id", outputs.distributionId, "--paths", "/index.html"]);
