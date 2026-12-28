@@ -5,7 +5,7 @@ The public Credits page at `/credits`. Anyone, signed in or not, sees every sour
 ## Sub-features
 
 - `credits-sources` lists JMdict, KANJIDIC2, KRADFILE, JmdictFurigana, Tatoeba, Waller/Tanos, yomitan-jlpt-vocab (stephenmk) and hanabira, each a link with its licence name.
-- `credits-live-version` shows `<version> · <date>` for a source with an applied Import Run, and `not imported yet` for one without.
+- `credits-live-version` shows `<version> · <date>` for a source with an applied Import Run, and `not imported yet` for one without. After `pnpm content:import`, KANJIDIC2 and yomitan-jlpt-vocab (stephenmk) show a version and date.
 - `credits-no-retired-sources` shows no KanjiVG, UniDic, ja Wiktionary or `VOICEVOX:<character>` row, even when a `voicevox` Provenance row exists.
 - `credits-level-note` says levels are estimates and links Jonathan Waller and stephenmk.
 - `credits-api` answers `GET /api/credits` without a session. Any query string, including a repeated key, answers 400 `{ message }`; a request with a non-empty body answers 413.

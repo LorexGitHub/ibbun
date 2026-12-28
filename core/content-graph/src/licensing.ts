@@ -1,5 +1,6 @@
 import type { Graph } from "./graph.ts";
 import { LICENCES, type Licence } from "./schema.ts";
+import type { Dataset } from "./authoring/snapshot/types.ts";
 
 export type LicenceTerms = { name: string; shareAlike: boolean; inline: boolean; credited: boolean };
 
@@ -99,16 +100,16 @@ export const licensing = (graph: Graph, links: Map<string, string> = recordProve
   };
 };
 
-export type Source = { dataset: string; name: string; licence: Licence; url: string };
+export type Source = { dataset: Dataset | "kradfile" | "jmdict-furigana" | "hanabira"; name: string; licence: Licence; url: string };
 
 export const SOURCES: Source[] = [
   { dataset: "jmdict", name: "JMdict", licence: "edrdg", url: "https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" },
-  { dataset: "kanjidic2", name: "KANJIDIC2", licence: "edrdg", url: "https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" },
+  { dataset: "kanjidic", name: "KANJIDIC2", licence: "edrdg", url: "https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" },
   { dataset: "kradfile", name: "KRADFILE", licence: "edrdg", url: "https://www.edrdg.org/krad/kradinf.html" },
   { dataset: "jmdict-furigana", name: "JmdictFurigana", licence: "edrdg", url: "https://github.com/Doublevil/JmdictFurigana" },
   { dataset: "tatoeba", name: "Tatoeba", licence: "cc-by-2.0-fr", url: "https://tatoeba.org/" },
   { dataset: "tanos", name: "Jonathan Waller's JLPT Resources (Tanos)", licence: "cc-by", url: "http://www.tanos.co.uk/jlpt/" },
-  { dataset: "yomitan-jlpt-vocab", name: "yomitan-jlpt-vocab (stephenmk)", licence: "cc-by-sa-4.0", url: "https://github.com/stephenmk/yomitan-jlpt-vocab" },
+  { dataset: "yomitan", name: "yomitan-jlpt-vocab (stephenmk)", licence: "cc-by-sa-4.0", url: "https://github.com/stephenmk/yomitan-jlpt-vocab" },
   { dataset: "hanabira", name: "hanabira", licence: "cc-by-4.0", url: "https://hanabira.org/" },
 ];
 
