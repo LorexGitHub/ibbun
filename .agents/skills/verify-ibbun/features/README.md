@@ -34,7 +34,7 @@ Each file has an H1, one paragraph of user-visible behaviour, then exactly these
 - [learn](./learn.md): Learn batches, lesson, quiz, Batch Text. Not built yet.
 - [reviews](./reviews.md): Review session, Wrap-Up, Ghosts. Built.
 - [cram](./cram.md): practice without changing Mastery. Built (needs the account slice to log in).
-- [placement](./placement.md): per-level tick-list making items Known. Built.
+- [placement](./placement.md): a shelf of cards per level; the chosen ones become Known. Built.
 - [browse](./browse.md): Cards, the box of Grammar Points: per level by Mastery, search, a page per card.
 - [reading](./reading.md): Reading Passages, Batch Text episodes, Practice Texts. Not built yet.
 - [dashboard](./dashboard.md): due counts, Mastery by level. Not built yet.

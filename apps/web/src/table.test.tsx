@@ -40,8 +40,12 @@ const shell: Shell = {
     entry("/learn", "Learn", { session: true }),
     entry("/reading", "Reading", { place: "practice", look: "karuta", session: ["/reading/texts/:id"] }),
     entry("/browse", "Library", { place: "library" }),
+    entry("/placement", "Placement", { look: "karuta" }),
   ],
-  routes: ["/reading", "/reading/texts/:id", "/browse"].map((path) => ({ path, component: Where })),
+  routes: [
+    ...["/reading", "/reading/texts/:id", "/browse", "/placement"].map((path) => ({ path, component: Where })),
+    { path: "/level/:level", component: Where, look: "karuta" },
+  ],
   widgets: [
     { slot: "home", component: Game },
     { slot: "home-beside", component: () => <p>next up</p> },
@@ -124,6 +128,32 @@ describe("Today as the karuta table", () => {
     const { container } = open("/browse", { state: "out" }, [entry("/browse", "Library", { place: "library", look: "karuta" })]);
     expect(container.querySelector(".karuta")).toBeTruthy();
     expect(rail()).toBeNull();
+  });
+
+  it.each(["/placement", "/level/n4"])("keeps the karuta frame and Cards on the rail at %s, which is reached from Cards", (path) => {
+    const { container } = open(path);
+    expect(screen.getByText(`at ${path}`)).toBeTruthy();
+    expect(container.querySelector(".karuta")).toBeTruthy();
+    expect(within(rail()!).getAllByRole("link").map((a) => a.getAttribute("aria-current"))).toEqual([null, null, null, "page"]);
+  });
+
+  it("goes from Cards to Placement without the doors, and shuts them on the way to Read", async () => {
+    const { container } = open("/placement");
+    const goTo = (name: string) => act(async () => void fireEvent.click(within(rail()!).getByRole("link", { name })));
+    await goTo("Cards");
+    expect(screen.getByText("at /browse")).toBeTruthy();
+    expect(container.querySelector(".doors[data-shut]")).toBeNull();
+    cleanup();
+    const again = open("/placement").container;
+    await goTo("Read");
+    expect(again.querySelector(".doors[data-shut]")).toBeTruthy();
+  });
+
+  it("leaves the level to Placement, which has its own buttons for it", () => {
+    history.replaceState(null, "", "/placement?level=n4");
+    open("/placement?level=n4");
+    expect(screen.queryByRole("navigation", { name: "Level filter" })).toBeNull();
+    history.replaceState(null, "", "/");
   });
 
   it("goes to a place that has not moved yet in the old frame", async () => {

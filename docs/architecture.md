@@ -60,10 +60,10 @@ Each external service has an adapter package with an interface and a fake: `nlp`
 | `learn` | Learner | Choosing a batch (asks `learning-path`), the lesson, the quiz that must be answered fully correctly, enqueuing and showing the Batch Text ([batch-text.md](batch-text.md)) |
 | `reviews` | Learner | Review session, Wrap-Up, Ghosts |
 | `cram` | Learner | Choosing Grammar Points and practising without changing Mastery |
-| `placement` | Learner | The per-level Grammar Point ledger that makes points Known |
+| `placement` | Learner | The shelf of cards per level whose chosen Grammar Points become Known |
 | `browse` | Learner | Cards: the box of Grammar Points per level, their pages, search |
 | `reading` | Learner | The reading session, Unread texts, the Learner's past Batch Texts per level, tappable grammar and Lookups, Practice Texts and their Generate screen ([batch-text.md](batch-text.md)) |
-| `dashboard` | Learner | Due counts, Unread texts and Mastery by level |
+| `dashboard` | Learner | Unread texts, the next Learn batch and the way up from N5 to N1 |
 | `account` | Learner | Sign-up, verify, login, reset, sessions, account deletion and settings screens (the data lives in `learner`; [accounts.md](accounts.md)) |
 | `import` | Admin | Scheduled fetch and parse of JMdict, KANJIDIC2, Tatoeba and yomitan-jlpt-vocab into snapshots, one-time parse of the Tanos kanji lists ([jlpt-levels.md](jlpt-levels.md)), Import Run reports, derived-link rebuilds. One-time parse of hanabira and Tanos grammar, and Matcher Rule runs ([grammar-points.md](grammar-points.md)). Mapping, retirement and override rules are in core `applySnapshot()` |
 | `content-generation` | Admin | Generation Requests and Runs: Examples, answer data, Japanese Explanations, Grammar Point drafts, merge proposals, Reading Passages, Batch Texts, Practice Texts ([content-approval.md](content-approval.md)) |
