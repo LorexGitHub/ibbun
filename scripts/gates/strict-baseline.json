@@ -8,10 +8,7 @@
     "comment-not-why": 1
   },
   "assets": {
-    "comment-count": 2,
-    "comment-jsdoc": 1,
-    "comment-not-why": 42,
-    "comment-reference": 1
+    "comment-not-why": 9
   },
   "e2e": {
     "comment-not-why": 3

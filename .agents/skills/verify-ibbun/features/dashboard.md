@@ -16,7 +16,7 @@ What waits next on Today at `/`, and the way up from N5 to N1 at `/level/n5` to 
 ## How to get to it (user POV)
 
 - Log in, then open `http://localhost:5173/`.
-- For the way up, choose **Cards** in the rail, then **Your way up**. Or pick a level in "Where to?" and choose its level page, or open `http://localhost:5173/level/n5`.
+- For the way up, choose **Cards** in the rail, then **Your way up**. Or open `http://localhost:5173/level/n5`.
 - Logged out, `/` shows the shell's welcome instead (see `shell.md`).
 
 ## Driving it with Playwright

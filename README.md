@@ -9,12 +9,19 @@
 </p>
 
 <p align="center">
-  <a href="assets/demo.mp4"><img src="assets/demo.gif" width="100%" alt="ibbun in 40 seconds: a learner meets a word in a real sentence on day 1, types it from memory on day 3, keeps a 15-day streak, and reads the sentence on their own"></a>
+  <a href="assets/demo.mp4"><img src="assets/demo.gif" width="100%" alt="ibbun in 46 seconds: a box of karuta cards opens, a learner grabs the card missing from a sentence, turns over a new card, reads a story and looks a word up in it, browses the cards from N5 to N1, and changes the look"></a>
 </p>
 
-ibbun teaches JLPT grammar and texts: Grammar Points through real example sentences on a spaced-repetition schedule, then a whole text after every batch that uses them. The texts grow longer as you progress and tell a continuing story. The suggested order is only a guide, so you can start any Grammar Point whenever you like.
+ibbun teaches JLPT grammar like a game of [karuta](https://en.wikipedia.org/wiki/Karuta). Every grammar point is a card:
 
-ibbun is a side project and a working showcase, still under construction. [docs/screens.md](docs/screens.md) lists what each screen does and which ones are still being redesigned.
+- **Learn** turns over new cards, five at a time, each with real sentences, then a short quiz.
+- **Reviews** lay cards on the mat. Grab the one missing from the sentence. Later you type it. Spaced repetition brings each card back shortly before you'd forget it.
+- **Read** gives you short stories written with the grammar you just learned. Tap a word to look it up.
+- **Cards** holds every grammar point from N5 to N1. Start at any level, and mark what you already know.
+
+You can try the whole app from the front page without an account. It comes in four looks, light and dark.
+
+ibbun is a side project and a working showcase, still under construction. [docs/screens.md](docs/screens.md) lists what each screen does.
 
 ## Run it
 
@@ -51,5 +58,10 @@ slices/     one folder per feature: learn, reviews, cram, ...
 - [Glossary](CONTEXT.md): what a Study Item, Example or Active Level means here
 - [Decisions](docs/adr/): the ADRs
 - [Build plan](docs/build-plan.md) and [licensing](docs/licensing.md)
+- [How the video is made](assets/showcase/demo/README.md)
 
 Most of ibbun is built by AI agents, one issue per slice. Agents start with [CLAUDE.md](CLAUDE.md).
+
+## Credits
+
+The grammar cards and example sentences in the video are from [hanabira.org](https://hanabira.org) (CC BY 4.0), and the word meaning is from [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html) by the EDRDG (CC BY-SA 4.0). The app's Credits page lists every source.

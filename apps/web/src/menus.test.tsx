@@ -93,8 +93,7 @@ const openCommandMenu = (who: Who, onOpenChange = (_open: boolean) => {}) =>
     </MemoryRouter>,
   );
 const address = () => screen.getByTestId("address").textContent;
-const checked = (name: string) => screen.getByRole("radio", { name }).getAttribute("aria-checked");
-const pick = async (role: "radio" | "option", name: string | RegExp) => act(async () => fireEvent.click(screen.getByRole(role, { name })));
+const pick = async (name: RegExp) => act(async () => fireEvent.click(screen.getByRole("option", { name })));
 
 describe("the Where to? field", () => {
   it("opens the command menu and names its key", () => {
@@ -107,55 +106,16 @@ describe("the Where to? field", () => {
   });
 });
 
-describe("the command menu's levels", () => {
-  it("starts on All, with the five levels beside the doors", () => {
-    openCommandMenu(as("learner"));
-    const levels = screen.getByRole("radiogroup", { name: "Level" });
-    expect(levels.textContent).toBe("All五N5四N4三N3二N2一N1");
-    expect(checked("All")).toBe("true");
-    expect(checked("N3")).toBe("false");
-    expect(screen.queryByRole("option", { name: /level page/ })).toBeNull();
-  });
-
-  it("opens a door for the chosen level", async () => {
-    openCommandMenu(as("learner"));
-    await pick("radio", "N3");
-    expect(checked("N3")).toBe("true");
-    expect(checked("All")).toBe("false");
-    expect(checked("N4")).toBe("false");
-    await pick("option", /Reviews/);
-    expect(address()).toBe("/reviews?level=n3");
-  });
-
-  it("links the chosen level to its page, and goes back to every level on All", async () => {
-    openCommandMenu(as("learner"));
-    await pick("radio", "N2");
-    await pick("radio", "All");
-    expect(checked("All")).toBe("true");
-    expect(screen.queryByRole("option", { name: /level page/ })).toBeNull();
-    await pick("radio", "N2");
-    await pick("option", /N2 level page/);
-    expect(address()).toBe("/level/n2");
-  });
-
-  it("forgets the level once the menu closes", async () => {
+describe("the command menu", () => {
+  it("opens the picked place and closes", async () => {
     const close = vi.fn();
     openCommandMenu(as("learner"), close);
-    await pick("radio", "N1");
-    await pick("option", /Library/);
-    expect(close).toHaveBeenCalledWith(false);
-    expect(address()).toBe("/browse");
-    expect(checked("All")).toBe("true");
-  });
-
-  it("offers a visitor no levels, since a level page needs an account", () => {
-    openCommandMenu({ state: "out" });
     expect(screen.queryByRole("radiogroup")).toBeNull();
-    expect(screen.getByRole("option", { name: /Reviews/ })).toBeTruthy();
+    await pick(/Reviews/);
+    expect(address()).toBe("/reviews");
+    expect(close).toHaveBeenCalledWith(false);
   });
-});
 
-describe("the command menu", () => {
   it("opens on Ctrl K anywhere and on / unless the Learner is typing", () => {
     const open = vi.fn();
     render(<Keyed onOpen={open} />);
