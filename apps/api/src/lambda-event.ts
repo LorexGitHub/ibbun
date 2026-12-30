@@ -14,7 +14,7 @@ const Http = z.strictObject({
 const RequestContext = z.strictObject({
   accountId: text,
   apiId: text,
-  authentication: z.null(),
+  authentication: z.null().default(null),
   authorizer: z.looseObject({}).default({}),
   domainName: z.string().min(1).max(256),
   domainPrefix: text,
