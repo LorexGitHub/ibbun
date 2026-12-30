@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { useLearnerDb } from "./db.testing.ts";
 import { addLearner, createLearners } from "./learners.ts";
 import { verifyPassword } from "./password.ts";
-import { grantSupervisor, seedAccounts } from "./seed.ts";
+import { createAccount, grantSupervisor, seedAccounts } from "./seed.ts";
 import * as t from "../db/learner-tables.ts";
 import { eq } from "drizzle-orm";
 
@@ -78,5 +78,28 @@ describe("grantSupervisor", () => {
   it("refuses an email without an account", async () => {
     const learners = createLearners(pg.db, () => undefined);
     await expect(grantSupervisor(learners, "nobody@example.test")).rejects.toThrow("no account for nobody@example.test");
+  });
+});
+
+describe("createAccount", () => {
+  it("adds a verified Learner whose password is the one it returns", async () => {
+    const learners = createLearners(pg.db, () => undefined);
+    const password = await createAccount(pg.db, learners, "New.Friend@example.test");
+    expect(password.length).toBeGreaterThanOrEqual(20);
+    const [row] = await pg.db.select().from(t.learners).where(eq(t.learners.email, "new.friend@example.test"));
+    expect(row).toMatchObject({ role: "learner", emailVerified: true, isAnonymous: false });
+    expect(await verifyPassword({ hash: (await passwordOf("new.friend@example.test"))!, password })).toBe(true);
+  });
+
+  it("gives every account another password, and refuses an email that has one", async () => {
+    const learners = createLearners(pg.db, () => undefined);
+    const first = await createAccount(pg.db, learners, "one@example.test");
+    expect(await createAccount(pg.db, learners, "two@example.test")).not.toBe(first);
+    await expect(createAccount(pg.db, learners, "ONE@example.test")).rejects.toThrow("one@example.test already has an account");
+    expect(await verifyPassword({ hash: (await passwordOf("one@example.test"))!, password: first })).toBe(true);
+  });
+
+  it("refuses something that is not an email", async () => {
+    await expect(createAccount(pg.db, createLearners(pg.db, () => undefined), "not an email")).rejects.toThrow();
   });
 });

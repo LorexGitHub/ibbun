@@ -30,7 +30,6 @@ const TryShowcase = ({ enter }: { enter: () => void }) => {
       <Button disabled={busy} onClick={() => void tryIt()}>
         Try Showcase
       </Button>
-      {busy && <p role="status">Just 10 seconds. The showcase database is loading...</p>}
       <Notice outcome={outcome} />
     </div>
   );
@@ -91,14 +90,14 @@ export const Login = ({ enter, stir }: ScreenProps) => {
       {params.get("verified") && <p role="status" className="notice">Email verified. You can log in now.</p>}
       {params.get("reset") && <p role="status" className="notice">Password changed. Log in with the new one.</p>}
       <h1>Log in</h1>
-      <Form submit="Log in" onSubmit={submit} disabled={showcase()}>
-        <Field label="Email" type="email" autoComplete="email" required {...email} {...locked()} />
-        <Field label="Password" type="password" autoComplete="current-password" required {...password} {...locked()} />
+      <Form submit="Log in" onSubmit={submit}>
+        <Field label="Email" type="email" autoComplete="email" required {...email} />
+        <Field label="Password" type="password" autoComplete="current-password" required {...password} />
         <Notice outcome={outcome} />
       </Form>
       <div className="account-links">
         <Link to="/signup">Sign up</Link>
-        <Link to="/forgot-password">Forgot your password?</Link>
+        {!showcase() && <Link to="/forgot-password">Forgot your password?</Link>}
         {!showcase() && <TryWholeApp />}
       </div>
     </>
