@@ -59,14 +59,15 @@ export const exampleDraft = async (a: Authoring, example: Row<"example">, answer
 export const draftsOfRun = async (a: Authoring, texts: Texts, requestKind: string, runId: string): Promise<Draft[]> => {
   const kind = RUBRIC_KIND[requestKind];
   if (!kind) throw new Error(`no rubric for Generation Request kind "${requestKind}"`);
+  if (kind === "grammar-fields") return grammarFieldsDrafts(a, runId);
+  if (kind === "batch-text") return batchTextDrafts(a, texts, runId);
+  if (kind === "practice-text") return practiceTextDrafts(a, texts, runId);
+  // why: this reads the whole provenance table, which costs real money on DSQL, so the texts above must not reach it
   const ids = await provenanceOfRun(a, runId);
   if (kind === "example") {
     const examples = await inEachProvenance(ids, (provenanceId) => a.rows("example", { provenanceId, approval: "draft" }));
     return Promise.all(examples.map((example) => exampleDraft(a, example)));
   }
-  if (kind === "grammar-fields") return grammarFieldsDrafts(a, runId);
-  if (kind === "batch-text") return batchTextDrafts(a, texts, runId);
-  if (kind === "practice-text") return practiceTextDrafts(a, texts, runId);
   const explanations = await inEachProvenance(ids, (provenanceId) => a.rows("japaneseExplanation", { provenanceId, approval: "draft" }));
   return explanations.map((explanation) => {
     const primary = rec("japaneseExplanation", explanation.id);

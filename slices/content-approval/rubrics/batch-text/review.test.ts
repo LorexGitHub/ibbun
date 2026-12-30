@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
 import { ContentGenerate, ContentReview } from "@ibbun/content-graph/jobs";
 import { createFakeJobs, handler } from "@ibbun/jobs";
@@ -97,6 +97,18 @@ describe("the Batch Text rubric", () => {
     expect(rubric.version).toBe("batch-text/v1");
     expect(rubric.criteria).toEqual(["conjugation", "grammar-meaning", "logic"]);
     expect(rubric.template).toContain("never rewrite");
+  });
+});
+
+describe("what a Batch Text's review reads", () => {
+  it("never the whole provenance table, which holds a row for every dictionary entry", async () => {
+    const w = await world();
+    const pick = vi.spyOn(w.a, "pick");
+    const rows = vi.spyOn(w.a, "rows");
+    await review(w);
+    expect(state(w).status).toBe("done");
+    const whole = [...pick.mock.calls.map(([table, , where]) => ({ table, where })), ...rows.mock.calls.map(([table, where]) => ({ table, where }))];
+    expect(whole.filter(({ where }) => !where || Object.keys(where).length === 0)).toEqual([]);
   });
 });
 

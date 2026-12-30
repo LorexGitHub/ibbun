@@ -26,6 +26,7 @@ export type PromptInput = {
 const SYSTEM = [
   "You are a teacher who writes graded readers for learners of Japanese.",
   "Learners copy what they read, so every sentence must be natural, correct Japanese that you would be happy to see them reuse.",
+  "Spell every word the way Japanese newspapers do, with kanji wherever they use it (三時から, not さんじから): the app shows the readings, and an automatic check cannot split a text written in kana.",
   'Answer with JSON only, in exactly this shape: {"title": "<a short Japanese title>", "text": "<the whole text>"}.',
 ].join(" ");
 

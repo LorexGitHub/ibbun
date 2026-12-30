@@ -180,6 +180,7 @@ describe("buildPrompt", () => {
     expect(system).toContain('{"title"');
     expect(system).toContain("graded readers");
     expect(system).toContain("copy what they read");
+    expect(system).toContain("with kanji");
   });
 
   it("asks for two named characters, time order and want, problem, solution", () => {

@@ -100,7 +100,7 @@ describe("batch-text.generate", () => {
 
     const request = await t.request();
     const [run] = await t.auth.rows("generationRun", { requestId: request.id });
-    expect(run).toMatchObject({ model: expect.any(String), promptTemplateVersion: "batch-text/1" });
+    expect(run).toMatchObject({ model: expect.any(String), promptTemplateVersion: "batch-text/2" });
     expect(run!.tokens).toBeGreaterThan(0);
     expect(run!.cost).toBeGreaterThanOrEqual(0);
     const [draft] = await t.auth.rows("readingPassage", { id: request.targetId });

@@ -11,7 +11,7 @@ import { pointsOf } from "./points-of.ts";
 import { BatchTextOutput, buildFixPrompt, buildPrompt, pickGenre, pickSetting, seededRng, type BuiltPrompt, type Genre, type PromptInput } from "./prompt/index.ts";
 import { sentencesOf } from "./sentences.ts";
 
-export const TEMPLATE_VERSION = "batch-text/1";
+export const TEMPLATE_VERSION = "batch-text/2";
 
 type Recorded = { texts: Texts; now: () => Date; request: GenerationRequest; context: BatchContext; episode: number; genre: Genre };
 
