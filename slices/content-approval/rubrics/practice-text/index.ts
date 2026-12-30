@@ -31,7 +31,7 @@ export const checkPracticeText = async (a: Authoring, nlp: Nlp, progress: Progre
   const known = new Set<string>(await progress.known(draft.record.learnerId));
   const questions = draft.passage.form === "dialogue" ? questionFailures(draft.passage.comprehensionQuestions) : [];
   const failures = [
-    ...checkWithinReach(sentences, [], draft.record.level, known),
+    ...checkWithinReach(sentences, draft.weakest ? draft.weakest : [], draft.record.level, known),
     ...(draft.weakest ? checkHalfUsed(sentences, draft.weakest) : []),
     ...(draft.length ? checkTextLength(sentences, draft.length) : []),
     ...questions,

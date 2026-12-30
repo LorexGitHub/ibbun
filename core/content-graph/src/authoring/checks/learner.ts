@@ -1,5 +1,5 @@
 import { checkBlindSpots, type BlindSpot } from "./blind-spots.ts";
-import { matchRule, type MatcherRule } from "./matcher.ts";
+import { matchRule, ownTokens, type MatcherRule } from "./matcher.ts";
 import { contentTokens, fail, withinLevel, type CheckedSentence, type Failure, type Level } from "./types.ts";
 
 export type TextItem = { type: "grammar_point"; id: string; rule: MatcherRule; title?: string };
@@ -24,7 +24,10 @@ const wordReason = (level: Level, cap: Level): string =>
 
 export const checkWithinReach = (sentences: readonly CheckedSentence[], exempt: readonly TextItem[], cap: Level, known: KnownSet): Failure[] => {
   const skip = new Set(exempt.map((item) => item.id));
-  const words = sentences.flatMap((s) => contentTokens(s.tokens).flatMap((t) => (t.word ? [{ ...t.word, name: t.surface }] : [])));
+  const words = sentences.flatMap((s) => {
+    const own = new Set(exempt.flatMap((item) => ownTokens(item.rule, s.tokens)));
+    return contentTokens(s.tokens).flatMap((t) => (t.word && !own.has(t) ? [{ ...t.word, name: t.surface }] : []));
+  });
   const grammar = sentences.flatMap((s) => s.grammar.map((g) => ({ ...g, name: g.id })));
   const unique = (items: readonly { id: string; level: Level; name: string }[]) => [...new Map(items.map((item) => [item.id, item])).values()];
   return [
@@ -63,7 +66,7 @@ export type BatchTextInput = {
 
 export const checkBatchText = (input: BatchTextInput): Failure[] => [
   ...checkBatchItemsAppear(input.sentences, input.batch, input.known),
-  ...checkWithinReach(input.sentences, input.batch, input.level, input.known),
+  ...checkWithinReach(input.sentences, [...input.batch, ...input.earlier], input.level, input.known),
   ...checkBlindSpots(input.sentences, input.blindSpots, input.known, input.batch),
   ...checkHalfUsed(input.sentences, input.earlier),
   ...checkTextLength(input.sentences, input.length),
@@ -78,7 +81,7 @@ export type PracticeTextInput = {
 };
 
 export const checkPracticeText = (input: PracticeTextInput): Failure[] => [
-  ...checkWithinReach(input.sentences, [], input.level, input.known),
+  ...checkWithinReach(input.sentences, input.weakest, input.level, input.known),
   ...checkHalfUsed(input.sentences, input.weakest),
   ...checkTextLength(input.sentences, input.length),
 ];

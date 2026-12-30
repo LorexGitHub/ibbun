@@ -2,7 +2,7 @@ import type { JlptLevel } from "@ibbun/shared";
 
 export type EditorialLevel = { readonly jmdict: string; readonly word: string; readonly level: JlptLevel; readonly why: string };
 
-export const VERSION = "2";
+export const VERSION = "3";
 
 const NOT_IN_N5 = "taught in the first lessons of every N5 course; the JLPT lists leave set phrases out of N5";
 const LEMMA = "Sudachi lemmatises the N5 form to this entry";
@@ -115,4 +115,9 @@ export const EDITORIAL_LEVELS: readonly EditorialLevel[] = [
   { jmdict: "1012070", word: "まあまあ", level: "N4", why: "the lists rate it N2; everyday reply" },
   { jmdict: "1611610", word: "間違う (まちがう)", level: "N4", why: "the lists rate it N1; 間違える is N4; the lists level it too high" },
   { jmdict: "1256170", word: "健康 (けんこう)", level: "N4", why: "the lists rate it N3; N4 everyday vocabulary" },
+  { jmdict: "2842661", word: "お店 (おみせ)", level: "N5", why: "the lists have no level for it; 店 is N5; お店 is the everyday polite form" },
+  { jmdict: "1188770", word: "何時 (なんじ)", level: "N5", why: "the lists have no level for it; asking the time is taught in the first N5 lessons" },
+  { jmdict: "1198560", word: "会社員 (かいしゃいん)", level: "N5", why: "the lists have no level for it; 会社 is N5; taught with jobs in the first N5 lessons" },
+  { jmdict: "1175150", word: "駅員 (えきいん)", level: "N4", why: "the lists have no level for it; 駅 is N5 and 店員 is N4" },
+  { jmdict: "1347190", word: "商店街 (しょうてんがい)", level: "N3", why: "the lists have no level for it; everyday word for a street of shops" },
 ];

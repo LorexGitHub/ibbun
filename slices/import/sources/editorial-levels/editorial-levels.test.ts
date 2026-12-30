@@ -41,8 +41,8 @@ describe("applyEditorialLevels", () => {
     for (const e of EDITORIAL_LEVELS) expect(e.why.length).toBeGreaterThan(0);
   });
 
-  it("only corrects Words to N5 or N4, the levels whose texts they fail", () => {
-    for (const e of EDITORIAL_LEVELS) expect(["N5", "N4"], e.word).toContain(e.level);
+  it("only corrects Words to N5, N4 or N3: everyday words", () => {
+    for (const e of EDITORIAL_LEVELS) expect(["N5", "N4", "N3"], e.word).toContain(e.level);
   });
 
   it.each([
@@ -51,6 +51,10 @@ describe("applyEditorialLevels", () => {
     ["いけない", "1000730", "N5"],
     ["ただいま", "1538960", "N5"],
     ["かもしれない", "1420490", "N4"],
+    ["お店", "2842661", "N5"],
+    ["何時 (なんじ)", "1188770", "N5"],
+    ["駅員", "1175150", "N4"],
+    ["商店街", "1347190", "N3"],
   ])("levels %s (JMdict %s) at %s", (_word, jmdict, level) => {
     expect(EDITORIAL_LEVELS.find((e) => e.jmdict === jmdict)?.level).toBe(level);
   });
