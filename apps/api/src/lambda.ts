@@ -7,8 +7,8 @@ import { parseApiConfig } from "./config.ts";
 import { FunctionUrlEvent } from "./lambda-event.ts";
 import { ssmParameters, withSecrets } from "./secrets.ts";
 
-// why: runs once per cold start, so secrets are read from SSM here and never per request.
-const env = await withSecrets(process.env, ssmParameters(new SSMClient({})));
+// why: runs once per cold start, so secrets are read from SSM here and never per request; slices read process.env themselves, so they go there
+const env = Object.assign(process.env, await withSecrets(process.env, ssmParameters(new SSMClient({}))));
 const config = parseApiConfig(env);
 // why: one or two connections per Lambda keep Aurora under its connection limit.
 const api = await createApi(config, env, { poolSize: 2 });
