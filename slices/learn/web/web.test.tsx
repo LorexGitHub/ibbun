@@ -104,6 +104,7 @@ const writing: StoryStart = { status: "writing", cards: [storyCard(2, "を"), st
 const apiOf = (over: Partial<LearnApi> = {}): LearnApi => ({
   state: vi.fn(async () => state()),
   batch: vi.fn(async () => twoItems),
+  start: vi.fn(async () => undefined),
   now: vi.fn(async () => twoItems),
   saveLevels: vi.fn(async () => state()),
   skip: vi.fn(async () => undefined),
@@ -445,6 +446,22 @@ describe("the grammar lesson", () => {
     press("Mark as Known");
     expect((await screen.findByRole("alert")).textContent).toBe("try again");
     await onCard(1, 2);
+  });
+});
+
+describe("starting a lesson", () => {
+  it("tells the API, so the story can be written while the Learner studies", async () => {
+    const api = await open();
+    expect(api.start).not.toHaveBeenCalled();
+    await lessons();
+    expect(api.start).toHaveBeenCalledOnce();
+  });
+
+  it("goes on when that fails", async () => {
+    await open(apiOf({ start: vi.fn(async () => Promise.reject(new Error("down"))) }));
+    await lessons();
+    await onCard(1, 2);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

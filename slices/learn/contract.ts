@@ -13,6 +13,9 @@ export const LevelChange = z.strictObject({ levels: z.array(Level).max(LEVELS.le
 
 export const LevelQuery = z.strictObject({ level: JlptLevel.optional() });
 
+export const StartRequest = z.strictObject({ level: JlptLevel.optional() });
+export type StartRequest = z.infer<typeof StartRequest>;
+
 export const NextText = z.strictObject({ done: z.number().int().nonnegative(), every: z.literal([3, 5]) });
 export type NextText = z.infer<typeof NextText>;
 

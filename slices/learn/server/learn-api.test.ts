@@ -287,7 +287,7 @@ describe("the Batch Text cadence", () => {
     const { items } = await t.batch();
     for (const item of items.slice(0, known)) await t.send("POST", "/skip", { studyItemId: item.lesson.studyItemId });
     const answers = items.slice(known).map((i) => correct(i.prompt));
-    return { ids: answers.map((a) => a.studyItemId), answers, story: await complete(answers) };
+    return { ids: answers.map((a) => a.studyItemId).sort(), answers, story: await complete(answers) };
   };
   const queued = async () => {
     const seen: { level: string; itemIds: string[] }[] = [];
@@ -400,6 +400,67 @@ describe("the Batch Text cadence", () => {
     expect((await learn()).story.status).toBe("writing");
   });
 
+  describe("starting a lesson", () => {
+    const start = async (body: unknown = {}) => t.send("POST", "/start", body);
+
+    it("asks for the story of the batch that will earn one, and does not ask again when it is learned", async () => {
+      await waiting(2, 2);
+      expect((await start()).status).toBe(200);
+      const early = await queued();
+      expect(early).toHaveLength(2);
+      expect((await t.state()).nextText.done).toBe(2);
+      for (const [i, { itemIds }] of early.entries())
+        await t.texts.record({ kind: "batch", learnerId: t.learner, passageId: `00000000-0000-4000-8000-00000000010${i}`, at: NOW.toISOString(), level: "N5", episode: i + 1, studyItemIds: itemIds.map((id) => parsed(StudyItemId, id)), episodeSummary: "", cast: [] });
+
+      expect((await learn()).story).toMatchObject({ status: "writing", cards: early[0]!.itemIds.map((studyItemId) => ({ studyItemId })) });
+      expect(await queued()).toEqual([]);
+      expect((await t.state()).nextText.done).toBe(0);
+    });
+
+    it("asks for the same stories whatever order the cards were answered in", async () => {
+      await waiting(2, 2);
+      await start();
+      const early = await queued();
+      const { items } = await t.batch();
+      await complete(items.map((i) => correct(i.prompt)).reverse());
+      expect(await queued()).toEqual(early);
+    });
+
+    it("still hands over a story started early when it was the last one the 24 h limit allows", async () => {
+      await recordTexts(BATCH_TEXT_LIMIT_24H - 1);
+      await waiting(1, 1);
+      await start();
+      const [early] = await queued();
+      await t.texts.record({ kind: "batch", learnerId: t.learner, passageId: "00000000-0000-4000-8000-000000000101", at: NOW.toISOString(), level: "N5", episode: 9, studyItemIds: early!.itemIds.map((id) => parsed(StudyItemId, id)), episodeSummary: "", cast: [] });
+      await start();
+      expect(await queued()).toEqual([]);
+      expect((await learn()).story.status).toBe("writing");
+    });
+
+    it("asks for nothing when the batch earns no story yet, or the limit is reached", async () => {
+      await waiting(1);
+      await start();
+      expect(t.jobs.pending()).toEqual([]);
+      await waiting(1, 1);
+      await recordTexts(BATCH_TEXT_LIMIT_24H);
+      await start();
+      expect(t.jobs.pending()).toEqual([]);
+    });
+
+    it("starts the lesson even when the queue is down", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      vi.spyOn(t.jobs, "enqueue").mockRejectedValue(new Error("no queue"));
+      await waiting(1, 1);
+      expect((await start()).status).toBe(200);
+      expect(log).toHaveBeenCalledOnce();
+    });
+
+    it("refuses a body that is not a start", async () => {
+      expect((await start({ ids: [] })).status).toBe(400);
+      expect((await start({ level: "N9" })).status).toBe(400);
+    });
+  });
+
   describe("on the showcase", () => {
     afterEach(() => vi.unstubAllEnvs());
     const showcase = async (stories: string | undefined, guest: boolean) => {
@@ -407,6 +468,9 @@ describe("the Batch Text cadence", () => {
       vi.stubEnv("SHOWCASE_STORIES", stories);
       t = await setup(undefined, { guest });
       await waiting(1, 1);
+      await t.send("POST", "/start", {});
+      if (!(guest === false && stories === "1")) expect(t.jobs.pending()).toEqual([]);
+      else await queued();
       return { stories: (await t.state()).stories, story: (await learn()).story.status, waiting: (await t.state()).nextText.done, asked: t.jobs.pending().length };
     };
 

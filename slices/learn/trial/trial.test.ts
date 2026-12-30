@@ -24,7 +24,7 @@ describe("the learn slice in a trial", () => {
       const { items } = parsed(Batch, await (await api.request("/batch")).json());
       const answers = items.map(({ prompt }) => ({ studyItemId: prompt.studyItemId, exampleId: prompt.exampleId, facets: [{ facet: "cloze", input: prompt.sentence.target, attempts: [] }] }));
       const { story } = parsed(CompleteResponse, await (await api.request("/complete", send("POST", { answers }))).json());
-      return { ids: items.map((i) => i.prompt.studyItemId), story };
+      return { ids: items.map((i) => i.prompt.studyItemId).sort(), story };
     };
     const [first, second, third] = [await learn(), await learn(), await learn()];
     expect([first.story, second.story]).toEqual([{ status: "counting" }, { status: "counting" }]);

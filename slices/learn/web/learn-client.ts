@@ -24,6 +24,7 @@ const send = (method: string, path: string, body: unknown) =>
 export type LearnApi = {
   state: () => Promise<State>;
   batch: (level?: JlptLevel) => Promise<Batch>;
+  start: (level?: JlptLevel) => Promise<void>;
   now: (studyItemId: string) => Promise<Batch>;
   saveLevels: (levels: Level[]) => Promise<State>;
   skip: (studyItemId: string, now?: boolean) => Promise<void>;
@@ -36,6 +37,7 @@ export type LearnApi = {
 export const learnApi: LearnApi = {
   state: async () => parsed(State, await call("/state")),
   batch: async (level) => parsed(Batch, await call(`/batch${levelQuery(level)}`)),
+  start: async (level) => void (await send("POST", "/start", { level })),
   now: async (studyItemId) => parsed(Batch, await call(`/now/${encodeURIComponent(studyItemId)}`)),
   saveLevels: async (levels) => parsed(State, await send("PUT", "/levels", { levels })),
   skip: async (studyItemId, now) => void (await send("POST", "/skip", { studyItemId, now })),

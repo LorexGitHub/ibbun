@@ -53,13 +53,23 @@ const NothingToTeach = () => (
   </TableScreen>
 );
 
+const useStart = (api: LearnApi, level: ReturnType<typeof useLevelFilter>) => {
+  const [started, setStarted] = useState(false);
+  const start = ({ items }: Batch) => {
+    setStarted(items.length > 0);
+    // why: the end of the quiz asks for the story again, so a failure here costs nothing
+    if (items.length > 0) void api.start(level).catch(() => undefined);
+  };
+  return { started, start };
+};
+
 export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: LearnApi; nowId?: string | null }) => {
   const [now, setNow] = useState(nowId);
   const [loaded, setLoaded] = useState<{ state: State; batch: Batch } | null>(null);
   const [ended, setEnded] = useState<{ tally: Tally; story: StoryStart } | null>(null);
-  const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const level = useLevelFilter();
+  const { started, start } = useStart(api, level);
   const { begin } = useHome();
   const studying = now !== null || ended !== null || started;
   useLayoutEffect(() => begin(studying ? SESSION : PLACE), [begin, studying]);
@@ -78,7 +88,7 @@ export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: Le
   };
   const keepGoing = (batch: Batch) => {
     setEnded(null);
-    setStarted(batch.items.length > 0);
+    start(batch);
   };
 
   if (now) return <LearnNow id={now} api={api} onFinished={finished} />;
@@ -86,5 +96,5 @@ export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: Le
   if (ended) return <Ending tally={ended.tally} story={ended.story} loaded={loaded} api={api} onMore={keepGoing} />;
   if (!loaded) return <Waiting />;
   if (started) return <Session batch={loaded.batch} api={api} now={false} onFinished={finished} />;
-  return <StartPage state={loaded.state} batch={loaded.batch} filter={level} onLevels={(l) => void saveLevels(l)} onStart={() => setStarted(true)} />;
+  return <StartPage state={loaded.state} batch={loaded.batch} filter={level} onLevels={(l) => void saveLevels(l)} onStart={() => start(loaded.batch)} />;
 };
