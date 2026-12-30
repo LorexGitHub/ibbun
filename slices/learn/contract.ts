@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { JLPT_LEVELS, JlptLevel, StudyItemId } from "@ibbun/shared";
+import { JLPT_LEVELS, JlptLevel, Stories, StudyItemId } from "@ibbun/shared";
 
 export const LEVELS = [...JLPT_LEVELS, "unlevelled"] as const;
 export const Level = z.enum(LEVELS);
@@ -20,6 +20,7 @@ export const State = z.strictObject({
   activeLevels: z.array(Level).max(LEVELS.length),
   batchSize: z.number().int().min(1).max(BATCH_MAX),
   nextText: NextText,
+  stories: Stories,
 });
 export type State = z.infer<typeof State>;
 

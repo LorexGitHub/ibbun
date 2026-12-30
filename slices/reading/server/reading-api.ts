@@ -3,7 +3,7 @@ import type { createAuthGuards } from "@ibbun/auth";
 import { headword, type ContentGraph, type DictionaryWord, type GrammarPoint, type ReadingPassage } from "@ibbun/content-graph";
 import type { Learners } from "@ibbun/learner";
 import type { ClearedLevels, ComprehensionMarks, Lookups, Progress, Texts } from "@ibbun/progress";
-import { JlptLevel, type LearnerId, type StudyItemId } from "@ibbun/shared";
+import { JlptLevel, storiesFor, type LearnerId, type StudyItemId } from "@ibbun/shared";
 import { z } from "zod";
 import { LookupRequest, MarkRequest, type EpisodeLists, type GrammarLookup, type LookupView, type MetIn, type ReadResult, type TextView, type WordLookup } from "../contract.ts";
 import { facesOf, pointsIn } from "./cards.ts";
@@ -87,8 +87,9 @@ export const createReadingApi = (deps: ReadingDeps) => {
       if (!input.ok) return reject(c, input);
       const learnerId = c.get("learnerId");
       const { level } = input.data.query;
-      const [mine, unread] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId)]);
-      const body: EpisodeLists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), passageOf);
+      const [mine, unread, learner] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId), learners.get(learnerId)]);
+      const lists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), passageOf);
+      const body: EpisodeLists = { ...lists, stories: storiesFor(process.env.SHOWCASE, process.env.SHOWCASE_STORIES, learner?.guest !== false) };
       return c.json(body);
     })
 

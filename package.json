@@ -24,6 +24,7 @@
     "e2e": "pnpm gen && playwright test",
     "stack:build": "node scripts/infra/build.mjs",
     "stack:build:api": "node scripts/infra/build-function.mjs api",
+    "stack:build:worker": "node scripts/infra/build-function.mjs worker",
     "stack:deploy:web": "node scripts/infra/deploy-web.mjs"
   },
   "devDependencies": {

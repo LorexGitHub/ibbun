@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { JlptLevel, StudyItemId } from "@ibbun/shared";
+import { JlptLevel, Stories, StudyItemId } from "@ibbun/shared";
 
 export { JlptLevel };
 
@@ -22,6 +22,7 @@ export const EpisodeLists = z.strictObject({
   lead: Lead.nullable(),
   unread: z.array(LevelledEpisode),
   levels: z.array(z.strictObject({ level: TextLevel, episodes: z.array(Episode) })),
+  stories: Stories,
 });
 export type EpisodeLists = z.infer<typeof EpisodeLists>;
 

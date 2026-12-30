@@ -35,7 +35,7 @@ export const episodeLists = async (
   texts: BatchText[],
   unread: ReadonlySet<string>,
   passageOf: (id: string) => Promise<ReadingPassage | null>,
-): Promise<EpisodeLists> => {
+): Promise<Omit<EpisodeLists, "stories">> => {
   const ready = await readyTexts(texts, passageOf);
   const waiting = ready.filter(({ text }) => unread.has(text.id)).sort(oldestFirst);
   const [first] = waiting;

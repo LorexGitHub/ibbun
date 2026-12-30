@@ -70,7 +70,7 @@ const batchOf = (items: Batch["items"], over: Partial<Batch> = {}): Batch => ({
   ...over,
 });
 
-const state = (over: Partial<State> = {}): State => ({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 1, every: 3 }, ...over });
+const state = (over: Partial<State> = {}): State => ({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 1, every: 3 }, stories: "on", ...over });
 
 const gaItem = { lesson: lessonOf(gaIru, "がいる", { casualForms: ["がいるよ"], notes: "for living things", japaneseExplanation: "生き物がいる。" }), prompt: gaIru };
 const woItem = { lesson: lessonOf(woNomu, "を", { meaning: "marks the object", formation: ["N + を + V"] }), prompt: woNomu };
@@ -1077,13 +1077,19 @@ describe("Learn by keyboard", () => {
 });
 
 describe("showcase mode", () => {
-  afterEach(() => vi.unstubAllEnvs());
   const tally = { learned: 1, items: [] };
-  it("says Batch Texts are off on the wrap-up", () => {
-    vi.stubEnv("VITE_SHOWCASE", "1");
-    render(<TallyScreen tally={tally} />);
-    expect(screen.getByRole("status").textContent).toContain("in this showcase");
+  const next = { done: 1, every: 3 } as const;
+  it.each([
+    ["off", "in this showcase"],
+    ["account", "need an account"],
+  ] as const)("promises no story on the wrap-up when stories are %s", (stories, notice) => {
+    render(<TallyScreen tally={tally} next={next} stories={stories} />);
+    expect(screen.getByRole("status").textContent).toContain(notice);
     expect(screen.queryByText(/next story/i)).toBeNull();
+  });
+  it("counts toward the next story for somebody who gets them", () => {
+    render(<TallyScreen tally={tally} next={next} stories="on" />);
+    expect(screen.getByText("Next story: 1 / 3 batches")).toBeTruthy();
   });
   it("says nothing by default", () => {
     render(<TallyScreen tally={tally} />);

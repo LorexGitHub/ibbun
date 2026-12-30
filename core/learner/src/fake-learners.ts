@@ -21,12 +21,13 @@ export const createFakeLearners = (log: AuthLog = () => undefined): FakeLearners
 
   return {
     async add(input) {
-      const { email, role = "learner" } = parseOrThrow(NewLearnerInput, input);
+      const { email, role = "learner", guest = false } = parseOrThrow(NewLearnerInput, input);
       const learner: Learner = {
         id: parseOrThrow(LearnerId, randomUUID()),
         email: normalizeEmail(email),
         role,
         deactivated: false,
+        guest,
         createdAt: new Date(),
       };
       learners.set(learner.id, learner);

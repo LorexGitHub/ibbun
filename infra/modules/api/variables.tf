@@ -21,6 +21,19 @@ variable "database_cluster_arn" {
   type = string
 }
 
+variable "jobs_queue_arn" {
+  type = string
+}
+
+variable "jobs_queue_url" {
+  type = string
+}
+
+variable "stories" {
+  description = "Whether people with an account get Batch Texts. Guests never do."
+  type        = bool
+}
+
 variable "auth_secret_version" {
   description = "Bump to generate a new AUTH_SECRET."
   type        = number

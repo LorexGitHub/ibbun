@@ -69,6 +69,7 @@ resource "aws_iam_role_policy" "api" {
         Condition = { StringEquals = { "kms:ViaService" = "ssm.${data.aws_region.current.region}.amazonaws.com" } }
       },
       { Effect = "Allow", Action = ["dsql:DbConnect"], Resource = var.database_cluster_arn },
+      { Effect = "Allow", Action = ["sqs:SendMessage"], Resource = var.jobs_queue_arn },
     ]
   })
 }
@@ -95,6 +96,8 @@ resource "aws_lambda_function" "api" {
       MAIL_TRANSPORT      = "ses"
       MAIL_FROM           = "ibbun <no-reply@ibbun.example>"
       SHOWCASE            = "1"
+      SHOWCASE_STORIES    = var.stories ? "1" : "0"
+      JOBS_QUEUE_URL      = var.jobs_queue_url
     }
   }
 

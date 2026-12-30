@@ -4,7 +4,7 @@ import { patternOf } from "@ibbun/content-graph/pattern";
 import type { Jobs } from "@ibbun/jobs";
 import type { Learners } from "@ibbun/learner";
 import type { LearnBatches, Texts } from "@ibbun/progress";
-import { isShowcase, type LearnerId, type StudyItemId } from "@ibbun/shared";
+import { storiesFor, type LearnerId, type Stories, type StudyItemId } from "@ibbun/shared";
 import { BATCH_TEXT_LIMIT_24H, type NextText, type StoryStart } from "../contract.ts";
 import { batchLevel } from "./reading.ts";
 
@@ -22,6 +22,9 @@ export const createCadence = ({ contentGraph, learners, learnBatches, texts, job
     const [batches, { batchTextEvery }] = await Promise.all([learnBatches.untriggered(learnerId), learners.preferences(learnerId)]);
     return { batches, every: batchTextEvery };
   };
+
+  const stories = async (learnerId: LearnerId): Promise<Stories> =>
+    storiesFor(process.env.SHOWCASE, process.env.SHOWCASE_STORIES, (await learners.get(learnerId))?.guest !== false);
 
   const cardsOf = async (ids: StudyItemId[]) => {
     const pages = await Promise.all(ids.map((id) => contentGraph.studyItem(id)));
@@ -48,13 +51,14 @@ export const createCadence = ({ contentGraph, learners, learnBatches, texts, job
   };
 
   return {
+    stories,
     async next(learnerId: LearnerId): Promise<NextText> {
       const { batches, every } = await waiting(learnerId);
       return { done: batches.length, every };
     },
     async completed(learnerId: LearnerId, studyItemIds: StudyItemId[]): Promise<StoryStart> {
-      if (isShowcase(process.env.SHOWCASE)) return { status: "counting" };
       try {
+        if ((await stories(learnerId)) !== "on") return { status: "counting" };
         return await count(learnerId, studyItemIds);
       } catch (error) {
         // why: the Reviews are already stored, and a failed answer would make the Learner send the quiz again

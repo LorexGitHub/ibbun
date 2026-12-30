@@ -10,5 +10,5 @@ export const functionBuild = {
   moduleTypes: { ".css": "empty" },
 };
 
-// why: opusscript reads its WebAssembly from __dirname, which a bundle does not have.
-export const workerBuild = { ...functionBuild, install: [...functionBuild.install, "opusscript"] };
+// why: the reviewer reads its rubrics from ../rubrics beside the bundle's own folder
+export const workerBuild = { ...functionBuild, rubrics: resolve(import.meta.dirname, "../../slices/content-approval/rubrics") };

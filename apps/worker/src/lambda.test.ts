@@ -53,6 +53,21 @@ describe("worker Lambda handler", { timeout: 60_000 }, () => {
     await expect(handler({ Records: "x" })).rejects.toThrow("invalid SQS event");
   });
 
+  it("answers only the story jobs on the showcase, and starts there without the login secret", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("SHOWCASE", "1");
+    vi.stubEnv("AUTH_SECRET", undefined);
+    const handler = await load("postgres://nobody@127.0.0.1:1/none");
+    const reasonFor = async (name: string) => {
+      errors.mockClear();
+      await handler({ Records: [{ messageId: name, body: JSON.stringify({ name, payload: { bad: true } }) }] });
+      return String(errors.mock.calls[0]?.[1]);
+    };
+    for (const name of ["batch-text.generate", "content.generate", "content.review"]) expect(await reasonFor(name)).toContain(`payload for ${name}`);
+    expect(await reasonFor("import.staleness")).toContain("no handler");
+    expect(await reasonFor("import.grammar-seed")).toContain("no handler");
+  });
+
   it("refuses to start with a DATABASE_URL that is not postgres", async () => {
     await expect(load("mysql://x/y")).rejects.toThrow("invalid worker environment");
   });
