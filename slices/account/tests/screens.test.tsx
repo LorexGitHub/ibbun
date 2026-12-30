@@ -111,13 +111,10 @@ describe("guest login", () => {
     expect(screen.getByRole("button", { name: "Try Showcase" })).toBeTruthy();
   });
 
-  it.each([
-    ["/signup", "Sign up"],
-    ["/login", "Log in"],
-  ])("in showcase mode, %s keeps its form but locks it, with Try Showcase above", (path, title) => {
+  it("in showcase mode, the sign-up form stays but is locked, with Try Showcase above", () => {
     vi.stubEnv("VITE_SHOWCASE", "1");
-    open(path);
-    const heading = screen.getByRole("heading", { level: 1, name: title });
+    open("/signup");
+    const heading = screen.getByRole("heading", { level: 1, name: "Sign up" });
     const tryIt = screen.getByRole("button", { name: "Try Showcase" });
     expect(tryIt.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     for (const label of ["Email", "Password"]) {
@@ -125,22 +122,31 @@ describe("guest login", () => {
       expect(input.disabled).toBe(true);
       expect(input.placeholder).toBe("Unavailable in the showcase");
     }
-    expect((screen.getByRole("button", { name: title }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Sign up" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("locks Try Showcase and says the database is loading while it waits, then frees it again", async () => {
+  it("in showcase mode, someone with an account logs in next to Try Showcase, with no reset by mail", async () => {
+    vi.stubEnv("VITE_SHOWCASE", "1");
+    const client = open("/login");
+    expect(screen.getByRole("button", { name: "Try Showcase" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Forgot your password?" })).toBeNull();
+    type("Email", "a@x.test");
+    type("Password", "pw");
+    press("Log in");
+    await waitFor(() => expect(where()).toBe("/"));
+    expect(client.signIn).toHaveBeenCalledWith("a@x.test", "pw");
+  });
+
+  it("locks Try Showcase while it waits, then frees it again", async () => {
     vi.stubEnv("VITE_SHOWCASE", "1");
     let answer = (_result: Result<null>) => {};
-    const client = fakeClient({ tryAsGuest: vi.fn(() => new Promise<Result<null>>((done) => (answer = done))) });
-    open("/login", client);
+    open("/login", fakeClient({ tryAsGuest: vi.fn(() => new Promise<Result<null>>((done) => (answer = done))) }));
     const tryIt = screen.getByRole("button", { name: "Try Showcase" }) as HTMLButtonElement;
-    expect(screen.queryByText(/showcase database is loading/)).toBeNull();
     fireEvent.click(tryIt);
     expect(tryIt.disabled).toBe(true);
-    expect(screen.getByText(/showcase database is loading/)).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
     answer(fail(503, "Try again in a moment."));
     await waitFor(() => expect(tryIt.disabled).toBe(false));
-    expect(screen.queryByText(/showcase database is loading/)).toBeNull();
   });
 
   it("signs in as a new guest and opens Today", async () => {

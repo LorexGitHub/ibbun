@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { Role } from "@ibbun/auth";
 import type { DbOrTx } from "@ibbun/db";
 import { addLearner, normalizeEmail, type Learners } from "./learners.ts";
@@ -50,4 +51,12 @@ export const grantSupervisor = async (learners: Learners, email: string): Promis
   const learner = await learners.findByEmail(email);
   if (!learner) throw new Error(`no account for ${normalizeEmail(email)}`);
   await learners.setRole(learner.id, "supervisor");
+};
+
+export const createAccount = async (db: DbOrTx, learners: Learners, rawEmail: string): Promise<string> => {
+  const email = normalizeEmail(rawEmail);
+  if (await learners.findByEmail(email, db)) throw new Error(`${email} already has an account`);
+  const password = randomBytes(18).toString("base64url");
+  await addLearner(db, { email, emailVerified: true, passwordHash: await hashPassword(password) });
+  return password;
 };
