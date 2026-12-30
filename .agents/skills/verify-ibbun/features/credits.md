@@ -1,6 +1,6 @@
 # credits
 
-The public Credits page at `/credits`. Anyone, signed in or not, sees every source ibbun uses with its licence, a link, and the version and date currently live. It lies on the karuta table ([ADR 0029](../../../../docs/adr/0029-karuta-visual-design.md)): the title on the mat, the sources, the note and the software licences on three sheets of paper. Below the table it says that JLPT levels are estimates and credits Jonathan Waller and stephenmk with links. KanjiVG, UniDic, ja Wiktionary and VOICEVOX are not credited: ibbun no longer uses them. The footer's Credits link on every screen leads here.
+The public Credits page at `/credits`. Anyone, signed in or not, sees every source ibbun uses with its licence, a link, and the version and date currently live. It lies on the karuta table ([ADR 0029](../../../../docs/adr/0029-karuta-visual-design.md)): the title on the mat, the sources, the note and the software licences on three sheets of paper. Below the table it says that JLPT levels are estimates and credits Jonathan Waller and stephenmk with links. KanjiVG, UniDic, ja Wiktionary and VOICEVOX are not credited: ibbun no longer uses them. The footer's Credits link on every screen leads here. It is there in showcase mode too.
 
 ## Sub-features
 
