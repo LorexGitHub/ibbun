@@ -64,6 +64,7 @@ const open = async (page: Page, look: Look = { palette: "tatami", mode: "light" 
   await json("**/api/learn/batch", () => ({ preferences: { convertRomaji: true, explanations: "english" }, items: [itemOf(0), itemOf(1), itemOf(3)] }));
   await json("**/api/learn/batch-text?*", () => story.status);
   await json("**/api/learn/batch-text/read", () => ({ read: true }));
+  await json("**/api/learn/start", () => ({ started: true }));
   await json("**/api/learn/lookups", () => ({ label: "雨", reading: "あめ", meanings: ["rain"] }));
   await page.route("**/api/learn/complete", (route) => {
     completed.push(route.request().postDataJSON());

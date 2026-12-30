@@ -14,6 +14,7 @@ import {
   LookupRequest,
   ReadRequest,
   SkipRequest,
+  StartRequest,
   type Batch,
   type BatchTextStatus,
   type State,
@@ -61,10 +62,11 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
   const textOf = async (learnerId: LearnerId, ids: readonly string[]) =>
     (await texts.batchTexts(learnerId)).find((t) => sameItems(t.studyItemIds, ids));
 
-  const batch = async (learnerId: LearnerId, level?: JlptLevel): Promise<Batch> => {
+  const nextIds = async (learnerId: LearnerId, level?: JlptLevel) => {
     const { batchSize } = await learners.preferences(learnerId);
-    return batchOf(learnerId, await (level ? learningPath.nextAt(learnerId, level, batchSize) : learningPath.next(learnerId, batchSize)));
+    return level ? learningPath.nextAt(learnerId, level, batchSize) : learningPath.next(learnerId, batchSize);
   };
+  const batch = async (learnerId: LearnerId, level?: JlptLevel): Promise<Batch> => batchOf(learnerId, await nextIds(learnerId, level));
 
   const nowIds = createNowIds({ teacher, learningPath });
   const batchNow = async (learnerId: LearnerId, id: StudyItemId): Promise<Batch | { refusal: Refusal }> => {
@@ -121,6 +123,13 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
       if ("reject" in id) return id.reject;
       const found = await batchNow(c.get("learner").learnerId, id.data);
       return "refusal" in found ? c.json({ message: found.refusal.message }, found.refusal.status) : c.json(found);
+    })
+    .post("/start", async (c) => {
+      const request = await parseBody(c, StartRequest);
+      if ("reject" in request) return request.reject;
+      const { learnerId } = c.get("learner");
+      await cadence.starting(learnerId, () => nextIds(learnerId, request.data.level));
+      return c.json({ started: true });
     })
     .post("/skip", async (c) => {
       const request = await parseBody(c, SkipRequest);
