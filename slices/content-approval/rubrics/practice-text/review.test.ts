@@ -122,9 +122,9 @@ describe("reviewing against what the generator was given", () => {
     const given = await world(WATER, {}, { plan: FIT, drinkLevel: "N1" });
     await review(given, verdicts(PRACTICE));
     expect(approvals(given).passage).toBe("approved");
-    const notGiven = await world(WATER, {}, { drinkLevel: "N1" });
-    await review(notGiven, verdicts(PRACTICE));
-    expect(approvals(notGiven).passage).not.toBe("approved");
+    const notGiven = await world(WATER, {}, { plan: { ...FIT, given: "unused" }, drinkLevel: "N1" });
+    const { generated } = await review(notGiven, verdicts(PRACTICE));
+    expect(generated).toEqual([{ requestId: notGiven.request.id, feedback: expect.stringContaining("「飲む」 is N1, above the text's level N5.") }]);
   });
 });
 
