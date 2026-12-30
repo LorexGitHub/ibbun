@@ -26,13 +26,16 @@ const SidecarToken = z
     }),
   );
 
+// why: Sudachi reads 何時 as いつ in every sentence, but written in kanji it is なんじ
+const withClockReading = (token: Token): Token => (token.surface === "何時" && token.reading === "イツ" ? { ...token, reading: "ナンジ" } : token);
+
 const SidecarResponse = z.strictObject({ tokens: z.array(SidecarToken).max(TOKENS_MAX) });
 
 const parseResponse = (body: unknown, text: string): Token[] => {
   const parsed = SidecarResponse.safeParse(body);
   if (!parsed.success) throw new NlpError(`Sudachi sidecar answered an invalid body: ${z.prettifyError(parsed.error)}`);
   if (text.trim() !== "" && parsed.data.tokens.length === 0) throw new NlpError("Sudachi sidecar answered no tokens for non-empty text");
-  return parsed.data.tokens.filter((token) => token.surface !== "");
+  return parsed.data.tokens.filter((token) => token.surface !== "").map(withClockReading);
 };
 
 export type AwsCredentials = { readonly accessKeyId: string; readonly secretAccessKey: string; readonly sessionToken?: string };

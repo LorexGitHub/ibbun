@@ -375,6 +375,34 @@ describe("Batch Text checks", () => {
     expect(checkBatchText({ ...options, known: new Set(["g-hard"]) })).toEqual([]);
   });
 
+  const niSotte: TextItem = {
+    type: "grammar_point",
+    id: "g-sotte",
+    rule: { pattern: [{ partOfSpeech: ["名詞"] }, { lemma: "に" }, { lemma: "沿う" }, { gap: 1 }, { endsWith: "て" }] },
+  };
+  const along = (noun: Level): Spec[] => [["川", "川", "名詞", ["w-kawa", noun]], ["に", "に", "助詞"], ["沿っ", "沿う", "動詞", ["w-sou", "N1"]], ["て", "て", "助詞"]];
+
+  it("allows the words a batch or earlier Grammar Point is made of, whatever their level", () => {
+    const options = { ...base, batch: [], sentences: [sentence(tokens(...along("N5")))], length: { min: 0, max: 99 } };
+    expect(checkBatchText({ ...options, batch: [niSotte] })).toEqual([]);
+    expect(checkBatchText({ ...options, earlier: [niSotte] })).toEqual([]);
+    expect(checkBatchText(options).map((f) => f.message)).toEqual(["「沿っ」 is N1, above the text's level N5. Replace it."]);
+  });
+
+  it("still judges a word the Grammar Point only takes by its part of speech or skips in a gap", () => {
+    const skipped = sentence(tokens(...along("N2").slice(0, 3), ["鵺", "鵺", "名詞", ["w-nue", null]], ["て", "て", "助詞"]));
+    expect(checkBatchText({ ...base, batch: [niSotte], sentences: [skipped], length: { min: 0, max: 99 } }).map((f) => f.message)).toEqual([
+      "「川」 is N2, above the text's level N5. Replace it.",
+      "「鵺」 is Unlevelled, so it is not within the text's level N5. Replace it.",
+    ]);
+  });
+
+  it("judges the same word where it is not part of the Grammar Point", () => {
+    const alone = sentence(tokens(["沿う", "沿う", "動詞", ["w-sou", "N1"]]));
+    const s = [sentence(tokens(...along("N5"))), alone];
+    expect(checkBatchText({ ...base, batch: [niSotte], sentences: s, length: { min: 0, max: 99 } }).map((f) => f.check)).toEqual(["out-of-reach"]);
+  });
+
   it("does not count particles, auxiliaries, symbols, proper nouns or numbers, even when they link to a Word above the level", () => {
     const s = sentence(
       tokens(
@@ -419,6 +447,12 @@ describe("Practice Text checks", () => {
 
   it("passes within reach, with half the weakest items, within length", () => {
     expect(checkPracticeText({ sentences: [sentence(cat())], level: "N5", weakest, known: new Set(), length: { min: 1, max: 20 } })).toEqual([]);
+  });
+
+  it("allows the words a weakest Grammar Point is made of", () => {
+    const s = sentence(tokens(["限り", "限り", "名詞", ["w-kagiri", "N1"]]));
+    const kagiri: TextItem = { type: "grammar_point", id: "g-kagiri", rule: { pattern: [{ endsWith: "限り" }] } };
+    expect(checkPracticeText({ sentences: [s], level: "N2", weakest: [kagiri], known: new Set(), length: { min: 1, max: 20 } })).toEqual([]);
   });
 
   it("fails out-of-reach items, too few weakest items and a bad length", () => {

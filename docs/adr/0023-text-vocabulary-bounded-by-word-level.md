@@ -8,6 +8,7 @@
 A Batch Text and a Practice Text must stay readable at the Learner's level. Until now the "within reach" check let a Word in if the Learner Knew it or if its JLPT Level was at or below the text's level, and Mixed furigana showed readings only on Words still New. After [ADR 0019](0019-grammar-points-are-the-only-study-item.md) a Word is dictionary data and is never Known, so neither rule has the Learner data it needs. We now bound a text's vocabulary by Word level alone:
 
 - **Words: JLPT Level at or below the text's level.** The text's level is the batch's level (the hardest in the batch, [batch-text.md](../batch-text.md)) or the Practice Text's chosen level. There is no Known exception for Words. An Unlevelled text allows any levelled Word. Proper nouns, numbers and non-content tokens still don't count.
+  - **Clarified 2026-12-30:** the words a required Grammar Point is made of (沿って in 〜に沿って) don't count either. The text has to use them.
 - **Grammar Points keep the old rule:** Known to the Learner, or levelled at or below the text's level. They are still Study Items.
 - **Kanji have no rule of their own.** A kanji only appears inside a Word, and the Word's level bounds it. The `kanji` and `word` variants of a text's required items go: batch and earlier items are Grammar Points only.
 - **Lookups don't count as knowledge.** Opening a gloss or a Grammar Point in a text is logged, but a Lookup is evidence of *not* knowing, so it never widens or narrows what is within reach.

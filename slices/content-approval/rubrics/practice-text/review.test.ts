@@ -25,7 +25,7 @@ const WATER: Line[] = [{ text: "水を飲む。", translationEn: "I drink water.
 
 type Plan = { given: "used" | "unused"; length: { min: number; max: number } };
 
-const world = async (lines: Line[] = WATER, passage: { form?: "prose" | "dialogue"; questions?: { question: string; choices: string[]; answer: number }[] } = {}, opts: { plan?: Plan } = {}) => {
+const world = async (lines: Line[] = WATER, passage: { form?: "prose" | "dialogue"; questions?: { question: string; choices: string[]; answer: number }[] } = {}, opts: { plan?: Plan; drinkLevel?: "N5" | "N1" } = {}) => {
   const graph = emptyGraph();
   const a = createFakeAuthoring(graph);
   const texts = createFakeTexts();
@@ -40,7 +40,7 @@ const world = async (lines: Line[] = WATER, passage: { form?: "prose" | "dialogu
     return id;
   };
   word("水", "N5");
-  word("飲む", "N5");
+  word("飲む", opts.drinkLevel ?? "N5");
   word("酒", "N1");
   const drink = randomUUID();
   graph.studyItem.push({ id: drink, type: "grammar_point", ...approved });
@@ -116,6 +116,15 @@ describe("reviewing against what the generator was given", () => {
     const w = await world(WATER, {}, { plan: FIT });
     await review(w, verdicts(PRACTICE));
     expect(approvals(w).passage).toBe("approved");
+  });
+
+  it("allows a word above the level when a Grammar Point it was given is made of it", async () => {
+    const given = await world(WATER, {}, { plan: FIT, drinkLevel: "N1" });
+    await review(given, verdicts(PRACTICE));
+    expect(approvals(given).passage).toBe("approved");
+    const notGiven = await world(WATER, {}, { plan: { ...FIT, given: "unused" }, drinkLevel: "N1" });
+    const { generated } = await review(notGiven, verdicts(PRACTICE));
+    expect(generated).toEqual([{ requestId: notGiven.request.id, feedback: expect.stringContaining("「飲む」 is N1, above the text's level N5.") }]);
   });
 });
 

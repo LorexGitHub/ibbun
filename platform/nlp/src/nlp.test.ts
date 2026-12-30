@@ -132,6 +132,16 @@ describe("Sudachi nlp, replaying recorded answers", () => {
   });
 
   const answerWith = (body: string) => createSudachiNlp({ url: "http://sudachi.test", fetch: replay(new Response(body)).fetch });
+  const clock = (surface: string, reading: string) =>
+    answerWith(JSON.stringify({ tokens: [{ surface, lemma: surface, reading, pos: ["代名詞", "*", "*", "*", "*", "*"] }] })).tokenize(surface);
+
+  it.each([
+    ["何時", "イツ", "ナンジ"],
+    ["何時", "ナンドキ", "ナンドキ"],
+    ["いつ", "イツ", "イツ"],
+  ])("reads %s, which Sudachi reads %s, as %s", async (surface, given, expected) => {
+    expect((await clock(surface, given)).map((token) => token.reading)).toEqual([expected]);
+  });
   const recordedToken = UCHIAWASE_RECORDED.tokens[0]!;
   const tooLong = "あ".repeat(MAX_TEXT_LENGTH + 1);
 

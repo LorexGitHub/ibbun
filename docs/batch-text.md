@@ -88,6 +88,7 @@ Over Sudachi tokens:
 - **Every point of the text appears:** each of the text's Grammar Points' [Matcher Rule](grammar-points.md) matches.
 - **Everything else is within reach** ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)):
   - Every Word has a JLPT Level at or below the text's level. Knowing a Word doesn't count: Words are never Known.
+  - The words a batch or earlier Grammar Point is made of are allowed, whatever their level: 沿って in 〜に沿って. A word its Matcher Rule takes only by part of speech, or skips in a gap, is still judged.
   - Every other Grammar Point is Known to the Learner, or levelled at or below the text's level.
   - For an Unlevelled text, any levelled Word, and any Known or levelled Grammar Point, is allowed. Proper nouns and numbers don't count.
   - Kanji have no rule of their own: the Word they sit in bounds them.
