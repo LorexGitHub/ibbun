@@ -1,10 +1,10 @@
-// Seeds the promo's demo Learner with a believable two-week history, so Today shows a streak,
-// Reviews due and Known counts instead of zeros. Safe to run again: it makes a fresh Learner each run.
+// Makes the demo Learner for the README video: an N2 Learner with two weeks of Reviews, some due today,
+// and the stories already in the database. Each run makes a fresh Learner.
 // Run: node --env-file-if-exists=.env assets/showcase/demo/seed-demo.mjs  (prints the email)
 import { openDatabaseTarget, splitOnlineFlag } from "../../../platform/db/src/index.ts";
 import { addLearner } from "../../../core/learner/src/learners.ts";
 import { hashPassword } from "../../../core/learner/src/password.ts";
-import { createProgress } from "../../../core/progress/src/index.ts";
+import { createProgress, createTexts } from "../../../core/progress/src/index.ts";
 
 export const DEMO_PASSWORD = "ibbun-promo-demo-2026";
 
@@ -14,40 +14,47 @@ const db = openDatabaseTarget(process.env, { online, max: 2, label: "seed-demo" 
 const DAY = 86_400_000;
 const now = Date.now();
 
-const n5 = async (withExamples, type, limit, offset = 0) => {
+const pointsAt = async (level) => {
   const { rows } = await db.$client.query(
     `select si.id from content_graph.study_item si
-       join content_graph.computed_level cl on cl.record_id = si.id and cl.level = 'N5'
-      where si.approval = 'approved' and not si.retired and si.type = $1
-        and ${withExamples ? "" : "not"} exists (select 1 from content_graph.example e
-              where e.study_item_id = si.id and e.approval = 'approved' and not e.retired)
-      order by si.id limit $2 offset $3`,
-    [type, limit, offset],
+       join content_graph.computed_level cl on cl.record_id = si.id and cl.level = $1
+      where si.type = 'grammar_point' and si.approval = 'approved' and not si.retired
+        and exists (select 1 from content_graph.example e where e.study_item_id = si.id and e.approval = 'approved' and not e.retired)
+      order by si.id`,
+    [level],
   );
   return rows.map((r) => r.id);
 };
 
-try {
-  const email = `promo-${now}@ibbun.test`;
-  const learner = await addLearner(db, { email, role: "learner", emailVerified: true, passwordHash: await hashPassword(DEMO_PASSWORD) });
-  const progress = createProgress(db);
-  const learnerId = learner.id;
-  const rec = (studyItemId, kind, daysAgo, extra = {}) =>
-    progress.record({ learnerId, studyItemId, kind, passed: true, at: new Date(now - daysAgo * DAY).toISOString(), ...extra });
+const stories = async () => {
+  const { rows } = await db.$client.query(
+    `select distinct on (t.passage_id) t.passage_id, t.level, t.detail, t.confidence from progress.texts t
+       join content_graph.reading_passage p on p.id = t.passage_id and p.approval = 'approved' and not p.retired
+      where t.kind = 'batch' order by t.passage_id, t.at`,
+  );
+  return rows;
+};
 
-  // Placement: what the Learner already knew on day one.
-  const placed = [...(await n5(false, "word", 140)), ...(await n5(false, "kanji", 30))];
-  for (const id of placed) {
-    await rec(id, "manual", 40, { source: "placement" });
-    await rec(id, "srs", 18);
+try {
+  const email = `demo-${now}@ibbun.test`;
+  const { id: learnerId } = await addLearner(db, { email, role: "learner", emailVerified: true, passwordHash: await hashPassword(DEMO_PASSWORD) });
+  await db.$client.query("insert into learning_path.learner_path (learner_id, seed, active_levels) values ($1, $2, $3)", [learnerId, "demo", JSON.stringify(["N2"])]);
+  const progress = createProgress(db);
+  const texts = createTexts(db);
+  const ago = (days) => new Date(now - days * DAY).toISOString();
+  const rec = (studyItemId, kind, days, extra = {}) => progress.record({ learnerId, studyItemId, kind, passed: true, at: ago(days), ...extra });
+
+  for (const id of [...(await pointsAt("N5")), ...(await pointsAt("N4"))]) await rec(id, "manual", 15, { source: "placement" });
+
+  const studied = (await pointsAt("N3")).slice(0, 56);
+  for (const [i, id] of studied.entries()) {
+    await rec(id, "learn", 14 - (i % 14) + 0.1);
   }
 
-  // Fourteen days of Learn batches, each reviewed since, so a day's worth comes due today and the streak is unbroken.
-  const studied = [...(await n5(true, "word", 56)), ...(await n5(true, "kanji", 14))];
-  for (const [i, id] of studied.entries()) {
-    const learnedDaysAgo = 14 - (i % 14);
-    await rec(id, "learn", learnedDaysAgo + 0.1);
-    if (learnedDaysAgo > 2) await rec(id, "srs", Math.max(1, learnedDaysAgo - 3) + 0.05);
+  for (const [i, { passage_id, level, detail, confidence }] of (await stories()).entries()) {
+    const { studyItemIds, passageType } = detail;
+    const text = await texts.record({ kind: "batch", learnerId, passageId: passage_id, at: ago(3 - i), level, episode: i + 1, studyItemIds, episodeSummary: "", cast: [], ...(passageType ? { passageType } : {}) });
+    if (confidence) await texts.setConfidence(learnerId, text.id, confidence);
   }
   console.log(email);
 } finally {

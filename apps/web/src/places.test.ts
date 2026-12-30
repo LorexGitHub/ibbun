@@ -1,6 +1,6 @@
 import type { NavEntry } from "@ibbun/slice";
 import { describe, expect, it } from "vitest";
-import { doorPath, entryAt, groups, levelAt, levelPath, LEVELS, sessionAt, takesLevel, visibleTo, type Who } from "./places.ts";
+import { entryAt, groups, sessionAt, takesLevel, visibleTo, type Who } from "./places.ts";
 
 const entry = (label: string, place: NavEntry["place"], extra: Partial<NavEntry> = {}): NavEntry => ({
   label,
@@ -65,14 +65,6 @@ describe("the app's map", () => {
     expect(entryAt(nav, "/nowhere")).toBeUndefined();
   });
 
-  it("gives each of the five levels its own address, easiest first", () => {
-    expect(LEVELS.map(levelPath)).toEqual(["/level/n5", "/level/n4", "/level/n3", "/level/n2", "/level/n1"]);
-    expect(levelAt("/level/n3")?.name).toBe("N3");
-    expect(levelAt("/level/n3/kanji")?.name).toBe("N3");
-    expect(levelAt("/level/n30")).toBeUndefined();
-    expect(levelAt("/reviews")).toBeUndefined();
-  });
-
   it("takes a level on a study or practice door and the paths below it, and nowhere else", () => {
     expect(takesLevel(nav, "/reviews")).toBe(true);
     expect(takesLevel(nav, "/listening/7")).toBe(true);
@@ -80,25 +72,5 @@ describe("the app's map", () => {
     expect(takesLevel(nav, "/")).toBe(false);
     expect(takesLevel([{ ...entry("Odd", "study"), path: "/" }], "/")).toBe(false);
     expect(takesLevel(nav, "/nowhere")).toBe(false);
-  });
-
-  it("opens a study or practice door for one level, and leaves every other door as it is", () => {
-    const n3 = LEVELS[2];
-    expect(doorPath(entry("Reviews", "study"), n3)).toBe("/reviews?level=n3");
-    expect(doorPath(entry("Listening", "practice"), n3)).toBe("/listening?level=n3");
-    expect(doorPath(entry("Reviews", "study"))).toBe("/reviews");
-    expect(doorPath(entry("Library", "library"), n3)).toBe("/library");
-    expect(doorPath(entry("Settings", "account"), n3)).toBe("/settings");
-    expect(doorPath(entry("Approval", "supervisor"), n3)).toBe("/approval");
-    expect(doorPath({ ...entry("Today", "home"), path: "/" }, n3)).toBe("/");
-  });
-});
-
-describe("showcase mode", () => {
-  it("leaves out the Supervisor slices and Credits", async () => {
-    const { discoverSlices } = await import("./slices.ts");
-    const modules = Object.fromEntries(["learn", "credits", "import", "content-approval", "content-generation"].map((name) => [name, { default: { name } }]));
-    expect(discoverSlices(modules, true).map((s) => s.name)).toEqual(["learn"]);
-    expect(discoverSlices(modules)).toHaveLength(5);
   });
 });

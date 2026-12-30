@@ -1,10 +1,10 @@
 import type { NavEntry } from "@ibbun/slice";
 import { useTrial } from "@ibbun/ui";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/vendor/ui/command";
 import { Kbd } from "@/vendor/ui/kbd";
-import { doorPath, groups, levelPath, LEVELS, type Level, type Who } from "./places.ts";
+import { groups, type Who } from "./places.ts";
 
 const onMac = () => typeof navigator !== "undefined" && /Mac|iP(hone|ad)/.test(navigator.userAgent);
 
@@ -48,22 +48,6 @@ const Glyph = ({ entry }: { entry: NavEntry }) => {
   );
 };
 
-const LevelPane = ({ level, onPick }: { level?: Level; onPick: (level?: Level) => void }) => (
-  <div role="radiogroup" aria-label="Level" className="cmd-levels">
-    <button type="button" role="radio" aria-checked={!level} className="cmd-level" onClick={() => onPick()}>
-      All
-    </button>
-    {LEVELS.map((l) => (
-      <button key={l.name} type="button" role="radio" aria-checked={l === level} className="cmd-level" onClick={() => onPick(l)}>
-        <span className="jp" lang="ja" aria-hidden>
-          {l.numeral}
-        </span>
-        {l.name}
-      </button>
-    ))}
-  </div>
-);
-
 export const CommandMenu = ({
   open,
   onOpenChange,
@@ -79,44 +63,26 @@ export const CommandMenu = ({
 }) => {
   const navigate = useNavigate();
   const exit = useTrial().active ? "End trial" : "Log out";
-  const [level, setLevel] = useState<Level>();
-  const change = (next: boolean) => {
-    setLevel(undefined);
-    onOpenChange(next);
-  };
   const run = (act: () => void) => () => {
-    change(false);
+    onOpenChange(false);
     act();
   };
   return (
     <CommandDialog
       open={open}
-      onOpenChange={change}
+      onOpenChange={onOpenChange}
       title="Where to?"
-      description="Jump to any screen in ibbun, for every level or for one."
-      className="paper cmd zoom-in-100 zoom-out-100 sm:max-w-3xl"
+      description="Jump to any screen in ibbun."
+      className="paper cmd zoom-in-100 zoom-out-100 sm:max-w-2xl"
     >
       <Command filter={matchScore} className="cmd-doors">
         <CommandInput placeholder="A place, or a word like “story”" />
         <CommandList className="max-h-[min(56dvh,28rem)]">
           <CommandEmpty>Nothing goes by that name.</CommandEmpty>
-          {level && (
-            <CommandGroup heading={level.name}>
-              <CommandItem value={`${level.name} level page`} onSelect={run(() => navigate(levelPath(level)))}>
-                <span className="cmd-glyph jp" lang="ja" aria-hidden>
-                  {level.numeral}
-                </span>
-                <span className="cmd-text">
-                  {level.name} level page
-                  <small>How far you are in {level.name}, and its doors.</small>
-                </span>
-              </CommandItem>
-            </CommandGroup>
-          )}
           {groups(nav).map((g) => (
             <CommandGroup key={g.place} heading={g.heading}>
               {g.entries.map((entry) => (
-                <CommandItem key={entry.path} value={entry.label} keywords={[entry.blurb]} onSelect={run(() => navigate(doorPath(entry, level)))}>
+                <CommandItem key={entry.path} value={entry.label} keywords={[entry.blurb]} onSelect={run(() => navigate(entry.path))}>
                   <Glyph entry={entry} />
                   <span className="cmd-text">
                     {entry.label}
@@ -144,7 +110,6 @@ export const CommandMenu = ({
           </CommandGroup>
         </CommandList>
       </Command>
-      {who.state === "in" && <LevelPane level={level} onPick={setLevel} />}
     </CommandDialog>
   );
 };
