@@ -19,7 +19,8 @@ Needs a deployed showcase stage and AWS credentials. Open the output URL, check 
 
 ## Gotchas
 
-- After an apply, check: `aws dsql get-cluster --identifier <id>` shows deletion protection and `recoveryPeriodInDays: 7`; `aws budgets describe-notifications-for-budget` shows $5 and $10 on `ibbun-showcase-database`; `/api/health` and a sign-up succeed, which proves the app signs in; a second `pnpm db:migrate --online` says `database is up to date`. None of this has been run yet.
+- After an apply, check: `aws dsql get-cluster --identifier <id>` shows deletion protection and `recoveryPeriodInDays: 7`; `aws budgets describe-notifications-for-budget` shows $5 and $10 on `ibbun-showcase-database`; `/api/health` and a sign-up succeed, which proves the app signs in; a second `pnpm db:migrate --online` says `database is up to date`. Applied on 2026-12-30: protection, recovery and both budget alerts were confirmed. The first `db:migrate --online` takes many minutes and prints nothing until it ends, because DSQL builds each index as a job; follow it in `sys.jobs`.
+- CloudFront signs requests to the function URL, and AWS then leaves out `requestContext.authentication`. The first deploy answered 400 to every `/api` request because the event schema required it.
 - There is no local emulator. Locally the app runs on `docker compose`.
 - The jobs side (queue, worker, schedules, Sudachi, imports, SES) is not in Terraform yet.
 - The API answers every error as `{ message }`. A body over 1 MiB gets 413 and a body that is not `application/json` gets 415, before any route runs. The Lambda entry answers 400 to an event that is not a function URL payload 2.0, and `API_PORT`, `DATABASE_URL`, `APP_URL` and `SHOWCASE` are parsed at startup, so a malformed value stops the process.

@@ -41,6 +41,13 @@ describe("lambda handler", () => {
     expect(result).toMatchObject({ statusCode: 200, body: JSON.stringify({ ok: true }) });
   });
 
+  it("answers an event signed by CloudFront, which has no authentication field", async () => {
+    const { authentication: _absent, ...signed } = context;
+    const requestContext = { ...signed, authorizer: { iam: {} }, http: { ...context.http, path: "/api/health" } };
+    const result = await handler(urlEvent("/api/health", { requestContext }), {} as never);
+    expect(result).toMatchObject({ statusCode: 200, body: JSON.stringify({ ok: true }) });
+  });
+
   it.each([
     ["an unknown key", urlEvent("/api/health", { extra: 1 })],
     ["a version other than 2.0", urlEvent("/api/health", { version: "1.0" })],
