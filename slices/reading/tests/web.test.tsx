@@ -483,6 +483,7 @@ describe("EpisodeList", () => {
   const B2 = "00000000-0000-7000-8000-0000000000b2";
   const B3 = "00000000-0000-7000-8000-0000000000b3";
   const lists: EpisodeLists = {
+    stories: "on",
     lead: { opening: "公園で友だちを待ちました。" },
     unread: [
       { id: U1, episode: 3, title: "公園", at: "2026-02-04T10:00:00Z", level: "N5" },
@@ -499,7 +500,7 @@ describe("EpisodeList", () => {
       { level: "unlevelled", episodes: [{ id: B2, episode: 1, title: "旅", at: "2026-02-02T10:00:00Z" }] },
     ],
   };
-  const none: EpisodeLists = { lead: null, unread: [], levels: [] };
+  const none: EpisodeLists = { lead: null, unread: [], levels: [], stories: "on" };
   const waiting = vi.fn();
   beforeEach(() => waiting.mockClear());
   const show = (value: EpisodeLists, counted = true) =>
@@ -552,7 +553,7 @@ describe("EpisodeList", () => {
   });
 
   it("has only stories to read again when everything is read", () => {
-    show({ lead: null, unread: [], levels: lists.levels });
+    show({ ...lists, lead: null, unread: [] });
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Read them again"]);
     expect(screen.queryByText(/No stories yet/)).toBeNull();
   });
@@ -574,8 +575,17 @@ describe("EpisodeList", () => {
   it("says why there are no stories yet and opens Learn, where the first one comes from", () => {
     show(none);
     expect(screen.getByRole("heading", { name: "No stories yet" })).toBeTruthy();
-    expect(screen.getByText("Finish a Learn batch and your first one arrives.")).toBeTruthy();
+    expect(screen.getByText("Finish a few Learn batches and your first one arrives.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Learn a batch" }).getAttribute("href")).toBe("/learn");
+  });
+
+  it.each([
+    ["account", /need an account/],
+    ["off", /in this showcase/],
+  ] as const)("promises no story when stories are %s", (stories, notice) => {
+    show({ ...none, stories });
+    expect(screen.getByText(notice)).toBeTruthy();
+    expect(screen.queryByText(/arrives/)).toBeNull();
   });
 
   it("offers no way to Learn once there are stories", () => {

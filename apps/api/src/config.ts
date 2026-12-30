@@ -12,12 +12,13 @@ const ConfigEnv = z.strictObject({
   DATABASE_URL: z.url({ error: "DATABASE_URL is not set or not a URL", protocol: /^postgres(ql)?$/ }).max(2048),
   APP_URL: z.url({ error: "APP_URL is not set or not a URL" }).max(2048),
   SHOWCASE: z.enum(["1", "0"]).optional(),
+  SHOWCASE_STORIES: z.enum(["1", "0"]).optional(),
   API_PORT: Port.optional(),
 });
 
 export type ApiConfig = { databaseUrl: string; appUrl: string; port: number | undefined; showcase: boolean };
 
-const KEYS = ["DATABASE_URL", "APP_URL", "SHOWCASE", "API_PORT"] as const;
+const KEYS = ["DATABASE_URL", "APP_URL", "SHOWCASE", "SHOWCASE_STORIES", "API_PORT"] as const;
 
 export const parseApiConfig = (env: Env): ApiConfig => {
   const present = Object.fromEntries(KEYS.flatMap((key) => (env[key] === undefined ? [] : [[key, env[key]]])));

@@ -1,6 +1,6 @@
 # Infrastructure
 
-The AWS stack is Terraform, in `infra/` ([ADR 0018](adr/0018-terraform-for-the-aws-stack.md)). It replaced the Alchemy stack of [ADR 0015](adr/0015-serverless-on-aws.md), whose history is in git. Only the showcase stage ([ADR 0017](adr/0017-showcase-stage-on-aws.md)) is ported so far; the full stage's jobs side (queue, worker, Scheduler entries, the Sudachi function, imports, SES) is not. VOICEVOX is not ported: Sentence Audio went with Listening ([ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md)).
+The AWS stack is Terraform, in `infra/` ([ADR 0018](adr/0018-terraform-for-the-aws-stack.md)). It replaced the Alchemy stack of [ADR 0015](adr/0015-serverless-on-aws.md), whose history is in git. Only the showcase stage ([ADR 0017](adr/0017-showcase-stage-on-aws.md)) is ported so far; with the queue, worker and Sudachi function that write Batch Texts ([#602](https://github.com/LorexGitHub/ibbun/issues/602)). The full stage's Scheduler entries, imports and SES are not. VOICEVOX is not ported: Sentence Audio went with Listening ([ADR 0020](adr/0020-batch-texts-are-the-main-flow-and-are-read-not-reviewed.md)).
 
 ## Decided and built
 
@@ -25,6 +25,8 @@ The rest of this page describes what is built.
 | `infra/modules/database` | The Aurora DSQL cluster (a CloudFormation stack, because `aws_dsql_cluster` cannot set the recovery period), the migration role, and the cost emails. |
 | `infra/modules/storage` | The web bucket. |
 | `infra/modules/api` | The API Lambda, its `AWS_IAM` function URL, its role, and the `AUTH_SECRET` SSM parameter. |
+| `infra/modules/stories` | The job queue and its dead-letter queue, the worker Lambda (a zip) and its role, the dead-letter alarm, and the AI cost emails at $2 and $5 a month. |
+| `infra/modules/sudachi` | Sudachi as a container Lambda behind an `AWS_IAM` function URL, and its image repository. |
 | `infra/modules/cdn` | CloudFront: the web bucket by default, `/api/*` to the function URL (signed with origin access control), and the viewer-IP and single-page functions. |
 
 The region is eu-north-1. Terraform takes the API bundle and the web build as inputs; Node scripts in `scripts/infra/` make them.
@@ -38,6 +40,7 @@ From the repository root, with AWS credentials for the project in the environmen
 ```sh
 pnpm gen                              # writes the slice list the apps import
 pnpm stack:build:api                  # bundles apps/api/src/lambda.ts into apps/api/dist/lambda
+pnpm stack:build:worker               # the same for apps/worker, with the review rubrics
 cd infra/showcase
 terraform init
 terraform plan                        # read it before applying
@@ -61,6 +64,25 @@ Migrate before the first request. The database is empty until then, and `DATABAS
 ```
 
 The migration role can do one thing: sign in to this cluster as `admin`. The API's role can only sign in as `ibbun_app`, which reads and writes rows and cannot change the schema. Loading content is [#552](https://github.com/LorexGitHub/ibbun/issues/552). Open Cost Explorer after the first day.
+
+### Batch Texts
+
+The first apply needs Sudachi's image, and the image needs its repository. Create the repository alone, push, then plan and apply the rest:
+
+```sh
+cd infra/showcase
+terraform apply -target=module.sudachi.aws_ecr_repository.sudachi
+repo=$(terraform output -raw sudachi_repository_url)
+aws ecr get-login-password --region eu-north-1 | docker login --username AWS --password-stdin "${repo%%/*}"
+docker build --platform linux/amd64 --provenance=false -t "$repo:latest" ../../docker/sudachi   # Lambda refuses an image with provenance
+docker push "$repo:latest"
+```
+
+After that apply, run the migration block above once more with `DATABASE_APP_ROLE_ARN="$(out worker_role_arn)"`. Without it the worker cannot sign in to the database. Then follow the confirmation link AWS emails for the alarm.
+
+Stories are off until `terraform apply -var stories=true`, which sets `SHOWCASE_STORIES=1` on the API. People with an account then get them; guests never do. Apply without the variable to switch them off again. The worker spends at most `daily_token_budget` tokens a day, half of it on stories. A story that meets a spent budget is not written later: nothing runs `resumePaused`.
+
+`bash apps/worker/smoke/smoke.sh` runs the worker's zip locally, in AWS's Lambda image, with stubbed models.
 
 To remove the stage, first turn off the cluster's deletion protection, then run `terraform destroy` in `infra/showcase`.
 

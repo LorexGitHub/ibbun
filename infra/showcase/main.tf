@@ -31,6 +31,12 @@ variable "cost_email" {
   sensitive = true
 }
 
+variable "stories" {
+  description = "Switches Batch Texts on for everybody with an account. Each one costs AI money."
+  type        = bool
+  default     = false
+}
+
 module "database" {
   source     = "../modules/database"
   name       = "ibbun-showcase"
@@ -49,6 +55,25 @@ module "api" {
   ssm_path             = "/ibbun-showcase/app"
   database_url         = module.database.url
   database_cluster_arn = module.database.cluster_arn
+  jobs_queue_arn       = module.stories.queue_arn
+  jobs_queue_url       = module.stories.queue_url
+  stories              = var.stories
+}
+
+module "sudachi" {
+  source = "../modules/sudachi"
+  name   = "ibbun-showcase"
+}
+
+module "stories" {
+  source               = "../modules/stories"
+  name                 = "ibbun-showcase"
+  build_dir            = "${path.root}/../../apps/worker/dist/lambda"
+  database_url         = module.database.url
+  database_cluster_arn = module.database.cluster_arn
+  sudachi_function_arn = module.sudachi.function_arn
+  sudachi_function_url = module.sudachi.function_url
+  alert_email          = var.cost_email
 }
 
 module "cdn" {
@@ -95,4 +120,17 @@ output "database_migrate_role_arn" {
 output "api_role_arn" {
   description = "Goes to migrations as DATABASE_APP_ROLE_ARN."
   value       = module.api.role_arn
+}
+
+output "worker_role_arn" {
+  description = "Goes to migrations as DATABASE_APP_ROLE_ARN, in a second run."
+  value       = module.stories.worker_role_arn
+}
+
+output "sudachi_repository_url" {
+  value = module.sudachi.repository_url
+}
+
+output "jobs_queue_url" {
+  value = module.stories.queue_url
 }

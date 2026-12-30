@@ -26,6 +26,7 @@ describe("parseApiConfig", () => {
     ["a port of zero", { ...valid, API_PORT: "0" }, "API_PORT"],
     ["a port above 65535", { ...valid, API_PORT: "65536" }, "API_PORT"],
     ["a showcase flag that is not 0 or 1", { ...valid, SHOWCASE: "true" }, "SHOWCASE"],
+    ["a stories switch that is not 0 or 1", { ...valid, SHOWCASE_STORIES: "yes" }, "SHOWCASE_STORIES"],
   ])("stops the process on %s", (_name, env, key) => {
     expect(() => parseApiConfig(env)).toThrow(key);
   });

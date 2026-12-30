@@ -31,7 +31,7 @@ Sign in, then "Reading" in the nav (`/reading`). Press the leading story, or one
 Preconditions:
 
 - The Compose stack, API and web app are up (the `verify-ibbun` skill does this) and the browser has a Learner session.
-- A fresh Learner has no Batch Texts, so the page shows "No stories yet." with **Learn a batch**. To exercise the text screen, seed an approved Reading Passage (with Sentences, tokens, `sentence_uses_word` links and `sentence_demonstrates_grammar` links with spans) and a `progress` Batch Text row for the Learner pointing at it, with the batch's Grammar Point IDs and no read time. `/reading/passages/<id>` needs only the passage.
+- A fresh Learner has no Batch Texts, so the page shows "No stories yet." with **Learn a batch**. On the showcase it says that stories need an account (a guest) or are not available (`SHOWCASE_STORIES` is not `1`). To exercise the text screen, seed an approved Reading Passage (with Sentences, tokens, `sentence_uses_word` links and `sentence_demonstrates_grammar` links with spans) and a `progress` Batch Text row for the Learner pointing at it, with the batch's Grammar Point IDs and no read time. `/reading/passages/<id>` needs only the passage.
 
 Steps:
 

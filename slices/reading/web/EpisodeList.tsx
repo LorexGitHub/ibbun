@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
 import { buttonClass, ReadingCard, State, TableScreen, useHome } from "@ibbun/ui";
+import { SHOWCASE_NO_STORIES, type Stories } from "@ibbun/shared";
 import type { EpisodeLists, Lead, LevelledEpisode, TextLevel } from "../contract.ts";
 import "./reading.css";
 
@@ -21,7 +22,7 @@ const LeadStory = ({ story, lead }: { story: LevelledEpisode; lead: Lead }) => (
   </Link>
 );
 
-const Stories = ({ id, title, stories }: { id: string; title: string; stories: LevelledEpisode[] }) => {
+const StoryList = ({ id, title, stories }: { id: string; title: string; stories: LevelledEpisode[] }) => {
   if (stories.length === 0) return null;
   return (
     <section aria-labelledby={id}>
@@ -39,8 +40,10 @@ const Stories = ({ id, title, stories }: { id: string; title: string; stories: L
   );
 };
 
-const NoStories = () => (
-  <State mark="読" title="No stories yet" fact="Finish a Learn batch and your first one arrives.">
+const NO_STORIES: Record<Stories, string> = { ...SHOWCASE_NO_STORIES, on: "Finish a few Learn batches and your first one arrives." };
+
+const NoStories = ({ stories }: { stories: Stories }) => (
+  <State mark="読" title="No stories yet" fact={NO_STORIES[stories]}>
     <Link className={buttonClass({ variant: "primary" })} to="/learn">
       Learn a batch
     </Link>
@@ -53,8 +56,8 @@ const Listed = ({ lists: { lead, unread, levels } }: { lists: EpisodeLists }) =>
   return (
     <>
       {first && lead && <LeadStory story={first} lead={lead} />}
-      <Stories id="unread-stories" title="Also unread" stories={rest} />
-      <Stories id="read-stories" title="Read them again" stories={read} />
+      <StoryList id="unread-stories" title="Also unread" stories={rest} />
+      <StoryList id="read-stories" title="Read them again" stories={read} />
     </>
   );
 };
@@ -75,7 +78,7 @@ export const EpisodeList = ({ lists, counted }: { lists: EpisodeLists; counted: 
             Practice Texts
           </Link>
         </header>
-        {empty ? <NoStories /> : <Listed lists={lists} />}
+        {empty ? <NoStories stories={lists.stories} /> : <Listed lists={lists} />}
       </section>
     </TableScreen>
   );

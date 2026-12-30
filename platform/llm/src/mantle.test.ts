@@ -138,14 +138,14 @@ describe("createMantleLlm answer", () => {
     expect(result.output).toEqual({ sentence: "猫が魚を食べました。" });
     expect(result.model).toBe("moonshotai.kimi-k2.5");
     expect(result.usage).toEqual({ inputTokens: 1000, outputTokens: 200 });
-    expect(result.costUsd).toBeCloseTo((1000 * 0.6 + 200 * 3) / 1_000_000, 10);
+    expect(result.costUsd).toBeCloseTo((1000 * 0.72 + 200 * 3.6) / 1_000_000, 10);
   });
 
   it("bills the Flex tier at half the standard rate", async () => {
     const base = loadMantleConfig({});
     const { llm } = harness([ok(DRAFT_JSON)], { config: config({ generator: { ...base.generator, serviceTier: "flex" } }) });
     const result = await llm.generate(draftRequest);
-    expect(result.costUsd).toBeCloseTo((1000 * 0.6 + 200 * 3) / 2_000_000, 10);
+    expect(result.costUsd).toBeCloseTo((1000 * 0.72 + 200 * 3.6) / 2_000_000, 10);
   });
 
   it("strips think blocks and fences before reading the JSON object", async () => {

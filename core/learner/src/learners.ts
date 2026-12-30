@@ -15,6 +15,7 @@ export type Learner = {
   email: string;
   role: Role;
   deactivated: boolean;
+  guest: boolean;
   createdAt: Date;
 };
 
@@ -43,6 +44,7 @@ const toLearner = (row: typeof t.learners.$inferSelect): Learner => ({
   email: row.email,
   role: row.role,
   deactivated: row.deactivated,
+  guest: row.isAnonymous,
   createdAt: row.createdAt,
 });
 
@@ -102,6 +104,7 @@ export type NewLearner = {
   email: string;
   role?: Role;
   emailVerified?: boolean;
+  guest?: boolean;
   passwordHash?: string;
 };
 
@@ -114,6 +117,7 @@ export const addLearner = async (tx: DbOrTx, input: NewLearner): Promise<Learner
       email: normalizeEmail(learner.email),
       role: learner.role,
       emailVerified: learner.emailVerified,
+      isAnonymous: learner.guest,
     })
     .returning();
   const added = toLearner(row!);

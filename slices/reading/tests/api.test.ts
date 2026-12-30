@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthGuards, createFakeSessionResolver } from "@ibbun/auth";
 import { createFakeContentGraph, emptyGraph, type Graph, type Token } from "@ibbun/content-graph/testing";
 import { createFakeJobs } from "@ibbun/jobs";
@@ -88,7 +88,7 @@ const setup = async (graph: Graph = buildGraph()) => {
     app.request(path, { method: "POST", headers: new Headers([...h, ["content-type", "application/json"]]), body: JSON.stringify(body) });
   const batchText = (episode: number, level: "N5" | "N4" | "unlevelled", passageId: string, at = "2026-02-01T10:00:00Z") =>
     texts.record({ kind: "batch", learnerId: learner.id, passageId, at, level, episode, studyItemIds: [BATCH_POINT], episodeSummary: "", cast: ["たろう"] });
-  return { app, learner, learners, progress, texts, lookups, comprehensionMarks, headers, get, post, batchText };
+  return { app, sessions, learner, learners, progress, texts, lookups, comprehensionMarks, headers, get, post, batchText };
 };
 
 const furiganaOf = (view: { sentences: { runs: { text: string; reading: string | null }[] }[] }) =>
@@ -214,7 +214,7 @@ describe("reading API", () => {
       const body = async (level: string) => (await t.get(`/episodes?level=${level}`)).json();
       expect(await body("N4")).toMatchObject({ unread: [], levels: [{ level: "N4" }] });
       expect((await body("N5")).unread).toHaveLength(1);
-      expect(await body("N1")).toEqual({ lead: null, unread: [], levels: [] });
+      expect(await body("N1")).toEqual({ lead: null, unread: [], levels: [], stories: "on" });
     });
 
     it.each(["N9", "n5", "", " N5", "N5 "])("answers 400 for the level %j instead of listing every level", async (level) => {
@@ -232,7 +232,18 @@ describe("reading API", () => {
 
     it("leaves out a Batch Text whose passage is not approved yet", async () => {
       await t.batchText(1, "N5", DRAFT_PASSAGE);
-      expect(await (await t.get("/episodes")).json()).toEqual({ lead: null, unread: [], levels: [] });
+      expect(await (await t.get("/episodes")).json()).toEqual({ lead: null, unread: [], levels: [], stories: "on" });
+    });
+
+    it("says on the showcase whether this Learner gets stories", async () => {
+      vi.stubEnv("SHOWCASE", "1");
+      const guest = await t.learners.add({ email: "guest@example.com", guest: true });
+      const asGuest = t.sessions.signIn({ learnerId: guest.id, role: "learner" });
+      const seen = async () => [await (await t.get("/episodes")).json(), await (await t.get("/episodes", asGuest)).json()].map(({ stories }) => stories);
+      expect(await seen()).toEqual(["off", "off"]);
+      vi.stubEnv("SHOWCASE_STORIES", "1");
+      expect(await seen()).toEqual(["on", "account"]);
+      vi.unstubAllEnvs();
     });
 
     it("shows a Learner only their own Batch Texts", async () => {

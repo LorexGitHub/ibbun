@@ -7,7 +7,7 @@ import { noServerParts } from "./src/no-server-parts.ts";
 import { parseShowcase } from "./src/showcase-flag.ts";
 
 export default defineConfig(({ mode }) => ({
-  define: { "import.meta.env.VITE_SHOWCASE": JSON.stringify(parseShowcase(process.env.SHOWCASE ?? loadEnv(mode, "../..", "").SHOWCASE ?? "0") ? "1" : "0"), "process.env.SHOWCASE": JSON.stringify("0") },
+  define: { "import.meta.env.VITE_SHOWCASE": JSON.stringify(parseShowcase(process.env.SHOWCASE ?? loadEnv(mode, "../..", "").SHOWCASE ?? "0") ? "1" : "0"), "process.env.SHOWCASE": JSON.stringify("0"), "process.env.SHOWCASE_STORIES": JSON.stringify("0") },
   plugins: [noServerParts, react(), tailwindcss(), licences(fileURLToPath(new URL("./licences", import.meta.url)))],
   resolve: {
     alias: {

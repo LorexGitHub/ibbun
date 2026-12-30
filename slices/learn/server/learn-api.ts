@@ -43,12 +43,13 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
   const cadence = createCadence({ contentGraph, learners, learnBatches, texts, jobs, now });
 
   const state = async (learnerId: LearnerId): Promise<State> => {
-    const [activeLevels, { batchSize }, nextText] = await Promise.all([
+    const [activeLevels, { batchSize }, nextText, stories] = await Promise.all([
       learningPath.activeLevels(learnerId),
       learners.preferences(learnerId),
       cadence.next(learnerId),
+      cadence.stories(learnerId),
     ]);
-    return { activeLevels, batchSize, nextText };
+    return { activeLevels, batchSize, nextText, stories };
   };
 
   const batchOf = async (learnerId: LearnerId, ids: StudyItemId[]): Promise<Batch> => {

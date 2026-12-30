@@ -26,6 +26,14 @@ export const learnersContract = (make: () => Promise<LearnersHarness>) => {
       expect(await learners.findByEmail(address)).toEqual(added);
     });
 
+    it("tells a guest from somebody with an account", async () => {
+      const { learners, add } = await make();
+      const guest = await add({ email: email(), guest: true });
+      const account = await add({ email: email() });
+      expect((await learners.get(guest.id))!.guest).toBe(true);
+      expect((await learners.get(account.id))!.guest).toBe(false);
+    });
+
     it("finds an email whatever its case", async () => {
       const { learners, add } = await make();
       const added = await add({ email: "Mika.Tanaka@Ibbun.test" });

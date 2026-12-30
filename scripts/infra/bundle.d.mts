@@ -5,4 +5,4 @@ type FunctionBuild = {
   moduleTypes: Record<string, "empty">;
 };
 export declare const functionBuild: FunctionBuild;
-export declare const workerBuild: FunctionBuild;
+export declare const workerBuild: FunctionBuild & { rubrics: string };

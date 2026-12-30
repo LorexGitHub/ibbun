@@ -20,5 +20,6 @@ export const NewLearnerInput = z.strictObject({
   email: Email,
   role: RoleName.optional(),
   emailVerified: z.boolean().optional(),
+  guest: z.boolean().optional(),
   passwordHash: z.string().min(1).max(512).optional(),
 });

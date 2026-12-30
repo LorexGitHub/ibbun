@@ -1,15 +1,12 @@
 import { useState } from "react";
 import { Button, buttonClass, TableScreen } from "@ibbun/ui";
-import { isShowcase, SHOWCASE_NO_TEXTS } from "@ibbun/shared";
+import { SHOWCASE_NO_STORIES, type Stories } from "@ibbun/shared";
 import type { Batch, NextText, State, StoryStart } from "../contract.ts";
 import type { Tally } from "./batch-view.ts";
 import { BATCH_TEXT_LIMIT_24H } from "../contract.ts";
 import { CardList } from "./CardList.tsx";
 import type { LearnApi } from "./learn-client.ts";
 import { ReadingStep } from "./ReadingStep.tsx";
-
-// @ts-ignore the root typecheck has no Vite types
-const showcase = () => isShowcase(import.meta.env.VITE_SHOWCASE);
 
 const LIMIT_NOTE = `You had ${BATCH_TEXT_LIMIT_24H} stories in the last 24 hours, so these cards get none.`;
 
@@ -20,9 +17,9 @@ const NextStory = ({ next, limited }: { next?: NextText; limited: boolean }) => 
   </>
 );
 
-type Props = { tally: Tally; next?: NextText; limited?: boolean; onMore?: () => void };
+type Props = { tally: Tally; next?: NextText; stories?: Stories; limited?: boolean; onMore?: () => void };
 
-export const TallyScreen = ({ tally, next, limited = false, onMore }: Props) => (
+export const TallyScreen = ({ tally, next, stories = "on", limited = false, onMore }: Props) => (
   <TableScreen
     panel={
       <div className="learn-actions">
@@ -39,7 +36,7 @@ export const TallyScreen = ({ tally, next, limited = false, onMore }: Props) => 
       <h1>{tally.learned} learned</h1>
       {tally.learned === 0 && <p>You marked every card as Known.</p>}
       <CardList label="This batch" cards={tally.items.map((item) => ({ ...item, note: item.known ? "Known" : "Learned" }))} />
-      {showcase() ? <p role="status">{SHOWCASE_NO_TEXTS}</p> : <NextStory next={next} limited={limited} />}
+      {stories === "on" ? <NextStory next={next} limited={limited} /> : <p role="status">{SHOWCASE_NO_STORIES[stories]}</p>}
     </section>
   </TableScreen>
 );
@@ -51,5 +48,5 @@ export const Ending = ({ tally, story, loaded, api, onMore }: EndingProps) => {
   if (reading && story.status === "writing") {
     return <ReadingStep api={api} cards={story.cards} onDone={() => setReading(false)} />;
   }
-  return <TallyScreen tally={tally} next={loaded?.state.nextText} limited={story.status === "limit"} onMore={loaded ? () => onMore(loaded.batch) : undefined} />;
+  return <TallyScreen tally={tally} next={loaded?.state.nextText} stories={loaded?.state.stories} limited={story.status === "limit"} onMore={loaded ? () => onMore(loaded.batch) : undefined} />;
 };

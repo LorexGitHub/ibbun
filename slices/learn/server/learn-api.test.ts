@@ -17,7 +17,7 @@ import { lookupView } from "./reading.ts";
 const NOW = new Date("2026-11-06T09:00:00.000Z");
 const DAY_MS = 86_400_000;
 
-const setup = async (mutate: (graph: ReturnType<typeof n5Fixture>["graph"]) => void = () => undefined) => {
+const setup = async (mutate: (graph: ReturnType<typeof n5Fixture>["graph"]) => void = () => undefined, { guest = false } = {}) => {
   const fixture = n5Fixture();
   mutate(fixture.graph);
   const sessions = createFakeSessionResolver();
@@ -25,7 +25,7 @@ const setup = async (mutate: (graph: ReturnType<typeof n5Fixture>["graph"]) => v
   const progress = createFakeProgress();
   const contentGraph = createFakeContentGraph(fixture.graph);
   const learningPath = createFakeLearningPath({ contentGraph, progress });
-  const learner = await learners.add({ email: "a@example.com" });
+  const learner = await learners.add({ email: "a@example.com", guest });
   const headers = sessions.signIn({ learnerId: learner.id, role: "learner" });
   const jobs = createFakeJobs();
   const texts = createFakeTexts();
@@ -82,7 +82,7 @@ describe("the learn API", () => {
 
   describe("the Active Levels", () => {
     it("start as N5, with the Learner's batch size and no daily limit", async () => {
-      expect(await t.state()).toEqual({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 0, every: 3 } });
+      expect(await t.state()).toEqual({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 0, every: 3 }, stories: "on" });
     });
 
     it("are replaced, in level order", async () => {
@@ -400,16 +400,27 @@ describe("the Batch Text cadence", () => {
     expect((await learn()).story.status).toBe("writing");
   });
 
-  it("counts and asks for nothing in showcase mode", async () => {
-    vi.stubEnv("SHOWCASE", "1");
-    try {
+  describe("on the showcase", () => {
+    afterEach(() => vi.unstubAllEnvs());
+    const showcase = async (stories: string | undefined, guest: boolean) => {
+      vi.stubEnv("SHOWCASE", "1");
+      vi.stubEnv("SHOWCASE_STORIES", stories);
+      t = await setup(undefined, { guest });
       await waiting(1, 1);
-      expect((await learn()).story).toEqual({ status: "counting" });
-      expect((await t.state()).nextText.done).toBe(2);
-      expect(t.jobs.pending()).toEqual([]);
-    } finally {
-      vi.unstubAllEnvs();
-    }
+      return { stories: (await t.state()).stories, story: (await learn()).story.status, waiting: (await t.state()).nextText.done, asked: t.jobs.pending().length };
+    };
+
+    it("writes for somebody with an account once stories are switched on", async () => {
+      expect(await showcase("1", false)).toEqual({ stories: "on", story: "writing", waiting: 0, asked: 1 });
+    });
+
+    it("never asks for a guest's story", async () => {
+      expect(await showcase("1", true)).toEqual({ stories: "account", story: "counting", waiting: 2, asked: 0 });
+    });
+
+    it.each([undefined, "0"])("asks for nothing while SHOWCASE_STORIES is %j", async (flag) => {
+      for (const guest of [false, true]) expect(await showcase(flag, guest)).toEqual({ stories: "off", story: "counting", waiting: 2, asked: 0 });
+    });
   });
 });
 

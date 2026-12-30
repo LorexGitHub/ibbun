@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { build } from "esbuild";
@@ -8,7 +8,7 @@ import { parseBuildTarget } from "./input.ts";
 
 const settings = { api: functionBuild, worker: workerBuild };
 const name = parseBuildTarget(process.argv.slice(2), ["api", "worker"]);
-const { install, external, resolve: { alias }, moduleTypes } = settings[name];
+const { install, external, resolve: { alias }, moduleTypes, rubrics } = settings[name];
 
 const app = resolve(import.meta.dirname, "../../apps", name);
 const out = resolve(app, "dist/lambda");
@@ -41,6 +41,8 @@ await build({
   sourcemap: "linked",
   logLevel: "warning",
 });
+
+if (rubrics) cpSync(rubrics, resolve(out, "rubrics"), { recursive: true, filter: (path) => statSync(path).isDirectory() || path.endsWith(".md") });
 
 // why: pnpm links every installed package under node_modules/.pnpm/node_modules, whichever workspace package depends on it.
 const requireFromStore = createRequire(resolve(import.meta.dirname, "../../node_modules/.pnpm/node_modules/"));

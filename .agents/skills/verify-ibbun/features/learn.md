@@ -58,7 +58,7 @@ Preconditions:
 ## Gotchas
 
 - The reading screen needs a running worker with `content-generation` and `content-approval` plus an LLM key to produce a text; without them it always ends on the "taking longer than usual" note, which is the expected degraded path.
-- In showcase mode (`SHOWCASE=1`) no batch is counted and no text is queued, so the writing screen never opens and the Tally says Batch Texts are off.
+- In showcase mode (`SHOWCASE=1`), `GET /api/learn/state` answers `stories`. `off` (no `SHOWCASE_STORIES=1`) and `account` (a guest) count no batch and queue no text, and the Tally says why instead of showing a count. `on` (an account) works as everywhere. Check a guest: finish three batches with `SHOWCASE_STORIES=1` and confirm the queue stays empty.
 - The `learner` Playwright project exists only once `slices/account/register.ts` does.
 - The batch is not stored. Reloading `/learn` before the quiz is passed returns the same items, because nothing is introduced until the quiz passes or **Mark as Known** is pressed.
 - Learn now Reviews are `learn` Reviews with `source: learn-now`. Reviews and the Learning Path treat the item as introduced.
