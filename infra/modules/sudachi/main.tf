@@ -45,7 +45,7 @@ resource "aws_ecr_repository_policy" "sudachi" {
 }
 
 data "aws_ecr_image" "sudachi" {
-  repository_name = aws_ecr_repository.sudachi.name
+  repository_name = aws_ecr_repository.sudachi.id
   image_tag       = "latest"
 }
 
