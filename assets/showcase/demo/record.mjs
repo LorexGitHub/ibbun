@@ -36,6 +36,11 @@ const overlay = () => {
 for (const context of [visitor, learner]) await context.addInitScript(overlay);
 
 const shots = [];
+const keep = ({ data, metadata }) => {
+  const file = join(frames, `${String(shots.length).padStart(5, "0")}.jpg`);
+  writeFileSync(file, Buffer.from(data, "base64"));
+  shots.push({ file, at: metadata.timestamp });
+};
 const open = async (context) => {
   const page = await context.newPage();
   page.setDefaultTimeout(90_000);
@@ -44,12 +49,9 @@ const open = async (context) => {
   await cdp.send("Browser.setWindowBounds", { windowId, bounds: { width: 1280, height: 720 } });
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 0, mobile: false });
   let filming = false;
-  cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
-    void cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
-    if (!filming) return;
-    const file = join(frames, `${String(shots.length).padStart(5, "0")}.jpg`);
-    writeFileSync(file, Buffer.from(data, "base64"));
-    shots.push({ file, at: metadata.timestamp });
+  cdp.on("Page.screencastFrame", (frame) => {
+    void cdp.send("Page.screencastFrameAck", { sessionId: frame.sessionId }).catch(() => {});
+    if (filming) keep(frame);
   });
   const hold = (ms) => page.waitForTimeout(ms);
   const film = async () => {
@@ -58,7 +60,7 @@ const open = async (context) => {
   };
   const stop = async () => {
     filming = false;
-    if (shots.length) shots.at(-1).until = Date.now() / 1000;
+    shots.at(-1).until = Date.now() / 1000;
     await cdp.send("Page.stopScreencast");
   };
   const loading = async (wait) => {
@@ -107,10 +109,11 @@ await front.page.close();
 const { page, hold, scene, loading, click, go } = await open(learner);
 
 const due = await (await learner.request.get(`${BASE}/api/reviews/due`, { timeout: 90_000 })).json();
+const spelled = (texts) => texts.map((text) => text.replace(/\s/g, "")).sort().join(" ");
 const onTheMat = async () => {
-  const laid = (await page.locator(".laid-card").allInnerTexts()).map((text) => text.replace(/\s/g, ""));
-  const prompt = due.reviews.find(({ cards }) => cards.length === laid.length && cards.every(({ pattern }) => laid.includes(pattern.replace(/\s/g, ""))));
-  if (!prompt) throw new Error(`no due Review has the cards on the mat: ${laid.join(" ")}`);
+  const laid = spelled(await page.locator(".laid-card").allInnerTexts());
+  const prompt = due.reviews.find(({ cards }) => spelled(cards.map(({ pattern }) => pattern)) === laid);
+  if (!prompt) throw new Error(`no due Review has the cards on the mat: ${laid}`);
   const { pattern } = prompt.cards.find(({ studyItemId }) => studyItemId === prompt.studyItemId);
   return button(page, pattern);
 };
