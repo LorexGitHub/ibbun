@@ -17,7 +17,7 @@ CloudFront, three S3 buckets (web app, audio, exported content), one API Lambda,
 
 ## What the app does differently
 
-- **`SHOWCASE=1` turns off the actions that cost money per Learner.** Batch Texts and Practice Texts show "not available in this showcase" and queue nothing. The Supervisor pages and Credits are hidden. Nothing calls Claude from AWS, so `ANTHROPIC_API_KEY` never goes there.
+- **`SHOWCASE=1` turns off the actions that cost money per Learner.** Batch Texts and Practice Texts show "not available in this showcase" and queue nothing. The Supervisor pages are hidden. Credits is public, because the licences of the content need it ([licensing.md](../licensing.md)). Nothing calls Claude from AWS, so `ANTHROPIC_API_KEY` never goes there.
 - **A guest login replaces open sign-up.** "Try it" creates a throwaway Learner with no email, so the stage needs no SES and no verification. A guest request deletes guests older than a set age, so the stage needs no Scheduler. This replaces [ADR 0012](0012-open-sign-up-bounded-by-token-quotas.md) for the showcase stage. ADR 0012 still holds for any stage with sign-up.
 - **Read-only content is served from S3.** Levels, Words, Kanji, Grammar Points and Reading Passages change only at an import or an Approval Decision. They are exported as static JSON, cached by CloudFront, and the API reads Postgres only for per-Learner state. Browsing and reading then don't wake Aurora.
 - **The Supervisor publishes from their machine.** A command copies approved content to Aurora and the generated audio to S3.

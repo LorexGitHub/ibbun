@@ -29,11 +29,11 @@ describe("api app", () => {
     expect((await (await createApp([], ctx)).request("/api/auth/get-session")).status).toBe(404);
   });
 
-  it("leaves out the Supervisor slices and Credits in showcase mode only", async () => {
+  it("leaves out the Supervisor slices in showcase mode only, and keeps Credits", async () => {
     const slices = ["credits", "import", "learn"].map((name) => ({ name, server: async () => ({ api: new Hono().get("/", (c) => c.text(name)) }) }));
     const status = async (showcase: boolean, name: string) => (await (await createApp(slices, ctx, { showcase })).request(`/api/${name}`)).status;
     expect([await status(false, "credits"), await status(false, "import"), await status(false, "learn")]).toEqual([200, 200, 200]);
-    expect([await status(true, "credits"), await status(true, "import"), await status(true, "learn")]).toEqual([404, 404, 200]);
+    expect([await status(true, "credits"), await status(true, "import"), await status(true, "learn")]).toEqual([200, 404, 200]);
   });
 
   describe("request limits", () => {
