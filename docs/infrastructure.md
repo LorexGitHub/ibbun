@@ -49,7 +49,7 @@ cd ../..
 pnpm stack:deploy:web                 # builds the web app in showcase mode, uploads it, invalidates index.html
 ```
 
-`stack:deploy:web` reads the bucket and distribution from `terraform output` in `infra/showcase`. The browser reads `SHOWCASE=1` at build time, which the script sets.
+`stack:deploy:web` reads the bucket and distribution from `terraform output` in `infra/showcase`. The browser reads `SHOWCASE=1` at build time, which the script sets. Run it straight after the apply: the web app refuses an API answer with a field it does not know, so an old page fails against a newer API until it is reloaded.
 
 Migrate before the first request. The database is empty until then, and `DATABASE_APP_ROLE_ARN` is what lets the API sign in. In Git Bash, from the repository root:
 
