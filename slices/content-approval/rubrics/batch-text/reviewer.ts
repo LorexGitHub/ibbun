@@ -10,6 +10,7 @@ export const ReviewerProblems = z.strictObject({
 export type Problem = z.output<typeof ReviewerProblems>["problems"][number];
 
 const ATTEMPTS = 2;
+const EVERYDAY = "everyday life as it really is";
 
 const pointLines = async (a: Authoring, { batch, earlier }: BatchTextDraft): Promise<string> =>
   (await Promise.all([...batch, ...earlier].map((item) => a.rows("grammarPoint", { studyItemId: item.id })))).flat().map((point) => `- ${point.title}: ${point.meaning}`).join("\n");
@@ -18,6 +19,7 @@ export const askForProblems = async (d: { authoring: Authoring; llm: Llm }, draf
   const rubric = rubricFor("batch-text");
   const prompt = fill(rubric.template, {
     level: draft.level === null ? "Unlevelled" : draft.level,
+    world: draft.record.story ? draft.record.story.worldDescription : EVERYDAY,
     points: await pointLines(d.authoring, draft),
     sentences: draft.lines.map(({ sentence }) => sentence.text).join("\n"),
   });

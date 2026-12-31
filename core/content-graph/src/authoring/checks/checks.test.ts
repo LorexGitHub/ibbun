@@ -384,6 +384,55 @@ describe("Batch Text checks", () => {
     expect(checkBatchText({ ...base, batch: [], sentences: [hard], known: new Set(["w-zou"]) })).toEqual(expected);
   });
 
+  const noun = (text: string, level: Level): Spec => [text, text, "名詞", [`w-${text}`, level]];
+  const story = (level: Level, specs: Spec[], words: { themeWords?: { text: string }[]; names?: { text: string }[] }) =>
+    checkBatchText({ ...base, ...words, level, batch: [], sentences: [sentence(tokens(...specs))], length: { min: 0, max: 99 } }).map((f) => f.message.split(" ")[0]);
+  const FIVE = ["魔王", "勇者", "悪役", "令嬢", "婚約"];
+  const theme = (count: number) => FIVE.slice(0, count).map((text) => ({ text }));
+  const used = (count: number, level: Level = null) => FIVE.slice(0, count).map((text) => noun(text, level));
+  const others = (count: number) => ["甲", "乙", "丙", "丁"].slice(0, count).map((text) => noun(text, "N4"));
+
+  it("allows a theme word far above the level or Unlevelled, wherever it stands", () => {
+    const specs = [noun("魔王", null), noun("勇者", "N1"), noun("魔王", null)];
+    expect(story("N5", specs, { themeWords: theme(2) })).toEqual([]);
+    expect(story("N5", specs, {})).toEqual(["「魔王」", "「勇者」"]);
+  });
+
+  it.each([[0, 3], [1, 3], [2, 3], [3, 2], [4, 1], [5, 0]])("with %i hard theme words leaves room for %i other harder Words", (hard, room) => {
+    expect(story("N5", [...used(hard), ...others(room)], { themeWords: theme(5) })).toEqual([]);
+    expect(story("N5", [...used(hard), ...others(room + 1)], { themeWords: theme(5) })).toHaveLength(1);
+  });
+
+  it("does not count a theme word that is unused, repeated, or within the level", () => {
+    expect(story("N5", [...used(2), ...used(2), ...others(3)], { themeWords: theme(5) })).toEqual([]);
+    expect(story("N5", [...used(5, "N5"), ...others(3)], { themeWords: theme(5) })).toEqual([]);
+  });
+
+  it("counts a theme word split into several tokens once, and one the dictionary lacks as Unlevelled", () => {
+    const swap = { text: "入れ替わり" };
+    const split = [noun("入れ", "N2"), noun("替わり", "N2")];
+    expect(story("N5", [...split, ...used(2), ...others(2)], { themeWords: [swap, ...theme(2)] })).toEqual([]);
+    expect(story("N5", [...split, ...used(2), ...others(3)], { themeWords: [swap, ...theme(2)] })).toHaveLength(1);
+    const missing: Spec = ["入れ替わり", "入れ替わり", "名詞", null];
+    expect(story("N5", [missing, ...used(2), ...others(3)], { themeWords: [swap, ...theme(2)] })).toHaveLength(1);
+  });
+
+  it("allows a name split into two tokens, without using up any room", () => {
+    const specs = [noun("ジョ", null), noun("ナサン", "N1"), ...used(2), ...others(3)];
+    expect(story("N5", specs, { themeWords: theme(2), names: [{ text: "ジョナサン" }] })).toEqual([]);
+    expect(story("N5", specs, { themeWords: theme(2) })).toEqual(["「ジョ」", "「ナサン」"]);
+  });
+
+  it("still judges a Word that only contains or overlaps a theme word", () => {
+    expect(story("N5", [noun("電波", "N1")], { themeWords: [{ text: "波" }] })).toEqual(["「電波」"]);
+    expect(story("N5", [noun("波乱", "N1")], { themeWords: [{ text: "波" }] })).toEqual(["「波乱」"]);
+    expect(story("N5", [noun("魔王", "N1"), noun("象", "N1")], { themeWords: [{ text: "魔王" }] })).toEqual(["「象」"]);
+  });
+
+  it("allows an Unlevelled theme word in an Unlevelled text, but no other Unlevelled Word", () => {
+    expect(story(null, [noun("魔王", null), noun("鵺", null)], { themeWords: theme(1) })).toEqual(["「鵺」"]);
+  });
+
   it("allows a Word at or below the text's level", () => {
     const s = sentence(tokens(["猫", "猫", "名詞", ["w-neko", "N5"]], ["象", "象", "名詞", ["w-zou", "N4"]]));
     expect(checkBatchText({ ...base, level: "N4", batch: [], sentences: [s], length: { min: 0, max: 99 } })).toEqual([]);
