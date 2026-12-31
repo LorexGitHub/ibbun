@@ -43,6 +43,14 @@ describe("pickParts", () => {
   });
 
   it.each([
+    [0.4999, false],
+    [0.5, true],
+  ])("splits the two kinds at one half: %f", (value, everyday) => {
+    const { world } = pickParts({ points: [], level: "N1", target: 200, history: [], parts: PARTS, rng: () => value });
+    expect(world.id === "everyday").toBe(everyday);
+  });
+
+  it.each([
     ["everyday", ["everyday", "everyday"], false],
     ["fiction", ["cosy", "time-loop"], true],
   ])("takes the other kind after two %s texts", (_, worlds, everydayNext) => {
