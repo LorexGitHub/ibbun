@@ -161,7 +161,7 @@ if (stills.length) {
 } else {
   const out = `target/video/${video.file}`;
   const wav = `target/video/${name}.wav`;
-  if (video.music) execFileSync(readFileSync("target/video/python.path", "utf8").trim(), ["assets/showcase/prototype-videos/music.py", total.toFixed(2), wav, ...video.music.map(String)]);
+  if (video.music) execFileSync(readFileSync("target/video/python.path", "utf8").trim(), typeof video.music === "string" ? ["assets/showcase/prototype-videos/score.py", total.toFixed(2), wav, video.music] : ["assets/showcase/prototype-videos/music.py", total.toFixed(2), wav, ...video.music.map(String)]);
   const sound = video.music ? ["-i", wav, "-c:a", "aac", "-b:a", "192k", "-af", "loudnorm=I=-15:TP=-1.5", "-ar", "48000", "-shortest"] : [];
   const ffmpeg = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-r", String(FPS), "-i", "-", ...sound, "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
   for (let n = 0; n < total * FPS; n++) {

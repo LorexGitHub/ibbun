@@ -24,3 +24,7 @@ Verdict on a/b/c: rejected, they teach Japanese or show a use case. Copy must be
 ## Third round: the commercial's copy in different styles
 
 Verdict on d/e/f: right direction, wanted other styles. In `styles.mjs`: `g` close-up (28.5 s), `h` studio, light and 3D (29.5 s), `i` wall of screens (35 s).
+
+## Fourth round: wording and music
+
+Verdict: no "AI" in the copy ("Generated stories, based on grammar points"); the electronic track is out. `score.py <seconds> <out.wav> <piano|lofi|strings|ambient>` makes four new styles: strings on `g`, piano on `h`, lofi on `i`.
