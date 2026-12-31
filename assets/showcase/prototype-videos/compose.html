@@ -36,8 +36,16 @@
   .u-cap{position:absolute;left:0;right:0;top:889px;height:191px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
   .u-cap h2{font:600 54px/1.1 var(--sans);letter-spacing:-.02em}
   .u-cap p{font-size:26px;color:#a9a694}
+  .g-cap{position:absolute;left:64px;top:950px;height:130px;display:flex;align-items:center;font:600 58px/1.1 var(--sans);letter-spacing:-.02em}
+  .h-cap{position:absolute;top:0;height:1040px;display:flex;align-items:center;font:700 96px/1.1 var(--serif);letter-spacing:-.02em}
+  #wall{position:absolute;left:0;top:0;transform-origin:0 0;display:none}
+  .cell{position:absolute;width:1280px;height:720px}
+  .cell .pic{position:absolute;inset:0;overflow:hidden;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+  .cell img{width:1280px;height:720px;display:block}
+  .cell h2{position:absolute;left:4px;top:748px;font:600 52px/1 var(--sans);letter-spacing:-.02em;white-space:nowrap}
+  .cell svg{position:absolute;width:32px;height:32px}
 </style>
-<body><div id="win"><img id="i0"><img id="i1"><div id="spot"></div><div id="cur"><svg viewBox="0 0 24 24" width="44" height="44"><path d="M3 2l7.5 18 2.6-7.4L20.5 10z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div><div id="tap"></div></div><div id="txt"></div>
+<body><div id="win"><img id="i0"><img id="i1"><div id="spot"></div><div id="cur"><svg viewBox="0 0 24 24" width="44" height="44"><path d="M3 2l7.5 18 2.6-7.4L20.5 10z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div><div id="tap"></div></div><div id="stage" style="position:absolute;inset:0;perspective:2400px;overflow:hidden"><div id="wall"></div></div><div id="txt"></div>
 <script>
 const $ = (id) => document.getElementById(id);
 const ease = (p) => { p = Math.min(1, Math.max(0, p)); return p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2; };
@@ -49,6 +57,15 @@ let shown;
 const back = (p) => { p = Math.min(1, Math.max(0, p)) - 1; return 1 + 2.2 * p ** 3 + 1.2 * p ** 2; };
 window.draw = async (f) => {
   document.body.style.background = f.bg || ""; document.body.style.color = f.fg || "";
+  $("wall").style.display = f.wall ? "block" : "none";
+  if (f.wall) {
+    const { cells, cam } = f.wall;
+    if (!$("wall").children.length) $("wall").innerHTML = cells.map((c) => `<div class="cell" style="left:${c.x}px;top:${c.y}px"><div class="pic"><img>${$("cur").innerHTML}</div><h2>${c.label}</h2></div>`).join("");
+    await Promise.all(cells.map((c, n) => load($("wall").children[n].querySelector("img"), c.src)));
+    for (const [n, c] of cells.entries()) $("wall").children[n].querySelector("svg").style.cssText = c.cursor ? `left:${c.cursor.x - 4}px;top:${c.cursor.y - 4}px;opacity:${c.cursor.alpha};transform:scale(${1 - .15 * c.cursor.press})` : "display:none";
+    $("wall").style.opacity = f.wall.alpha;
+    $("wall").style.transform = `translate(960px,540px) rotateX(${cam.rx}deg) rotateZ(${cam.rz}deg) scale(${cam.s}) translate(${-cam.x}px,${-cam.y}px)`;
+  }
   const w = $("win");
   w.style.cssText = f.win ? `left:${f.win.x}px;top:${f.win.y}px;width:${f.win.w}px;height:${f.win.h}px;border-radius:${f.win.r || 0}px;${f.win.css || ""}` : "display:none";
   for (const [n, img] of [$("i0"), $("i1")].entries()) {

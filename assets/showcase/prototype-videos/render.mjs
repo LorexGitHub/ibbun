@@ -5,8 +5,9 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { VIDEOS as LESSONS } from "./edits.mjs";
 import { ADS } from "./ads.mjs";
+import { STYLES } from "./styles.mjs";
 
-const VIDEOS = { ...LESSONS, ...ADS };
+const VIDEOS = { ...LESSONS, ...ADS, ...STYLES };
 const FPS = 30;
 const FADE = 0.3;
 const [name, ...stills] = process.argv.slice(2);
@@ -19,6 +20,7 @@ const takeOf = (n) => (takes[n] ??= (() => {
   return { ...t, dir: resolve(`target/video/takes/${n}`) };
 })());
 const timeIn = (take, at) => {
+  if (at === 1e9) return take.frames.at(-1).at;
   if (typeof at === "number") return at;
   const [, label, plus] = at.match(/^(.*?)([+-][\d.]+)?$/);
   const event = take.events.find((e) => e.mark === label || e.click === label);
@@ -29,7 +31,7 @@ const ease = (p) => ((p = Math.min(1, Math.max(0, p))), p < 0.5 ? 4 * p ** 3 : 1
 const mix = (a, b, p) => a + (b - a) * p;
 
 let start = 0;
-const shots = video.shots.map((s) => {
+const shots = (video.shots ?? []).map((s) => {
   const take = s.take && takeOf(s.take);
   const from = take && timeIn(take, s.from);
   const to = take && timeIn(take, s.to);
@@ -39,7 +41,16 @@ const shots = video.shots.map((s) => {
   start += dur;
   return shot;
 });
-const total = start;
+const wall = video.cells && (() => {
+  let t = video.intro.dur + video.overview;
+  const cells = video.cells.map((c) => {
+    const arrive = t + video.move;
+    t = arrive + c.hold;
+    return { ...c, x: c.col * 1460, y: c.row * 960, leave: t, arrive, parts: c.parts.map((p) => ({ ...p, take: takeOf(p.take), from: timeIn(takeOf(p.take), p.from) })) };
+  });
+  return { cells, out: t, end: t + video.move + 1.6 };
+})();
+const total = wall ? wall.end + video.outro.dur : start;
 const frameAt = (take, t) => {
   let lo = 0, hi = take.frames.length - 1;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (take.frames[m].at <= t) lo = m; else hi = m - 1; }
@@ -77,11 +88,37 @@ const flown = (shot, t) => {
   const p = t / shot.dur;
   // why: a hard cut lands with a small push that settles, then the window keeps drifting
   const punch = Math.exp(-t * 9) * (shot.punch ?? 0.06);
+  const into = shot.enter ? Math.min(1, t / 0.55) : 1;
+  const slide = (shot.enter ?? 0) * (1 - into) ** 3;
   const v = (k, d) => mix(a[k] ?? d, b[k] ?? d, p);
-  return { ...win, css: `${win.css ?? ""};transform:perspective(2200px) translate(${v("x", 0)}px,${v("y", 0)}px) rotateX(${v("rx", 0)}deg) rotateY(${v("ry", 0)}deg) rotateZ(${v("rz", 0)}deg) scale(${v("s", 1) * (1 + punch)})` };
+  return { ...win, css: `${win.css ?? ""};opacity:${Math.min(1, into * 2)};transform:perspective(2200px) translate(${v("x", 0) + slide}px,${v("y", 0)}px) rotateX(${v("rx", 0)}deg) rotateY(${v("ry", 0)}deg) rotateZ(${v("rz", 0)}deg) scale(${v("s", 1) * (1 + punch)})` };
 };
 const layerOf = (shot, t, alpha) => ({ src: frameAt(shot.take, sourceTime(shot, t)), size: shot.take.size, cam: camAt(shot, t), alpha });
+const wallAt = (time) => {
+  const { cells, out, end } = wall;
+  const all = { x: 2100, y: 1350, s: 0.365, rx: 24, rz: -5 };
+  const at = (c) => ({ x: c.x + 640, y: c.y + 392, s: 1.24, rx: 0, rz: 0 });
+  const stops = [{ t: 0, to: all }, ...cells.map((c) => ({ t: c.arrive - video.move, to: at(c) })), { t: out, to: { ...all, rz: 4 } }];
+  const i = stops.findLastIndex((s) => time >= s.t);
+  const [a, b] = [stops[Math.max(0, i - 1)].to, stops[i].to];
+  const p = ease((time - stops[i].t) / video.move);
+  const cam = Object.fromEntries(Object.keys(b).map((k) => [k, mix(a[k], b[k], p)]));
+  cam.s = Math.exp(mix(Math.log(a.s), Math.log(b.s), p)) * (a.s === b.s ? 1 - 0.22 * Math.sin(Math.PI * p) : 1);
+  if (i === 0) cam.s *= 1 + 0.02 * (time - video.intro.dur);
+  const shown = cells.map((c) => {
+    let t = Math.min(c.leave, Math.max(0, time - (c.arrive - video.move / 2)));
+    let n = 0;
+    while (n < c.parts.length - 1 && t >= c.parts[n].dur) t -= c.parts[n++].dur;
+    const part = c.parts[n];
+    const now = part.from + Math.min(t, part.dur) * part.speed;
+    const near = time > c.arrive - video.move / 2 && time < c.leave;
+    return { x: c.x, y: c.y, label: c.label, src: frameAt(part.take, now), cursor: near && part.cursor ? cursorAt({ take: part.take, from: part.from, to: part.from + part.dur * part.speed }, now) : null };
+  });
+  return { layers: [], html: "", key: "wall", textAlpha: 0, textRise: 0, textT: 0, win: null, wall: { cells: shown, cam, alpha: Math.min(ease((time - video.intro.dur) / 0.5), ease((end - time) / 0.4)) } };
+};
+const cardAt = (card, t, first) => ({ layers: [], html: card.html, key: first ? "intro" : "outro", textAlpha: Math.min(ease((t - 0.1) / 0.4), first ? ease((card.dur - t) / 0.25) : 1), textRise: 0, textT: t, win: null });
 const stateAt = (time) => {
+  if (wall) return time < video.intro.dur ? cardAt(video.intro, time, true) : time < wall.end ? wallAt(time) : cardAt(video.outro, time - wall.end, false);
   const i = Math.max(0, shots.findIndex((s) => time < s.end));
   const shot = shots[i];
   const t = time - shot.start;
@@ -94,7 +131,7 @@ const stateAt = (time) => {
   if (video.cuts) Object.assign(base, { textAlpha: 1, textRise: 0 });
   if (!shot.take) return base;
   const before = shots[i - 1];
-  const fading = !video.cuts && t < FADE && before?.take && !(before.take === shot.take && Math.abs(before.to - shot.from) < 0.05);
+  const fading = !video.cuts && t < FADE && before?.take && !shot.enter && !(before.take === shot.take && Math.abs(before.to - shot.from) < 0.05);
   const layers = [layerOf(shot, t, 1)];
   if (fading) layers.push(layerOf(before, before.dur, 1 - t / FADE));
   const was = before?.spot?.keep && shot.spot?.keep ? before.spot : null;
@@ -119,7 +156,7 @@ const shoot = async (time, options) => { await page.evaluate((f) => window.draw(
 console.log(`${name}: ${total.toFixed(1)} s`);
 if (stills.length) {
   mkdirSync("target/video/stills", { recursive: true });
-  const times = stills[0] === "each" ? shots.map((s) => s.start + s.dur * 0.7) : stills.map(Number);
+  const times = stills[0] === "each" ? (wall ? [3, ...wall.cells.flatMap((c) => [c.arrive - video.move / 2, c.leave - 0.2]), wall.end - 0.8] : shots.map((s) => s.start + s.dur * 0.7)) : stills.map(Number);
   for (const [i, time] of times.entries()) await shoot(time, { path: `target/video/stills/${name}-${String(i).padStart(2, "0")}.png` });
 } else {
   const out = `target/video/${video.file}`;

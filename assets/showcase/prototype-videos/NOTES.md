@@ -20,3 +20,7 @@ Verdict on a/b/c: rejected, they teach Japanese or show a use case. Copy must be
 - `f`: AI spot, 29 s
 
 `seed-tour.mjs` makes the experienced Learner, `music.py` synthesises the music (no samples). Practice Texts were filmed with `waitMs` raised from 20 s. Waits are cut; only `f` says so on screen.
+
+## Third round: the commercial's copy in different styles
+
+Verdict on d/e/f: right direction, wanted other styles. In `styles.mjs`: `g` close-up (28.5 s), `h` studio, light and 3D (29.5 s), `i` wall of screens (35 s).
