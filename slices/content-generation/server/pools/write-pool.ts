@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Llm } from "@ibbun/llm";
-import { PointPool, SETTINGS, SITUATION_TAGS } from "../../kinds/batch-text/prompt/index.ts";
+import { PARTS, PointPool, SITUATION_TAGS } from "../../kinds/batch-text/prompt/index.ts";
 
 const ATTEMPTS = 3;
 const EXAMPLES_MIN = 3;
@@ -10,6 +10,8 @@ const EXAMPLE_MAX = 30;
 export type PointFacts = { title: string; formation: readonly string[]; meaning: string; notes: string | null; sources: readonly string[] };
 export type CheckExample = (example: string) => Promise<readonly string[]>;
 export type Written = { pool: PointPool | null; failures: string[]; costUsd: number };
+
+const PLACES = PARTS.worlds.filter((world) => world.id === "everyday").flatMap((world) => world.places);
 
 const SYSTEM = [
   "You are a Japanese teacher preparing material for a writer of graded readers.",
@@ -31,15 +33,15 @@ const promptFor = (point: PointFacts, level: string, failures: readonly string[]
     '- "form": the pattern in a few symbols, like "V-て + もいいですか (asking permission)".',
     '- "situation": one English sentence saying who says it and when, so that using it is natural.',
     `- "situationTags": one or two of ${SITUATION_TAGS.join(", ")}. Two tags must both belong to one of these places:`,
-    ...SETTINGS.map((setting) => `  - ${setting.tags.join(", ")}`),
+    ...PLACES.map((place) => `  - ${place.tags.join(", ")}`),
     `- "examples": 4 new sentences of different content, each at most ${EXAMPLE_MAX} characters, ending in 。 or ？. Use the Grammar Point in the same spelling and form as the sentences above, and only JLPT ${level} words apart from it. Write a word in kanji only where a ${level} learner would know it.`,
     ...(failures.length ? ["", "Your last answer was refused. Fix these:", ...failures.map((failure) => `- ${failure}`)] : []),
   ].join("\n");
 
 const tagFailures = (pool: PointPool): string[] =>
-  SETTINGS.some((setting) => pool.situationTags.every((tag) => setting.tags.includes(tag)))
+  PLACES.some((place) => pool.situationTags.every((tag) => place.tags.includes(tag)))
     ? []
-    : [`no Setting has all of the tags ${pool.situationTags.join(", ")}`];
+    : [`no everyday Place has all of the tags ${pool.situationTags.join(", ")}`];
 
 const reasonsAgainst = async (example: string, point: PointFacts, check: CheckExample, used: ReadonlySet<string>): Promise<string[]> => [
   ...(point.sources.includes(example) ? ["copies a Sentence you were shown"] : []),

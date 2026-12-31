@@ -10,17 +10,19 @@ import { parseStrict } from "../../parse.ts";
 import { contentGeneration } from "../../server/generate.ts";
 import { world } from "../../server/world.testing.ts";
 import { contextOf } from "./context.ts";
+import { PARTS } from "./prompt/parts/index.ts";
 import { POINTS } from "./prompt/index.ts";
+import { keepLines } from "./prompt/story-lines.ts";
 
 const learnerId = parseStrict(LearnerId, randomUUID(), "learner id");
-const [IS, TOPIC, OBJECT] = Object.keys(POINTS).slice(0, 3).map((id) => parseStrict(StudyItemId, id, "study item id")) as [StudyItemId, StudyItemId, StudyItemId];
+const [IS, TOPIC, OBJECT, ...MORE] = Object.keys(POINTS).filter((key) => !key.includes(":")).slice(0, 10).map((id) => parseStrict(StudyItemId, id, "study item id")) as [StudyItemId, StudyItemId, StudyItemId, ...StudyItemId[]];
 
 type Answer = { title: string; text: string };
 const FIRST: Answer = { title: "かいもの", text: "ゆきはパンを食べる。たろうは「いいですね。」と言った。" };
 
 const setup = ({ retries = 2, dailyTokenBudget = 1_000_000 }: { retries?: number; dailyTokenBudget?: number } = {}) => {
   const w = world();
-  for (const [i, id] of [IS, TOPIC, OBJECT].entries()) {
+  for (const [i, id] of [IS, TOPIC, OBJECT, ...MORE].entries()) {
     w.graph.studyItem.push({ id, type: "grammar_point", ...w.life });
     w.graph.grammarPoint.push({
       studyItemId: id, title: `point ${i}`, forms: [{ text: "ます", register: "polite" }], formation: ["stem + ます"],
@@ -56,13 +58,14 @@ const setup = ({ retries = 2, dailyTokenBudget = 1_000_000 }: { retries?: number
     await jobs.enqueue(ContentGenerate, { requestId: id, feedback, ...(feedbackSource ? { feedbackSource } : {}) });
     await jobs.drain();
   };
+  const own = async () => (await texts.batchTexts(learnerId))[0]!;
   const failed = async () => (await auth.failAttempt((await request()).id)).status;
   const lines = async () => {
     const { targetId } = await request();
     const links = (await auth.rows("passageContainsSentence", { passageId: targetId })).filter((l) => !l.retired).sort((a, b) => a.position - b.position);
     return Promise.all(links.map(async (l) => (await auth.rows("sentence", { id: l.sentenceId }))[0]!.text));
   };
-  return { ...w, auth, jobs, texts, calls, answers, pick, request, returned, failed, lines };
+  return { ...w, auth, jobs, texts, calls, answers, generation, pick, request, returned, failed, lines, own };
 };
 
 describe("batch-text.generate", () => {
@@ -100,7 +103,7 @@ describe("batch-text.generate", () => {
 
     const request = await t.request();
     const [run] = await t.auth.rows("generationRun", { requestId: request.id });
-    expect(run).toMatchObject({ model: expect.any(String), promptTemplateVersion: "batch-text/3" });
+    expect(run).toMatchObject({ model: expect.any(String), promptTemplateVersion: "batch-text/4" });
     expect(run!.tokens).toBeGreaterThan(0);
     expect(run!.cost).toBeGreaterThanOrEqual(0);
     const [draft] = await t.auth.rows("readingPassage", { id: request.targetId });
@@ -194,7 +197,7 @@ describe("batch-text.generate", () => {
     await t.pick([IS]);
     await t.jobs.enqueue(ContentGenerate, { requestId: request.id });
     await t.jobs.drain();
-    expect(t.calls.some((c) => c.prompt.includes("Two named characters"))).toBe(true);
+    expect(t.calls.some((c) => c.prompt.includes("Every Grammar Point must serve the story"))).toBe(true);
   });
 
   it("marks no fix when review feedback arrives before any text exists, or when check feedback arrives", async () => {
@@ -260,5 +263,98 @@ describe("batch-text.generate", () => {
     await t.pick([randomUUID() as StudyItemId]);
     expect(t.calls).toEqual([]);
     expect(await t.request()).toMatchObject({ status: "failed", attempts: 3 });
+  });
+
+  const placeLine = (prompt: string) => prompt.split("\n").find((line) => line.startsWith("Place: "));
+  const old = (passageId: string) => ({
+    kind: "batch" as const, learnerId, passageId, at: "2026-11-05T09:00:00Z", level: "N5" as const,
+    episode: 1, studyItemIds: [IS, TOPIC, OBJECT], episodeSummary: "", cast: [], passageType: "story",
+  });
+
+  it("saves the picked story, whose parts are in the prompt", async () => {
+    const t = setup();
+    await t.pick();
+    const { story, passageType } = await t.own();
+    const world = PARTS.worlds.find((w) => w.id === story!.worldId)!;
+    expect(world.level).toBe("N5");
+    expect(world.genres).toContain(passageType);
+    expect(t.calls[0]!.prompt).toContain(`World: ${story!.worldDescription}.`);
+    expect(placeLine(t.calls[0]!.prompt)).toBe(`Place: ${world.places.find((p) => p.id === story!.placeId)!.description}.`);
+  });
+
+  it.each(["checks", "review"] as const)("keeps the same story in a rewrite after %s feedback, also when later texts exist", async (source) => {
+    const t = setup();
+    await t.pick();
+    const { story, passageId } = await t.own();
+    const first = await t.request();
+    await t.pick([IS, TOPIC]);
+    if (source === "checks") await t.auth.failAttempt(first.id);
+    await t.jobs.enqueue(ContentGenerate, { requestId: first.id, feedback: "a: wrong", feedbackSource: source });
+    await t.jobs.drain();
+
+    expect(t.calls).toHaveLength(3);
+    for (const line of keepLines(story!)) expect(t.calls[2]!.prompt).toContain(line);
+    expect((await t.texts.batchTexts(learnerId)).find((x) => x.passageId === passageId)!.story).toEqual(story);
+  });
+
+  it("tells the stored story again when a paused text is written afresh", async () => {
+    const t = setup();
+    await t.pick();
+    const first = await t.request();
+    await t.pick([IS, TOPIC]);
+    await t.pick([TOPIC, OBJECT]);
+    await t.auth.failAttempt(first.id);
+    await t.jobs.enqueue(ContentGenerate, { requestId: first.id });
+    await t.jobs.drain();
+
+    const lines = (prompt: string) => prompt.split("\n").filter((line) => /^(World|Place|Plot|Mood|An important thing in it|Ending): /.test(line));
+    expect(t.calls).toHaveLength(4);
+    expect(lines(t.calls[3]!.prompt)).toEqual(lines(t.calls[0]!.prompt));
+  });
+
+  it("gives two texts in a row another Place and Plot Shape, and no Genre twice in a row", async () => {
+    const t = setup();
+    for (const id of [IS, TOPIC, OBJECT, ...MORE]) await t.pick([id]);
+    const told = await t.texts.batchTexts(learnerId);
+    expect(told).toHaveLength(3 + MORE.length);
+    for (const [i, text] of told.entries()) {
+      if (i === 0) continue;
+      expect(text.story!.placeId).not.toBe(told[i - 1]!.story!.placeId);
+      expect(text.story!.shapeId).not.toBe(told[i - 1]!.story!.shapeId);
+      expect(text.passageType).not.toBe(told[i - 1]!.passageType);
+    }
+  });
+
+  const beforeStories = async () => {
+    const t = setup();
+    const targetId = randomUUID();
+    const request = await t.auth.requestGeneration({ targetId, kind: "batch-text", reason: `batch-text ${JSON.stringify({ learnerId, level: "N5", itemIds: [IS, TOPIC, OBJECT] })}` });
+    await t.jobs.work(t.generation.handlers);
+    return { t, targetId, request };
+  };
+
+  it("still rewrites a text whose record has no story", async () => {
+    const { t, targetId, request } = await beforeStories();
+    await t.jobs.enqueue(ContentGenerate, { requestId: request.id });
+    await t.jobs.drain();
+    const texts = createFakeTexts();
+    await texts.record(old(targetId));
+    t.texts.batchTexts = texts.batchTexts;
+    await t.returned("a: wrong", "review");
+
+    expect(t.calls).toHaveLength(2);
+    expect(t.calls[1]!.prompt).toContain("Rewrite the text to fix this.");
+    expect(t.calls[1]!.prompt).not.toMatch(/same World|undefined/);
+    expect(await t.texts.batchTexts(learnerId)).toHaveLength(1);
+  });
+
+  it("writes a text whose record has no story afresh as everyday life, which is how it is reviewed", async () => {
+    for (let n = 0; n < 8; n++) {
+      const { t, targetId, request } = await beforeStories();
+      await t.texts.record(old(targetId));
+      await t.jobs.enqueue(ContentGenerate, { requestId: request.id });
+      await t.jobs.drain();
+      expect(t.calls[0]!.prompt).toContain("World: everyday life");
+    }
   });
 });

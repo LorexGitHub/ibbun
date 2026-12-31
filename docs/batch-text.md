@@ -19,7 +19,7 @@ More than 5 Grammar Points in one text makes forced, error-prone sentences ([ADR
 
 1. **Count.** There are `k = ceil(T / 5)` texts, and the points are shared out as evenly as possible, so every text has 4 or 5 points. Only when `T` has no 4–5 split (fewer than 4, or 6, 7 or 11) does a text have fewer: 3, or `T`.
 2. **Keep a batch together.** The points are taken batch by batch, in the order the Learner learned them, and cut where a text is full. A batch is split only where a cut falls inside it.
-3. **Fit one Setting.** A situation tag is the situation a Grammar Point needs, as given to the prompt ([Prompt recipe](#prompt-recipe)), and each tag fits a set of Settings (config). Where several groupings keep batches together equally well, take the one in which each text's tags fit one Setting best. A split batch gives up the points that fit the other text's Setting best.
+3. **Fit one Place.** A situation tag is the situation a Grammar Point needs, as given to the prompt ([Prompt recipe](#prompt-recipe)), and each tag fits a set of Places (config). Where several groupings keep batches together equally well, take the one in which each text's tags fit one Place best. A split batch gives up the points that fit the other text's Place best.
 
 Step 3 is not built yet: the situation tags live in `content-generation`, which `learn` can't import, so ties are cut with the longer texts first.
 
@@ -121,10 +121,10 @@ Each text is a story of its own. There is no recurring cast and no running summa
 
 - **Role:** a teacher who writes graded readers, told that learners copy what they read.
 - **Grammar:** 4–5 Grammar Points per text, from the [split](#splitting-the-points-into-texts). For each, the prompt gives its form, the situation it needs (for example "someone ASKS permission for their own action…"), and one example sentence picked at random from a pool of 3–5.
-- **Story:** two named characters through one afternoon or evening, in time order.
-- **Plot:** want, then problem, then solution. The problem causes any request or rule in the text.
+- **Story parts:** code picks a World, a Place, a Plot Shape and one to three of Mood, Object and Ending; the model invents the rest ([ADR 0031](adr/0031-batch-text-stories-are-built-from-picked-parts.md)). The picked parts are saved as `story` on the text's record. A rewrite takes them from there and never picks again.
+- **Characters:** two characters and one day at N5. Other levels have one to three characters and any time span.
 - **Mistakes:** the prompt names kinds of mistakes, never with corrected sentences. A canned sentence in the prompt gets copied into every text.
-- **Genre and setting:** code picks them, not the model.
+- **Genre:** code picks it, not the model. Of the Genres the World lists, it takes the one this Learner had longest ago.
 - No self-planning step and no proofreading by the same model.
 
 ## Length

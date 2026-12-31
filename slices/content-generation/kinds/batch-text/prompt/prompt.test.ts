@@ -4,15 +4,15 @@ import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { parseStrict } from "../../../parse.ts";
 import { buildFixPrompt, buildPrompt } from "./build.ts";
 import { MISTAKE_RULES } from "./mistakes.ts";
-import { pickGenre, pickSetting, SETTING_MEMORY } from "./pick.ts";
+import { PARTS } from "./parts/index.ts";
+import { pickGenre, retell } from "./pick.ts";
 import { PointPool, PointPools, POINTS, type Point } from "./points.ts";
 import { seededRng } from "./rng.ts";
-import { GENRES, SETTINGS, type Setting } from "./scenes.ts";
+import { GENRES } from "./scenes.ts";
+import { keepLines, storyLines } from "./story-lines.ts";
 
 const id = (n: number) => parseStrict(StudyItemId, `00000058-0000-7000-8000-${String(n).padStart(12, "0")}`, "id");
 const learner = (n: number) => parseStrict(LearnerId, `00000099-0000-7000-8000-${String(n).padStart(12, "0")}`, "id");
-const needing = (n: number, ...situationTags: Point["situationTags"]) => ({ id: id(n), situationTags });
-const setting = (name: string, ...tags: Setting["tags"]): Setting => ({ id: name, description: name, tags });
 
 const shipped: Point[] = Object.values(POINTS).map((pool, i) => ({ id: id(i), ...pool }));
 
@@ -69,74 +69,46 @@ describe("Grammar Point pools", () => {
   });
 });
 
-describe("pickSetting", () => {
-  const tea = setting("tea", "rules", "plans");
-  const park = setting("park", "plans", "permission");
-  const all = setting("all", "rules", "plans", "permission");
+const everyday = PARTS.worlds.find((w) => w.id === "everyday")!;
+const library = everyday.places.find((p) => p.id === "library")!;
+const choice = PARTS.shapes.find((s) => s.id === "choice")!;
+const story = { worldId: "everyday", worldDescription: everyday.description, placeId: "library", shapeId: "choice", mood: "calm", themeWords: [], names: [] };
 
-  it("picks only a Setting whose tags cover every point", () => {
-    const points = [needing(1, "rules"), needing(2, "permission", "plans")];
-    for (let seed = 0; seed < 20; seed++) {
-      const picked = pickSetting(points, seededRng(`s${seed}`), [], [tea, park, all]);
-      expect(picked.setting.id).toBe("all");
-      expect(picked.uncovered).toEqual([]);
-    }
+describe("retell", () => {
+  it("finds the World, Place and Plot Shape a stored story was built from", () => {
+    expect(retell(story, PARTS)).toEqual({ story, world: everyday, place: library, shape: choice });
   });
 
-  it("takes the Setting covering the most points and reports the uncovered ones", () => {
-    const points = [needing(1, "rules"), needing(2, "plans"), needing(3, "wishes")];
-    const picked = pickSetting(points, seededRng("a"), [], [tea, park]);
-    expect(picked.setting.id).toBe("tea");
-    expect(picked.uncovered).toEqual([id(3)]);
-  });
-
-  it("counts a point covered only when all of its tags are in the Setting", () => {
-    const picked = pickSetting([needing(1, "rules", "permission")], seededRng("a"), [], [tea, park]);
-    expect(picked.uncovered).toEqual([id(1)]);
-  });
-
-  it("skips a Setting used in the last texts when another fits as well", () => {
-    const twin = setting("twin", "rules", "plans", "permission");
-    for (let seed = 0; seed < 20; seed++) {
-      expect(pickSetting([needing(1, "rules")], seededRng(`s${seed}`), ["all"], [all, twin]).setting.id).toBe("twin");
-    }
-  });
-
-  it("forgets a Setting older than the last texts", () => {
-    const twin = setting("twin", "rules", "plans", "permission");
-    const old = ["all", ...Array.from({ length: SETTING_MEMORY }, (_, i) => `other-${i}`)];
-    const seen = new Set(Array.from({ length: 40 }, (_, seed) => pickSetting([needing(1, "rules")], seededRng(`s${seed}`), old, [all, twin]).setting.id));
-    expect(seen.has("all")).toBe(true);
-  });
-
-  it("reuses a recent Setting when it is the only one that covers the points", () => {
-    expect(pickSetting([needing(1, "rules", "permission")], seededRng("a"), ["all"], [tea, all]).setting.id).toBe("all");
-  });
-
-  it("has a shipped Setting for every Grammar Point, and for every batch of 5 of the fixture's", () => {
-    const points = shipped.filter((_, i) => i < 10);
-    for (let start = 0; start + 5 <= points.length; start++) {
-      expect(pickSetting(points.slice(start, start + 5), seededRng("a")).uncovered).toEqual([]);
-    }
-    for (const point of shipped) expect(pickSetting([point], seededRng("a")).uncovered).toEqual([]);
-    expect(SETTINGS.length).toBeGreaterThan(SETTING_MEMORY);
+  it.each([{ worldId: "gone" }, { placeId: "gone" }, { shapeId: "gone" }])("finds nothing when a part no longer exists: %o", (gone) => {
+    expect(retell({ ...story, ...gone }, PARTS)).toBeUndefined();
   });
 });
 
 describe("pickGenre", () => {
-  it("is the same for a Learner and a text index", () => {
-    expect(pickGenre(learner(1), 4)).toEqual(pickGenre(learner(1), 4));
-  });
+  const all = GENRES.map((g) => g.id);
+  const rotate = (n: number, turns: number, allowed: (turn: number) => readonly string[] = () => all) => {
+    const used: string[] = [];
+    for (let turn = 0; turn < turns; turn++) used.push(pickGenre(learner(n), used, allowed(turn)).id);
+    return used;
+  };
 
-  it("uses every Genre once per cycle", () => {
-    const cycle = Array.from({ length: GENRES.length }, (_, i) => pickGenre(learner(1), i).id);
-    expect(new Set(cycle).size).toBe(GENRES.length);
-    expect(pickGenre(learner(1), GENRES.length).id).toBe(cycle[0]);
+  it("uses every Genre once per cycle, in the same order each time", () => {
+    const [first, second] = [rotate(1, all.length), rotate(1, all.length * 2).slice(all.length)];
+    expect(new Set(first).size).toBe(all.length);
+    expect(second).toEqual(first);
   });
 
   it("rotates in a different order for different Learners", () => {
-    const order = (n: number) => GENRES.map((_, i) => pickGenre(learner(n), i).id).join();
-    expect(new Set(Array.from({ length: 6 }, (_, n) => order(n))).size).toBeGreaterThan(1);
+    expect(new Set(Array.from({ length: 6 }, (_, n) => rotate(n, all.length).join())).size).toBeGreaterThan(1);
+  });
+
+  it("skips a Genre the World does not list, and repeats none in a row", () => {
+    const some = ["story", "diary", "dialogue"];
+    const used = rotate(1, 24, (turn) => (turn % 2 ? some : all));
+    for (const [turn, genre] of used.entries()) {
+      if (turn % 2) expect(some).toContain(genre);
+      expect(genre).not.toBe(used[turn - 1]);
+    }
   });
 });
 
@@ -146,7 +118,7 @@ describe("buildPrompt", () => {
     points,
     earlier: ["〜か (question marker)"],
     genre: GENRES[0]!,
-    setting: SETTINGS[0]!,
+    parts: { story, place: library, shape: choice },
     level: "N5" as const,
     length: { target: 180, min: 100, max: 270 },
     rng: seededRng(seed),
@@ -171,10 +143,10 @@ describe("buildPrompt", () => {
     }
   });
 
-  it("states the genre, setting, length, level and the JSON answer shape", () => {
+  it("states the genre, place, length, level and the JSON answer shape", () => {
     const { system, prompt } = buildPrompt(input("seed"));
     expect(prompt).toContain(GENRES[0]!.instruction);
-    expect(prompt).toContain(SETTINGS[0]!.description);
+    expect(prompt).toContain(`Place: ${library.description}.`);
     expect(prompt).toContain("about 180 characters long and never under 100 or over 270");
     expect(prompt).toContain("JLPT N5");
     expect(system).toContain('{"title"');
@@ -183,11 +155,14 @@ describe("buildPrompt", () => {
     expect(system).toContain("with kanji");
   });
 
-  it("asks for two named characters, time order and want, problem, solution", () => {
+  it("tells the picked story and no fixed plot", () => {
     const { prompt } = buildPrompt(input("seed"));
-    expect(prompt).toContain("Two named characters");
-    expect(prompt).toContain("time order");
-    expect(prompt).toContain("wants something");
+    for (const line of storyLines({ story, place: library, shape: choice, level: "N5" })) expect(prompt).toContain(line);
+    expect(prompt).not.toMatch(/wants something|afternoon or evening|Japanese names/);
+  });
+
+  it("asks for no fixed number of characters or time of day in any Genre", () => {
+    for (const { instruction } of GENRES) expect(instruction).not.toMatch(/two|afternoon|evening|day\b/);
   });
 
   it("leaves out the earlier-items block when there are none", () => {
@@ -227,10 +202,18 @@ describe("buildFixPrompt", () => {
 
   it("repeats every Grammar Point, the length and the level, so a rewrite loses none of them", () => {
     const { prompt } = buildFixPrompt(draft, { kind: "review", problems: ["x"] }, input);
-    expect(prompt).toContain("Keep the story and both characters");
+    expect(prompt).toContain("Keep the story and its characters");
     for (const point of input.points) expect(prompt).toContain(`- ${point.form}`);
     expect(prompt).toContain("between 100 and 270 characters");
     expect(prompt).toContain("JLPT N5 or easier");
     expect(prompt).toContain("JSON only");
+  });
+
+  it("keeps the World, Place and theme words of the story, and says nothing of them for a text without one", () => {
+    const loop = { ...story, worldDescription: "a world of loops", themeWords: [{ text: "繰り返し", reading: "くりかえし", meaning: "repetition" }] };
+    const feedback = { kind: "review" as const, problems: ["x"] };
+    const { prompt } = buildFixPrompt(draft, feedback, { ...input, story: loop });
+    for (const line of keepLines(loop)) expect(prompt).toContain(line);
+    expect(buildFixPrompt(draft, feedback, input).prompt).not.toMatch(/World|undefined/);
   });
 });

@@ -86,17 +86,13 @@ _Avoid_: Self-grade, understood flag, rating
 The kind of text a Batch Text is (story, diary, letter, dialogue…). Code picks it, never the model.
 _Avoid_: Passage type, style
 
-**Setting**:
-Where and when a Batch Text's story happens. Code picks it from a pool tagged with situations, never the model.
-_Avoid_: Scene, topic
-
 **World**:
 The kind of reality a Batch Text's story lives in: everyday, or a fiction type such as "time loop". It has a lowest JLPT Level.
 _Avoid_: Theme, universe
 
 **Place**:
-Where a Batch Text's story happens. It belongs to a World and is tagged with situations. It replaces Setting and leaves the time to the model.
-_Avoid_: Location, scene
+Where a Batch Text's story happens. It belongs to a World and is tagged with situations. The model chooses the time.
+_Avoid_: Setting, location, scene
 
 **Plot Shape**:
 How a Batch Text's story moves, such as a misunderstanding or a small mystery.

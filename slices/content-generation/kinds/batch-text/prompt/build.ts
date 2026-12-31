@@ -1,10 +1,12 @@
 import { z } from "zod";
-import type { JlptLevel } from "@ibbun/shared";
+import type { BatchText } from "@ibbun/progress";
 import { text } from "../../../parse.ts";
+import type { BatchLevel } from "../../passage/plan-numbers.ts";
 import { MISTAKE_RULES } from "./mistakes.ts";
 import { pickOne, type Rng } from "./rng.ts";
 import type { Point } from "./points.ts";
-import type { Genre, Setting } from "./scenes.ts";
+import type { Genre } from "./scenes.ts";
+import { keepLines, storyLines, type StoryLinesInput } from "./story-lines.ts";
 
 export const BatchTextOutput = z.strictObject({ title: text(200), text: text(4000) });
 export type BatchTextOutput = z.infer<typeof BatchTextOutput>;
@@ -17,8 +19,8 @@ export type PromptInput = {
   points: readonly Point[];
   earlier: readonly string[];
   genre: Genre;
-  setting: Setting;
-  level: JlptLevel | null;
+  parts: Omit<StoryLinesInput, "level">;
+  level: BatchLevel;
   length: { target: number; min: number; max: number };
   rng: Rng;
 };
@@ -30,8 +32,8 @@ const SYSTEM = [
   'Answer with JSON only, in exactly this shape: {"title": "<a short Japanese title>", "text": "<the whole text>"}.',
 ].join(" ");
 
-const levelRule = (level: JlptLevel | null) =>
-  level ? `Use only words and grammar at JLPT ${level} or easier, apart from the Grammar Points below.` : "Use only common words and grammar, apart from the Grammar Points below.";
+const levelRule = (level: BatchLevel) =>
+  level === "unlevelled" ? "Use only common words and grammar, apart from the Grammar Points below." : `Use only words and grammar at JLPT ${level} or easier, apart from the Grammar Points below.`;
 
 const bullets = (items: readonly string[]) => items.map((item) => `- ${item}`);
 
@@ -41,12 +43,10 @@ const pointBlock = (point: Point, rng: Rng) => [
   `  Example of the form: ${pickOne(point.examples, rng)}`,
 ];
 
-export const buildPrompt = ({ points, earlier, genre, setting, level, length, rng }: PromptInput): BuiltPrompt => {
+export const buildPrompt = ({ points, earlier, genre, parts, level, length, rng }: PromptInput): BuiltPrompt => {
   const lines = [
     `Write ${genre.instruction}, about ${length.target} characters long and never under ${length.min} or over ${length.max}. ${levelRule(level)}`,
-    `It happens in ${setting.description}.`,
-    "Two named characters, with Japanese names, go through one afternoon or evening. Tell it in time order.",
-    "The plot: a character wants something, a problem gets in the way, and the two find a solution. The problem is what causes any request or rule in the text.",
+    ...storyLines({ story: parts.story, place: parts.place, shape: parts.shape, level }),
     "",
     `Use every one of these ${points.length} Grammar Points at least once, in a situation where it is natural. The examples show the form only; do not copy them.`,
     ...points.flatMap((point) => pointBlock(point, rng)),
@@ -63,14 +63,17 @@ const feedbackLines = (feedback: Feedback): string[] =>
     ? ["The automatic checks failed:", ...bullets(feedback.failures)]
     : ["A reviewer found these problems:", ...bullets(feedback.problems)];
 
-export const buildFixPrompt = (draft: BatchTextOutput, feedback: Feedback, { points, level, length }: Pick<PromptInput, "points" | "level" | "length">): BuiltPrompt => {
+export type FixInput = Pick<PromptInput, "points" | "level" | "length"> & { story?: BatchText["story"] };
+
+export const buildFixPrompt = (draft: BatchTextOutput, feedback: Feedback, { points, level, length, story }: FixInput): BuiltPrompt => {
   const lines = [
     "Here is the text you wrote, as JSON:",
     JSON.stringify(draft),
     "",
     ...feedbackLines(feedback),
     "",
-    "Rewrite the text to fix this. Keep the story and both characters; change only what the problems need.",
+    "Rewrite the text to fix this. Keep the story and its characters; change only what the problems need.",
+    ...(story ? keepLines(story) : []),
     `Keep it between ${length.min} and ${length.max} characters long. ${levelRule(level)}`,
     "The rewritten text must use every one of these Grammar Points, also the ones the problems do not name:",
     ...bullets(points.map((point) => point.form)),

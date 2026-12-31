@@ -2,8 +2,8 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { NewBatchText } from "@ibbun/progress";
 import { describe, expect, it } from "vitest";
-import { SITUATION_TAGS } from "../points.ts";
-import { GENRES, SETTINGS } from "../scenes.ts";
+import { POINTS, SITUATION_TAGS } from "../points.ts";
+import { GENRES } from "../scenes.ts";
 import { PARTS } from "./index.ts";
 import { Extras, PlotShape, World } from "./schema.ts";
 
@@ -31,9 +31,10 @@ describe("the story parts", () => {
     ]);
   });
 
-  it("has the Settings, a bakery and an airport as everyday Places", () => {
+  it("has an everyday Place for every shipped Grammar Point, and no everyday theme words", () => {
     const everyday = worlds.find((w) => w.id === "everyday")!;
-    expect(ids(everyday.places)).toEqual([...ids(SETTINGS), "bakery", "airport"]);
+    const homeless = Object.values(POINTS).filter((point) => !everyday.places.some((place) => point.situationTags.every((tag) => place.tags.includes(tag))));
+    expect(homeless.map((point) => point.form)).toEqual([]);
     expect(everyday.themeWords).toEqual([]);
   });
 
