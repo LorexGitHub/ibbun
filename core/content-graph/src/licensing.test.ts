@@ -154,7 +154,7 @@ const contract = (make: () => Promise<ContentGraph>) => {
     expect(credits.find((c) => c.name === "hanabira")).toMatchObject({ version: null, appliedAt: null });
     expect(credits.find((c) => c.name === "KRADFILE")).toMatchObject({ version: "c", appliedAt: new Date("2026-12-01T00:00:00Z") });
     expect(credits.map((c) => c.name)).toEqual([
-      "JMdict", "KANJIDIC2", "KRADFILE", "JmdictFurigana", "Tatoeba",
+      "JMdict", "KANJIDIC2", "JMnedict", "KRADFILE", "JmdictFurigana", "Tatoeba",
       "Jonathan Waller's JLPT Resources (Tanos)", "yomitan-jlpt-vocab (stephenmk)", "hanabira",
     ]);
   });

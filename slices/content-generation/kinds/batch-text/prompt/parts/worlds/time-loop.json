@@ -2,6 +2,7 @@
   "id": "time-loop",
   "level": "N3",
   "description": "the same day starts again and again, and someone remembers it",
+  "nameStyles": ["japanese", "katakana"],
   "themeWords": [
     {
       "text": "繰り返し",

@@ -2,6 +2,7 @@
   "id": "cosy",
   "level": "N5",
   "description": "a gentle, slow world where small things matter",
+  "nameStyles": ["japanese", "katakana"],
   "themeWords": [
     {
       "text": "波",

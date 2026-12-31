@@ -19,7 +19,7 @@ ibbun is a showcase side project with no public release planned. The obligations
 
 | Licence | ShareAlike | Inline credit | Used by |
 |---|---|---|---|
-| EDRDG Licence (CC BY-SA 4.0 + extra terms) | yes | no (Settings instead) | JMdict, KANJIDIC2, KRADFILE, JmdictFurigana |
+| EDRDG Licence (CC BY-SA 4.0 + extra terms) | yes | no (Settings instead) | JMdict, KANJIDIC2, KRADFILE, JmdictFurigana, JMnedict (a check only) |
 | CC BY 2.0 FR | no | yes: author username, linked to the sentence | Tatoeba Sentences and `jpn_indices` |
 | CC BY 4.0 | no | no | hanabira Grammar Points (link to hanabira.org required) |
 | CC BY, version unstated | no | no | Jonathan Waller's Tanos lists ("credit my site", link back). Not the N1/N2 grammar-usage pages (Kanzen Master, #21) |
@@ -28,6 +28,8 @@ ibbun is a showcase side project with no public release planned. The obligations
 
 "Inline credit" belongs to the licence, so the code reads it from this table and never decides it per screen.
 
+JMnedict is not imported. We choose the story names ourselves, and it only proves the reading of each Japanese one (`prompt/parts/check-names.ts` in `content-generation`). No entry or translation is copied, so the names are not a ShareAlike input. Credits still lists it.
+
 ### Excluded
 
 NonCommercial or unclear terms, so never imported: Tae Kim's Guide (BY-NC-SA), CC BY-NC and Tatoeba-only audio, OJAD, BCCWJ, Wadoku and Kanjium pitch data (undisclosed origin).
@@ -35,7 +37,7 @@ NonCommercial or unclear terms, so never imported: Tae Kim's Guide (BY-NC-SA), C
 ## Where Attribution appears
 
 1. **Settings.** The EDRDG acknowledgement, in EDRDG's sample wording, once in Settings, with a link to Credits. The [EDRDG licence](https://www.edrdg.org/edrdg/licence.html) asks a website for it on each screen only when the site is a dictionary or shows words from the files alone. Where they are mixed with other sources, as here, one general acknowledgement is enough.
-2. **Credits page** (public, the `credits` slice). Every source with its licence, a link, and the version and date currently live: EDRDG, Tatoeba, Waller/Tanos and hanabira (with the required link).
+2. **Credits page** (public, the `credits` slice). Every source with its licence, a link, and the version and date currently live: EDRDG (also JMnedict), Tatoeba, Waller/Tanos and hanabira (with the required link).
 3. **Inline, where the licence needs it** (see the table). Inline credits appear on the answer and result side of a Review, in Library and in detail views. They **never appear on the prompt**, because a credit there distracts and gives nothing away.
 
 ## Software licences

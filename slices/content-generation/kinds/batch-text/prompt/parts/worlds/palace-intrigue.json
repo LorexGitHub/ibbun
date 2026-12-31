@@ -2,6 +2,7 @@
   "id": "palace-intrigue",
   "level": "N2",
   "description": "an imperial palace of long ago, full of rules and rivals",
+  "nameStyles": ["fantasy"],
   "themeWords": [
     {
       "text": "後宮",

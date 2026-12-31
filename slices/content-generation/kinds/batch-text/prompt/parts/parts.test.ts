@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 import { POINTS, SITUATION_TAGS } from "../points.ts";
 import { GENRES } from "../scenes.ts";
 import { PARTS } from "./index.ts";
-import { Extras, PlotShape, World } from "./schema.ts";
+import { Extras, Name, PlotShape, World } from "./schema.ts";
 
-const { worlds, shapes, extras } = PARTS;
+const { worlds, shapes, extras, names } = PARTS;
 const places = worlds.flatMap((w) => w.places);
 const ids = (items: readonly { id: string }[]) => items.map((i) => i.id);
 const repeated = (values: string[]) => values.filter((v, i) => values.indexOf(v) !== i);
@@ -63,6 +63,7 @@ describe("the story parts", () => {
     for (const world of worlds)
       for (const place of world.places) {
         const story = { worldId: world.id, worldDescription: world.description, placeId: place.id, shapeId: shapes[0]!.id, themeWords: world.themeWords, names: [] };
+        for (const { text, reading } of names) expect(NewBatchText.shape.story.safeParse({ ...story, names: [{ text, reading }] }).success).toBe(true);
         expect(NewBatchText.shape.story.safeParse(story).error).toBeUndefined();
       }
     const [first] = worlds;
@@ -72,7 +73,29 @@ describe("the story parts", () => {
       for (const extra of list) expect(NewBatchText.shape.story.safeParse({ ...base, shapeId: shapes[0]!.id, [key]: extra.description }).success).toBe(true);
   });
 
+  it("starts with 60 names, none twice", () => {
+    expect(names).toHaveLength(60);
+    expect(repeated(names.map((n) => n.text))).toEqual([]);
+  });
+
+  it("reads a Japanese name in hiragana and another name as it is written", () => {
+    expect(names.filter((n) => n.style === "japanese" && !/^[ぁ-ゖ]+$/.test(n.reading))).toEqual([]);
+    expect(names.filter((n) => n.style !== "japanese" && (n.reading !== n.text || !/^[ァ-ヴー]+$/.test(n.text)))).toEqual([]);
+  });
+
+  it("gives everyday life Japanese and katakana names", () => {
+    expect(worlds.find((w) => w.id === "everyday")!.nameStyles).toEqual(["japanese", "katakana"]);
+  });
+
+  it("has names left for every World after the last 3 texts took 9", () => {
+    for (const world of worlds) {
+      const initials = new Set(names.filter((n) => world.nameStyles.includes(n.style)).map((n) => n.text[0]));
+      expect(initials.size, world.id).toBeGreaterThanOrEqual(12);
+    }
+  });
+
   it.each([
+    ["name", Name, PARTS.names[0]],
     ["World", World, PARTS.worlds[0]],
     ["Plot Shape", PlotShape, PARTS.shapes[0]],
     ["extras", Extras, PARTS.extras],

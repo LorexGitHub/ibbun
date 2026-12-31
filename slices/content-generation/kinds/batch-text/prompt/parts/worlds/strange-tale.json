@@ -2,6 +2,7 @@
   "id": "strange-tale",
   "level": "N1",
   "description": "an old-fashioned countryside where something cannot quite be explained",
+  "nameStyles": ["japanese"],
   "themeWords": [
     {
       "text": "怪談",

@@ -2,6 +2,7 @@
   "id": "strange-door",
   "level": "N5",
   "description": "everyday life, except that a door sometimes leads somewhere it should not",
+  "nameStyles": ["japanese", "katakana"],
   "themeWords": [
     {
       "text": "鍵",

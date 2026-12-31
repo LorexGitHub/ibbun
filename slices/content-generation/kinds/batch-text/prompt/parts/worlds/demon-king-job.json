@@ -2,6 +2,7 @@
   "id": "demon-king-job",
   "level": "N4",
   "description": "a modern town where a retired demon king works an ordinary job",
+  "nameStyles": ["japanese", "fantasy"],
   "themeWords": [
     {
       "text": "魔王",

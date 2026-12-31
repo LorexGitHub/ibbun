@@ -2,6 +2,7 @@
   "id": "villainess",
   "level": "N3",
   "description": "a court of nobles where someone knows they were born to play the villain of a romance",
+  "nameStyles": ["katakana", "fantasy"],
   "themeWords": [
     {
       "text": "悪役",

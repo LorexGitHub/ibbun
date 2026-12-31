@@ -2,6 +2,7 @@
   "id": "talking-animal",
   "level": "N5",
   "description": "everyday life, except that some animals talk",
+  "nameStyles": ["japanese", "katakana"],
   "themeWords": [
     {
       "text": "しっぽ",

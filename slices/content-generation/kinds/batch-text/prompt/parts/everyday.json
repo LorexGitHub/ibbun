@@ -2,6 +2,7 @@
   "id": "everyday",
   "level": "N5",
   "description": "everyday life as it really is",
+  "nameStyles": ["japanese", "katakana"],
   "themeWords": [],
   "genres": [
     "story",
