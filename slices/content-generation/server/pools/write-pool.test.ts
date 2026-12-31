@@ -50,10 +50,10 @@ describe("writePool", () => {
     expect(prompts[1]).toContain(why);
   });
 
-  it("refuses situation tags that no shipped Setting holds together", async () => {
+  it("refuses situation tags that no everyday Place holds together", async () => {
     const { llm, prompts } = answering({ ...pool, situationTags: ["comparisons", "permission"] as never }, pool);
     expect((await writePool(llm, facts, clean, new Set())).pool).toEqual(pool);
-    expect(prompts[1]).toContain("no Setting has all of the tags");
+    expect(prompts[1]).toContain("no everyday Place has all of the tags");
   });
 
   it("keeps the examples that passed, and completes the pool from a later answer", async () => {
