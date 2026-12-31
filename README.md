@@ -58,7 +58,7 @@ slices/     one folder per feature: learn, reviews, cram, ...
 - [Glossary](CONTEXT.md): what a Study Item, Example or Active Level means here
 - [Decisions](docs/adr/): the ADRs
 - [Build plan](docs/build-plan.md) and [licensing](docs/licensing.md)
-- [How the video is made](assets/showcase/film/README.md)
+- [How the video is made](https://github.com/LorexGitHub/ibbun/tree/8804e89b811c6653c2be58d896576a210897238a/assets/showcase/film)
 
 Most of ibbun is built by AI agents, one issue per slice. Agents start with [CLAUDE.md](CLAUDE.md).
 

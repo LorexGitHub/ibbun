@@ -88,4 +88,4 @@ To work on the online database, point `DATABASE_URL` at it and add `--online`, f
 
 ## Making the README video
 
-See [how the video is made](../assets/showcase/film/README.md).
+The video is artwork, not app code, so its source is not on `main`. The source and the steps to render it are in [the commit that made it](https://github.com/LorexGitHub/ibbun/tree/8804e89b811c6653c2be58d896576a210897238a/assets/showcase/film).
