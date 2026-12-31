@@ -137,12 +137,108 @@ const cards = async ({ page, hold, mark, click, go }) => {
     await hold(1600);
   }
   await click(page.getByRole("link", { name: "Your way up" }), "way", 0);
-  await hold(4500);
-  mark("way");
+  await page.getByText(/cards Known/).first().waitFor();
+  mark("way-shown");
+  await hold(3000);
   await hold(2500);
 };
 
+const practice = async ({ page, hold, mark, click, button, go }) => {
+  await go("/reading/practice");
+  await button("Generate").waitFor();
+  await hold(2500);
+  mark("form");
+  await hold(800);
+  for (const [i, [label, value]] of [["Level", "N4"], ["Passage type", "diary"], ["Length", "short"], ["Topic", "食事"]].entries()) {
+    const field = page.locator("form select").nth(i);
+    await click(field, `pick:${label}`, 100, false);
+    await field.selectOption(value);
+    mark(`picked:${label}`);
+    await hold(500);
+  }
+  await click(button("Generate"), "generate", 300);
+  mark("generating");
+  await page.locator(".reader-text").waitFor({ timeout: 285_000 });
+  mark("text");
+  await hold(5000);
+};
+
+const shelf = async ({ page, hold, mark, click, go }) => {
+  await go("/reading");
+  await page.locator("a[href^='/reading/texts/']").first().waitFor();
+  await hold(3000);
+  mark("shelf");
+  await hold(900);
+  await page.mouse.move(700, 500);
+  for (let i = 0; i < 40; i++) { await page.mouse.wheel(0, 9); await hold(16); }
+  await hold(1200);
+  await click(page.locator("a[href^='/reading/texts/']").nth(3), "open", 0);
+  await page.locator(".reader-text").waitFor();
+  mark("opened");
+  await hold(4000);
+};
+
+const search = async ({ page, hold, mark, click, go }) => {
+  await go("/browse?level=N4");
+  await page.getByText(/Grammar Points? at/).waitFor();
+  await hold(2500);
+  mark("cards");
+  await click(page.getByPlaceholder("Pattern or meaning"), "search", 200);
+  mark("typing");
+  await page.keyboard.type("while", { delay: 140 });
+  await hold(2500);
+  mark("found");
+  await hold(500);
+  await click(page.locator("main a[href*='/browse/items/']").first(), "item", 0);
+  await page.getByText("Sentences with this card").waitFor();
+  await hold(1500);
+  mark("item-shown");
+  await page.mouse.move(700, 500);
+  await hold(1200);
+  for (let i = 0; i < 50; i++) { await page.mouse.wheel(0, 8); await hold(16); }
+  await hold(1500);
+};
+
+const menu = async ({ page, hold, mark, click, go }) => {
+  await go("/reading");
+  await page.locator("a[href^='/reading/texts/']").first().waitFor();
+  await hold(2500);
+  mark("menu");
+  await click(page.getByText("Where to?").first(), "menu-open", 1300);
+  mark("menu-typing");
+  await page.keyboard.type("cram", { delay: 130 });
+  await hold(900);
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Cram" }).waitFor();
+  await hold(4000);
+  mark("cram");
+  const buttons = page.locator(".cram-pick");
+  for (const i of [1, 3, 5, 6]) await click(buttons.nth(i), `cram-${i}`, 100);
+  await click(page.getByRole("button", { name: /Practi[sc]e/ }).last(), "cram-start", 0);
+  await page.locator(".laid-card, .mat-screen").first().waitFor();
+  await hold(3000);
+  mark("cram-run");
+  await hold(2500);
+};
+
+const placement = async ({ page, hold, mark, click, go }) => {
+  await go("/placement?level=N2");
+
+  const buttons = page.locator(".pick");
+  await buttons.first().waitFor();
+  await hold(1500);
+  mark("placement");
+  for (const i of [0, 1, 2, 4, 7]) await click(buttons.nth(i), `known-${i}`, 60);
+  await hold(1200);
+  await click(page.getByRole("button", { name: /Mark as Known/ }).last(), "mark-known", 2500);
+};
+
 export const TAKES = {
+  practice: { size: DESK, play: practice },
+  shelf: { size: DESK, play: shelf },
+  search: { size: DESK, play: search },
+  menu: { size: DESK, play: menu },
+  placement: { size: DESK, play: placement },
   today: { size: DESK, play: today },
   learn: { size: DESK, play: learn },
   read: { size: DESK, play: read },

@@ -9,3 +9,14 @@ Question: which structure explains ibbun best to someone who knows no Japanese?
 `seed.mjs` makes the Learner in a scratch database `ibbun_video`, `record.mjs <take> <email>` films a take from `takes.mjs`, `render.mjs <a|b|c>` cuts it from `edits.mjs`. Output goes to `target/video/`.
 
 What is not as in the live app: `link.mjs` runs the import's matchers on a new story straight away (without it a fresh story has no highlighted grammar or tappable words), and the takes were filmed with `BATCH_TEXT_WAIT_MS` raised from 20 s. Story translations in the captions are hand-written.
+
+
+## Second round: show the app, not a lesson
+
+Verdict on a/b/c: rejected, they teach Japanese or show a use case. Copy must be professional and short, no slogans. Three app-first cuts in `ads.mjs`:
+
+- `d`: feature tour, 50 s
+- `e`: commercial, 26 s
+- `f`: AI spot, 29 s
+
+`seed-tour.mjs` makes the experienced Learner, `music.py` synthesises the music (no samples). Practice Texts were filmed with `waitMs` raised from 20 s. Waits are cut; only `f` says so on screen.

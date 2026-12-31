@@ -1,10 +1,12 @@
 // PROTOTYPE. Cuts the takes into a video: node render.mjs <a|b|c> [second ...]   (seconds: write stills instead)
 import { chromium } from "@playwright/test";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { VIDEOS } from "./edits.mjs";
+import { VIDEOS as LESSONS } from "./edits.mjs";
+import { ADS } from "./ads.mjs";
 
+const VIDEOS = { ...LESSONS, ...ADS };
 const FPS = 30;
 const FADE = 0.3;
 const [name, ...stills] = process.argv.slice(2);
@@ -49,7 +51,8 @@ const camAt = (shot, t) => {
   const keys = (shot.cam ?? [[0, null]]).map(([at, c]) => [at, c ?? full(size)]);
   let cam = keys[0][1];
   for (const [i, [at, to]] of keys.entries()) if (i > 0) { const p = ease((t - at) / 0.9); cam = { x: mix(cam.x, to.x, p), y: mix(cam.y, to.y, p), w: mix(cam.w, to.w, p) }; }
-  const h = (cam.w * video.win.h) / video.win.w;
+  const box = shot.win ?? video.win;
+  const h = (cam.w * box.h) / box.w;
   return { w: cam.w, x: Math.min(size.width - cam.w / 2, Math.max(cam.w / 2, cam.x)), y: Math.min(size.height - h / 2, Math.max(h / 2, cam.y)) };
 };
 const sourceTime = (shot, t) => Math.min(shot.to, shot.from + t * shot.speed);
@@ -67,6 +70,16 @@ const cursorAt = (shot, now) => {
   const alpha = Math.max(since < 1.4 ? 1 : 0, next ? ease((now - (next.at - 1.2)) / 0.4) : 0);
   return { x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), press, alpha, touch: shot.take.size.width < 500 };
 };
+const flown = (shot, t) => {
+  const win = shot.win ?? video.win;
+  if (!shot.fly) return win;
+  const [a, b] = shot.fly;
+  const p = t / shot.dur;
+  // why: a hard cut lands with a small push that settles, then the window keeps drifting
+  const punch = Math.exp(-t * 9) * (shot.punch ?? 0.06);
+  const v = (k, d) => mix(a[k] ?? d, b[k] ?? d, p);
+  return { ...win, css: `${win.css ?? ""};transform:perspective(2200px) translate(${v("x", 0)}px,${v("y", 0)}px) rotateX(${v("rx", 0)}deg) rotateY(${v("ry", 0)}deg) rotateZ(${v("rz", 0)}deg) scale(${v("s", 1) * (1 + punch)})` };
+};
 const layerOf = (shot, t, alpha) => ({ src: frameAt(shot.take, sourceTime(shot, t)), size: shot.take.size, cam: camAt(shot, t), alpha });
 const stateAt = (time) => {
   const i = Math.max(0, shots.findIndex((s) => time < s.end));
@@ -77,10 +90,11 @@ const stateAt = (time) => {
   const [first, final] = [runs(-1), runs(1)];
   const textIn = time - first.start - (shot.textAfter ?? 0.1);
   const textAlpha = Math.min(ease(textIn / 0.4), final === shots.at(-1) ? 1 : ease((final.end - time) / 0.25));
-  const base = { layers: [], html: shot.html, key: `${first.start}`, textAlpha, textRise: 14 * (1 - ease(textIn / 0.5)), win: null };
+  const base = { layers: [], html: shot.html, key: `${first.start}`, textAlpha, textRise: 14 * (1 - ease(textIn / 0.5)), textT: time - first.start, bg: shot.bg, fg: shot.fg, win: null };
+  if (video.cuts) Object.assign(base, { textAlpha: 1, textRise: 0 });
   if (!shot.take) return base;
   const before = shots[i - 1];
-  const fading = t < FADE && before?.take && !(before.take === shot.take && Math.abs(before.to - shot.from) < 0.05);
+  const fading = !video.cuts && t < FADE && before?.take && !(before.take === shot.take && Math.abs(before.to - shot.from) < 0.05);
   const layers = [layerOf(shot, t, 1)];
   if (fading) layers.push(layerOf(before, before.dur, 1 - t / FADE));
   const was = before?.spot?.keep && shot.spot?.keep ? before.spot : null;
@@ -88,7 +102,7 @@ const stateAt = (time) => {
   const place = shot.spot && was ? Object.fromEntries(["x", "y", "w", "h"].map((k) => [k, mix(was[k], shot.spot[k], glide)])) : shot.spot;
   const leaving = shots[i + 1]?.spot?.keep ? 1 : ease((shot.dur - t) / 0.3);
   const spot = shot.spot && { ...place, alpha: Math.min(was ? 1 : ease(t / 0.4), leaving) };
-  return { ...base, win: video.win, layers, spot, cursor: cursorAt(shot, sourceTime(shot, t)) };
+  return { ...base, win: flown(shot, t), layers, spot, cursor: cursorAt(shot, sourceTime(shot, t)) };
 };
 
 const browser = await chromium.launch({ args: ["--allow-file-access-from-files", "--enable-gpu", "--use-angle=gl-egl", "--ignore-gpu-blocklist"] });
@@ -109,7 +123,10 @@ if (stills.length) {
   for (const [i, time] of times.entries()) await shoot(time, { path: `target/video/stills/${name}-${String(i).padStart(2, "0")}.png` });
 } else {
   const out = `target/video/${video.file}`;
-  const ffmpeg = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-r", String(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
+  const wav = `target/video/${name}.wav`;
+  if (video.music) execFileSync(readFileSync("target/video/python.path", "utf8").trim(), ["assets/showcase/prototype-videos/music.py", total.toFixed(2), wav, ...video.music.map(String)]);
+  const sound = video.music ? ["-i", wav, "-c:a", "aac", "-b:a", "192k", "-af", "loudnorm=I=-15:TP=-1.5", "-ar", "48000", "-shortest"] : [];
+  const ffmpeg = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-r", String(FPS), "-i", "-", ...sound, "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
   for (let n = 0; n < total * FPS; n++) {
     const shot = await shoot(n / FPS, { type: "jpeg", quality: 95 });
     if (!ffmpeg.stdin.write(shot)) await new Promise((r) => ffmpeg.stdin.once("drain", r));

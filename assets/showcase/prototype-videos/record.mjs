@@ -2,7 +2,7 @@
 // Run: node record.mjs <take> <email>
 import { chromium } from "@playwright/test";
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { TAKES } from "./takes.mjs";
 
 const [name, email] = process.argv.slice(2);
@@ -13,9 +13,13 @@ rmSync(dir, { recursive: true, force: true });
 mkdirSync(dir, { recursive: true });
 const DPR = size.width > 500 ? 2 : 3;
 const browser = await chromium.launch({ args: ["--enable-gpu", "--use-angle=gl-egl", "--ignore-gpu-blocklist", `--force-device-scale-factor=${DPR}`] });
-const context = await browser.newContext({ viewport: null, colorScheme: "light", hasTouch: size.width < 500 });
-const login = await context.request.post(`${BASE}/api/auth/sign-in/email`, { data: { email, password: "ibbun-promo-demo-2026" }, headers: { origin: BASE } });
-if (!login.ok()) throw new Error(`login failed: ${login.status()}`);
+const state = `target/video/${email}.state.json`;
+const context = await browser.newContext({ viewport: null, colorScheme: "light", hasTouch: size.width < 500, ...(existsSync(state) && { storageState: state }) });
+if (!existsSync(state)) {
+  const login = await context.request.post(`${BASE}/api/auth/sign-in/email`, { data: { email, password: "ibbun-promo-demo-2026" }, headers: { origin: BASE } });
+  if (!login.ok()) throw new Error(`login failed: ${login.status()}`);
+  await context.storageState({ path: state });
+}
 const page = await context.newPage();
 page.setDefaultTimeout(60_000);
 const cdp = await context.newCDPSession(page);
@@ -38,12 +42,12 @@ const boxOf = async (target) => {
   const b = await target.boundingBox();
   return { x: b.x, y: b.y, w: b.width, h: b.height };
 };
-const click = async (target, label, after = 1000) => {
+const click = async (target, label, after = 1000, press = true) => {
   await target.waitFor();
   await hold(900);
   const box = await boxOf(target);
   events.push({ click: label, box, at: clock() });
-  await target.click();
+  if (press) await target.click();
   await hold(after);
 };
 const note = async (target, label) => events.push({ box: await boxOf(target), note: label, at: clock() });
