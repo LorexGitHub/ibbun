@@ -21,6 +21,18 @@ const batch = (learnerId: LearnerId, at: string, episode = 1): NewBatchText => (
   at,
 });
 
+const story: NonNullable<NewBatchText["story"]> = {
+  worldId: "talking-animal",
+  worldDescription: "everyday life, except that animals talk",
+  placeId: "roof-at-night",
+  shapeId: "secret-revealed",
+  mood: "funny",
+  object: "a letter",
+  ending: "a surprise",
+  themeWords: [{ text: "しっぽ", reading: "しっぽ", meaning: "tail" }],
+  names: [{ text: "田中", reading: "たなか" }],
+};
+
 const practice = (learnerId: LearnerId, at: string): NewPracticeText => ({
   kind: "practice",
   learnerId,
@@ -61,6 +73,34 @@ export const textsContract = (make: () => Promise<Texts>) => {
       const l = learner();
       await expect(texts.record({ ...batch(l, hour(0)), episode: 0 })).rejects.toThrow();
       await expect(texts.record({ ...practice(l, hour(0)), level: "unlevelled" } as never)).rejects.toThrow();
+      expect(await texts.batchTexts(l)).toEqual([]);
+    });
+  });
+
+  describe("the story of a Batch Text", () => {
+    it("is read back as recorded, with or without the optional extras", async () => {
+      const texts = await make();
+      const l = learner();
+      const { mood: _, object: __, ending: ___, ...noExtras } = story;
+      await texts.record({ ...batch(l, hour(0)), story });
+      await texts.record({ ...batch(l, hour(1)), story: { ...noExtras, themeWords: [], names: [] } });
+      await texts.record(batch(l, hour(2)));
+      const stored = await texts.batchTexts(l);
+      expect(stored.map((t) => t.story)).toEqual([story, { ...noExtras, themeWords: [], names: [] }, undefined]);
+    });
+
+    it.each([
+      ["an unknown key", { ...story, weather: "rain" }],
+      ["a blank description", { ...story, worldDescription: " " }],
+      ["an id that is not a slug", { ...story, placeId: "Roof At Night" }],
+      ["6 theme words", { ...story, themeWords: Array(6).fill(story.themeWords[0]) }],
+      ["4 names", { ...story, names: Array(4).fill(story.names[0]) }],
+      ["a mood that is too long", { ...story, mood: "a".repeat(101) }],
+      ["a theme word without a reading", { ...story, themeWords: [{ text: "鍵", meaning: "key" }] }],
+    ])("is refused with %s", async (_, bad) => {
+      const texts = await make();
+      const l = learner();
+      await expect(texts.record({ ...batch(l, hour(0)), story: bad } as NewBatchText)).rejects.toThrow("story");
       expect(await texts.batchTexts(l)).toEqual([]);
     });
   });

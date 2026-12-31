@@ -1,0 +1,32 @@
+{
+  "id": "cosy",
+  "level": "N5",
+  "description": "a gentle, slow world where small things matter",
+  "themeWords": [
+    {
+      "text": "波",
+      "reading": "なみ",
+      "meaning": "wave"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email"
+  ],
+  "places": [
+    {
+      "id": "seaside-bench",
+      "description": "a bench by the sea",
+      "tags": [
+        "daily-actions",
+        "wishes",
+        "plans",
+        "comparisons",
+        "reasons"
+      ]
+    }
+  ]
+}

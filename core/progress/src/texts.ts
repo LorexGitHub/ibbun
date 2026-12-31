@@ -6,6 +6,21 @@ import { Instant, nonBlank, parseStrict, RowId } from "./parse.ts";
 
 const common = { learnerId: LearnerId, passageId: z.uuid(), at: Timestamp };
 
+const storyId = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/);
+const written = { text: nonBlank(30), reading: nonBlank(60) };
+
+const Story = z.strictObject({
+  worldId: storyId,
+  worldDescription: nonBlank(300),
+  placeId: storyId,
+  shapeId: storyId,
+  mood: nonBlank(100).optional(),
+  object: nonBlank(100).optional(),
+  ending: nonBlank(200).optional(),
+  themeWords: z.array(z.strictObject({ ...written, meaning: nonBlank(100) })).max(5),
+  names: z.array(z.strictObject(written)).max(3),
+});
+
 export const NewBatchText = z.strictObject({
   ...common,
   kind: z.literal("batch"),
@@ -15,6 +30,7 @@ export const NewBatchText = z.strictObject({
   episodeSummary: z.string().max(4000),
   cast: z.array(nonBlank(100)).max(50),
   passageType: nonBlank(100).optional(),
+  story: Story.optional(),
 });
 
 export const NewPracticeText = z.strictObject({

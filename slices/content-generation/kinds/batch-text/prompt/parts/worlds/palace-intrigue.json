@@ -1,0 +1,41 @@
+{
+  "id": "palace-intrigue",
+  "level": "N2",
+  "description": "an imperial palace of long ago, full of rules and rivals",
+  "themeWords": [
+    {
+      "text": "後宮",
+      "reading": "こうきゅう",
+      "meaning": "inner palace"
+    },
+    {
+      "text": "皇帝",
+      "reading": "こうてい",
+      "meaning": "emperor"
+    },
+    {
+      "text": "毒",
+      "reading": "どく",
+      "meaning": "poison"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "medicine-room",
+      "description": "a medicine room",
+      "tags": [
+        "rules",
+        "permission",
+        "questions",
+        "belongings",
+        "reasons"
+      ]
+    }
+  ]
+}

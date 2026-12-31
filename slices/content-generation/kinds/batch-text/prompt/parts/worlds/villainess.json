@@ -1,0 +1,41 @@
+{
+  "id": "villainess",
+  "level": "N3",
+  "description": "a court of nobles where someone knows they were born to play the villain of a romance",
+  "themeWords": [
+    {
+      "text": "悪役",
+      "reading": "あくやく",
+      "meaning": "villain"
+    },
+    {
+      "text": "令嬢",
+      "reading": "れいじょう",
+      "meaning": "young lady"
+    },
+    {
+      "text": "婚約",
+      "reading": "こんやく",
+      "meaning": "engagement"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "castle-ballroom",
+      "description": "a castle ballroom",
+      "tags": [
+        "introductions",
+        "refusals",
+        "reasons",
+        "comparisons",
+        "wishes"
+      ]
+    }
+  ]
+}

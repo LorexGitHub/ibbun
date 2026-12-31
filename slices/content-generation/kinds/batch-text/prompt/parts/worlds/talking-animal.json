@@ -1,0 +1,30 @@
+{
+  "id": "talking-animal",
+  "level": "N5",
+  "description": "everyday life, except that some animals talk",
+  "themeWords": [
+    {
+      "text": "しっぽ",
+      "reading": "しっぽ",
+      "meaning": "tail"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "roof-at-night",
+      "description": "a roof at night",
+      "tags": [
+        "introductions",
+        "questions",
+        "wishes",
+        "places",
+        "daily-actions"
+      ]
+    }
+  ]
+}

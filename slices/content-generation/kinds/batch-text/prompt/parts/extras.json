@@ -1,0 +1,84 @@
+{
+  "moods": [
+    {
+      "id": "cheerful",
+      "description": "cheerful"
+    },
+    {
+      "id": "calm",
+      "description": "calm"
+    },
+    {
+      "id": "funny",
+      "description": "funny"
+    },
+    {
+      "id": "tense",
+      "description": "tense"
+    },
+    {
+      "id": "mysterious",
+      "description": "mysterious"
+    },
+    {
+      "id": "nostalgic",
+      "description": "nostalgic"
+    }
+  ],
+  "objects": [
+    {
+      "id": "letter",
+      "description": "a letter"
+    },
+    {
+      "id": "key",
+      "description": "a key"
+    },
+    {
+      "id": "umbrella",
+      "description": "an umbrella"
+    },
+    {
+      "id": "box",
+      "description": "a small box"
+    },
+    {
+      "id": "photo",
+      "description": "an old photo"
+    },
+    {
+      "id": "ticket",
+      "description": "a ticket"
+    },
+    {
+      "id": "ribbon",
+      "description": "a ribbon"
+    },
+    {
+      "id": "watch",
+      "description": "a watch that has stopped"
+    }
+  ],
+  "endings": [
+    {
+      "id": "happy",
+      "description": "it ends happily"
+    },
+    {
+      "id": "funny",
+      "description": "it ends with something to laugh at"
+    },
+    {
+      "id": "surprising",
+      "description": "it ends on a small surprise"
+    },
+    {
+      "id": "warm",
+      "description": "it ends with a warm moment between the characters"
+    },
+    {
+      "id": "open",
+      "description": "it ends with a question left open"
+    }
+  ]
+}

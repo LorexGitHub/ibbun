@@ -90,6 +90,22 @@ _Avoid_: Passage type, style
 Where and when a Batch Text's story happens. Code picks it from a pool tagged with situations, never the model.
 _Avoid_: Scene, topic
 
+**World**:
+The kind of reality a Batch Text's story lives in: everyday, or a fiction type such as "time loop". It has a lowest JLPT Level.
+_Avoid_: Theme, universe
+
+**Place**:
+Where a Batch Text's story happens. It belongs to a World and is tagged with situations. It replaces Setting and leaves the time to the model.
+_Avoid_: Location, scene
+
+**Plot Shape**:
+How a Batch Text's story moves, such as a misunderstanding or a small mystery.
+_Avoid_: Plot, template
+
+**Theme Word**:
+A Word that belongs to a World, with a checked reading and an English meaning. A story may use it even above the text's level.
+_Avoid_: Keyword, vocabulary item
+
 **Blind Spot**:
 A known model mistake that the automatic checks reject by pattern, such as 泳ぐ conjugated wrongly, 静かにしないで, or 〜たことがある with a specific time.
 _Avoid_: Banned phrase, error list

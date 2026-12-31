@@ -1,0 +1,36 @@
+{
+  "id": "after-the-end",
+  "level": "N2",
+  "description": "a quiet future where most people have gone and a few carry on",
+  "themeWords": [
+    {
+      "text": "廃墟",
+      "reading": "はいきょ",
+      "meaning": "ruins"
+    },
+    {
+      "text": "電波",
+      "reading": "でんぱ",
+      "meaning": "radio signal"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "empty-shopping-street",
+      "description": "an empty shopping street",
+      "tags": [
+        "places",
+        "plans",
+        "belongings",
+        "daily-actions",
+        "wishes"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "strange-door",
+  "level": "N5",
+  "description": "everyday life, except that a door sometimes leads somewhere it should not",
+  "themeWords": [
+    {
+      "text": "鍵",
+      "reading": "かぎ",
+      "meaning": "key"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "dialogue",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "school-corridor",
+      "description": "a school corridor",
+      "tags": [
+        "places",
+        "questions",
+        "rules",
+        "permission",
+        "belongings"
+      ]
+    }
+  ]
+}

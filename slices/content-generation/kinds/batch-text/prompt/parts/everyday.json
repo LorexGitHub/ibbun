@@ -1,0 +1,136 @@
+{
+  "id": "everyday",
+  "level": "N5",
+  "description": "everyday life as it really is",
+  "themeWords": [],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "school-club",
+      "description": "a school club room after classes",
+      "tags": [
+        "introductions",
+        "questions",
+        "belongings",
+        "daily-actions",
+        "rules",
+        "permission"
+      ]
+    },
+    {
+      "id": "town-park",
+      "description": "a small neighbourhood park",
+      "tags": [
+        "places",
+        "daily-actions",
+        "plans",
+        "questions",
+        "wishes"
+      ]
+    },
+    {
+      "id": "station-cafe",
+      "description": "a cafe near the station",
+      "tags": [
+        "introductions",
+        "questions",
+        "daily-actions",
+        "refusals",
+        "wishes",
+        "reasons"
+      ]
+    },
+    {
+      "id": "library",
+      "description": "a quiet city library",
+      "tags": [
+        "places",
+        "belongings",
+        "questions",
+        "rules",
+        "permission",
+        "refusals"
+      ]
+    },
+    {
+      "id": "friends-home",
+      "description": "a friend's home during a visit",
+      "tags": [
+        "introductions",
+        "belongings",
+        "places",
+        "daily-actions",
+        "questions",
+        "refusals",
+        "permission",
+        "plans"
+      ]
+    },
+    {
+      "id": "shopping-street",
+      "description": "a shopping street on the way home",
+      "tags": [
+        "places",
+        "belongings",
+        "questions",
+        "daily-actions",
+        "comparisons",
+        "reasons"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "description": "a shared kitchen while people cook together",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "questions",
+        "refusals",
+        "introductions",
+        "rules"
+      ]
+    },
+    {
+      "id": "train-trip",
+      "description": "a day trip by train",
+      "tags": [
+        "places",
+        "plans",
+        "questions",
+        "daily-actions",
+        "reasons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "bakery",
+      "description": "a small bakery that sells fresh bread",
+      "tags": [
+        "questions",
+        "comparisons",
+        "wishes",
+        "daily-actions",
+        "reasons"
+      ]
+    },
+    {
+      "id": "airport",
+      "description": "an airport waiting area before a flight",
+      "tags": [
+        "places",
+        "plans",
+        "questions",
+        "belongings",
+        "rules",
+        "permission"
+      ]
+    }
+  ]
+}

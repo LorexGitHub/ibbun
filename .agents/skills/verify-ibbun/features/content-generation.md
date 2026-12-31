@@ -72,3 +72,7 @@ Every boundary is parsed with a strict schema; a bad value is an error, never re
 ## Prompt pools
 
 `slices/content-generation/kinds/batch-text/prompt/pools/n5.json`, `n4.json`, `n3.json`, `n2.json` and `n1.json` hold one pool per studyable Grammar Point of their level, keyed by source key. To write a level (or only its missing points), with a fully imported database, Sudachi and either AWS credentials (`LLM_PROVIDER=mantle`, how N5 was written) or a signed-in Claude Code (`LLM_PROVIDER=claude-code`, how N4 to N1 were written): `LLM_PROVIDER=claude-code node --env-file=.env slices/content-generation/server/pools/pools-cli.ts N5`. Proof: `npx vitest run --dir slices/content-generation/server/pools` and `.../kinds/batch-text/prompt`. Each example must pass the point's Matcher Rule, `checkWithinReach` and a review by the second model.
+
+## Story parts
+
+`kinds/batch-text/prompt/parts/` holds the Worlds, Places, Plot Shapes and extras of ADR 0031. Nothing reads them yet, so there is no journey to drive. Check: `npx vitest run --dir slices/content-generation --exclude '**/.claude/**' parts`, and after `pnpm stack:build:worker` (or `:api`) the folder `dist/lambda/app/worlds/` of that app holds one file per fiction World. A new World is one JSON file in `parts/worlds/`; check its theme words' readings and meanings against JMdict by hand.

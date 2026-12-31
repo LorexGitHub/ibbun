@@ -1,0 +1,65 @@
+[
+  {
+    "id": "problem-solution",
+    "instruction": "Someone meets a problem, tries to deal with it, and solves it.",
+    "endings": [
+      "happy",
+      "funny",
+      "warm"
+    ]
+  },
+  {
+    "id": "misunderstanding",
+    "instruction": "One person understands something wrongly, and later learns what was really meant.",
+    "endings": [
+      "happy",
+      "funny",
+      "warm"
+    ]
+  },
+  {
+    "id": "small-mystery",
+    "instruction": "Something small is odd, someone looks into it, and the reason becomes clear.",
+    "endings": [
+      "surprising",
+      "funny",
+      "warm"
+    ]
+  },
+  {
+    "id": "choice",
+    "instruction": "Someone has to choose between two good things, and decides.",
+    "endings": [
+      "happy",
+      "warm",
+      "open"
+    ]
+  },
+  {
+    "id": "changed-plan",
+    "instruction": "A plan cannot go ahead as it was, and what happens instead matters more.",
+    "endings": [
+      "happy",
+      "funny",
+      "surprising"
+    ]
+  },
+  {
+    "id": "secret-revealed",
+    "instruction": "Someone has been keeping a harmless secret, and it comes out.",
+    "endings": [
+      "surprising",
+      "funny",
+      "warm"
+    ]
+  },
+  {
+    "id": "quiet-twist",
+    "instruction": "No conflict: introduce a scene, develop it, turn to something unexpected, then tie the two together.",
+    "endings": [
+      "surprising",
+      "warm",
+      "open"
+    ]
+  }
+]
