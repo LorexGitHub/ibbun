@@ -2,6 +2,7 @@
   "id": "after-the-end",
   "level": "N2",
   "description": "a quiet future where most people have gone and a few carry on",
+  "nameStyles": ["japanese", "katakana"],
   "themeWords": [
     {
       "text": "廃墟",

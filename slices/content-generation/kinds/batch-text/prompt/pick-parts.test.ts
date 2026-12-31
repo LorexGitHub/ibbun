@@ -1,7 +1,7 @@
 import { NewBatchText, type BatchText } from "@ibbun/progress";
 import { compareLevels } from "@ibbun/shared";
 import { describe, expect, it } from "vitest";
-import { PARTS, type Parts, type Place, type World } from "./parts/index.ts";
+import { PARTS, type Name, type Parts, type Place, type World } from "./parts/index.ts";
 import { pickParts } from "./pick-parts.ts";
 import type { SituationTag } from "./points.ts";
 import { seededRng } from "./rng.ts";
@@ -17,7 +17,7 @@ const seen = (values: string[]) => [...new Set(values)].sort();
 const past = (worldId: string, placeId = "nowhere", shapeId = "no-shape"): Story => ({ worldId, worldDescription: "a world", placeId, shapeId, themeWords: [], names: [] });
 
 const place = (id: string, ...tags: SituationTag[]): Place => ({ id, description: id, tags: tags.length ? tags : ["places"] });
-const world = (id: string, places: Place[] = [place(`${id}-place`)], level: World["level"] = "N5"): World => ({ id, level, description: id, themeWords: [], genres: ["story"], places });
+const world = (id: string, places: Place[] = [place(`${id}-place`)], level: World["level"] = "N5"): World => ({ id, level, description: id, themeWords: [], nameStyles: ["japanese"], genres: ["story"], places });
 const parts = (...worlds: World[]): Parts => ({ ...PARTS, worlds });
 
 const fictionIds = PARTS.worlds.filter((w) => w.id !== "everyday").map((w) => w.id);
@@ -31,7 +31,8 @@ describe("pickParts", () => {
   it("returns a story that fits a Batch Text record and matches the picked parts", () => {
     for (const { story, world, place, shape } of over(100, { target: 500 })) {
       expect(NewBatchText.shape.story.safeParse(story).error).toBeUndefined();
-      expect(story).toMatchObject({ worldId: world.id, worldDescription: world.description, placeId: place.id, shapeId: shape.id, themeWords: world.themeWords, names: [] });
+      expect(story).toMatchObject({ worldId: world.id, worldDescription: world.description, placeId: place.id, shapeId: shape.id, themeWords: world.themeWords });
+      expect(story.names.length).toBeGreaterThan(0);
       expect(world.places).toContainEqual(place);
     }
   });
@@ -156,6 +157,42 @@ describe("pickParts", () => {
       const listed = PARTS.extras.endings.filter((e) => shape.endings.includes(e.id)).map((e) => e.description);
       expect(listed).toContain(story.ending);
     }
+  });
+
+  const named = (...texts: string[]): Story => ({ ...past("everyday"), names: texts.map((text) => ({ text, reading: text })) });
+  const listed = (style: Name["style"], ...texts: string[]): Parts => ({ ...parts({ ...world("everyday"), nameStyles: [style] }), names: texts.map((text) => ({ text, reading: `${text}よみ`, style })) });
+  const picked = (asked: Asked) => over(200, asked).map((p) => p.story.names.map((n) => n.text));
+
+  it("puts 2 names on an N5 text", () => {
+    expect(seen(picked({ level: "N5" }).map((names) => String(names.length)))).toEqual(["2"]);
+  });
+
+  it.each(["N4", "N3", "N2", "N1", "unlevelled"] as const)("puts 1 to 3 names on a %s text", (level) => {
+    expect(seen(picked({ level }).map((names) => String(names.length)))).toEqual(["1", "2", "3"]);
+  });
+
+  it("gives only names of a style the World lists", () => {
+    for (const { story, world } of over(500)) {
+      const styles = story.names.map(({ text }) => PARTS.names.find((n) => n.text === text)!.style);
+      expect(styles.filter((style) => !world.nameStyles.includes(style))).toEqual([]);
+    }
+  });
+
+  it("copies the text and reading of a name, and nothing else", () => {
+    expect(pick(1, { level: "N5", parts: listed("fantasy", "ア", "イ") }).story.names).toEqual(
+      expect.arrayContaining([{ text: "ア", reading: "アよみ" }, { text: "イ", reading: "イよみ" }]),
+    );
+  });
+
+  it("never puts two names with the same first character in one text", () => {
+    const some = listed("japanese", "山田", "山本", "佐藤");
+    for (const names of picked({ level: "N5", parts: some })) expect(names.filter((n) => n.startsWith("山"))).toHaveLength(1);
+  });
+
+  it("skips the names of the last 3 texts, and no older ones", () => {
+    const some = listed("japanese", "a", "b", "c", "d", "e", "f");
+    const history = [named("a"), named("b"), undefined, named("c", "d")];
+    expect(seen(picked({ level: "N5", parts: some, history }).flat())).toEqual(["a", "e", "f"]);
   });
 
   it("reads past the texts that have no story", () => {

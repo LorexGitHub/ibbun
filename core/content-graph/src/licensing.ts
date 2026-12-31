@@ -100,11 +100,12 @@ export const licensing = (graph: Graph, links: Map<string, string> = recordProve
   };
 };
 
-export type Source = { dataset: Dataset | "kradfile" | "jmdict-furigana" | "hanabira"; name: string; licence: Licence; url: string };
+export type Source = { dataset: Dataset | "jmnedict" | "kradfile" | "jmdict-furigana" | "hanabira"; name: string; licence: Licence; url: string };
 
 export const SOURCES: Source[] = [
   { dataset: "jmdict", name: "JMdict", licence: "edrdg", url: "https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" },
   { dataset: "kanjidic", name: "KANJIDIC2", licence: "edrdg", url: "https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" },
+  { dataset: "jmnedict", name: "JMnedict", licence: "edrdg", url: "https://www.edrdg.org/enamdict/enamdict_doc.html" },
   { dataset: "kradfile", name: "KRADFILE", licence: "edrdg", url: "https://www.edrdg.org/krad/kradinf.html" },
   { dataset: "jmdict-furigana", name: "JmdictFurigana", licence: "edrdg", url: "https://github.com/Doublevil/JmdictFurigana" },
   { dataset: "tatoeba", name: "Tatoeba", licence: "cc-by-2.0-fr", url: "https://tatoeba.org/" },

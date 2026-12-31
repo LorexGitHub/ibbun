@@ -12,11 +12,17 @@ export type Place = z.infer<typeof Place>;
 export const ThemeWord = z.strictObject({ text: text(30), reading: text(60), meaning: text(100) });
 export type ThemeWord = z.infer<typeof ThemeWord>;
 
+export const NameStyle = z.enum(["japanese", "katakana", "fantasy"]);
+
+export const Name = z.strictObject({ text: text(30), reading: text(60), style: NameStyle });
+export type Name = z.infer<typeof Name>;
+
 export const World = z.strictObject({
   id: Id,
   level: JlptLevel,
   description: text(300),
   themeWords: z.array(ThemeWord).max(5),
+  nameStyles: z.array(NameStyle).min(1).max(3),
   genres: Ids,
   places: z.array(Place).min(1).max(100),
 });

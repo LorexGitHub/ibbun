@@ -1,7 +1,7 @@
 import type { BatchText } from "@ibbun/progress";
 import { compareLevels, type JlptLevel } from "@ibbun/shared";
 import type { BatchLevel } from "../../passage/plan-numbers.ts";
-import type { Extras, Parts, Place, PlotShape, World } from "./parts/index.ts";
+import type { Extras, Name, Parts, Place, PlotShape, World } from "./parts/index.ts";
 import type { SituationTag } from "./points.ts";
 import { pickOne, shuffled, type Rng } from "./rng.ts";
 
@@ -9,6 +9,7 @@ const EVERYDAY = "everyday";
 const WORLD_MEMORY = 5;
 const PLACE_MEMORY = 10;
 const SHAPE_MEMORY = 2;
+const NAME_MEMORY = 3;
 const TWO_EXTRAS = 250;
 const THREE_EXTRAS = 450;
 
@@ -51,6 +52,14 @@ const pickExtras = (extras: Extras, shape: PlotShape, target: number, rng: Rng) 
   return Object.fromEntries(keys.map((key) => [key, pickOne(from[key], rng).description]));
 };
 
+const pickNames = (names: readonly Name[], world: World, level: BatchLevel, history: readonly (Story | undefined)[], rng: Rng): Story["names"] => {
+  const recent = new Set(history.slice(-NAME_MEMORY).flatMap((story) => story?.names.map((name) => name.text) ?? []));
+  const free = names.filter((name) => world.nameStyles.includes(name.style) && !recent.has(name.text));
+  const distinct = new Map(shuffled(free, rng).map((name) => [name.text[0], name]));
+  const count = level === "N5" ? 2 : 1 + Math.floor(rng() * 3);
+  return [...distinct.values()].slice(0, count).map(({ text, reading }) => ({ text, reading }));
+};
+
 export type PartsRequest = {
   points: readonly Needs[];
   level: BatchLevel;
@@ -74,7 +83,7 @@ export const pickParts = ({ points, level, target, history, rng, parts }: PartsR
     shapeId: shape.id,
     ...pickExtras(parts.extras, shape, target, rng),
     themeWords: world.themeWords,
-    names: [],
+    names: pickNames(parts.names, world, level, history, rng),
   };
   return { story, world, place, shape };
 };

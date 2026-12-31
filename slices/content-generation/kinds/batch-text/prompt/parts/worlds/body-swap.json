@@ -2,6 +2,7 @@
   "id": "body-swap",
   "level": "N4",
   "description": "everyday life, except that two people have traded bodies",
+  "nameStyles": ["japanese", "katakana"],
   "themeWords": [
     {
       "text": "体",

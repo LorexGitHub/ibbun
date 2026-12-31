@@ -3,7 +3,7 @@ import { faintTexts, LOOKS, misfits, movingParts, openIn, shoot, SIZES } from ".
 
 const EDRDG = "EDRDG Licence (CC BY-SA 4.0)";
 const SOURCES = [
-  ["JMdict", EDRDG], ["KANJIDIC2", EDRDG], ["KRADFILE", EDRDG], ["JmdictFurigana", EDRDG], ["Tatoeba", "CC BY 2.0 FR"],
+  ["JMdict", EDRDG], ["KANJIDIC2", EDRDG], ["JMnedict", EDRDG], ["KRADFILE", EDRDG], ["JmdictFurigana", EDRDG], ["Tatoeba", "CC BY 2.0 FR"],
   ["Jonathan Waller's JLPT Resources (Tanos)", "CC BY"], ["yomitan-jlpt-vocab (stephenmk)", "CC BY-SA 4.0"], ["hanabira", "CC BY 4.0"],
 ];
 
