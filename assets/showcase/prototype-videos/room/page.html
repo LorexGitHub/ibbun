@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Kaku+Gothic+New:wght@500;700&display=block">
+<style>
+  :root{--karuta-mat:oklch(78% .07 101);--karuta-card:oklch(96% .025 88);--karuta-on-card:oklch(21% .012 70);--karuta-edge:oklch(42% .08 160);--karuta-gold:oklch(84% .09 92);--karuta-lacquer:oklch(26% .022 160);--karuta-act:oklch(50% .17 32)}
+  *{margin:0}body{width:1920px;height:1080px;overflow:hidden;background:#17201c}
+  canvas{position:absolute;inset:0;width:1920px;height:1080px}
+  #form{position:absolute;width:1280px;height:720px;transform-origin:0 0;transform:scale(1.5)}
+  #form img{position:absolute;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+  #form span{position:absolute;display:flex;align-items:center;padding-left:14px;font:500 18px "Zen Kaku Gothic New";color:var(--karuta-on-card)}
+  #press{position:absolute;background:#000}
+</style>
+<canvas id="room"></canvas><canvas id="login"></canvas><div id="form"><img src="tex/form.png"><span></span><span></span><div id="press"></div></div>
+<script src="data.js"></script><script src="room.js"></script>

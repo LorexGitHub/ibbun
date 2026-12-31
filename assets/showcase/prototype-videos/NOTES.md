@@ -28,3 +28,8 @@ Verdict on d/e/f: right direction, wanted other styles. In `styles.mjs`: `g` clo
 ## Fourth round: wording and music
 
 Verdict: no "AI" in the copy ("Generated stories, based on grammar points"); the electronic track is out. `score.py <seconds> <out.wav> <piano|lofi|strings|ambient>` makes four new styles: strings on `g`, piano on `h`, lofi on `i`.
+
+## Fifth round: through the room
+
+Verdict on g/h/i: liked `i` and `h`, `h` most, but not as they were. Wanted: the app's style rather than its screens, the login box first, and only generated stories, lookup, lessons, spaced repetition, levels and progress.
+`room/film.mjs` renders `j-room.mp4` (43 s): the app's real login scene, then one three.js camera path. `room/sheets.html` makes the paper textures, `room/room.ts` is the film. It needs the web app on :5183 and `target/video/room/points.raw` (approved Grammar Points with their level, as JSON). `KEEP=1` reuses the textures.
