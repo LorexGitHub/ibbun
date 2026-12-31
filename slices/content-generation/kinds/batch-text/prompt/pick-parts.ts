@@ -53,7 +53,7 @@ const pickExtras = (extras: Extras, shape: PlotShape, target: number, rng: Rng) 
 };
 
 const pickNames = (names: readonly Name[], world: World, level: BatchLevel, history: readonly (Story | undefined)[], rng: Rng): Story["names"] => {
-  const recent = new Set(history.slice(-NAME_MEMORY).flatMap((story) => story?.names.map((name) => name.text) ?? []));
+  const recent = new Set(history.slice(-NAME_MEMORY).flatMap((story) => (story ? story.names.map((name) => name.text) : [])));
   const free = names.filter((name) => world.nameStyles.includes(name.style) && !recent.has(name.text));
   const distinct = new Map(shuffled(free, rng).map((name) => [name.text[0], name]));
   const count = level === "N5" ? 2 : 1 + Math.floor(rng() * 3);
