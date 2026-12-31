@@ -86,10 +86,6 @@ To work on the online database, point `DATABASE_URL` at it and add `--online`, f
 | `pnpm e2e`       | Runs the Playwright end-to-end tests. Needs Postgres up, migrated and seeded. |
 | `pnpm depcruise` | Checks the import rules between packages. |
 
-## Recording the demo video
+## Making the README video
 
-`assets/showcase/demo.mjs` drives the app with Playwright and writes `assets/demo.mp4` and `assets/demo.gif`. Run it against a fresh database with the dev accounts and the N5 fixture, with ffmpeg on your `PATH`:
-
-```sh
-BASE_URL=http://localhost:5173 node assets/showcase/demo.mjs
-```
+The video is artwork, not app code, so its source is not on `main`. The source and the steps to render it are in [the commit that made it](https://github.com/LorexGitHub/ibbun/tree/8804e89b811c6653c2be58d896576a210897238a/assets/showcase/film).
