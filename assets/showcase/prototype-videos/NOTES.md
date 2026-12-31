@@ -37,3 +37,7 @@ Verdict on g/h/i: liked `i` and `h`, `h` most, but not as they were. Wanted: the
 ## Sixth round
 
 Verdict on `j`: right film. Removed: login form, the 686 count and the stand of cards, long grammar explanations. The end is the icon and the name only. `room/film.mjs` now renders `k-room.mp4` (39.4 s) and no longer needs the web app; each frame averages 32 samples for soft light and motion blur.
+
+## Seventh round
+
+`l-room.mp4` (42.8 s): the lookup shows three kanji words with their readings and meanings from the content graph, and the lesson card no longer shows its back on the way in.

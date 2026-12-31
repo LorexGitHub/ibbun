@@ -10,10 +10,12 @@ import { createScene } from "../../../../slices/account/web/box/scene.ts";
 import { artOf, backOf, faceOf, readPaint } from "../../../../slices/account/web/box/textures.ts";
 
 type Rect = { x: number; y: number; w: number; h: number; width: number; height: number };
-type Data = { words: Rect[] };
+type Data = { words: Rect[]; looked: Rect[] };
 const DATA = (window as unknown as { DATA: Data }).DATA;
 const AHEAD = 1.1;
-const TOTAL = 39.4;
+const LOOKING = 3.4;
+const TOTAL = 39.4 + LOOKING;
+const LOOKS = [12.9, 14.7, 16.3, 17.75];
 const LEAVE = 4.4;
 const SAMPLES = 32;
 const SHUTTER = 0.5 / 30;
@@ -214,10 +216,14 @@ const start = async () => {
   const text = new THREE.Mesh(new THREE.PlaneGeometry(STORY.w, STORY.h), inked);
   text.position.z = 0.03;
   sheet.add(text);
-  const wordAt = DATA.words.map(({ x, y, w, h }) => ({ x: (x + w / 2 - 0.5) * STORY.w, y: (0.5 - y - h / 2) * STORY.h, w: w * STORY.w, h: h * STORY.h, order: Math.floor((1 - x - w / 2) * COLUMNS) + y + h }));
-  const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.42, wordAt[0]!.h + 0.1), new THREE.MeshBasicMaterial({ color: "#f0d98a", transparent: true, toneMapped: false }));
-  mark.position.set(wordAt[0]!.x, wordAt[0]!.y, 0.022);
-  sheet.add(mark);
+  const onSheet = ({ x, y, w, h }: Rect) => ({ x: (x + w / 2 - 0.5) * STORY.w, y: (0.5 - y - h / 2) * STORY.h, w: w * STORY.w, h: h * STORY.h, order: Math.floor((1 - x - w / 2) * COLUMNS) + y + h });
+  const wordAt = DATA.words.map(onSheet);
+  const marks = DATA.looked.map(onSheet).map(({ x, y, w, h }) => {
+    const mark = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(w, 0.36) + 0.1, h + 0.1), new THREE.MeshBasicMaterial({ color: "#f0d078", transparent: true }));
+    mark.position.set(x, y, 0.022);
+    sheet.add(mark);
+    return mark.material;
+  });
   const used = [["ながら"], ["てしまう"], ["かもしれ", "ない"], ["たほうが", "いい"], ["てみる"]].map((columns, i) => {
     const card = faceCard(...columns);
     return { card, glow: rim(card, 0.58, 0.81), x: -4.75 + i * 0.78, i };
@@ -226,12 +232,15 @@ const start = async () => {
   // 2. The lookup slip
   const slip = new THREE.Group();
   scene.add(slip);
-  const slipFace = slab(await load("slip"), 1.75, 1.75 * (340 / 460), 0.05, dark);
-  slip.add(slipFace);
-  const slipCard = faceCard("ながら");
-  slipCard.position.set(-0.52, 0.2, 0.05);
-  slipCard.scale.setScalar(0.72);
-  slip.add(slipCard);
+  const LOOK = { w: 2.2, h: 2.2 * (440 / 560) };
+  block(LOOK.w, LOOK.h, 0.05, dark, 0, 0, 0, slip);
+  const looks = await Promise.all([0, 1, 2].map(async (i) => {
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(LOOK.w, LOOK.h), new THREE.MeshStandardMaterial({ map: await load(`look${i}`), roughness: 0.8, transparent: true }));
+    face.position.z = 0.027 + i * 0.002;
+    face.receiveShadow = true;
+    slip.add(face);
+    return face.material;
+  }));
 
   // 3. The lesson
   const lesson = new THREE.Mesh(new RoundedBoxGeometry(0.58, 0.81, 0.034, 2, 0.014), [side, side, side, side, matte("#fff", { map: faceOf(["ながら"], paint, 5), roughness: 0.75 }), matte("#fff", { map: await load("turned"), roughness: 0.75 })]);
@@ -278,7 +287,7 @@ const start = async () => {
 
   const caps = {
     stories: await sign("cap-stories", 0.58, -3.2, 3.5, STORY.z + 0.1),
-    lookup: await sign("cap-lookup", 0.34, 6.8, 3.43, STORY.z + 0.7),
+    lookup: await sign("cap-lookup", 0.42, 6.75, 4.5, STORY.z + 0.7),
     lessons: await sign("cap-lessons", 0.55, 3.95, 3.3, -27),
     reps: await sign("cap-reps", 0.58, -3.3, 3.1, MAT_Z - 1.6),
     progress: await sign("cap-progress", 0.58, -4.35, 2.75, TABLE.z),
@@ -289,17 +298,17 @@ const start = async () => {
     [5, 0.3, 2.6, 5.5, 0.3, 2.6, -9],
     [7.2, 0.35, 2.6, 1.9, 0.35, 2.55, -9],
     [11.0, 0.45, 2.6, 1.2, 0.45, 2.55, -9],
-    [12.7, 5.3, 2.4, -2.9, 5.35, 2.36, -9],
-    [14.4, 5.35, 2.4, -3.1, 5.4, 2.36, -9],
-    [16.4, 0.4, 2.6, -11, 0, 2.55, -20],
-    [18.4, 0.35, 2.7, -17.9, 0.35, 2.6, -27],
-    [21.4, 0.3, 2.7, -18.4, 0.35, 2.6, -27],
-    [23.2, 0.35, 4.2, -21.9, 0.2, 1.45, MAT_Z],
-    [26.8, 0.35, 4.1, -22.3, 0.2, 1.45, MAT_Z],
-    [28.9, 0.1, 2.9, -36, 0, 2.8, -48],
-    [31.2, 0.0, 2.8, -41.5, 0.0, 2.3, -53],
-    [34.6, 0.0, 2.75, -42.0, 0.0, 2.3, -53],
-    [42, 0.0, 2.6, -42.6, 0.0, 2.45, -53],
+    [12.7, 4.85, 3.4, -2.0, 4.95, 3.38, -9],
+    [17.8, 4.85, 3.4, -2.4, 4.95, 3.38, -9],
+    [19.8, 0.4, 2.6, -11, 0, 2.55, -20],
+    [21.8, 0.35, 2.7, -17.9, 0.35, 2.6, -27],
+    [24.8, 0.3, 2.7, -18.4, 0.35, 2.6, -27],
+    [26.6, 0.35, 4.2, -21.9, 0.2, 1.45, MAT_Z],
+    [30.2, 0.35, 4.1, -22.3, 0.2, 1.45, MAT_Z],
+    [32.3, 0.1, 2.9, -36, 0, 2.8, -48],
+    [34.6, 0.0, 2.8, -41.5, 0.0, 2.3, -53],
+    [38.0, 0.0, 2.75, -42.0, 0.0, 2.3, -53],
+    [45.4, 0.0, 2.6, -42.6, 0.0, 2.45, -53],
   ];
   const curve = (channel: number, t: number) => {
     const k = Math.max(0, Math.min(KEYS.length - 2, KEYS.findLastIndex((key) => key[0] <= t)));
@@ -335,9 +344,11 @@ const start = async () => {
 
   const ease3 = (a: THREE.Vector3, b: THREE.Vector3, p: number, lift = 0) => a.clone().lerp(b, p).add(V(0, Math.sin(p * Math.PI) * lift, 0));
 
-  const world = (t: number) => {
-    camera.position.set(curve(1, t), curve(2, t), curve(3, t));
-    camera.lookAt(curve(4, t), curve(5, t), curve(6, t));
+  const world = (now: number) => {
+    // why: the lookups hold everything else still while the camera keeps moving
+    const t = now < 13.9 ? now : Math.max(13.9, now - LOOKING);
+    camera.position.set(curve(1, now), curve(2, now), curve(3, now));
+    camera.lookAt(curve(4, now), curve(5, now), curve(6, now));
     const z = camera.position.z - 9;
     sun.position.set(-17, 13, z + 7);
     sun.target.position.set(0, 0, z);
@@ -347,14 +358,16 @@ const start = async () => {
     const rolled = swing(during(t, 14.3, 15.9));
     sheet.position.set(STORY.x, STORY.y + rolled * 7, STORY.z);
     ink.value = during(t, 6.7, 10.4) * (COLUMNS + 0.2);
-    mark.material.opacity = 0.75 * smooth(during(t, 12.5, 12.8)) * (1 - smooth(during(t, 14.2, 14.6)));
+    const looking = (i: number) => smooth(during(now, LOOKS[i]! - 0.3, LOOKS[i]!)) * (1 - smooth(during(now, LOOKS[i + 1]! - 0.3, LOOKS[i + 1]!)));
+    marks.forEach((mark, i) => (mark.opacity = 0.8 * looking(i)));
+    looks.forEach((look, i) => (look.opacity = i === 0 ? 1 : smooth(during(now, LOOKS[i]! - 0.15, LOOKS[i]! + 0.15))));
     for (const { card, glow, x, i } of used) {
       const come = settle(during(t, 5.9 + i * 0.13, 7.3 + i * 0.13));
       const go = swing(during(t, 14 + i * 0.05, 15.4 + i * 0.05));
       const hit = 6.7 + (wordAt[i]!.order / (COLUMNS + 0.2)) * 3.7;
       const lit = smooth(during(t, hit - 0.25, hit)) * (1 - smooth(during(t, hit + 0.55, hit + 1)));
       card.position.copy(ease3(V(x * 1.6, 5.5, 2), V(x, 1.35 + lit * 0.16, STORY.z + 0.5 + lit * 0.3), come)).add(V(0, go * 8, 0));
-      card.rotation.set(-0.05, (1 - come) * 3 + 0.05, (i % 2 ? 0.03 : -0.03) * (1 - lit));
+      card.rotation.set(-0.05, (1 - come) * 0.7 + 0.05, (i % 2 ? 0.03 : -0.03) * (1 - lit));
       card.scale.setScalar(1.18);
       card.visible = come > 0 && go < 1;
       glow.opacity = lit;
@@ -362,11 +375,11 @@ const start = async () => {
     caps.stories(t, 6.6, 12);
 
     // Lookup
-    const open = settle(during(t, 12.85, 13.7));
+    const open = settle(during(now, 12.85, 13.7));
     slip.visible = open > 0 && t < 15.8;
-    slip.position.set(lerp(8.4, 6.8, open), 2.05 + rolled * 7, STORY.z + 0.75);
+    slip.position.set(lerp(8.6, 6.75, open), 2.9 + rolled * 7, STORY.z + 0.75);
     slip.rotation.y = lerp(-1.1, -0.1, open);
-    caps.lookup(t, 12.7, 14.9);
+    caps.lookup(now, 12.7, 14.9 + LOOKING);
 
     // Lesson, then onto the mat
     const inn = settle(during(t, 16.3, 17.8));
@@ -376,9 +389,9 @@ const start = async () => {
     const laidDown = laidAt(5);
     const slot = V(3.05, 2.86, -30.9);
     const shownAt = V(-3.35, 2.62, -27);
-    lesson.position.copy(taken > 0 ? ease3(laidDown, slot, taken, 1.1) : down > 0 ? ease3(shownAt, laidDown, down, 0.8) : ease3(V(-7, 3.4, -25), shownAt, inn));
+    lesson.position.copy(taken > 0 ? ease3(laidDown, slot, taken, 1.1) : down > 0 ? ease3(shownAt, laidDown, down, 0.8) : ease3(V(-3.35, 8.6, -27), shownAt, inn));
     lesson.rotation.set(lerp(-0.02, -Math.PI / 2, down) + (Math.PI / 2 - 0.0) * taken, 0, leans[5]! * down * (1 - taken));
-    lesson.rotateY(lerp(0.16, 0, down) + (1 - inn) * -1.6 + Math.PI * flip * (1 - down));
+    lesson.rotateY(lerp(0.16, 0, down) + Math.PI * flip * (1 - down));
     const vanish = smooth(during(t, 25.4, 25.7));
     lesson.scale.setScalar(lerp(lerp(4.05, 1.55, down), 0.72, taken) * (1 - vanish * 0.999));
     lesson.visible = t > 16 && vanish < 1;
@@ -460,12 +473,12 @@ const start = async () => {
   const [icon, name] = [...ending.children] as HTMLElement[];
   const draw = (seconds: number) => {
     runLogin(seconds);
-    const t = seconds + AHEAD;
+    const [now, t] = [seconds + AHEAD, seconds + AHEAD - LOOKING];
     const paper = smooth(during(t, 36.4, 37.2));
     ending.style.opacity = String(paper);
     icon!.style.opacity = String(smooth(during(t, 37.1, 37.8)));
     name!.style.opacity = String(smooth(during(t, 37.4, 38.1)));
-    if (t >= LEAVE && paper < 1) render(t);
+    if (now >= LEAVE && paper < 1) render(now);
   };
   (window as unknown as { draw: typeof draw }).draw = draw;
   return TOTAL;

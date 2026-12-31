@@ -16,13 +16,14 @@ if (!process.env.KEEP) {
   await sheets.goto(`file://${resolve(`${D}/sheets.html`)}`);
   await sheets.evaluate(() => document.fonts.ready);
   await sheets.waitForTimeout(800);
-  const ids = await sheets.$$eval("[id]:not(u)", (all) => all.map((e) => e.id));
+  const ids = await sheets.$$eval("[id]:not(u):not(ruby)", (all) => all.map((e) => e.id));
   for (const id of ids) await sheets.locator(`#${id}`).screenshot({ path: `${OUT}/tex/${id}.png`, omitBackground: true });
-  const words = await sheets.$$eval("#story u", (all) => {
+  const placesOf = (which) => sheets.$$eval(which, (all) => {
     const s = document.querySelector("#story").getBoundingClientRect();
-    return all.map((u) => { const b = u.getBoundingClientRect(); return { x: (b.x - s.x) / s.width, y: (b.y - s.y) / s.height, w: b.width / s.width, h: b.height / s.height }; });
+    return all.map((u) => { const b = [...u.getClientRects()].sort((p, q) => q.width * q.height - p.width * p.height)[0]; return { x: (b.x - s.x) / s.width, y: (b.y - s.y) / s.height, w: b.width / s.width, h: b.height / s.height }; });
   });
-  writeFileSync(`${OUT}/data.js`, `window.DATA=${JSON.stringify({ words })}`);
+  const [words, looked] = [await placesOf("#story u"), await placesOf("#story ruby[id]")];
+  writeFileSync(`${OUT}/data.js`, `window.DATA=${JSON.stringify({ words, looked })}`);
 }
 execFileSync("node_modules/.bin/esbuild", [`${D}/room.ts`, "--bundle", "--format=iife", "--log-level=error", `--outfile=${OUT}/room.js`], { env: { ...process.env, NODE_PATH: resolve("slices/account/node_modules") } });
 writeFileSync(`${OUT}/index.html`, readFileSync(`${D}/page.html`));
@@ -40,7 +41,7 @@ if (args.length) {
 } else {
   const wav = `${OUT}/music.wav`;
   execFileSync(readFileSync("target/video/python.path", "utf8").trim(), ["assets/showcase/prototype-videos/score.py", String(total), wav, "piano"]);
-  const out = "target/video/k-room.mp4";
+  const out = "target/video/l-room.mp4";
   const ffmpeg = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-r", String(FPS), "-i", "-", "-i", wav, "-c:a", "aac", "-b:a", "192k", "-af", "loudnorm=I=-16:TP=-1.5", "-ar", "48000", "-shortest", "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
   for (let n = 0; n < total * FPS; n++) {
     await page.evaluate((t) => window.draw(t), n / FPS);
