@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="assets/demo.mp4"><img src="assets/demo.gif" width="100%" alt="ibbun in 46 seconds: a box of karuta cards opens, a learner grabs the card missing from a sentence, turns over a new card, reads a story and looks a word up in it, browses the cards from N5 to N1, and changes the look"></a>
+  <a href="assets/demo.mp4"><img src="assets/demo.webp" width="100%" alt="ibbun in 43 seconds: a box of karuta cards opens onto a tatami room, a story is written from five grammar cards, three words are looked up in it, a lesson card turns over, a card fills the gap in a sentence, and five cards show progress from N5 to N1"></a>
 </p>
 
 ibbun teaches JLPT grammar like a game of [karuta](https://en.wikipedia.org/wiki/Karuta). Every grammar point is a card:
@@ -58,10 +58,10 @@ slices/     one folder per feature: learn, reviews, cram, ...
 - [Glossary](CONTEXT.md): what a Study Item, Example or Active Level means here
 - [Decisions](docs/adr/): the ADRs
 - [Build plan](docs/build-plan.md) and [licensing](docs/licensing.md)
-- [How the video is made](assets/showcase/demo/README.md)
+- [How the video is made](assets/showcase/film/README.md)
 
 Most of ibbun is built by AI agents, one issue per slice. Agents start with [CLAUDE.md](CLAUDE.md).
 
 ## Credits
 
-The grammar cards and example sentences in the video are from [hanabira.org](https://hanabira.org) (CC BY 4.0), and the word meaning is from [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html) by the EDRDG (CC BY-SA 4.0). The app's Credits page lists every source.
+The grammar and example sentences in the video are from [hanabira.org](https://hanabira.org) (CC BY 4.0), and the word meanings are from [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html) by the EDRDG (CC BY-SA 4.0). The app's Credits page lists every source.
