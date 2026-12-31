@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8"><!-- PROTOTYPE. One frame of a video at a time: render.mjs calls draw(). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=Shippori+Mincho+B1:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700&display=block">
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{width:1920px;height:1080px;overflow:hidden;background:#1d2622;color:#f8f1df;font:500 40px/1.35 var(--sans);--sans:"Instrument Sans","Zen Kaku Gothic New",sans-serif;--serif:"Shippori Mincho B1",serif}
+  #win{position:absolute;overflow:hidden;background:#cbc391}
+  #win img{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+  #spot{position:absolute;border-radius:14px;box-shadow:0 0 0 4000px rgba(20,28,24,.68)}
+  #cur{position:absolute;width:44px;height:44px;margin:-5px 0 0 -6px}
+  #tap{position:absolute;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;border:5px solid #b22a1a;background:rgba(178,42,26,.22)}
+  #txt b,#txt em{font-style:normal;color:var(--hi)}
+  #txt{position:absolute;inset:0;--hi:#7fd3a4}
+  .card{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:26px;background:#1d2622}
+  .card h1{font:700 118px/1.12 var(--serif);letter-spacing:-.01em}
+  .card p{font-size:46px;color:#d9d2bd}
+  .a-cap{position:absolute;left:160px;right:160px;top:946px;height:120px;display:flex;align-items:center;gap:36px}
+  .a-cap i{font:700 30px/1 var(--sans);font-style:normal;color:#1d2622;background:#7fd3a4;padding:14px 20px;border-radius:99px;white-space:nowrap}
+  .a-cap span{font-size:42px;line-height:1.25}
+  .b-cap{position:absolute;left:0;right:0;top:939px;height:141px;display:grid;place-items:center;text-align:center}
+  .b-cap span{font:600 46px/1.25 var(--sans)}
+  .c-col{position:absolute;left:130px;top:0;width:1010px;height:1080px;display:flex;flex-direction:column;justify-content:center;gap:34px}
+  .c-col i{font:700 32px/1 var(--sans);font-style:normal;color:#7fd3a4;letter-spacing:.02em}
+  .c-col h2{font:700 88px/1.16 var(--serif)}
+  .c-col p{font-size:42px;line-height:1.45;color:#d9d2bd}
+  .eq{display:flex;align-items:center;gap:22px;font:700 54px/1.2 var(--serif)}
+  .eq span{background:#f8f1df;color:#1d2622;padding:14px 26px 18px;border-radius:12px;text-align:center}
+  .eq span small{display:block;font:500 26px/1.2 var(--sans);color:#55605a}
+  .eq .k{background:#1f6143;color:#fff}.eq .k small{color:#cfe8da}
+</style>
+<body><div id="win"><img id="i0"><img id="i1"><div id="spot"></div><div id="cur"><svg viewBox="0 0 24 24" width="44" height="44"><path d="M3 2l7.5 18 2.6-7.4L20.5 10z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div><div id="tap"></div></div><div id="txt"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const ease = (p) => { p = Math.min(1, Math.max(0, p)); return p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2; };
+const mix = (a, b, p) => a + (b - a) * p;
+const load = async (img, src) => { if (img.dataset.s !== src) { img.dataset.s = src; img.src = src; await img.decode(); } };
+const lay = (img, size, win, cam, w) => { const s = win.w / cam.w; img.style.width = size.width + "px"; img.style.transform = `translate(${win.w / 2 - cam.x * s}px,${win.h / 2 - cam.y * s}px) scale(${s})`; };
+let shown;
+// f: {win, layers:[{src,size,cam,alpha}], cursor, spot, html, key, textAlpha, textRise}
+window.draw = async (f) => {
+  const w = $("win");
+  w.style.cssText = f.win ? `left:${f.win.x}px;top:${f.win.y}px;width:${f.win.w}px;height:${f.win.h}px;border-radius:${f.win.r || 0}px;${f.win.css || ""}` : "display:none";
+  for (const [n, img] of [$("i0"), $("i1")].entries()) {
+    const l = f.layers[n];
+    img.style.display = l ? "" : "none";
+    if (!l) continue;
+    await load(img, l.src); lay(img, l.size, f.win, l.cam); img.style.opacity = l.alpha;
+  }
+  const cam = f.layers[0]?.cam; const s = f.win && cam ? f.win.w / cam.w : 1;
+  const at = (x, y) => [f.win.w / 2 + (x - cam.x) * s, f.win.h / 2 + (y - cam.y) * s];
+  const c = f.cursor;
+  $("cur").style.display = c && !c.touch ? "" : "none"; $("tap").style.display = c && c.press > 0 ? "" : "none";
+  if (c) { const [x, y] = at(c.x, c.y); $("cur").style.cssText += `;left:${x}px;top:${y}px;opacity:${c.alpha};transform:scale(${1 - .15 * c.press})`; $("tap").style.cssText += `;left:${x}px;top:${y}px;opacity:${c.press};transform:scale(${1.5 - .6 * c.press})`; }
+  $("spot").style.display = f.spot ? "" : "none";
+  if (f.spot) { const [x, y] = at(f.spot.x, f.spot.y); $("spot").style.cssText += `;left:${x}px;top:${y}px;width:${f.spot.w * s}px;height:${f.spot.h * s}px;opacity:${f.spot.alpha}`; }
+  if (shown !== f.key) { $("txt").innerHTML = f.html || ""; shown = f.key; }
+  $("txt").style.opacity = f.textAlpha; $("txt").style.transform = `translateY(${f.textRise}px)`;
+};
+</script>
