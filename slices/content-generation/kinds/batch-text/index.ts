@@ -41,6 +41,8 @@ const EVERYDAY: Parts = { ...PARTS, worlds: PARTS.worlds.filter((world) => world
 const partsFor = (own: BatchText | undefined, asked: Omit<PartsRequest, "parts">): PartsPick =>
   (own?.story && retell(own.story, PARTS)) ?? pickParts({ ...asked, parts: own ? EVERYDAY : PARTS });
 
+const keptStory = (own: BatchText | undefined, parts: PartsPick) => (own ? own.story : parts.story);
+
 const rewrite = (draft: BatchTextOutput, feedback: string, source: FeedbackSource, fresh: Fresh): BuiltPrompt => {
   const lines = feedback.split("\n").filter((line) => line.trim() !== "");
   return buildFixPrompt(draft, source === "review" ? { kind: "review", problems: lines } : { kind: "checks", failures: lines }, fresh);
@@ -73,7 +75,7 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
   const fixed = source === "review" && feedback && draft ? { fixed: true as const } : {};
   await savePlan(auth, request, reasonOf({ ...context, plan: { givenIds: idsOf(earlier), length: { min, max } }, ...fixed }));
 
-  const built = promptFor(feedback, draft, source, { points: pool, earlier: factsOf(earlier), genre, parts, story: own ? own.story : parts.story, level: context.level, length: { target, min, max }, rng });
+  const built = promptFor(feedback, draft, source, { points: pool, earlier: factsOf(earlier), genre, parts, story: keptStory(own, parts), level: context.level, length: { target, min, max }, rng });
   const used = [...batch, ...earlier];
   const recorded: Recorded = { texts, now, request, context, episode: others.length + 1, genre, story: parts.story };
   return definePlan({
