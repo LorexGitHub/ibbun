@@ -1,0 +1,30 @@
+{
+  "id": "time-loop",
+  "level": "N3",
+  "description": "the same day starts again and again, and someone remembers it",
+  "themeWords": [
+    {
+      "text": "繰り返し",
+      "reading": "くりかえし",
+      "meaning": "repetition"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "station-platform",
+      "description": "a station platform",
+      "tags": [
+        "plans",
+        "places",
+        "questions",
+        "reasons",
+        "comparisons"
+      ]
+    }
+  ]
+}

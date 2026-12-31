@@ -1,0 +1,82 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { NewBatchText } from "@ibbun/progress";
+import { describe, expect, it } from "vitest";
+import { SITUATION_TAGS } from "../points.ts";
+import { GENRES, SETTINGS } from "../scenes.ts";
+import { PARTS } from "./index.ts";
+import { Extras, PlotShape, World } from "./schema.ts";
+
+const { worlds, shapes, extras } = PARTS;
+const places = worlds.flatMap((w) => w.places);
+const ids = (items: readonly { id: string }[]) => items.map((i) => i.id);
+const repeated = (values: string[]) => values.filter((v, i) => values.indexOf(v) !== i);
+
+describe("the story parts", () => {
+  it("holds everyday and ten fiction Worlds, one file each, named after its id", () => {
+    const files = readdirSync(join(import.meta.dirname, "worlds"));
+    expect(files.sort()).toEqual(ids(worlds).filter((id) => id !== "everyday").map((id) => `${id}.json`).sort());
+    expect(worlds.map((w) => `${w.id} ${w.level}`).sort()).toEqual([
+      "after-the-end N2",
+      "body-swap N4",
+      "cosy N5",
+      "demon-king-job N4",
+      "everyday N5",
+      "palace-intrigue N2",
+      "strange-door N5",
+      "strange-tale N1",
+      "talking-animal N5",
+      "time-loop N3",
+      "villainess N3",
+    ]);
+  });
+
+  it("has the Settings, a bakery and an airport as everyday Places", () => {
+    const everyday = worlds.find((w) => w.id === "everyday")!;
+    expect(ids(everyday.places)).toEqual([...ids(SETTINGS), "bakery", "airport"]);
+    expect(everyday.themeWords).toEqual([]);
+  });
+
+  it.each([
+    ["World", ids(worlds)],
+    ["Place", ids(places)],
+    ["Plot Shape", ids(shapes)],
+    ["Mood", ids(extras.moods)],
+    ["Object", ids(extras.objects)],
+    ["Ending", ids(extras.endings)],
+  ])("has no %s id twice", (_, all) => {
+    expect(repeated(all)).toEqual([]);
+  });
+
+  it("names only Genres and Endings that exist", () => {
+    expect(worlds.flatMap((w) => w.genres).filter((g) => !ids(GENRES).includes(g))).toEqual([]);
+    expect(shapes.flatMap((s) => s.endings).filter((e) => !ids(extras.endings).includes(e))).toEqual([]);
+  });
+
+  it("covers every SituationTag with a Place that an N5 Learner can get", () => {
+    const tags = new Set(worlds.filter((w) => w.level === "N5").flatMap((w) => w.places.flatMap((p) => p.tags)));
+    expect(SITUATION_TAGS.filter((tag) => !tags.has(tag))).toEqual([]);
+  });
+
+  it("fits every part into the story of a Batch Text record", () => {
+    for (const world of worlds)
+      for (const place of world.places) {
+        const story = { worldId: world.id, worldDescription: world.description, placeId: place.id, shapeId: shapes[0]!.id, themeWords: world.themeWords, names: [] };
+        expect(NewBatchText.shape.story.safeParse(story).error).toBeUndefined();
+      }
+    const [first] = worlds;
+    const base = { worldId: first!.id, worldDescription: first!.description, placeId: places[0]!.id, themeWords: [], names: [] };
+    for (const shape of shapes) expect(NewBatchText.shape.story.safeParse({ ...base, shapeId: shape.id }).success).toBe(true);
+    for (const [key, list] of [["mood", extras.moods], ["object", extras.objects], ["ending", extras.endings]] as const)
+      for (const extra of list) expect(NewBatchText.shape.story.safeParse({ ...base, shapeId: shapes[0]!.id, [key]: extra.description }).success).toBe(true);
+  });
+
+  it.each([
+    ["World", World, PARTS.worlds[0]],
+    ["Plot Shape", PlotShape, PARTS.shapes[0]],
+    ["extras", Extras, PARTS.extras],
+  ])("refuses a %s with an unknown key", (_, schema, part) => {
+    expect(schema.safeParse(part).success).toBe(true);
+    expect(schema.safeParse({ ...part, extra: 1 }).success).toBe(false);
+  });
+});

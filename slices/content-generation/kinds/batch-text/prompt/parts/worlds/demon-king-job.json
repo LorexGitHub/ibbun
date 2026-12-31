@@ -1,0 +1,37 @@
+{
+  "id": "demon-king-job",
+  "level": "N4",
+  "description": "a modern town where a retired demon king works an ordinary job",
+  "themeWords": [
+    {
+      "text": "魔王",
+      "reading": "まおう",
+      "meaning": "demon king"
+    },
+    {
+      "text": "勇者",
+      "reading": "ゆうしゃ",
+      "meaning": "hero"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "dialogue",
+    "email"
+  ],
+  "places": [
+    {
+      "id": "convenience-store",
+      "description": "a convenience store",
+      "tags": [
+        "questions",
+        "rules",
+        "permission",
+        "belongings",
+        "daily-actions",
+        "refusals"
+      ]
+    }
+  ]
+}

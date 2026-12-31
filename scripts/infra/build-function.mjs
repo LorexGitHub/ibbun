@@ -8,7 +8,7 @@ import { parseBuildTarget } from "./input.ts";
 
 const settings = { api: functionBuild, worker: workerBuild };
 const name = parseBuildTarget(process.argv.slice(2), ["api", "worker"]);
-const { install, external, resolve: { alias }, moduleTypes, rubrics } = settings[name];
+const { install, external, resolve: { alias }, moduleTypes, rubrics, worlds } = settings[name];
 
 const app = resolve(import.meta.dirname, "../../apps", name);
 const out = resolve(app, "dist/lambda");
@@ -43,6 +43,7 @@ await build({
 });
 
 if (rubrics) cpSync(rubrics, resolve(out, "rubrics"), { recursive: true, filter: (path) => statSync(path).isDirectory() || path.endsWith(".md") });
+cpSync(worlds, resolve(out, "app/worlds"), { recursive: true });
 
 // why: pnpm links every installed package under node_modules/.pnpm/node_modules, whichever workspace package depends on it.
 const requireFromStore = createRequire(resolve(import.meta.dirname, "../../node_modules/.pnpm/node_modules/"));

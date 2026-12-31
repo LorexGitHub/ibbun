@@ -1,0 +1,36 @@
+{
+  "id": "body-swap",
+  "level": "N4",
+  "description": "everyday life, except that two people have traded bodies",
+  "themeWords": [
+    {
+      "text": "体",
+      "reading": "からだ",
+      "meaning": "body"
+    },
+    {
+      "text": "入れ替わり",
+      "reading": "いれかわり",
+      "meaning": "swap"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "dialogue",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "school-stairs",
+      "description": "the stairs of a school",
+      "tags": [
+        "questions",
+        "belongings",
+        "daily-actions",
+        "reasons",
+        "refusals"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "strange-tale",
+  "level": "N1",
+  "description": "an old-fashioned countryside where something cannot quite be explained",
+  "themeWords": [
+    {
+      "text": "怪談",
+      "reading": "かいだん",
+      "meaning": "ghost story"
+    },
+    {
+      "text": "気配",
+      "reading": "けはい",
+      "meaning": "presence"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter"
+  ],
+  "places": [
+    {
+      "id": "mountain-inn",
+      "description": "an inn in the mountains",
+      "tags": [
+        "introductions",
+        "rules",
+        "permission",
+        "refusals",
+        "reasons"
+      ]
+    }
+  ]
+}
