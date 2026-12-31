@@ -89,6 +89,7 @@ Over Sudachi tokens:
 - **Everything else is within reach** ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)):
   - Every Word has a JLPT Level at or below the text's level. Knowing a Word doesn't count: Words are never Known.
   - Up to three different Words one or two levels above the text's level are allowed (描く in an N5 text). Past three, the hardest go back to the writer. An Unlevelled Word always does.
+  - The Theme Words and names of the text's story are allowed, whatever their level. A text has at most five difficult Words in total: each different Theme Word it uses that is above the text's level or Unlevelled leaves less room for the others, so five leave none and two still leave three.
   - The words a batch or earlier Grammar Point is made of are allowed, whatever their level: 沿って in 〜に沿って. A word its Matcher Rule takes only by part of speech, or skips in a gap, is still judged.
   - Every other Grammar Point is Known to the Learner, or levelled at or below the text's level.
   - For an Unlevelled text, any levelled Word, and any Known or levelled Grammar Point, is allowed. Proper nouns and numbers don't count.
@@ -99,7 +100,7 @@ Over Sudachi tokens:
 
 A Grammar Point of the text that the Learner skipped in Learn ("I know this", a `manual` Known) is not required. It is treated like any other Known Grammar Point.
 
-The reviewer checks only what the automatic checks can't see: conjugations, each Grammar Point's meaning, and the logic of the text ([above](#generation-and-confidence)).
+The reviewer checks only what the automatic checks can't see: conjugations, each Grammar Point's meaning, and the logic of the text ([above](#generation-and-confidence)). It is told the story's World, so what is normal there (a talking cat) is not a logic problem, but a contradiction still is. A text with no story is judged as everyday life.
 
 ## Style
 

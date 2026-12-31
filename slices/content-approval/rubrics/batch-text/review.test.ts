@@ -5,6 +5,7 @@ import { ContentGenerate, ContentReview } from "@ibbun/content-graph/jobs";
 import { createFakeJobs, handler } from "@ibbun/jobs";
 import { createFakeLlm, loadLlmConfig, type FakeLlmCall } from "@ibbun/llm";
 import { createFakeNlp, type Token } from "@ibbun/nlp";
+import type { NewBatchText } from "@ibbun/progress";
 import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import type { LearnerId } from "@ibbun/shared";
 import { batchTextDrafts } from "./index.ts";
@@ -20,9 +21,9 @@ const tok = (surface: string, conjugation: Token["conjugation"] = null): Token =
 const WATER = ["水", "を", "飲む", "。"].map((s) => tok(s));
 const SWIM = ["水", "を", "飲む", "。"].map((s) => tok(s)).concat(tok("泳ぐ", { type: "五段-ガ行", form: "連用形-撥音便" }));
 
-type Options = { text?: string; length?: { min: number; max: number }; attempts?: number };
+type Options = { text?: string; length?: { min: number; max: number }; attempts?: number; story?: NewBatchText["story"] };
 
-const world = async ({ text = "水を飲む。", length = { min: 1, max: 20 }, attempts = 0 }: Options = {}) => {
+const world = async ({ text = "水を飲む。", length = { min: 1, max: 20 }, attempts = 0, story }: Options = {}) => {
   const graph = emptyGraph();
   const a = createFakeAuthoring(graph);
   const texts = createFakeTexts();
@@ -37,12 +38,13 @@ const world = async ({ text = "水を飲む。", length = { min: 1, max: 20 }, a
   };
   word("水", "N5");
   word("飲む", "N5");
+  word("魔王", "N1");
   const drink = randomUUID();
   graph.studyItem.push({ id: drink, type: "grammar_point", ...approved });
   graph.grammarPoint.push({ studyItemId: drink, title: "〜を飲む", forms: [], formation: [], register: "neutral", meaning: "to drink something", notes: null, matcherRule: { pattern: [{ lemma: "飲む" }] } });
 
   const passageId = randomUUID();
-  await texts.record({ kind: "batch", learnerId, passageId, at: "2026-11-15T09:00:00.000Z", level: "N5", episode: 1, studyItemIds: [drink], episodeSummary: "", cast: [] });
+  await texts.record({ kind: "batch", learnerId, passageId, at: "2026-11-15T09:00:00.000Z", level: "N5", episode: 1, studyItemIds: [drink], episodeSummary: "", cast: [], ...(story && { story }) });
   const reason = `batch-text ${JSON.stringify({ learnerId, level: "N5", itemIds: [drink], plan: { givenIds: [], length } })}`;
   const request = await a.requestGeneration({ targetId: passageId, kind: "batch-text", reason });
   graph.generationRequest.find((r) => r.id === request.id)!.attempts = attempts;
@@ -94,7 +96,7 @@ describe("the Batch Text rubric", () => {
   const rubric = rubricFor("batch-text");
 
   it("asks only for wrong conjugations, a Grammar Point with the wrong meaning, and contradictions", () => {
-    expect(rubric.version).toBe("batch-text/v1");
+    expect(rubric.version).toBe("batch-text/v2");
     expect(rubric.criteria).toEqual(["conjugation", "grammar-meaning", "logic"]);
     expect(rubric.template).toContain("never rewrite");
   });
@@ -163,7 +165,7 @@ describe("a Batch Text the reviewer finds clean", () => {
     expect(prompt).toContain("水を飲む。");
     const runs = w.graph.generationRun.filter((r) => r.id !== w.run.id);
     expect(runs).toHaveLength(1);
-    expect(runs[0]).toMatchObject({ requestId: w.request.id, promptTemplateVersion: "batch-text/v1", inputs: [w.drink] });
+    expect(runs[0]).toMatchObject({ requestId: w.request.id, promptTemplateVersion: "batch-text/v2", inputs: [w.drink] });
     expect(runs[0]!.model).not.toBe("moonshotai.kimi-k2.5");
     expect(runs[0]!.tokens).toBeGreaterThan(0);
   });
@@ -207,6 +209,40 @@ describe("a Batch Text the reviewer finds clean", () => {
     expect(llm.calls()).toHaveLength(0);
     expect(await confidenceOf(w)).toBe("medium");
     expect(state(w).passage).toBe("approved");
+  });
+});
+
+describe("a Batch Text with a story", () => {
+  const story = {
+    worldId: "demon-king-job",
+    worldDescription: "a modern town where a retired demon king works an ordinary job",
+    placeId: "convenience-store",
+    shapeId: "misunderstanding",
+    themeWords: [{ text: "魔王", reading: "まおう", meaning: "demon king" }],
+    names: [],
+  };
+  const text = "魔王水を飲む。";
+  const DEMON = [tok("魔王"), ...WATER];
+
+  it("may use its theme words and its names above the level", async () => {
+    for (const words of [story, { ...story, themeWords: [], names: [{ text: "魔王", reading: "まおう" }] }]) {
+      const w = await world({ text, story: words });
+      await review(w, CLEAN, DEMON);
+      expect(await confidenceOf(w)).toBe("high");
+    }
+  });
+
+  it("sends the same word back when the record has no story", async () => {
+    const w = await world({ text });
+    const { generated } = await review(w, CLEAN, DEMON);
+    expect(generated).toEqual([{ requestId: w.request.id, feedback: "out-of-reach: 「魔王」 is N1, above the text's level N5. Replace it." }]);
+  });
+
+  it("names its World to the reviewer, and an older text's World is everyday life", async () => {
+    const { llm } = await review(await world({ text, story }), CLEAN, DEMON);
+    expect(llm.calls()[0]!.prompt).toContain("World: a modern town where a retired demon king works an ordinary job.");
+    const older = await review(await world());
+    expect(older.llm.calls()[0]!.prompt).toContain("World: everyday life as it really is.");
   });
 });
 
