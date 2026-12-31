@@ -38,8 +38,10 @@ const recordBatchText = async ({ texts, now, request, context, episode, genre, s
 // why: the reviewer judges a text whose record has no story as everyday life
 const EVERYDAY: Parts = { ...PARTS, worlds: PARTS.worlds.filter((world) => world.id === "everyday") };
 
-const partsFor = (own: BatchText | undefined, asked: Omit<PartsRequest, "parts">): PartsPick =>
-  (own?.story && retell(own.story, PARTS)) ?? pickParts({ ...asked, parts: own ? EVERYDAY : PARTS });
+const partsFor = (own: BatchText | undefined, asked: Omit<PartsRequest, "parts">): PartsPick => {
+  const told = own?.story && retell(own.story, PARTS);
+  return told ? told : pickParts({ ...asked, parts: own ? EVERYDAY : PARTS });
+};
 
 const keptStory = (own: BatchText | undefined, parts: PartsPick) => (own ? own.story : parts.story);
 
@@ -71,7 +73,7 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
   const pool = await pointsOf(auth, context.itemIds);
   const rng = seededRng(request.targetId);
   const parts = partsFor(own, { points: pool, level: context.level, target, history: others.map((t) => t.story), rng });
-  const genre = pickGenre(context.learnerId, others.flatMap((t) => t.passageType ?? []), parts.world.genres);
+  const genre = pickGenre(context.learnerId, others.flatMap((t) => (t.passageType ? [t.passageType] : [])), parts.world.genres);
   const fixed = source === "review" && feedback && draft ? { fixed: true as const } : {};
   await savePlan(auth, request, reasonOf({ ...context, plan: { givenIds: idsOf(earlier), length: { min, max } }, ...fixed }));
 
