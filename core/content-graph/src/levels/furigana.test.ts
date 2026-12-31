@@ -12,6 +12,7 @@ describe("showsFurigana", () => {
   it("Mixed shows it on a Word at the text's own level or Unlevelled", () => {
     expect(showsFurigana("mixed", { wordLevel: "N3", textLevel: "N3" })).toBe(true);
     expect(showsFurigana("mixed", { wordLevel: null, textLevel: "N3" })).toBe(true);
+    expect(showsFurigana("mixed", { wordLevel: "N2", textLevel: "N3" })).toBe(true);
   });
 
   it("Mixed leaves Words from lower levels bare", () => {

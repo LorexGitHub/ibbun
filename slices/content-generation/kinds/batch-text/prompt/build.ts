@@ -19,7 +19,7 @@ export type PromptInput = {
   genre: Genre;
   setting: Setting;
   level: JlptLevel | null;
-  length: number;
+  length: { target: number; min: number; max: number };
   rng: Rng;
 };
 
@@ -30,6 +30,9 @@ const SYSTEM = [
   'Answer with JSON only, in exactly this shape: {"title": "<a short Japanese title>", "text": "<the whole text>"}.',
 ].join(" ");
 
+const levelRule = (level: JlptLevel | null) =>
+  level ? `Use only words and grammar at JLPT ${level} or easier, apart from the Grammar Points below.` : "Use only common words and grammar, apart from the Grammar Points below.";
+
 const bullets = (items: readonly string[]) => items.map((item) => `- ${item}`);
 
 const pointBlock = (point: Point, rng: Rng) => [
@@ -39,9 +42,8 @@ const pointBlock = (point: Point, rng: Rng) => [
 ];
 
 export const buildPrompt = ({ points, earlier, genre, setting, level, length, rng }: PromptInput): BuiltPrompt => {
-  const levelRule = level ? `Use only words and grammar at JLPT ${level} or easier, apart from the Grammar Points below.` : "Use only common words and grammar, apart from the Grammar Points below.";
   const lines = [
-    `Write ${genre.instruction}, about ${length} characters long. ${levelRule}`,
+    `Write ${genre.instruction}, about ${length.target} characters long and never under ${length.min} or over ${length.max}. ${levelRule(level)}`,
     `It happens in ${setting.description}.`,
     "Two named characters, with Japanese names, go through one afternoon or evening. Tell it in time order.",
     "The plot: a character wants something, a problem gets in the way, and the two find a solution. The problem is what causes any request or rule in the text.",
@@ -61,14 +63,18 @@ const feedbackLines = (feedback: Feedback): string[] =>
     ? ["The automatic checks failed:", ...bullets(feedback.failures)]
     : ["A reviewer found these problems:", ...bullets(feedback.problems)];
 
-export const buildFixPrompt = (draft: BatchTextOutput, feedback: Feedback): BuiltPrompt => {
+export const buildFixPrompt = (draft: BatchTextOutput, feedback: Feedback, { points, level, length }: Pick<PromptInput, "points" | "level" | "length">): BuiltPrompt => {
   const lines = [
     "Here is the text you wrote, as JSON:",
     JSON.stringify(draft),
     "",
     ...feedbackLines(feedback),
     "",
-    "Rewrite the text to fix this. Keep the story, both characters and every Grammar Point; change only what the problems need. Answer with JSON only, in the same shape.",
+    "Rewrite the text to fix this. Keep the story and both characters; change only what the problems need.",
+    `Keep it between ${length.min} and ${length.max} characters long. ${levelRule(level)}`,
+    "The rewritten text must use every one of these Grammar Points, also the ones the problems do not name:",
+    ...bullets(points.map((point) => point.form)),
+    "Answer with JSON only, in the same shape.",
   ];
   return { system: SYSTEM, prompt: lines.join("\n") };
 };

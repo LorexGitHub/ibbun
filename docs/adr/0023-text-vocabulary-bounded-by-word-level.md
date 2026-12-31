@@ -9,6 +9,7 @@ A Batch Text and a Practice Text must stay readable at the Learner's level. Unti
 
 - **Words: JLPT Level at or below the text's level.** The text's level is the batch's level (the hardest in the batch, [batch-text.md](../batch-text.md)) or the Practice Text's chosen level. There is no Known exception for Words. An Unlevelled text allows any levelled Word. Proper nouns, numbers and non-content tokens still don't count.
   - **Clarified 2026-12-30:** the words a required Grammar Point is made of (沿って in 〜に沿って) don't count either. The text has to use them.
+  - **Amended 2026-12-31 (#602), Batch Texts only:** up to three different Words one or two levels above the text's level are allowed. The strict rule rejected everyday Words (ケーキ and 店員 at N4, 描く at N3), and the rewrite then replaced a right word with a wrong one (絵を書く). Unlevelled Words are still rejected. Mixed furigana shows readings on these harder Words too.
 - **Grammar Points keep the old rule:** Known to the Learner, or levelled at or below the text's level. They are still Study Items.
 - **Kanji have no rule of their own.** A kanji only appears inside a Word, and the Word's level bounds it. The `kanji` and `word` variants of a text's required items go: batch and earlier items are Grammar Points only.
 - **Lookups don't count as knowledge.** Opening a gloss or a Grammar Point in a text is logged, but a Lookup is evidence of *not* knowing, so it never widens or narrows what is within reach.

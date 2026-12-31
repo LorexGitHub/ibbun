@@ -2,7 +2,7 @@
 
 exports[`buildPrompt > is the same for a fixed seed 1`] = `
 {
-  "prompt": "Write a short story told by a narrator, about 300 characters long. Use only words and grammar at JLPT N5 or easier, apart from the Grammar Points below.
+  "prompt": "Write a short story told by a narrator, about 180 characters long and never under 100 or over 270. Use only words and grammar at JLPT N5 or easier, apart from the Grammar Points below.
 It happens in a school club room after classes, on a weekday afternoon.
 Two named characters, with Japanese names, go through one afternoon or evening. Tell it in time order.
 The plot: a character wants something, a problem gets in the way, and the two find a solution. The problem is what causes any request or rule in the text.

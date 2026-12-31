@@ -88,6 +88,7 @@ Over Sudachi tokens:
 - **Every point of the text appears:** each of the text's Grammar Points' [Matcher Rule](grammar-points.md) matches.
 - **Everything else is within reach** ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)):
   - Every Word has a JLPT Level at or below the text's level. Knowing a Word doesn't count: Words are never Known.
+  - Up to three different Words one or two levels above the text's level are allowed (描く in an N5 text). Past three, the hardest go back to the writer. An Unlevelled Word always does.
   - The words a batch or earlier Grammar Point is made of are allowed, whatever their level: 沿って in 〜に沿って. A word its Matcher Rule takes only by part of speech, or skips in a gap, is still judged.
   - Every other Grammar Point is Known to the Learner, or levelled at or below the text's level.
   - For an Unlevelled text, any levelled Word, and any Known or levelled Grammar Point, is allowed. Proper nouns and numbers don't count.
@@ -132,6 +133,7 @@ Length grows as the Learner works through a level.
 - **Progress** in a level is the share of its Grammar Points this Learner has met in Learn, from 0 to 1.
 - The **target length** moves in a straight line from the level's shortest exam passage length (短文) at 0 to its longest at 1 (長文, or 中文 at N5 and N4, which have no 長文).
 - **Unlevelled** uses the number of Unlevelled Grammar Points met, in fixed bands (config), up to the N1 長文 length.
+- A Batch Text also needs room for its points: its target is at least 45 characters per Grammar Point and at least 150. The allowed range is ±50% of the target, never under 100 characters, and at N5 never over 300.
 - All lengths and bands are config, one row per level, starting from the figures in [research/jlpt-reading-formats.md](research/jlpt-reading-formats.md).
 
 ### Earlier items
@@ -222,6 +224,6 @@ An app-wide Learner setting, stored in `learner`, used for all Japanese text: Ba
 |---|---|
 | On | every Word containing kanji |
 | Off | nothing |
-| **Mixed** (default) | only Words whose JLPT Level is the text's own level, or Unlevelled. Words from lower levels get none. In an Example, the text's level is the Sentence's level |
+| **Mixed** (default) | only Words whose JLPT Level is the text's own level or harder, or Unlevelled. Words from lower levels get none. In an Example, the text's level is the Sentence's level |
 
 The Mixed rule reads Word levels, not Learner data ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)), so it is one shared function in core `content-graph`, next to the level reads.

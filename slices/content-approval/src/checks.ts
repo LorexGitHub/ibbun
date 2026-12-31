@@ -53,7 +53,11 @@ const linkTokens = async (a: Authoring, tokens: StoredToken[]): Promise<LinkedTo
     const levelled = words.flatMap((w) => (w.level ? [{ id: w.id, level: w.level }] : [])).sort((x, y) => compareLevels(x.level, y.level));
     return levelled[0] || words[0] || null;
   };
-  return Promise.all(tokens.map(async (token) => ({ ...token, word: await wordFor(token.lemma) })));
+  const wordAt = async (token: StoredToken, before: StoredToken | undefined) => {
+    const whole = before?.partOfSpeech[0] === "接頭辞" ? await wordFor(before.surface + token.lemma) : null;
+    return whole || wordFor(token.lemma);
+  };
+  return Promise.all(tokens.map(async (token, i) => ({ ...token, word: await wordAt(token, tokens[i - 1]) })));
 };
 
 const linkedGrammar = async (a: Authoring, sentenceId: string) =>
