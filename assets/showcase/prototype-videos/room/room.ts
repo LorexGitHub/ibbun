@@ -1,5 +1,6 @@
 // PROTOTYPE. The film: the app's own login scene, then one camera path through a room made of its mat, doors, paper and cards.
 import * as THREE from "three";
+import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { INNER } from "../../../../slices/account/web/box/art.ts";
@@ -9,10 +10,13 @@ import { createScene } from "../../../../slices/account/web/box/scene.ts";
 import { artOf, backOf, faceOf, readPaint } from "../../../../slices/account/web/box/textures.ts";
 
 type Rect = { x: number; y: number; w: number; h: number; width: number; height: number };
-type Data = { words: Rect[]; form: Rect; fields: Rect[]; button: Rect; points: { level: string; columns: string[] }[] };
+type Data = { words: Rect[] };
 const DATA = (window as unknown as { DATA: Data }).DATA;
-const TOTAL = 43;
+const AHEAD = 1.1;
+const TOTAL = 39.4;
 const LEAVE = 4.4;
+const SAMPLES = 32;
+const SHUTTER = 0.5 / 30;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const during = (t: number, from: number, to: number) => clamp((t - from) / (to - from));
 const shown = (t: number, from: number, to: number, fade = 0.6) => smooth(during(t, from, from + fade)) * (1 - smooth(during(t, to - fade, to)));
@@ -21,16 +25,16 @@ const chance = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 const start = async () => {
   await Promise.all([document.fonts.load('600 60px "Klee One"', "ながら"), document.fonts.load('500 18px "Zen Kaku Gothic New"', "a")]);
-  await document.fonts.load('600 60px "Klee One"', DATA.points.flatMap((p) => p.columns).join("") + "五四三二一");
+  await Promise.all([document.fonts.load('600 60px "Klee One"', "五四三二一"), document.fonts.load('700 60px "Shippori Mincho B1"', "ibbunN12345")]);
   const paint = readPaint(document.documentElement);
   const canvas = document.querySelector<HTMLCanvasElement>("#room")!;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(2);
+  renderer.setPixelRatio(1);
   renderer.setSize(1920, 1080, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1;
+  renderer.toneMappingExposure = 1.2;
   const scene = new THREE.Scene();
   const air = new THREE.Color("#efe6cf");
   scene.background = air;
@@ -57,6 +61,11 @@ const start = async () => {
   const matte = (color: string | THREE.Color, more: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...more });
   const edge = matte(paint.edge, { roughness: 0.55 });
   const dark = matte(paint.lacquer, { roughness: 0.4 });
+  const grain = drawn(512, 512, (pen) => {
+    pen.fillStyle = "#b79a6c"; pen.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 2) { pen.fillStyle = `rgba(92,62,28,${0.03 + chance() * 0.09})`; pen.fillRect(0, y, 512, 1 + chance() * 2); }
+  });
+  const wood = matte("#fff", { map: grain, roughness: 0.75 });
   const gold = matte(paint.gold, { metalness: 0.6, roughness: 0.35, envMap });
   const red = matte(new THREE.Color("#b22a1a"), { roughness: 0.6 });
   const mesh = (shape: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0, parent: THREE.Object3D = scene) => {
@@ -77,8 +86,8 @@ const start = async () => {
     for (let y = 0; y < 2048; y += 4) { pen.fillStyle = `rgba(60,58,20,${0.05 + chance() * 0.08})`; pen.fillRect(0, y, 1024, 1.6); }
     for (let x = 0; x < 1024; x += 26) { pen.fillStyle = "rgba(60,58,20,.09)"; pen.fillRect(x, 0, 2, 2048); }
     pen.fillStyle = paint.edge;
-    pen.fillRect(0, 0, 44, 2048);
-    pen.fillRect(980, 0, 44, 2048);
+    pen.fillRect(0, 0, 26, 2048);
+    pen.fillRect(998, 0, 26, 2048);
     pen.fillStyle = "rgba(20,25,20,.6)";
     pen.fillRect(0, 0, 1024, 4);
   });
@@ -91,22 +100,22 @@ const start = async () => {
   const long = FRONT - FAR;
   const middle = (FRONT + FAR) / 2;
   block(0.3, 8, long, plaster, WIDE + 0.15, 4, middle);
-  block(0.14, 0.3, long, edge, WIDE - 0.05, 5.4, middle);
-  block(0.14, 0.26, long, dark, WIDE - 0.05, 0.13, middle);
-  for (let z = FRONT; z >= FAR; z -= 6) block(0.3, 8, 0.32, dark, WIDE - 0.08, 4, z);
+  block(0.14, 0.3, long, wood, WIDE - 0.05, 5.4, middle);
+  block(0.14, 0.26, long, wood, WIDE - 0.05, 0.13, middle);
+  for (let z = FRONT; z >= FAR; z -= 6) block(0.22, 8, 0.24, wood, WIDE - 0.08, 4, z);
   // The sun side: paper windows with a lattice whose shadow falls on the mats
-  for (let z = FRONT; z >= FAR; z -= 6) block(0.3, 8, 0.32, dark, -WIDE, 4, z);
-  block(0.24, 0.3, long, edge, -WIDE, 5.4, middle);
-  block(0.24, 0.7, long, edge, -WIDE, 0.35, middle);
-  for (let z = FRONT; z > FAR; z -= 1) block(0.09, 7.4, 0.07, edge, -WIDE, 4, z);
-  for (let y = 1.5; y < 7.6; y += 0.95) block(0.09, 0.07, long, edge, -WIDE, y, middle);
+  for (let z = FRONT; z >= FAR; z -= 6) block(0.22, 8, 0.24, wood, -WIDE, 4, z);
+  block(0.24, 0.3, long, wood, -WIDE, 5.4, middle);
+  block(0.24, 0.7, long, wood, -WIDE, 0.35, middle);
+  for (let z = FRONT; z > FAR; z -= 1) block(0.06, 7.4, 0.045, wood, -WIDE, 4, z);
+  for (let y = 1.5; y < 7.6; y += 0.95) block(0.06, 0.045, long, wood, -WIDE, y, middle);
   const glow = mesh(new THREE.PlaneGeometry(long, 8), new THREE.MeshBasicMaterial({ color: "#fff6df", side: THREE.DoubleSide }), -WIDE - 0.1, 4, middle);
   glow.rotation.y = Math.PI / 2;
   glow.castShadow = false;
-  const ceiling = mesh(new THREE.PlaneGeometry(WIDE * 2, long), matte("#e9dcbc", { roughness: 1, emissive: new THREE.Color("#e9dcbc"), emissiveIntensity: 0.25 }), 0, 7.6, middle);
+  const ceiling = mesh(new THREE.PlaneGeometry(WIDE * 2, long), matte("#e9dcbc", { roughness: 1, emissive: new THREE.Color("#fff3da"), emissiveIntensity: 0.42 }), 0, 7.6, middle);
   ceiling.rotation.x = Math.PI / 2;
   ceiling.castShadow = false;
-  for (let z = FRONT; z > FAR; z -= 3) block(WIDE * 2, 0.22, 0.22, dark, 0, 7.5, z).castShadow = false;
+  for (let z = FRONT - 3; z > FAR; z -= 6) block(WIDE * 2, 0.16, 0.18, wood, 0, 7.5, z).castShadow = false;
 
   // The app's paper doors
   const doorPaper = matte("#fff", { map: drawn(1024, 1024, (pen) => { pen.fillStyle = css("card"); pen.fillRect(0, 0, 1024, 1024); pen.fillStyle = "rgba(40,30,10,.05)"; for (let x = 0; x < 1024; x += 12) pen.fillRect(x, 0, 2, 1024); }), emissive: new THREE.Color("#fff2d6"), emissiveIntensity: 0.14 });
@@ -115,8 +124,8 @@ const start = async () => {
     const door = new THREE.Group();
     block(DOOR.w, DOOR.h, 0.06, doorPaper, 0, DOOR.h / 2, 0, door);
     for (const s of [-1, 1]) {
-      block(0.18, DOOR.h, 0.13, edge, s * (DOOR.w / 2 - 0.09), DOOR.h / 2, 0, door);
-      block(DOOR.w, 0.18, 0.13, edge, 0, s > 0 ? DOOR.h - 0.09 : 0.09, 0, door);
+      block(0.12, DOOR.h, 0.12, edge, s * (DOOR.w / 2 - 0.06), DOOR.h / 2, 0, door);
+      block(DOOR.w, 0.12, 0.12, edge, 0, s > 0 ? DOOR.h - 0.06 : 0.06, 0, door);
     }
     if (pull) {
       const grip = (r: number, m: THREE.Material, d: number) => { const g = mesh(new THREE.CylinderGeometry(r, r, 0.16 + d, 40), m, pull * (DOOR.w / 2 - 0.55), 2.5, 0, door); g.rotation.x = Math.PI / 2; };
@@ -129,12 +138,15 @@ const start = async () => {
   const doorway = (z: number, opens: number) => {
     leaf(-6.7, z - 0.18, 0); leaf(6.7, z - 0.18, 0);
     const [l, r] = [leaf(-2.2, z, 1), leaf(2.2, z, -1)];
-    block(WIDE * 2, 0.34, 0.42, dark, 0, DOOR.h + 0.17, z - 0.09);
+    block(WIDE * 2, 0.24, 0.4, wood, 0, DOOR.h + 0.17, z - 0.09);
     block(WIDE * 2, 2.2, 0.2, plaster, 0, DOOR.h + 1.4, z - 0.09);
     return (t: number) => { const o = swing(during(t, opens, opens + 1.5)); l.position.x = -2.2 - o * 4.2; r.position.x = 2.2 + o * 4.2; };
   };
   const [D1, D2] = [-18, -40];
-  const doors = [doorway(D1, 14.8), doorway(D2, 27.4), doorway(-63, 999)];
+  const doors = [doorway(D1, 14.8), doorway(D2, 27.4)];
+  block(WIDE * 2, 8, 0.3, plaster, 0, 4, -58);
+  block(WIDE * 2, 0.16, 0.36, wood, 0, 5.2, -58);
+  block(WIDE * 2, 0.24, 0.36, wood, 0, 0.12, -58);
 
   // Light
   const sun = new THREE.DirectionalLight("#ffe3b4", 2.6);
@@ -142,10 +154,17 @@ const start = async () => {
   sun.shadow.mapSize.set(8192, 8192);
   sun.shadow.normalBias = 0.03;
   sun.shadow.bias = -0.0003;
-  sun.shadow.radius = 3;
+  sun.shadow.radius = 2;
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 14, bottom: -14, near: 1, far: 60 });
-  scene.add(sun, sun.target, new THREE.HemisphereLight("#fffaf0", "#cfc49a", 2.5));
-  const fill = new THREE.DirectionalLight("#fff4e0", 1.0);
+  scene.add(sun, sun.target, new THREE.HemisphereLight("#fffaf0", "#cfc49a", 1.15));
+  const sky = new THREE.DirectionalLight("#fffaf0", 2.0);
+  sky.castShadow = true;
+  sky.shadow.mapSize.set(2048, 2048);
+  sky.shadow.normalBias = 0.05;
+  sky.shadow.bias = -0.0006;
+  Object.assign(sky.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
+  scene.add(sky, sky.target);
+  const fill = new THREE.DirectionalLight("#fff4e0", 0.7);
   fill.position.set(3, 4, 12);
   scene.add(fill);
 
@@ -207,10 +226,10 @@ const start = async () => {
   // 2. The lookup slip
   const slip = new THREE.Group();
   scene.add(slip);
-  const slipFace = slab(await load("slip"), 1.75, 1.75 * (430 / 460), 0.05, dark);
+  const slipFace = slab(await load("slip"), 1.75, 1.75 * (340 / 460), 0.05, dark);
   slip.add(slipFace);
   const slipCard = faceCard("ながら");
-  slipCard.position.set(-0.47, 0.36, 0.05);
+  slipCard.position.set(-0.52, 0.2, 0.05);
   slipCard.scale.setScalar(0.72);
   slip.add(slipCard);
 
@@ -239,104 +258,30 @@ const start = async () => {
   answered.receiveShadow = true;
   asked.add(answered);
 
-  // 5. The stand: one card for every Grammar Point
-  const STAND = { x: 2.75, z: -60, w: 10.2, per: 46 };
-  const LEVELS = ["N5", "N4", "N3", "N2", "N1"];
-  const KNOWN: Record<string, number> = { N5: 118, N4: 108, N3: 43, N2: 5, N1: 1 };
-  const atlasCell = { w: 116, h: 162, across: 34 };
-  const byLevel = LEVELS.map((level) => DATA.points.filter((p) => p.level === level));
-  const facing = byLevel.flatMap((points, l) => points.slice(0, KNOWN[LEVELS[l]!]!));
-  const atlas = drawn(atlasCell.w * atlasCell.across, atlasCell.h * Math.ceil(facing.length / atlasCell.across), (pen) => {
-    facing.forEach(({ columns }, i) => pen.drawImage(faceOf(columns, paint).image as HTMLCanvasElement, (i % atlasCell.across) * atlasCell.w, Math.floor(i / atlasCell.across) * atlasCell.h, atlasCell.w, atlasCell.h));
-  });
-  const atlasFace = matte("#fff", { map: atlas, roughness: 0.75 });
-  const small = { w: 0.2, h: 0.28 };
-  const body = new THREE.BoxGeometry(small.w, small.h, 0.02);
-  const rows = Math.ceil(facing.length / atlasCell.across);
-  type Small = { card: THREE.Group; home: THREE.Vector3; turnAt: number; known: boolean; late: number };
-  const smalls: Small[] = [];
-  const bars: { bar: THREE.Mesh; share: number; at: number }[] = [];
-  let [tierY, tierZ, faceNo] = [0.1, STAND.z + 4, 0];
-  for (const [l, points] of byLevel.entries()) {
-    block(STAND.w + 0.5, 0.46, 0.16, dark, STAND.x, tierY + 0.23, tierZ + 0.1);
-    const label = drawn(2000, 90, (pen) => {
-      pen.fillStyle = paint.card; pen.textBaseline = "middle";
-      pen.font = '700 64px "Shippori Mincho B1"'; pen.fillText(LEVELS[l]!, 10, 48);
-      pen.font = '500 40px "Zen Kaku Gothic New"'; pen.textAlign = "right"; pen.fillText(`${KNOWN[LEVELS[l]!]} of ${points.length} known`, 1990, 48);
-    });
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(STAND.w, STAND.w * 0.045), new THREE.MeshBasicMaterial({ map: label, transparent: true, toneMapped: false }));
-    plate.position.set(STAND.x, tierY + 0.24, tierZ + 0.185);
+  // 5. One card for each JLPT Level
+  const TABLE = { x: 1.35, z: -53, top: 1.0, step: 1.62 };
+  block(TABLE.step * 5 + 0.3, 0.1, 1.3, wood, TABLE.x, TABLE.top - 0.05, TABLE.z);
+  for (const s of [-1, 1]) block(0.12, TABLE.top - 0.1, 1.1, wood, TABLE.x + s * TABLE.step * 2.45, (TABLE.top - 0.1) / 2, TABLE.z);
+  const levels = ["五", "四", "三", "二", "一"].map((kanji, i) => {
+    const x = TABLE.x + (i - 2) * TABLE.step;
+    const card = cardOf(matte("#fff", { map: faceOf([kanji], paint, 4), roughness: 0.75 }));
+    card.scale.setScalar(2.3);
+    const name = drawn(360, 130, (pen) => { pen.fillStyle = paint["on-card"]; pen.font = '700 104px "Shippori Mincho B1"'; pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillText(`N${5 - i}`, 180, 70); });
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.325), new THREE.MeshBasicMaterial({ map: name, transparent: true }));
+    plate.position.set(x, TABLE.top + 2.42, TABLE.z);
     scene.add(plate);
-    const track = { x: STAND.x - STAND.w / 2 + 0.85, w: STAND.w - 3.3 };
-    block(track.w, 0.05, 0.02, matte("#5a6560"), track.x + track.w / 2, tierY + 0.24, tierZ + 0.19);
-    const bar = block(1, 0.075, 0.03, red, 0, tierY + 0.24, tierZ + 0.2);
-    bars.push({ bar, share: KNOWN[LEVELS[l]!]! / points.length, at: 32.2 + l * 0.35 });
-    bar.userData = track;
-    tierY += 0.46;
-    points.forEach((_, i) => {
-      const [col, row] = [i % STAND.per, Math.floor(i / STAND.per)];
-      const known = i < KNOWN[LEVELS[l]!]!;
-      const card = new THREE.Group();
-      const behind = new THREE.Mesh(body, [side, side, side, side, back, back]);
-      behind.castShadow = behind.receiveShadow = true;
-      card.add(behind);
-      if (known) {
-        const plane = new THREE.PlaneGeometry(small.w, small.h);
-        const [c, r] = [faceNo % atlasCell.across, Math.floor(faceNo / atlasCell.across)];
-        const uv = plane.attributes.uv!;
-        for (let k = 0; k < 4; k++) uv.setXY(k, (c + uv.getX(k)) / atlasCell.across, 1 - (r + 1 - uv.getY(k)) / rows);
-        faceNo += 1;
-        const front = new THREE.Mesh(plane, atlasFace);
-        front.rotation.y = Math.PI;
-        front.position.z = -0.0115;
-        front.receiveShadow = true;
-        card.add(front);
-      }
-      const home = V(STAND.x - STAND.w / 2 + (col + 0.5) * (STAND.w / STAND.per), tierY + row * 0.25 + small.h / 2 - 0.03, tierZ - 0.1 - row * 0.14);
-      card.position.copy(home);
-      scene.add(card);
-      smalls.push({ card, home, known, turnAt: 31.9 + l * 0.35 + col * 0.021 + row * 0.09, late: chance() });
-    });
-    const ranks = Math.ceil(points.length / STAND.per);
-    for (let row = 0; row < ranks; row++) block(STAND.w + 0.5, 0.25 * (row + 1), 0.13, edge, STAND.x, tierY + (0.25 * row) / 2 - 0.16, tierZ - 0.18 - row * 0.14);
-    tierY += ranks * 0.25 + 0.04;
-    tierZ -= ranks * 0.14 + 0.1;
-  }
-
-  // 6. The box again
-  const lacquer = new THREE.MeshPhysicalMaterial({ color: paint.edge, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05, envMap, envMapIntensity: 0.7 });
-  const inner = matte(INNER, { roughness: 0.75 });
-  const art = new THREE.MeshStandardMaterial({ map: artOf(paint), transparent: true, metalness: 0.7, roughness: 0.3, envMap, envMapIntensity: 1.8 });
-  const box = new THREE.Group();
-  const mid = BOX.height / 2 + 0.05;
-  block(BOX.width, BOX.wall, BOX.depth, inner, 0, 0.1, 0, box);
-  for (const s of [-1, 1]) {
-    mesh(new RoundedBoxGeometry(BOX.width, BOX.height, BOX.wall, 3, 0.03), lacquer, 0, mid, s * 0.85, box);
-    mesh(new RoundedBoxGeometry(BOX.wall, BOX.height, BOX.depth, 3, 0.03), lacquer, s * 1.105, mid, 0, box);
-    block(2.33, 0.035, 0.03, gold, 0, BOX.height + 0.05, s * 0.885, box);
-    block(2.1, 1.05, 0.02, inner, 0, mid, s * 0.79, box);
-    block(0.02, 1.05, 1.56, inner, s * 1.05, mid, 0, box);
-  }
-  mesh(new THREE.PlaneGeometry(2.2, 1.05), art, 0, mid, 0.902, box).castShadow = false;
-  const lid = new THREE.Group();
-  mesh(new RoundedBoxGeometry(LID.width, LID.height, LID.depth, 4, LID.round), lacquer, 0, 0, 0, lid);
-  const top = mesh(new THREE.PlaneGeometry(2.2, 1.6), art, 0, 0.156, 0, lid);
-  top.rotation.x = -Math.PI / 2;
-  top.castShadow = false;
-  box.add(lid);
-  const BOX_AT = V(-4.3, 0, -51.5);
-  box.position.copy(BOX_AT);
-  box.rotation.y = 0.16;
-  scene.add(box);
+    block(1.34, 0.15, 0.05, matte("#d9cda9"), x, TABLE.top + 0.1, TABLE.z + 0.45);
+    const bar = block(1, 0.152, 0.06, red, x, TABLE.top + 0.1, TABLE.z + 0.452);
+    return { card, x, bar, share: [1, 1, 0.42, 0.08, 0][i]!, at: 30.4 + i * 0.42 };
+  });
+  const closing = [leaf(-7, -47.4, 1), leaf(7, -47.4, -1)];
 
   const caps = {
     stories: await sign("cap-stories", 0.58, -3.2, 3.5, STORY.z + 0.1),
     lookup: await sign("cap-lookup", 0.34, 6.8, 3.43, STORY.z + 0.7),
     lessons: await sign("cap-lessons", 0.55, 3.95, 3.3, -27),
     reps: await sign("cap-reps", 0.58, -3.3, 3.1, MAT_Z - 1.6),
-    levels: await sign("cap-levels", 0.7, -5.35, 4.2, STAND.z + 3),
-    progress: await sign("cap-progress", 0.7, -5.35, 4.2, STAND.z + 3),
-    end: await sign("end", 0.62, -4.35, 3.25, -52.9),
+    progress: await sign("cap-progress", 0.58, -4.35, 2.75, TABLE.z),
   };
 
   // The camera: position and what it looks at, joined by one smooth curve
@@ -352,10 +297,9 @@ const start = async () => {
     [23.2, 0.35, 4.2, -21.9, 0.2, 1.45, MAT_Z],
     [26.8, 0.35, 4.1, -22.3, 0.2, 1.45, MAT_Z],
     [28.9, 0.1, 2.9, -36, 0, 2.8, -48],
-    [31.2, 0.1, 3.8, -40.2, 0.1, 3.15, -57],
-    [35.4, 0.1, 3.8, -40.9, 0.1, 3.15, -57],
-    [38, -3.9, 2.5, -42.6, -4.2, 2.2, -51.5],
-    [TOTAL, -4.0, 2.45, -43.3, -4.24, 2.2, -51.5],
+    [31.2, 0.0, 2.8, -41.5, 0.0, 2.3, -53],
+    [34.6, 0.0, 2.75, -42.0, 0.0, 2.3, -53],
+    [42, 0.0, 2.6, -42.6, 0.0, 2.45, -53],
   ];
   const curve = (channel: number, t: number) => {
     const k = Math.max(0, Math.min(KEYS.length - 2, KEYS.findLastIndex((key) => key[0] <= t)));
@@ -374,39 +318,24 @@ const start = async () => {
   // The app's login, untouched
   const loginCanvas = document.querySelector<HTMLCanvasElement>("#login")!;
   const login = createScene(loginCanvas, paint, false, false);
-  login.resize(1920, 1080, DATA.form.y / 2 / 720);
-  const form = document.querySelector<HTMLElement>("#form")!;
-  const [picture] = form.getElementsByTagName("img");
-  const [email, password] = [...form.querySelectorAll("span")];
-  const press = document.querySelector<HTMLElement>("#press")!;
-  const put = (e: HTMLElement, r: Rect) => Object.assign(e.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w ?? r.width}px`, height: `${r.h ?? r.height}px` });
-  put(picture!, DATA.form); put(email!, DATA.fields[0]!); put(password!, DATA.fields[1]!); put(press, DATA.button);
-  const EMAIL = "you@example.com";
+  login.resize(1920, 1080, 0.47);
+  const ending = document.querySelector<HTMLElement>("#end")!;
   let [ran, left] = [0, false];
   const runLogin = (t: number) => {
-    const on = t < LEAVE + 1.95;
+    const on = t < LEAVE - AHEAD + 1.95;
     loginCanvas.style.display = on ? "" : "none";
-    form.style.display = t < LEAVE + 0.7 ? "" : "none";
     if (!on) return;
     while (ran < t - 1e-6) {
-      if (!left && ran >= LEAVE) { login.leave(); left = true; }
+      if (!left && ran >= LEAVE - AHEAD) { login.leave(); left = true; }
       login.step(1 / 60);
       ran += 1 / 60;
     }
     if (ran === 0) login.step(0);
-    email!.textContent = EMAIL.slice(0, Math.floor(during(t, 1.5, 2.6) * EMAIL.length));
-    password!.textContent = "•".repeat(Math.floor(during(t, 2.8, 3.6) * 12));
-    press.style.opacity = String(0.28 * shown(t, LEAVE - 0.25, LEAVE + 0.15, 0.12));
-    const gone = swing(during(t, LEAVE, LEAVE + 0.6));
-    form.style.opacity = String(1 - smooth(during(t, LEAVE, LEAVE + 0.35)));
-    form.style.top = `${gone * 135}px`;
   };
 
   const ease3 = (a: THREE.Vector3, b: THREE.Vector3, p: number, lift = 0) => a.clone().lerp(b, p).add(V(0, Math.sin(p * Math.PI) * lift, 0));
 
-  const draw = (t: number) => {
-    runLogin(t);
-    if (t < LEAVE) return;
+  const world = (t: number) => {
     camera.position.set(curve(1, t), curve(2, t), curve(3, t));
     camera.lookAt(curve(4, t), curve(5, t), curve(6, t));
     const z = camera.position.z - 9;
@@ -480,33 +409,63 @@ const start = async () => {
     answered.material.opacity = smooth(during(t, 25.35, 25.65));
     caps.reps(t, 22.9, 27.4);
 
-    // Stand
-    for (const { bar, share, at } of bars) {
-      const filled = Math.max(0.001, share * swing(during(t, at, at + 1.3)));
-      const { x, w } = bar.userData as { x: number; w: number };
-      bar.scale.x = w * filled;
-      bar.position.x = x + (w * filled) / 2;
+    // Levels
+    for (const { card, x, bar, share, at } of levels) {
+      const over = share ? swing(during(t, at, at + 0.9)) : 0;
+      card.position.set(x, TABLE.top + 0.25 + 0.93 + Math.sin(over * Math.PI) * 0.18, TABLE.z);
+      card.rotation.set(0, Math.PI * (1 - over), 0);
+      const filled = Math.max(0.001, share * swing(during(t, at + 0.35, at + 1.5)));
+      bar.visible = share > 0;
+      bar.scale.x = 1.34 * filled;
+      bar.position.x = x - 0.67 + 0.67 * filled;
     }
-    for (const { card, home, known, turnAt, late } of smalls) {
-      const over = swing(during(t, turnAt, turnAt + 0.7));
-      const fly = known ? swing(during(t, 35.3 + late * 1.6, 36.9 + late * 1.6)) : 0;
-      card.visible = fly < 1 && t > 26;
-      const swirl = Math.sin(fly * Math.PI);
-      card.position.copy(home).lerp(V(BOX_AT.x, 0.7, BOX_AT.z), fly).add(V(Math.sin(late * 40 + fly * 5) * swirl * 1.1, swirl * (1.6 + late * 1.6), Math.cos(late * 40 + fly * 5) * swirl));
-      card.rotation.set(-0.28 + fly * (late * 5), (known ? Math.PI * over : 0) + fly * 7 * (late - 0.3), fly * 3 * (late - 0.5));
-      if (known && over < 1 && over > 0) card.position.z += Math.sin(over * Math.PI) * 0.22;
-      card.scale.setScalar(1 + swirl * 0.5);
-    }
-    caps.levels(t, 29.8, 32.9);
-    caps.progress(t, 32.6, 36.2);
+    caps.progress(t, 29.6, 36.8);
+    const shut = swing(during(t, 34.9, 36.3));
+    closing.forEach((door, i) => { door.visible = t > 34.5; door.position.x = (i ? 1 : -1) * lerp(7, 2.2, shut); });
+  };
 
-    // Box
-    box.visible = t > 28;
-    const shut = swing(during(t, 38.3, 39.7));
-    lid.position.set(lerp(2.0, 0, shut), lerp(1.02, BOX.height + 0.17, shut) + Math.sin(shut * Math.PI) * 1.2, lerp(0.15, 0, shut));
-    lid.rotation.z = lerp(LID.tilt, 0, shut);
-    caps.end(t, 39.2, TOTAL + 5);
-    renderer.render(scene, camera);
+  // Every frame is the mean of many: moments within the shutter, points on the sun and directions of the sky
+  const target = new THREE.WebGLRenderTarget(1920, 1080, { type: THREE.HalfFloatType, samples: 4 });
+  const sum = new THREE.WebGLRenderTarget(1920, 1080, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  renderer.getContext().getExtension("EXT_float_blend");
+  const vertexShader = "varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+  const add = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { map: { value: target.texture } }, vertexShader, fragmentShader: `uniform sampler2D map; varying vec2 at; void main() { gl_FragColor = vec4(texture2D(map, at).rgb / ${SAMPLES}.0, 1.0); }`, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false, toneMapped: false }));
+  const show = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { map: { value: sum.texture } }, vertexShader, fragmentShader: "uniform sampler2D map; varying vec2 at; void main() { vec2 d = at - 0.5; gl_FragColor = vec4(texture2D(map, at).rgb * (1.0 - 0.22 * dot(d, d)), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}", depthTest: false, depthWrite: false }));
+  renderer.autoClear = false;
+  const part = (n: number, base: number) => { let [f, x] = [1, 0]; for (let i = n; i > 0; i = Math.floor(i / base)) x += (f /= base) * (i % base); return x; };
+  const render = (t: number) => {
+    renderer.setRenderTarget(sum);
+    renderer.setClearColor(0, 0);
+    renderer.clear();
+    for (let i = 0; i < SAMPLES; i++) {
+      world(t + (i / SAMPLES) * SHUTTER);
+      const [a, b, c] = [part(i + 1, 2), part(i + 1, 3), part(i + 1, 5)];
+      sun.position.add(V(0, (a - 0.5) * 2.2, (b - 0.5) * 2.2));
+      const [round, up] = [b * Math.PI * 2, 0.35 + 0.65 * Math.sqrt(a)];
+      const out = Math.sqrt(1 - up * up);
+      sky.target.position.copy(sun.target.position);
+      sky.position.copy(sun.target.position).add(V(Math.cos(round) * out * 26, up * 26, Math.sin(round) * out * 26));
+      camera.setViewOffset(1920, 1080, c - 0.5, part(i + 1, 7) - 0.5, 1920, 1080);
+      renderer.setRenderTarget(target);
+      renderer.clear();
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(sum);
+      add.render(renderer);
+    }
+    renderer.setRenderTarget(null);
+    renderer.clear();
+    show.render(renderer);
+  };
+
+  const [icon, name] = [...ending.children] as HTMLElement[];
+  const draw = (seconds: number) => {
+    runLogin(seconds);
+    const t = seconds + AHEAD;
+    const paper = smooth(during(t, 36.4, 37.2));
+    ending.style.opacity = String(paper);
+    icon!.style.opacity = String(smooth(during(t, 37.1, 37.8)));
+    name!.style.opacity = String(smooth(during(t, 37.4, 38.1)));
+    if (t >= LEAVE && paper < 1) render(t);
   };
   (window as unknown as { draw: typeof draw }).draw = draw;
   return TOTAL;

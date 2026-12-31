@@ -32,4 +32,8 @@ Verdict: no "AI" in the copy ("Generated stories, based on grammar points"); the
 ## Fifth round: through the room
 
 Verdict on g/h/i: liked `i` and `h`, `h` most, but not as they were. Wanted: the app's style rather than its screens, the login box first, and only generated stories, lookup, lessons, spaced repetition, levels and progress.
-`room/film.mjs` renders `j-room.mp4` (43 s): the app's real login scene, then one three.js camera path. `room/sheets.html` makes the paper textures, `room/room.ts` is the film. It needs the web app on :5183 and `target/video/room/points.raw` (approved Grammar Points with their level, as JSON). `KEEP=1` reuses the textures.
+`room/film.mjs` renders `j-room.mp4` (43 s): the app's real login scene, then one three.js camera path. `room/sheets.html` makes the paper textures, `room/room.ts` is the film. `KEEP=1` reuses the textures.
+
+## Sixth round
+
+Verdict on `j`: right film. Removed: login form, the 686 count and the stand of cards, long grammar explanations. The end is the icon and the name only. `room/film.mjs` now renders `k-room.mp4` (39.4 s) and no longer needs the web app; each frame averages 32 samples for soft light and motion blur.
