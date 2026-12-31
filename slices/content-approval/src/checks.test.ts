@@ -36,9 +36,9 @@ describe("linking tokens to Words", () => {
     const tea = w.word("お茶", "N5");
     w.word("茶", "N4");
     const flower = w.word("花", "N5");
-    const prefix = (start: number) => ({ ...token("お", start), partOfSpeech: ["接頭辞"] });
-    const sentence = { id: randomUUID(), text: "お茶お花", translationEn: null, tokens: [], unlevelledWordCount: 0, ...life };
-    const checked = await checkedSentence(w.a, sentence, [prefix(0), token("茶", 1), prefix(2), token("花", 3)]);
+    const prefix = (surface: string, start: number) => ({ ...token(surface, start), partOfSpeech: ["接頭辞"] });
+    const sentence = { id: randomUUID(), text: "お茶ご花", translationEn: null, tokens: [], unlevelledWordCount: 0, ...life };
+    const checked = await checkedSentence(w.a, sentence, [prefix("お", 0), token("茶", 1), prefix("ご", 2), token("花", 3)]);
     expect(checked.tokens.map((t) => t.word?.id)).toEqual([undefined, tea, undefined, flower]);
   });
 

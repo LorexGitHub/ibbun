@@ -81,6 +81,7 @@ describe("matchRule", () => {
     expect(matchRule(teKara, tokens(["飲ん", "飲む", "動詞", null, "連用形-撥音便"], ["だ", "だ", "助詞,接続助詞"], kara))).toEqual([]);
     expect(matchRule({ pattern: [{ lemma: "た" }] }, tokens(["飲ん", "飲む", "動詞", null, "連用形-撥音便"], de))).toEqual([]);
     expect(matchRule(teKara, tokens(de, kara))).toEqual([]);
+    expect(matchRule(teKara, tokens(["猫", "猫", "名詞"], de, kara))).toEqual([]);
   });
 
   const verbTe: MatcherRule = {
