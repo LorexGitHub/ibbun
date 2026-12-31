@@ -148,7 +148,7 @@ describe("buildPrompt", () => {
     genre: GENRES[0]!,
     setting: SETTINGS[0]!,
     level: "N5" as const,
-    length: 300,
+    length: { target: 180, min: 100, max: 270 },
     rng: seededRng(seed),
   });
 
@@ -175,7 +175,7 @@ describe("buildPrompt", () => {
     const { system, prompt } = buildPrompt(input("seed"));
     expect(prompt).toContain(GENRES[0]!.instruction);
     expect(prompt).toContain(SETTINGS[0]!.description);
-    expect(prompt).toContain("about 300 characters");
+    expect(prompt).toContain("about 180 characters long and never under 100 or over 270");
     expect(prompt).toContain("JLPT N5");
     expect(system).toContain('{"title"');
     expect(system).toContain("graded readers");
@@ -208,10 +208,11 @@ describe("buildPrompt", () => {
 });
 
 describe("buildFixPrompt", () => {
+  const input = { points: shipped.slice(0, 4), level: "N5" as const, length: { target: 180, min: 100, max: 270 } };
   const draft = { title: "雨の日", text: "ゆきさんとけんさんは図書館に行きました。" };
 
   it("gives check failures as feedback", () => {
-    const { prompt, system } = buildFixPrompt(draft, { kind: "checks", failures: ["〜か is missing"] });
+    const { prompt, system } = buildFixPrompt(draft, { kind: "checks", failures: ["〜か is missing"] }, input);
     expect(prompt).toContain("automatic checks failed");
     expect(prompt).toContain("- 〜か is missing");
     expect(prompt).toContain(JSON.stringify(draft));
@@ -219,14 +220,17 @@ describe("buildFixPrompt", () => {
   });
 
   it("gives reviewer problems as feedback", () => {
-    const { prompt } = buildFixPrompt(draft, { kind: "review", problems: ["行きました is conjugated wrongly"] });
+    const { prompt } = buildFixPrompt(draft, { kind: "review", problems: ["行きました is conjugated wrongly"] }, input);
     expect(prompt).toContain("reviewer found");
     expect(prompt).toContain("- 行きました is conjugated wrongly");
   });
 
-  it("keeps the story, both characters and every Grammar Point, and answers JSON only", () => {
-    const { prompt } = buildFixPrompt(draft, { kind: "review", problems: ["x"] });
-    expect(prompt).toContain("Keep the story, both characters and every Grammar Point");
+  it("repeats every Grammar Point, the length and the level, so a rewrite loses none of them", () => {
+    const { prompt } = buildFixPrompt(draft, { kind: "review", problems: ["x"] }, input);
+    expect(prompt).toContain("Keep the story and both characters");
+    for (const point of input.points) expect(prompt).toContain(`- ${point.form}`);
+    expect(prompt).toContain("between 100 and 270 characters");
+    expect(prompt).toContain("JLPT N5 or easier");
     expect(prompt).toContain("JSON only");
   });
 });

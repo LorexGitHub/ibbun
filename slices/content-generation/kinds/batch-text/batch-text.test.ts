@@ -100,7 +100,7 @@ describe("batch-text.generate", () => {
 
     const request = await t.request();
     const [run] = await t.auth.rows("generationRun", { requestId: request.id });
-    expect(run).toMatchObject({ model: expect.any(String), promptTemplateVersion: "batch-text/2" });
+    expect(run).toMatchObject({ model: expect.any(String), promptTemplateVersion: "batch-text/3" });
     expect(run!.tokens).toBeGreaterThan(0);
     expect(run!.cost).toBeGreaterThanOrEqual(0);
     const [draft] = await t.auth.rows("readingPassage", { id: request.targetId });
@@ -128,6 +128,8 @@ describe("batch-text.generate", () => {
     expect(t.calls).toHaveLength(2);
     expect(t.calls[1]!.role).toBe("generator");
     expect(t.calls[1]!.prompt).toContain("The automatic checks failed:");
+    for (const id of [IS, TOPIC, OBJECT]) expect(t.calls[1]!.prompt).toContain(`- ${POINTS[id]!.form}`);
+    expect(contextOf((await t.request()).reason)?.plan?.length).toEqual({ min: 100, max: 225 });
     expect(t.calls[1]!.prompt).toContain("- batch-item: The batch grammar point point 1 does not appear. Use it.");
     expect(t.calls[1]!.prompt).toContain("ゆきはパンを食べる。\\nたろうは");
     expect(await t.lines()).toEqual(["ゆきはパンを食べる。", "たろうはみずを飲む。"]);

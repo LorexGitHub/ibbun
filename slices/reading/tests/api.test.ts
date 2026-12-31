@@ -355,16 +355,21 @@ describe("reading API", () => {
       expect((await t.get(`/batch-texts/${draft.id}`)).status).toBe(404);
     });
 
-    it("follows the furigana setting by Word level, not by what the Learner knows: Mixed shows the text's own level and Unlevelled", async () => {
+    it("follows the furigana setting by Word level, not by what the Learner knows: Mixed shows the text's own level, harder and Unlevelled", async () => {
       const text = await t.batchText(1, "N5", PASSAGE);
       await t.progress.record({ learnerId: t.learner.id, studyItemId: studyItemId(BATCH_POINT), kind: "learn", passed: true, at: "2026-02-02T10:00:00Z" });
       const read = async () => furiganaOf(await (await t.get(`/batch-texts/${text.id}`)).json());
 
-      expect(await read()).toEqual([["たべる"], ["ほん"]]);
+      expect(await read()).toEqual([["たべる"], ["ほん", "みる"]]);
       await t.learners.changePreferences(t.learner.id, { furigana: "on" });
       expect(await read()).toEqual([["たべる"], ["ほん", "みる"]]);
       await t.learners.changePreferences(t.learner.id, { furigana: "off" });
       expect(await read()).toEqual([[], []]);
+    });
+
+    it("leaves a Word easier than the text bare in Mixed", async () => {
+      const text = await t.batchText(1, "N4", PASSAGE);
+      expect(furiganaOf(await (await t.get(`/batch-texts/${text.id}`)).json())).toEqual([[], ["ほん", "みる"]]);
     });
 
     it("gives an Unlevelled batch furigana only for Words with no level", async () => {

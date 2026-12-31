@@ -1,6 +1,7 @@
 import { checkBlindSpots, type BlindSpot } from "./blind-spots.ts";
 import { matchRule, ownTokens, type MatcherRule } from "./matcher.ts";
-import { contentTokens, fail, withinLevel, type CheckedSentence, type Failure, type Level } from "./types.ts";
+import { compareLevels } from "@ibbun/shared";
+import { contentTokens, fail, withinLevel, type CheckedSentence, type Failure, type Level, type LinkedWord } from "./types.ts";
 
 export type TextItem = { type: "grammar_point"; id: string; rule: MatcherRule; title?: string };
 
@@ -22,7 +23,22 @@ const levelName = (level: Level): string => (level === null ? "Unlevelled" : lev
 const wordReason = (level: Level, cap: Level): string =>
   level === null ? `Unlevelled, so it is not within the text's level${cap === null ? "" : ` ${cap}`}` : `${level}, above the text's level ${cap}`;
 
-export const checkWithinReach = (sentences: readonly CheckedSentence[], exempt: readonly TextItem[], cap: Level, known: KnownSet): Failure[] => {
+const STRETCH_WORDS = 3;
+const STRETCH_LEVELS = 2;
+
+const stretchWords = (words: readonly LinkedWord[], cap: Level): Set<string> => {
+  if (cap === null) return new Set();
+  const near = words.flatMap(({ id, level }) => (level !== null && compareLevels(level, cap) <= STRETCH_LEVELS ? [{ id, level }] : []));
+  return new Set(near.sort((x, y) => compareLevels(x.level, y.level)).slice(0, STRETCH_WORDS).map((word) => word.id));
+};
+
+export const checkWithinReach = (
+  sentences: readonly CheckedSentence[],
+  exempt: readonly TextItem[],
+  cap: Level,
+  known: KnownSet,
+  stretch: (words: readonly LinkedWord[], cap: Level) => ReadonlySet<string> = () => new Set(),
+): Failure[] => {
   const skip = new Set(exempt.map((item) => item.id));
   const words = sentences.flatMap((s) => {
     const own = new Set(exempt.flatMap((item) => ownTokens(item.rule, s.tokens)));
@@ -30,8 +46,10 @@ export const checkWithinReach = (sentences: readonly CheckedSentence[], exempt: 
   });
   const grammar = sentences.flatMap((s) => s.grammar.map((g) => ({ ...g, name: g.id })));
   const unique = (items: readonly { id: string; level: Level; name: string }[]) => [...new Map(items.map((item) => [item.id, item])).values()];
+  const above = unique(words.filter((word) => !atOrBelow(word.level, cap)));
+  const allowed = stretch(above, cap);
   return [
-    ...unique(words.filter((word) => !atOrBelow(word.level, cap))).map((word) => fail("out-of-reach", `「${word.name}」 is ${wordReason(word.level, cap)}. Replace it.`)),
+    ...above.filter((word) => !allowed.has(word.id)).map((word) => fail("out-of-reach", `「${word.name}」 is ${wordReason(word.level, cap)}. Replace it.`)),
     ...unique(grammar.filter((point) => !skip.has(point.id) && !known.has(point.id) && !atOrBelow(point.level, cap))).map((point) =>
       fail("out-of-reach", `「${point.name}」 is ${levelName(point.level)} and not Known to the Learner. Replace it.`),
     ),
@@ -66,7 +84,7 @@ export type BatchTextInput = {
 
 export const checkBatchText = (input: BatchTextInput): Failure[] => [
   ...checkBatchItemsAppear(input.sentences, input.batch, input.known),
-  ...checkWithinReach(input.sentences, [...input.batch, ...input.earlier], input.level, input.known),
+  ...checkWithinReach(input.sentences, [...input.batch, ...input.earlier], input.level, input.known, stretchWords),
   ...checkBlindSpots(input.sentences, input.blindSpots, input.known, input.batch),
   ...checkHalfUsed(input.sentences, input.earlier),
   ...checkTextLength(input.sentences, input.length),

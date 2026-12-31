@@ -31,6 +31,17 @@ describe("linking tokens to Words", () => {
     expect(checked.tokens.map((t) => t.word)).toEqual([{ id: easiest, level: "N5" }, { id: lone, level: null }, null]);
   });
 
+  it("links a noun after a prefix to the Word they make together, or to its own Word when there is none", async () => {
+    const w = world();
+    const tea = w.word("お茶", "N5");
+    w.word("茶", "N4");
+    const flower = w.word("花", "N5");
+    const prefix = (surface: string, start: number) => ({ ...token(surface, start), partOfSpeech: ["接頭辞"] });
+    const sentence = { id: randomUUID(), text: "お茶ご花", translationEn: null, tokens: [], unlevelledWordCount: 0, ...life };
+    const checked = await checkedSentence(w.a, sentence, [prefix("お", 0), token("茶", 1), prefix("ご", 2), token("花", 3)]);
+    expect(checked.tokens.map((t) => t.word?.id)).toEqual([undefined, tea, undefined, flower]);
+  });
+
   it("ignores a draft or retired spelling", async () => {
     const w = world();
     w.word("かう", "N5");

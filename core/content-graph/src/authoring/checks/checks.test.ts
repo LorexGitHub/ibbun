@@ -70,6 +70,20 @@ const nekoTarget: ExampleTarget = { type: "word", wordId: "w-neko", level: "N5",
 const checks = (report: { failures: { check: string }[] }) => report.failures.map((f) => f.check);
 
 describe("matchRule", () => {
+  it("takes the voiced で after a sound change as て, but not the で of ないで or a place", () => {
+    const teKara: MatcherRule = { pattern: [{ lemma: "て", partOfSpeech: ["助詞", "接続助詞"] }, { lemma: "から" }] };
+    const kara: Spec = ["から", "から", "助詞,格助詞"];
+    const de: Spec = ["で", "で", "助詞,接続助詞"];
+    expect(matchRule(teKara, tokens(["飲ん", "飲む", "動詞", null, "連用形-撥音便"], de, kara))).toEqual([{ start: 2, end: 5 }]);
+    expect(matchRule(teKara, tokens(["泳い", "泳ぐ", "動詞", null, "連用形-イ音便"], de, kara))).toEqual([{ start: 2, end: 5 }]);
+    expect(matchRule(teKara, tokens(["ない", "ない", "助動詞", null, "終止形-一般"], de, kara))).toEqual([]);
+    expect(matchRule(teKara, tokens(["飲ん", "飲む", "動詞", null, "連用形-撥音便"], ["で", "で", "助詞,格助詞"], kara))).toEqual([]);
+    expect(matchRule(teKara, tokens(["飲ん", "飲む", "動詞", null, "連用形-撥音便"], ["だ", "だ", "助詞,接続助詞"], kara))).toEqual([]);
+    expect(matchRule({ pattern: [{ lemma: "た" }] }, tokens(["飲ん", "飲む", "動詞", null, "連用形-撥音便"], de))).toEqual([]);
+    expect(matchRule(teKara, tokens(de, kara))).toEqual([]);
+    expect(matchRule(teKara, tokens(["猫", "猫", "名詞"], de, kara))).toEqual([]);
+  });
+
   const verbTe: MatcherRule = {
     pattern: [{ partOfSpeech: ["動詞"], conjugationForm: "連用形-一般" }, { lemma: "て" }, { gap: 1 }, { lemma: "いる" }],
   };
@@ -347,9 +361,25 @@ describe("Batch Text checks", () => {
     expect(checkBatchText({ ...base, sentences: [other], known: new Set(["g-desu", "g-ga"]) })).toEqual([]);
   });
 
-  it("fails a Word above the text's level, and the Known set never rescues it", () => {
-    const hard = sentence(tokens(["象", "象", "名詞", ["w-zou", "N3"]]));
-    const expected = [{ check: "out-of-reach", message: "「象」 is N3, above the text's level N5. Replace it." }];
+  const words = (...levels: Level[]) => sentence(tokens(...levels.map((level, i): Spec => [`語${i}`, `語${i}`, "名詞", [`w-${i}`, level]])));
+  const wordFailures = (level: Level, ...levels: Level[]) =>
+    checkBatchText({ ...base, level, batch: [], sentences: [words(...levels)], length: { min: 0, max: 99 } }).map((f) => f.message.slice(0, 4));
+
+  it("allows three different Words up to two levels above the text's level", () => {
+    expect(wordFailures("N5", "N4", "N3", "N3", "N5")).toEqual([]);
+    expect(wordFailures("N3", "N1", "N2", "N1")).toEqual([]);
+    const again = checkBatchText({ ...base, batch: [], sentences: [words("N4", "N3", "N3"), words("N4", "N3", "N3")], length: { min: 0, max: 99 } });
+    expect(again).toEqual([]);
+  });
+
+  it("sends back only the hardest Words past the three, and never spends the three on a harder or an Unlevelled Word", () => {
+    expect(wordFailures("N5", "N3", "N4", "N4", "N4")).toEqual(["「語0」"]);
+    expect(wordFailures("N5", "N2", null, "N4", "N4", "N3")).toEqual(["「語0」", "「語1」"]);
+  });
+
+  it("fails a Word far above the text's level, and the Known set never rescues it", () => {
+    const hard = sentence(tokens(["象", "象", "名詞", ["w-zou", "N2"]]));
+    const expected = [{ check: "out-of-reach", message: "「象」 is N2, above the text's level N5. Replace it." }];
     expect(checkBatchText({ ...base, batch: [], sentences: [hard] })).toEqual(expected);
     expect(checkBatchText({ ...base, batch: [], sentences: [hard], known: new Set(["w-zou"]) })).toEqual(expected);
   });
@@ -523,7 +553,7 @@ describe("Blind Spots", () => {
   });
 
   it("is returned after required and within-reach failures by checkBatchText", () => {
-    const hard = sentence(tokens(["泳", "泳ぐ", "動詞", ["w-oyogu", "N3"], "連用形-撥音便"]));
+    const hard = sentence(tokens(["泳", "泳ぐ", "動詞", ["w-oyogu", "N1"], "連用形-撥音便"]));
     const desu: TextItem = { type: "grammar_point", id: "g-desu", rule: { pattern: [{ lemma: "です" }] } };
     const checks = checkBatchText({ sentences: [hard], level: "N5", batch: [desu], earlier: [], known: new Set(), length: { min: 0, max: 99 }, blindSpots: BLIND_SPOTS }).map((f) => f.check);
     expect(checks).toEqual(["batch-item", "out-of-reach", "blind-spot"]);

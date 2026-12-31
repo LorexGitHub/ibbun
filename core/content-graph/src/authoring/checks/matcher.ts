@@ -10,8 +10,14 @@ export type MatcherRule = { pattern: MatcherPattern; or?: MatcherPattern[] | und
 
 export type Span = { start: number; end: number };
 
-const tokenMatches = (step: MatcherToken, token: Token): boolean =>
-  (step.lemma === undefined || step.lemma === token.lemma) &&
+const isVoicedTe = (token: Token, before: Token | undefined): boolean =>
+  token.lemma === "で" && token.partOfSpeech[1] === "接続助詞" && before?.conjugationForm?.endsWith("音便") === true;
+
+const lemmaMatches = ({ lemma }: MatcherToken, token: Token, before: Token | undefined): boolean =>
+  lemma === undefined || lemma === token.lemma || (lemma === "て" && isVoicedTe(token, before));
+
+const tokenMatches = (step: MatcherToken, token: Token, before: Token | undefined): boolean =>
+  lemmaMatches(step, token, before) &&
   (step.endsWith === undefined || token.surface.endsWith(step.endsWith) || token.lemma.endsWith(step.endsWith)) &&
   (step.conjugationForm === undefined || step.conjugationForm === token.conjugationForm) &&
   step.partOfSpeech?.every((part, i) => token.partOfSpeech[i] === part) !== false;
@@ -23,7 +29,7 @@ const matchFrom = (pattern: MatcherPattern, p: number, tokens: readonly Token[],
   if (step === undefined) return [];
   if ("gap" in step) return matchAfterGap(pattern, p, step.gap, tokens, i);
   const token = tokens[i];
-  const rest = token !== undefined && tokenMatches(step, token) ? matchFrom(pattern, p + 1, tokens, i + 1) : null;
+  const rest = token !== undefined && tokenMatches(step, token, tokens[i - 1]) ? matchFrom(pattern, p + 1, tokens, i + 1) : null;
   return rest && [{ step, token: token! }, ...rest];
 };
 
