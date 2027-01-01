@@ -1,0 +1,102 @@
+{
+  "id": "childhood-friends",
+  "level": "N5",
+  "description": "everyday life of two people who have been good friends since they were small children",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "幼なじみ",
+      "reading": "おさななじみ",
+      "meaning": "childhood friend"
+    },
+    {
+      "text": "思い出",
+      "reading": "おもいで",
+      "meaning": "memory"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email"
+  ],
+  "places": [
+    {
+      "id": "neighbours-door",
+      "description": "the front door of the house next door",
+      "tags": [
+        "introductions",
+        "questions",
+        "daily-actions",
+        "belongings",
+        "permission",
+        "plans"
+      ]
+    },
+    {
+      "id": "old-playground",
+      "description": "a small playground where the two friends often played",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "comparisons",
+        "wishes",
+        "rules"
+      ]
+    },
+    {
+      "id": "riverside-path",
+      "description": "a path beside a river",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "plans",
+        "reasons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "summer-festival",
+      "description": "a summer festival with food stalls",
+      "tags": [
+        "places",
+        "questions",
+        "comparisons",
+        "wishes",
+        "refusals",
+        "plans"
+      ]
+    },
+    {
+      "id": "old-school",
+      "description": "the school that the two friends went to as children",
+      "tags": [
+        "introductions",
+        "places",
+        "questions",
+        "rules",
+        "permission",
+        "reasons"
+      ]
+    },
+    {
+      "id": "photo-table",
+      "description": "a table covered with old photos",
+      "tags": [
+        "belongings",
+        "comparisons",
+        "questions",
+        "reasons",
+        "daily-actions",
+        "introductions"
+      ]
+    }
+  ]
+}

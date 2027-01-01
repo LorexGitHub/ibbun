@@ -1,0 +1,97 @@
+{
+  "id": "friendly-ghost",
+  "level": "N5",
+  "description": "everyday life, except that a kind and playful ghost, who was never a living person, is friends with people",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "お化け",
+      "reading": "おばけ",
+      "meaning": "ghost"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "old-house",
+      "description": "an old house where the ghost lives",
+      "tags": [
+        "places",
+        "introductions",
+        "belongings",
+        "questions",
+        "daily-actions",
+        "permission"
+      ]
+    },
+    {
+      "id": "dark-hallway",
+      "description": "a dark hallway at night",
+      "tags": [
+        "places",
+        "questions",
+        "daily-actions",
+        "reasons",
+        "refusals",
+        "rules"
+      ]
+    },
+    {
+      "id": "music-room",
+      "description": "the music room of a school",
+      "tags": [
+        "daily-actions",
+        "rules",
+        "permission",
+        "questions",
+        "comparisons",
+        "introductions"
+      ]
+    },
+    {
+      "id": "big-closet",
+      "description": "a big closet full of clothes",
+      "tags": [
+        "belongings",
+        "questions",
+        "comparisons",
+        "permission",
+        "daily-actions",
+        "places"
+      ]
+    },
+    {
+      "id": "moonlit-garden",
+      "description": "a garden in the light of the moon",
+      "tags": [
+        "places",
+        "daily-actions",
+        "wishes",
+        "comparisons",
+        "plans",
+        "reasons"
+      ]
+    },
+    {
+      "id": "night-kitchen",
+      "description": "a kitchen late at night",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "refusals",
+        "wishes",
+        "reasons",
+        "plans"
+      ]
+    }
+  ]
+}
