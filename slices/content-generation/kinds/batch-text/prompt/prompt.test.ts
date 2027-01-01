@@ -86,20 +86,13 @@ describe("retell", () => {
 
 describe("drivesPlot", () => {
   const fiction = { ...story, worldId: "cosy" };
-  const passages = Array.from({ length: 1000 }, (_, n) => `passage-${n}`);
 
-  it("lets the World drive about half of the fiction texts", () => {
-    const driven = passages.filter((passage) => drivesPlot(fiction, passage)).length;
-    expect(driven).toBeGreaterThan(450);
-    expect(driven).toBeLessThan(550);
-  });
-
-  it("decides the same again for the same text", () => {
-    for (const passage of passages.slice(0, 20)) expect(drivesPlot(fiction, passage)).toBe(drivesPlot(fiction, passage));
+  it.each([[0, true], [0.4999, true], [0.5, false], [0.9999, false]])("lets the World drive half of the fiction texts: %f", (value, driven) => {
+    expect(drivesPlot(fiction, () => value)).toBe(driven);
   });
 
   it("never lets everyday life drive a plot", () => {
-    expect(passages.filter((passage) => drivesPlot(story, passage))).toEqual([]);
+    expect(drivesPlot(story, () => 0)).toBe(false);
   });
 });
 

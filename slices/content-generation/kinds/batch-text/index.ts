@@ -77,7 +77,7 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
   const fixed = source === "review" && feedback && draft ? { fixed: true as const } : {};
   await savePlan(auth, request, reasonOf({ ...context, plan: { givenIds: idsOf(earlier), length: { min, max } }, ...fixed }));
 
-  const built = promptFor(feedback, draft, source, { points: pool, earlier: factsOf(earlier), genre, parts: { ...parts, worldDrives: drivesPlot(parts.story, request.targetId) }, story: keptStory(own, parts), level: context.level, length: { target, min, max }, rng });
+  const built = promptFor(feedback, draft, source, { points: pool, earlier: factsOf(earlier), genre, parts: { ...parts, worldDrives: drivesPlot(parts.story, seededRng(`${request.targetId} drives`)) }, story: keptStory(own, parts), level: context.level, length: { target, min, max }, rng });
   const used = [...batch, ...earlier];
   const recorded: Recorded = { texts, now, request, context, episode: others.length + 1, genre, story: parts.story };
   return definePlan({
