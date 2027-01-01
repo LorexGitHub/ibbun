@@ -10,7 +10,7 @@ type Story = NonNullable<BatchText["story"]>;
 type Asked = Partial<Omit<Parameters<typeof pickParts>[0], "rng">>;
 
 const pick = (seed: number, asked: Asked = {}) =>
-  pickParts({ points: [], level: "N1", target: 200, history: [], parts: PARTS, rng: seededRng(`s${seed}`), ...asked });
+  pickParts({ points: [], level: "N1", history: [], parts: PARTS, rng: seededRng(`s${seed}`), ...asked });
 const over = (seeds: number, asked: Asked = {}) => Array.from({ length: seeds }, (_, seed) => pick(seed, asked));
 const seen = (values: string[]) => [...new Set(values)].sort();
 
@@ -29,7 +29,7 @@ describe("pickParts", () => {
   });
 
   it("returns a story that fits a Batch Text record and matches the picked parts", () => {
-    for (const { story, world, place, shape } of over(100, { target: 500 })) {
+    for (const { story, world, place, shape } of over(100)) {
       expect(NewBatchText.shape.story.safeParse(story).error).toBeUndefined();
       expect(story).toMatchObject({ worldId: world.id, worldDescription: world.description, placeId: place.id, shapeId: shape.id, themeWords: world.themeWords });
       expect(story.names.length).toBeGreaterThan(0);
@@ -47,7 +47,7 @@ describe("pickParts", () => {
     [0.4999, false],
     [0.5, true],
   ])("splits the two kinds at one half: %f", (value, everyday) => {
-    const { world } = pickParts({ points: [], level: "N1", target: 200, history: [], parts: PARTS, rng: () => value });
+    const { world } = pickParts({ points: [], level: "N1", history: [], parts: PARTS, rng: () => value });
     expect(world.id === "everyday").toBe(everyday);
   });
 
@@ -136,15 +136,8 @@ describe("pickParts", () => {
     expect(seen(over(50, { history, parts: two }).map((p) => p.shape.id))).toEqual([two.shapes[1]!.id]);
   });
 
-  it.each([
-    [100, 1],
-    [249, 1],
-    [250, 2],
-    [449, 2],
-    [450, 3],
-    [900, 3],
-  ])("adds extras to a text of %i characters: %i", (target, count) => {
-    for (const { story } of over(100, { target })) expect([story.mood, story.object, story.ending].filter((e) => e !== undefined)).toHaveLength(count);
+  it("adds two extras", () => {
+    for (const { story } of over(100)) expect([story.mood, story.object, story.ending].filter((e) => e !== undefined)).toHaveLength(2);
   });
 
   it("uses every kind of extra", () => {
@@ -153,9 +146,9 @@ describe("pickParts", () => {
   });
 
   it("gives only Endings on the Plot Shape's list", () => {
-    for (const { story, shape } of over(500, { target: 500 })) {
+    for (const { story, shape } of over(500)) {
       const listed = PARTS.extras.endings.filter((e) => shape.endings.includes(e.id)).map((e) => e.description);
-      expect(listed).toContain(story.ending);
+      if (story.ending !== undefined) expect(listed).toContain(story.ending);
     }
   });
 

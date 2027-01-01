@@ -88,11 +88,11 @@ Over Sudachi tokens:
 - **Every point of the text appears:** each of the text's Grammar Points' [Matcher Rule](grammar-points.md) matches.
 - **Everything else is within reach** ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)):
   - Every Word has a JLPT Level at or below the text's level. Knowing a Word doesn't count: Words are never Known.
-  - Up to three different Words one or two levels above the text's level are allowed (描く in an N5 text). Past three, the hardest go back to the writer. An Unlevelled Word always does.
-  - The Theme Words and names of the text's story are allowed, whatever their level. A text has at most five difficult Words in total: each different Theme Word it uses that is above the text's level or Unlevelled leaves less room for the others, so five leave none and two still leave three.
+  - Up to six different Words one or two levels above the text's level are allowed (描く in an N5 text). Past six, the hardest go back to the writer. From N3, an Unlevelled Word counts as one of the six, and as the hardest. At N5 and N4 it always goes back.
+  - The Theme Words and names of the text's story are allowed, whatever their level. A text has at most eight difficult Words in total: each different Theme Word it uses that is above the text's level or Unlevelled leaves less room for the others, so five leave three and two still leave six.
   - The words a batch or earlier Grammar Point is made of are allowed, whatever their level: 沿って in 〜に沿って. A word its Matcher Rule takes only by part of speech, or skips in a gap, is still judged.
   - Every other Grammar Point is Known to the Learner, or levelled at or below the text's level.
-  - For an Unlevelled text, any levelled Word, and any Known or levelled Grammar Point, is allowed. Proper nouns and numbers don't count.
+  - For an Unlevelled text, any levelled Word, six Unlevelled ones, and any Known or levelled Grammar Point, is allowed. Proper nouns and numbers don't count.
   - Kanji have no rule of their own: the Word they sit in bounds them.
 - **Earlier items:** at least half of the earlier items given to the generator appear.
 - **Length:** within the target range.
@@ -121,7 +121,10 @@ Each text is a story of its own. There is no recurring cast and no running summa
 
 - **Role:** a teacher who writes graded readers, told that learners copy what they read.
 - **Grammar:** 4–5 Grammar Points per text, from the [split](#splitting-the-points-into-texts). For each, the prompt gives its form, the situation it needs (for example "someone ASKS permission for their own action…"), and one example sentence picked at random from a pool of 3–5.
-- **Story parts:** code picks a World, a Place, a Plot Shape and one to three of Mood, Object and Ending; the model invents the rest ([ADR 0031](adr/0031-batch-text-stories-are-built-from-picked-parts.md)). The picked parts are saved as `story` on the text's record. A rewrite takes them from there and never picks again.
+- **Story parts:** code picks a World, a Place, a Plot Shape and two of Mood, Object and Ending; the model invents the rest ([ADR 0031](adr/0031-batch-text-stories-are-built-from-picked-parts.md)). The picked parts are saved as `story` on the text's record. A rewrite takes them from there and never picks again.
+- **Idea:** the writer invents one idea for each text. Something must change because of it, and the ending must pay it off. The prompt gives no ready-made idea and no example, because the writer copies examples.
+- **World:** in about half of the fiction texts the main event must happen because of the World, and the writer decides how. In the others the World may stay in the background.
+- **Language:** the prompt asks for the vocabulary of the level and not only the easiest words, and from N3 for the usual kanji throughout.
 - **Characters:** two characters and one day at N5. Other levels have one to three characters and any time span.
 - **Mistakes:** the prompt names kinds of mistakes, never with corrected sentences. A canned sentence in the prompt gets copied into every text.
 - **Genre:** code picks it, not the model. Of the Genres the World lists, it takes the one this Learner had longest ago.
@@ -129,19 +132,17 @@ Each text is a story of its own. There is no recurring cast and no running summa
 
 ## Length
 
-Length grows as the Learner works through a level.
+Length grows a little as the Learner works through a level, and is the same at every level.
 
 - **Progress** in a level is the share of its Grammar Points this Learner has met in Learn, from 0 to 1.
-- The **target length** moves in a straight line from the level's shortest exam passage length (短文) at 0 to its longest at 1 (長文, or 中文 at N5 and N4, which have no 長文).
-- **Unlevelled** uses the number of Unlevelled Grammar Points met, in fixed bands (config), up to the N1 長文 length.
-- A Batch Text also needs room for its points: its target is at least 45 characters per Grammar Point and at least 150. The allowed range is ±50% of the target, never under 100 characters, and at N5 never over 300.
-- All lengths and bands are config, one row per level, starting from the figures in [research/jlpt-reading-formats.md](research/jlpt-reading-formats.md).
+- The **target length** moves in a straight line from 250 characters at 0 to 350 at 1. Unlevelled uses the number of Unlevelled Grammar Points met, and reaches 350 at 800.
+- The allowed range is 200 to 500 characters. Anything else goes back to the writer.
 
 ### Earlier items
 
-Besides its own points, the text brings back **earlier items**: Grammar Points of the same level the Learner met in earlier triggers. The other texts of the same trigger are not earlier items. Their number grows with length, so later texts reuse more of what came before.
+Besides its own points, the text brings back **earlier items**: Grammar Points of the same level the Learner met in earlier triggers. The other texts of the same trigger are not earlier items.
 
-- About one earlier item per 50 characters of target length (config).
+- At most 2 earlier items per text (config). More would force the grammar into the story.
 - The weakest come first: Relearning, then Learning, then Young with the lowest stability, then the rest.
 
 ## Reading screen

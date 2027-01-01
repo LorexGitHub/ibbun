@@ -2,12 +2,13 @@
 
 exports[`buildPrompt > is the same for a fixed seed 1`] = `
 {
-  "prompt": "Write a short story told by a narrator, about 180 characters long and never under 100 or over 270. Use only words and grammar at JLPT N5 or easier, apart from the Grammar Points below.
+  "prompt": "Write a short story told by a narrator, about 180 characters long and never under 100 or over 270. Use the vocabulary a learner at JLPT N5 is expected to know, not only the easiest words. A few words may be up to two levels harder where the story needs them. Use only grammar at JLPT N5 or easier, apart from the Grammar Points below.
 World: everyday life as it really is.
 Place: a quiet city library.
 Plot: Someone has to choose between two good things, and decides.
 Mood: calm.
 Two named characters. It all happens in one day, told in time order.
+Build the story on one idea of your own. Something must change because of it, and the ending must pay it off.
 Every Grammar Point must serve the story: no sentence or question that is there only to use one.
 Give the characters common names, such as ジョン, 田中, 山田 or 佐藤.
 Make it your own: no existing characters, series or titles.
@@ -38,7 +39,7 @@ Avoid these kinds of mistakes:
 - a request, offer or permission with the wrong person doing the action
 - a sentence that contradicts an earlier one, or a result told before its cause
 - a character who knows something the story has not told them yet
-- words or grammar from a harder level than the stated one, apart from the target points
+- grammar from a harder level than the stated one, apart from the target points
 - Chinese characters used as Chinese, or romaji, in the Japanese text",
   "system": "You are a teacher who writes graded readers for learners of Japanese. Learners copy what they read, so every sentence must be natural, correct Japanese that you would be happy to see them reuse. Spell every word the way Japanese newspapers do, with kanji wherever they use it (三時から, not さんじから): the app shows the readings, and an automatic check cannot split a text written in kana. Answer with JSON only, in exactly this shape: {"title": "<a short Japanese title>", "text": "<the whole text>"}.",
 }

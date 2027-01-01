@@ -65,7 +65,7 @@ const setup = ({ retries = 2, dailyTokenBudget = 1_000_000 }: { retries?: number
     const links = (await auth.rows("passageContainsSentence", { passageId: targetId })).filter((l) => !l.retired).sort((a, b) => a.position - b.position);
     return Promise.all(links.map(async (l) => (await auth.rows("sentence", { id: l.sentenceId }))[0]!.text));
   };
-  return { ...w, auth, jobs, texts, calls, answers, generation, pick, request, returned, failed, lines, own };
+  return { ...w, auth, jobs, progress, texts, calls, answers, generation, pick, request, returned, failed, lines, own };
 };
 
 describe("batch-text.generate", () => {
@@ -103,7 +103,7 @@ describe("batch-text.generate", () => {
 
     const request = await t.request();
     const [run] = await t.auth.rows("generationRun", { requestId: request.id });
-    expect(run).toMatchObject({ model: expect.any(String), promptTemplateVersion: "batch-text/4" });
+    expect(run).toMatchObject({ model: expect.any(String), promptTemplateVersion: "batch-text/5" });
     expect(run!.tokens).toBeGreaterThan(0);
     expect(run!.cost).toBeGreaterThanOrEqual(0);
     const [draft] = await t.auth.rows("readingPassage", { id: request.targetId });
@@ -115,7 +115,7 @@ describe("batch-text.generate", () => {
   it("asks for no level limit on an Unlevelled batch", async () => {
     const t = setup();
     await t.pick([IS, TOPIC, OBJECT], "unlevelled");
-    expect(t.calls[0]!.prompt).toContain("Use only common words and grammar");
+    expect(t.calls[0]!.prompt).toContain("Use only common grammar");
     expect(await t.texts.batchTexts(learnerId)).toMatchObject([{ level: "unlevelled" }]);
   });
 
@@ -132,7 +132,7 @@ describe("batch-text.generate", () => {
     expect(t.calls[1]!.role).toBe("generator");
     expect(t.calls[1]!.prompt).toContain("The automatic checks failed:");
     for (const id of [IS, TOPIC, OBJECT]) expect(t.calls[1]!.prompt).toContain(`- ${POINTS[id]!.form}`);
-    expect(contextOf((await t.request()).reason)?.plan?.length).toEqual({ min: 100, max: 225 });
+    expect(contextOf((await t.request()).reason)?.plan?.length).toEqual({ min: 200, max: 500 });
     expect(t.calls[1]!.prompt).toContain("- batch-item: The batch grammar point point 1 does not appear. Use it.");
     expect(t.calls[1]!.prompt).toContain("ゆきはパンを食べる。\\nたろうは");
     expect(await t.lines()).toEqual(["ゆきはパンを食べる。", "たろうはみずを飲む。"]);
@@ -148,11 +148,11 @@ describe("batch-text.generate", () => {
     await t.pick();
 
     expect(await t.failed()).toBe("open");
-    await t.returned("length: 5 characters; aim for 62–185.");
+    await t.returned("length: 5 characters; aim for 200–500.");
     expect(t.calls).toHaveLength(2);
 
     expect(await t.failed()).toBe("open");
-    await t.returned("length: 5 characters; aim for 62–185.");
+    await t.returned("length: 5 characters; aim for 200–500.");
     expect(t.calls).toHaveLength(2);
     expect(await t.request()).toMatchObject({ status: "failed", attempts: 3 });
     expect(await t.auth.queue({ reason: "generation failed" })).toHaveLength(1);
@@ -310,6 +310,24 @@ describe("batch-text.generate", () => {
     const lines = (prompt: string) => prompt.split("\n").filter((line) => /^(World|Place|Plot|Mood|An important thing in it|Ending): /.test(line));
     expect(t.calls).toHaveLength(4);
     expect(lines(t.calls[3]!.prompt)).toEqual(lines(t.calls[0]!.prompt));
+  });
+
+  it("brings back at most two Grammar Points met earlier", async () => {
+    const t = setup();
+    for (const studyItemId of MORE) await t.progress.record({ learnerId, studyItemId, kind: "learn", passed: true, at: new Date("2026-11-01T09:00:00Z") });
+    await t.pick();
+    const [, block = ""] = t.calls[0]!.prompt.split("the learner has met before:\n");
+    expect(block.split("\n\n")[0]!.split("\n")).toHaveLength(2);
+  });
+
+  it("lets the World drive some fiction plots and leaves it in the background of others", async () => {
+    const t = setup();
+    for (let round = 0; round < 6; round++) for (const id of [IS, TOPIC, OBJECT, ...MORE]) await t.pick([id, ...MORE.filter((other) => other !== id).slice(0, round % MORE.length)]);
+    const fiction = t.calls.filter((call) => !call.prompt.includes("World: everyday life as it really is."));
+    const driven = fiction.filter((call) => call.prompt.includes("must happen because of this World"));
+    expect(driven.length).toBeGreaterThan(0);
+    expect(driven.length).toBeLessThan(fiction.length);
+    expect(t.calls.filter((call) => call.prompt.includes("must happen because of this World"))).toEqual(driven);
   });
 
   it("gives two texts in a row another Place and Plot Shape, and no Genre twice in a row", async () => {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { BatchText } from "@ibbun/progress";
+import { compareLevels } from "@ibbun/shared";
 import { text } from "../../../parse.ts";
 import type { BatchLevel } from "../../passage/plan-numbers.ts";
 import { MISTAKE_RULES } from "./mistakes.ts";
@@ -32,8 +33,15 @@ const SYSTEM = [
   'Answer with JSON only, in exactly this shape: {"title": "<a short Japanese title>", "text": "<the whole text>"}.',
 ].join(" ");
 
-const levelRule = (level: BatchLevel) =>
-  level === "unlevelled" ? "Use only common words and grammar, apart from the Grammar Points below." : `Use only words and grammar at JLPT ${level} or easier, apart from the Grammar Points below.`;
+const grammarRule = (level: BatchLevel) =>
+  level === "unlevelled"
+    ? "Use the vocabulary of an advanced learner, not only the easiest words. A few words may be rarer where the story needs them. Use only common grammar, apart from the Grammar Points below."
+    : `Use the vocabulary a learner at JLPT ${level} is expected to know, not only the easiest words. A few words may be up to two levels harder where the story needs them. Use only grammar at JLPT ${level} or easier, apart from the Grammar Points below.`;
+
+const kanjiRule = (level: BatchLevel) =>
+  level === "unlevelled" || compareLevels(level, "N3") >= 0 ? " Write every word that is usually spelled with kanji in kanji, verbs, adjectives and adverbs too." : "";
+
+const levelRule = (level: BatchLevel) => `${grammarRule(level)}${kanjiRule(level)}`;
 
 const bullets = (items: readonly string[]) => items.map((item) => `- ${item}`);
 
@@ -46,7 +54,7 @@ const pointBlock = (point: Point, rng: Rng) => [
 export const buildPrompt = ({ points, earlier, genre, parts, level, length, rng }: PromptInput): BuiltPrompt => {
   const lines = [
     `Write ${genre.instruction}, about ${length.target} characters long and never under ${length.min} or over ${length.max}. ${levelRule(level)}`,
-    ...storyLines({ story: parts.story, place: parts.place, shape: parts.shape, level }),
+    ...storyLines({ ...parts, level }),
     "",
     `Use every one of these ${points.length} Grammar Points at least once, in a situation where it is natural. The examples show the form only; do not copy them.`,
     ...points.flatMap((point) => pointBlock(point, rng)),

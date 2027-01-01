@@ -365,16 +365,25 @@ describe("Batch Text checks", () => {
   const wordFailures = (level: Level, ...levels: Level[]) =>
     checkBatchText({ ...base, level, batch: [], sentences: [words(...levels)], length: { min: 0, max: 99 } }).map((f) => f.message.slice(0, 4));
 
-  it("allows three different Words up to two levels above the text's level", () => {
-    expect(wordFailures("N5", "N4", "N3", "N3", "N5")).toEqual([]);
+  it("allows six different Words up to two levels above the text's level", () => {
+    expect(wordFailures("N5", "N4", "N3", "N3", "N4", "N3", "N4", "N5")).toEqual([]);
     expect(wordFailures("N3", "N1", "N2", "N1")).toEqual([]);
-    const again = checkBatchText({ ...base, batch: [], sentences: [words("N4", "N3", "N3"), words("N4", "N3", "N3")], length: { min: 0, max: 99 } });
+    const again = checkBatchText({ ...base, batch: [], sentences: [words("N4", "N3", "N3", "N4", "N4", "N4"), words("N4", "N3", "N3", "N4", "N4", "N4")], length: { min: 0, max: 99 } });
     expect(again).toEqual([]);
   });
 
-  it("sends back only the hardest Words past the three, and never spends the three on a harder or an Unlevelled Word", () => {
-    expect(wordFailures("N5", "N3", "N4", "N4", "N4")).toEqual(["「語0」"]);
+  it("sends back only the hardest Words past the six, and never spends the six on a harder Word", () => {
+    expect(wordFailures("N5", "N3", "N4", "N4", "N4", "N4", "N4", "N4")).toEqual(["「語0」"]);
     expect(wordFailures("N5", "N2", null, "N4", "N4", "N3")).toEqual(["「語0」", "「語1」"]);
+  });
+
+  it.each([["N5", false], ["N4", false], ["N3", true], ["N2", true], ["N1", true], [null, true]] as const)("counts an Unlevelled Word as a harder one at %s: %s", (level, allowed) => {
+    expect(wordFailures(level, null)).toEqual(allowed ? [] : ["「語0」"]);
+    expect(wordFailures(level, ...Array<Level>(7).fill(null))).toHaveLength(allowed ? 1 : 7);
+  });
+
+  it("sends back an Unlevelled Word before a levelled one", () => {
+    expect(wordFailures("N3", null, "N1", "N1", "N2", "N2", "N2", "N2")).toEqual(["「語0」"]);
   });
 
   it("fails a Word far above the text's level, and the Known set never rescues it", () => {
@@ -390,7 +399,7 @@ describe("Batch Text checks", () => {
   const FIVE = ["魔王", "勇者", "悪役", "令嬢", "婚約"];
   const theme = (count: number) => FIVE.slice(0, count).map((text) => ({ text }));
   const used = (count: number, level: Level = null) => FIVE.slice(0, count).map((text) => noun(text, level));
-  const others = (count: number) => ["甲", "乙", "丙", "丁"].slice(0, count).map((text) => noun(text, "N4"));
+  const others = (count: number) => ["甲", "乙", "丙", "丁", "戊", "己", "庚"].slice(0, count).map((text) => noun(text, "N4"));
 
   it("allows a theme word far above the level or Unlevelled, wherever it stands", () => {
     const specs = [noun("魔王", null), noun("勇者", "N1"), noun("魔王", null)];
@@ -398,27 +407,27 @@ describe("Batch Text checks", () => {
     expect(story("N5", specs, {})).toEqual(["「魔王」", "「勇者」"]);
   });
 
-  it.each([[0, 3], [1, 3], [2, 3], [3, 2], [4, 1], [5, 0]])("with %i hard theme words leaves room for %i other harder Words", (hard, room) => {
+  it.each([[0, 6], [1, 6], [2, 6], [3, 5], [4, 4], [5, 3]])("with %i hard theme words leaves room for %i other harder Words", (hard, room) => {
     expect(story("N5", [...used(hard), ...others(room)], { themeWords: theme(5) })).toEqual([]);
     expect(story("N5", [...used(hard), ...others(room + 1)], { themeWords: theme(5) })).toHaveLength(1);
   });
 
   it("does not count a theme word that is unused, repeated, or within the level", () => {
-    expect(story("N5", [...used(2), ...used(2), ...others(3)], { themeWords: theme(5) })).toEqual([]);
-    expect(story("N5", [...used(5, "N5"), ...others(3)], { themeWords: theme(5) })).toEqual([]);
+    expect(story("N5", [...used(2), ...used(2), ...others(6)], { themeWords: theme(5) })).toEqual([]);
+    expect(story("N5", [...used(5, "N5"), ...others(6)], { themeWords: theme(5) })).toEqual([]);
   });
 
   it("counts a theme word split into several tokens once, and one the dictionary lacks as Unlevelled", () => {
     const swap = { text: "入れ替わり" };
     const split = [noun("入れ", "N2"), noun("替わり", "N2")];
-    expect(story("N5", [...split, ...used(2), ...others(2)], { themeWords: [swap, ...theme(2)] })).toEqual([]);
-    expect(story("N5", [...split, ...used(2), ...others(3)], { themeWords: [swap, ...theme(2)] })).toHaveLength(1);
+    expect(story("N5", [...split, ...used(2), ...others(5)], { themeWords: [swap, ...theme(2)] })).toEqual([]);
+    expect(story("N5", [...split, ...used(2), ...others(6)], { themeWords: [swap, ...theme(2)] })).toHaveLength(1);
     const missing: Spec = ["入れ替わり", "入れ替わり", "名詞", null];
-    expect(story("N5", [missing, ...used(2), ...others(3)], { themeWords: [swap, ...theme(2)] })).toHaveLength(1);
+    expect(story("N5", [missing, ...used(2), ...others(6)], { themeWords: [swap, ...theme(2)] })).toHaveLength(1);
   });
 
   it("allows a name split into two tokens, without using up any room", () => {
-    const specs = [noun("ジョ", null), noun("ナサン", "N1"), ...used(2), ...others(3)];
+    const specs = [noun("ジョ", null), noun("ナサン", "N1"), ...used(2), ...others(6)];
     expect(story("N5", specs, { themeWords: theme(2), names: [{ text: "ジョナサン" }] })).toEqual([]);
     expect(story("N5", specs, { themeWords: theme(2) })).toEqual(["「ジョ」", "「ナサン」"]);
   });
@@ -429,8 +438,10 @@ describe("Batch Text checks", () => {
     expect(story("N5", [noun("魔王", "N1"), noun("象", "N1")], { themeWords: [{ text: "魔王" }] })).toEqual(["「象」"]);
   });
 
-  it("allows an Unlevelled theme word in an Unlevelled text, but no other Unlevelled Word", () => {
-    expect(story(null, [noun("魔王", null), noun("鵺", null)], { themeWords: theme(1) })).toEqual(["「鵺」"]);
+  it("spends no room on an Unlevelled theme word in an Unlevelled text beyond the eight", () => {
+    const unlevelled = (count: number) => ["甲", "乙", "丙", "丁"].slice(0, count).map((text) => noun(text, null));
+    expect(story(null, [...used(5), ...unlevelled(3)], { themeWords: theme(5) })).toEqual([]);
+    expect(story(null, [...used(5), ...unlevelled(4)], { themeWords: theme(5) })).toEqual(["「丁」"]);
   });
 
   it("allows a Word at or below the text's level", () => {
@@ -496,11 +507,11 @@ describe("Batch Text checks", () => {
     expect(checkBatchText({ ...base, batch: [], sentences: [s], length: { min: 0, max: 99 } })).toEqual([]);
   });
 
-  it("for an Unlevelled text allows any levelled Word but not an Unlevelled one", () => {
-    const s = sentence(tokens(["象", "象", "名詞", ["w-zou", "N1"]], ["鵺", "鵺", "名詞", ["w-nue", null]]));
-    expect(checkBatchText({ ...base, level: null, batch: [], sentences: [s], length: { min: 5, max: 20 } }).map((f) => f.message)).toEqual([
-      "「鵺」 is Unlevelled, so it is not within the text's level. Replace it.",
-      "2 characters; aim for 5–20.",
+  it("for an Unlevelled text allows any levelled Word and six Unlevelled ones", () => {
+    expect(wordFailures(null, "N1", ...Array<Level>(6).fill(null))).toEqual([]);
+    expect(checkBatchText({ ...base, level: null, batch: [], sentences: [words("N1", ...Array<Level>(7).fill(null))], length: { min: 50, max: 99 } }).map((f) => f.message)).toEqual([
+      "「語7」 is Unlevelled, so it is not within the text's level. Replace it.",
+      "16 characters; aim for 50–99.",
     ]);
   });
 

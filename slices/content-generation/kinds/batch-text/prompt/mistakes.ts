@@ -6,6 +6,6 @@ export const MISTAKE_RULES: readonly string[] = [
   "a request, offer or permission with the wrong person doing the action",
   "a sentence that contradicts an earlier one, or a result told before its cause",
   "a character who knows something the story has not told them yet",
-  "words or grammar from a harder level than the stated one, apart from the target points",
+  "grammar from a harder level than the stated one, apart from the target points",
   "Chinese characters used as Chinese, or romaji, in the Japanese text",
 ];
