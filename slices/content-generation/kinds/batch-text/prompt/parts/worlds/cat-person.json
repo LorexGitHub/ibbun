@@ -1,0 +1,100 @@
+{
+  "id": "cat-person",
+  "level": "N5",
+  "description": "everyday life, except that one cat can turn into a person",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "人間",
+      "reading": "にんげん",
+      "meaning": "human"
+    },
+    {
+      "text": "しっぽ",
+      "reading": "しっぽ",
+      "meaning": "tail"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "small-garden",
+      "description": "a small garden beside a house",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "belongings",
+        "wishes"
+      ]
+    },
+    {
+      "id": "fish-shop",
+      "description": "a fish shop",
+      "tags": [
+        "questions",
+        "comparisons",
+        "daily-actions",
+        "belongings",
+        "refusals",
+        "wishes"
+      ]
+    },
+    {
+      "id": "owners-room",
+      "description": "the room of the cat's owner",
+      "tags": [
+        "introductions",
+        "daily-actions",
+        "belongings",
+        "questions",
+        "rules",
+        "permission"
+      ]
+    },
+    {
+      "id": "school-gate",
+      "description": "the gate of a school",
+      "tags": [
+        "introductions",
+        "places",
+        "questions",
+        "daily-actions",
+        "rules",
+        "reasons"
+      ]
+    },
+    {
+      "id": "town-bus",
+      "description": "a bus in town",
+      "tags": [
+        "places",
+        "plans",
+        "questions",
+        "daily-actions",
+        "rules",
+        "permission"
+      ]
+    },
+    {
+      "id": "warm-room",
+      "description": "a warm room where the family sits together",
+      "tags": [
+        "daily-actions",
+        "plans",
+        "reasons",
+        "refusals",
+        "comparisons",
+        "wishes"
+      ]
+    }
+  ]
+}

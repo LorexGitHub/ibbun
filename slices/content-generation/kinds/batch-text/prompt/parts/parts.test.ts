@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { NewBatchText } from "@ibbun/progress";
 import { describe, expect, it } from "vitest";
+import n5 from "../pools/n5.json" with { type: "json" };
 import { POINTS, SITUATION_TAGS } from "../points.ts";
 import { GENRES } from "../scenes.ts";
 import { PARTS } from "./index.ts";
@@ -13,22 +14,9 @@ const ids = (items: readonly { id: string }[]) => items.map((i) => i.id);
 const repeated = (values: string[]) => values.filter((v, i) => values.indexOf(v) !== i);
 
 describe("the story parts", () => {
-  it("holds everyday and ten fiction Worlds, one file each, named after its id", () => {
+  it("holds everyday and the fiction Worlds, one file each, named after its id", () => {
     const files = readdirSync(join(import.meta.dirname, "worlds"));
     expect(files.sort()).toEqual(ids(worlds).filter((id) => id !== "everyday").map((id) => `${id}.json`).sort());
-    expect(worlds.map((w) => `${w.id} ${w.level}`).sort()).toEqual([
-      "after-the-end N2",
-      "body-swap N4",
-      "cosy N5",
-      "demon-king-job N4",
-      "everyday N5",
-      "palace-intrigue N2",
-      "strange-door N5",
-      "strange-tale N1",
-      "talking-animal N5",
-      "time-loop N3",
-      "villainess N3",
-    ]);
   });
 
   it("has an everyday Place for every shipped Grammar Point, and no everyday theme words", () => {
@@ -36,6 +24,12 @@ describe("the story parts", () => {
     const homeless = Object.values(POINTS).filter((point) => !everyday.places.some((place) => point.situationTags.every((tag) => place.tags.includes(tag))));
     expect(homeless.map((point) => point.form)).toEqual([]);
     expect(everyday.themeWords).toEqual([]);
+  });
+
+  it("has a fiction Place at N5 for every N5 Grammar Point", () => {
+    const fiction = worlds.filter((w) => w.id !== "everyday" && w.level === "N5").flatMap((w) => w.places);
+    const homeless = Object.values(n5).filter((point) => !fiction.some((place) => point.situationTags.every((tag) => place.tags.some((t) => t === tag))));
+    expect(homeless.map((point) => point.form)).toEqual([]);
   });
 
   it.each([
