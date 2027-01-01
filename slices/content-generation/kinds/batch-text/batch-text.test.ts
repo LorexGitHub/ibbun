@@ -314,7 +314,7 @@ describe("batch-text.generate", () => {
 
   it("brings back at most two Grammar Points met earlier", async () => {
     const t = setup();
-    for (const studyItemId of MORE) await t.progress.record({ learnerId, studyItemId, kind: "learn", passed: true, at: new Date("2026-11-01T09:00:00Z") });
+    for (const studyItemId of MORE) await t.progress.record({ learnerId, studyItemId, kind: "learn", passed: true, at: "2026-11-01T09:00:00Z" });
     await t.pick();
     const [, block = ""] = t.calls[0]!.prompt.split("the learner has met before:\n");
     expect(block.split("\n\n")[0]!.split("\n")).toHaveLength(2);

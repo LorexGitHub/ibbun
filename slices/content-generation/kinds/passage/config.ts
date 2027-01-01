@@ -8,9 +8,6 @@ export const LENGTHS: Record<JlptLevel, { shortest: number; longest: number }> =
   N1: { shortest: 200, longest: 1000 },
 };
 
-export const UNLEVELLED_BAND_SIZE = 200;
-export const UNLEVELLED_BANDS = 5;
-
 export const CHARACTERS_PER_EARLIER_ITEM = 50;
 
 const BASIC = ["memo", "notice", "email", "diary", "short explanation"] as const;
