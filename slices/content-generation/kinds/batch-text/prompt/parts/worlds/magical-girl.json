@@ -1,0 +1,104 @@
+{
+  "id": "magical-girl",
+  "level": "N5",
+  "description": "everyday life, except that one girl can use magic and helps people with small problems in secret, without fighting",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "魔法",
+      "reading": "まほう",
+      "meaning": "magic"
+    },
+    {
+      "text": "変身",
+      "reading": "へんしん",
+      "meaning": "transformation"
+    },
+    {
+      "text": "秘密",
+      "reading": "ひみつ",
+      "meaning": "secret"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "girls-bedroom",
+      "description": "the bedroom of the girl who can use magic",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "wishes",
+        "questions",
+        "reasons"
+      ]
+    },
+    {
+      "id": "school-rooftop",
+      "description": "the roof of a school in the daytime",
+      "tags": [
+        "places",
+        "questions",
+        "rules",
+        "permission",
+        "reasons",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "park-pond",
+      "description": "a pond in a park",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "comparisons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "cake-shop",
+      "description": "a cake shop",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "refusals",
+        "wishes",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "school-library-corner",
+      "description": "a quiet corner of the school library",
+      "tags": [
+        "rules",
+        "questions",
+        "permission",
+        "belongings",
+        "daily-actions",
+        "introductions"
+      ]
+    },
+    {
+      "id": "way-home",
+      "description": "the road home from school",
+      "tags": [
+        "introductions",
+        "places",
+        "questions",
+        "daily-actions",
+        "plans",
+        "refusals"
+      ]
+    }
+  ]
+}
