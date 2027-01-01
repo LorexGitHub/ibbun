@@ -191,6 +191,15 @@ describe("reading API", () => {
       expect(second.runs[0]).toMatchObject({ reading: "はると", story: { reading: "はると", meaning: null }, grammar: { id: EARLIER_POINT } });
     });
 
+    it("leaves a verb form alone when it is written like a theme word", async () => {
+      const graph = buildGraph();
+      Object.assign(graph.sentence[1]!.tokens[2]!, { partOfSpeech: ["動詞"] });
+      const own = await setup(graph);
+      const text = await own.texts.record({ kind: "batch", learnerId: own.learner.id, passageId: PASSAGE, at: "2026-02-01T10:00:00Z", level: "N5", episode: 1, studyItemIds: [BATCH_POINT], episodeSummary: "", cast: ["x"], story: { ...story, themeWords: [{ text: "見る", reading: "みる", meaning: "a look" }], names: [] } });
+      const [, second] = (await (await own.get(`/batch-texts/${text.id}`)).json()).sentences;
+      expect(second.runs[2]).toMatchObject({ text: "見る", story: null, wordId: MIRU });
+    });
+
     it("joins only whole tokens, and gives a theme word its meaning", async () => {
       const [first] = (await viewOf()).sentences;
       expect(first.runs.map((r: { text: string }) => r.text)).toEqual(["パンを", "食べる", "。"]);

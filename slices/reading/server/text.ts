@@ -42,13 +42,16 @@ type Chunk = Span & { reading: string; written: Written | null };
 const writtenIn = (story: BatchText["story"]): Written[] =>
   story ? [...story.themeWords, ...story.names.map((name) => ({ ...name, meaning: null }))].sort((a, b) => b.text.length - a.text.length) : [];
 
-// why: a word only matches whole tokens, so 時 is never found inside a 時間 token
+// why: names and theme words are nouns that match whole tokens, so neither 時 in 時間 nor a verb form counts
 const chunksOf = ({ text, tokens }: Sentence, written: readonly Written[]): Chunk[] => {
   const chunks: Chunk[] = [];
   let joinedTo = 0;
   for (const token of tokens) {
     if (token.start < joinedTo) continue;
-    const found = written.find((w) => text.startsWith(w.text, token.start) && tokens.some((t) => t.end === token.start + w.text.length));
+    const found = written.find((w) => {
+      const end = token.start + w.text.length;
+      return text.startsWith(w.text, token.start) && tokens.some((t) => t.end === end) && !(token.end === end && token.partOfSpeech[0] === "動詞");
+    });
     if (found) joinedTo = token.start + found.text.length;
     chunks.push(
       found
