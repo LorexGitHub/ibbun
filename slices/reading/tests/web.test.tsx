@@ -149,6 +149,7 @@ const story: TextView = {
         run("と"),
         run("灯台", lighthouse),
         run("食べる", { reading: "たべる", wordId: WORD as never }),
+        run("魔王", { reading: "まおう", story: { reading: "まおう", meaning: "demon king" } }),
       ],
     },
   ],
@@ -159,13 +160,13 @@ describe("TextReader with story words", () => {
   it("keeps the readings of names and theme words with furigana off", () => {
     read({ value: story });
     flip("Furigana");
-    expect([...sheet().querySelectorAll("rt")].map((rt) => rt.textContent)).toEqual(["はると", "とうだい", "とうだい"]);
+    expect([...sheet().querySelectorAll("rt")].map((rt) => rt.textContent)).toEqual(["はると", "とうだい", "とうだい", "まおう"]);
   });
 
   it("lists each theme word once above the text, with reading and meaning, and no names", () => {
     read({ value: story });
     const items = within(storyList()!).getAllByRole("listitem");
-    expect(items.map((li) => [...li.children].map((child) => child.textContent))).toEqual([["灯台", "とうだい", "lighthouse"]]);
+    expect(items.map((li) => [...li.children].map((child) => child.textContent))).toEqual([["灯台", "とうだい", "lighthouse"], ["魔王", "まおう", "demon king"]]);
     expect(storyList()!.compareDocumentPosition(sheet()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

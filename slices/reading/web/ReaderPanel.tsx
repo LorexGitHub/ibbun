@@ -93,7 +93,7 @@ const StoryCard = ({ run: { text, story } }: { run: StoryRun }) => (
   <div className="reader-word">
     <strong lang="ja">{text}</strong>
     <span lang="ja">{story.reading}</span>
-    <p>{story.meaning ?? "name"}</p>
+    <p>{story.meaning === null ? "name" : story.meaning}</p>
   </div>
 );
 
