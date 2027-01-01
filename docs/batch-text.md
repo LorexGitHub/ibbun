@@ -88,8 +88,8 @@ Over Sudachi tokens:
 - **Every point of the text appears:** each of the text's Grammar Points' [Matcher Rule](grammar-points.md) matches.
 - **Everything else is within reach** ([ADR 0023](adr/0023-text-vocabulary-bounded-by-word-level.md)):
   - Every Word has a JLPT Level at or below the text's level. Knowing a Word doesn't count: Words are never Known.
-  - Up to six different Words one or two levels above the text's level are allowed (描く in an N5 text). Past six, the hardest go back to the writer. From N3, an Unlevelled Word counts as one of the six, and as the hardest. At N5 and N4 it always goes back.
-  - The Theme Words and names of the text's story are allowed, whatever their level. A text has at most eight difficult Words in total: each different Theme Word it uses that is above the text's level or Unlevelled leaves less room for the others, so five leave three and two still leave six.
+  - The target is at most six different Words one or two levels above the text's level (描く in an N5 text). Up to three more are let through. Past that, the hardest go back to the writer until six are left. From N3, an Unlevelled Word counts as one of the six, and as the hardest. At N5 and N4 it always goes back.
+  - The Theme Words and names of the text's story are allowed, whatever their level. The target is at most eight difficult Words in total, again with up to three more let through: each different Theme Word it uses that is above the text's level or Unlevelled leaves less room for the others, so five leave a target of three and two still leave six.
   - The words a batch or earlier Grammar Point is made of are allowed, whatever their level: 沿って in 〜に沿って. A word its Matcher Rule takes only by part of speech, or skips in a gap, is still judged.
   - Every other Grammar Point is Known to the Learner, or levelled at or below the text's level.
   - For an Unlevelled text, any levelled Word, six Unlevelled ones, and any Known or levelled Grammar Point, is allowed. Proper nouns and numbers don't count.
