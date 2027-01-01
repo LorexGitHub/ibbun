@@ -22,7 +22,7 @@ const view = {
   episode: null,
   credits: [],
   cards: [],
-  sentences: [{ id: "00000000-0000-7000-8000-000000000002", runs: [{ text: "食べる", reading: null, wordId: WORD, grammar: null }] }],
+  sentences: [{ id: "00000000-0000-7000-8000-000000000002", runs: [{ text: "食べる", reading: null, wordId: WORD, grammar: null, story: null }] }],
 };
 
 const stub = (routes: Record<string, { status?: number; body: unknown }>) => {
@@ -93,7 +93,7 @@ describe("reading screens", () => {
     const POINT = "00000000-0000-7000-8000-00000000000c";
     const calls = stub({
       "/api/reading/batch-texts/t1": {
-        body: { ...view, batchTextId: PASSAGE, sentences: [{ ...view.sentences[0], runs: [{ text: "を", reading: null, wordId: null, grammar: { id: POINT, kind: "batch", occurrence: 0 } }] }] },
+        body: { ...view, batchTextId: PASSAGE, sentences: [{ ...view.sentences[0], runs: [{ text: "を", reading: null, wordId: null, grammar: { id: POINT, kind: "batch", occurrence: 0 }, story: null }] }] },
       },
       "/api/reading/lookups": { body: { kind: "grammar_point", id: POINT, pattern: "〜を", meaning: "marks the object", formation: [], met: true } },
       "/api/reading/batch-texts/t1/marks": { body: { grammarPointId: POINT, occurrence: 0, mark: "not_understood" } },

@@ -14,13 +14,13 @@ const [TEXT, NEXT, PASSAGE, WORD] = [ID(1), ID(2), ID(3), ID(4)] as const;
 const PATTERNS = ["より", "ながら", "てもいいですか", "といったらありはしない", "たい", "に限ったことではない"];
 const cards = PATTERNS.map((pattern, i) => ({ id: ID(10 + i), pattern }));
 
-const plain = (text: string, reading: string | null = null) => ({ text, reading, wordId: null, grammar: null });
-const word = (text: string, reading: string) => ({ text, reading, wordId: WORD, grammar: null });
+const plain = (text: string, reading: string | null = null) => ({ text, reading, wordId: null, grammar: null, story: null });
+const word = (text: string, reading: string) => ({ text, reading, wordId: WORD, grammar: null, story: null });
 const seen = new Map<number, number>();
 const point = (n: number, text: string, kind: "batch" | "earlier" = "batch") => {
   const occurrence = seen.get(n) ?? 0;
   seen.set(n, occurrence + 1);
-  return { text, reading: null, wordId: null, grammar: { id: ID(10 + n), kind, occurrence } };
+  return { text, reading: null, wordId: null, grammar: { id: ID(10 + n), kind, occurrence }, story: null };
 };
 const LINES = Array.from({ length: 4 }, () => [
   [word("雨", "あめ"), plain("が降りそうだったので、たろうは駅前の小さな喫茶店に入りました。")],

@@ -111,7 +111,7 @@ export const createReadingApi = (deps: ReadingDeps) => {
       if (!text || !passage) return c.json(notFound, 404);
       const reader = await readerFor(deps, learnerId, passage, text.level === "unlevelled" ? null : text.level, text.studyItemIds);
       const marks = (await comprehensionMarks.forText(learnerId, text.id)).map(({ grammarPointId, occurrence, mark }) => ({ grammarPointId, occurrence, mark }));
-      const body: TextView = textView(passage, reader, { level: text.level, number: text.episode }, { id: text.id, confidence: text.confidence, marks });
+      const body: TextView = textView(passage, reader, { level: text.level, number: text.episode }, { id: text.id, confidence: text.confidence, marks, story: text.story });
       return c.json(body);
     })
 

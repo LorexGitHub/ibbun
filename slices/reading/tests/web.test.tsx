@@ -31,7 +31,7 @@ const EARLIER_POINT = "00000000-0000-7000-8000-00000000000d";
 const PASSAGE = "00000000-0000-7000-8000-000000000064";
 const BATCH_TEXT = "00000000-0000-7000-8000-000000000065";
 
-const run = (text: string, extra: Partial<Run> = {}): Run => ({ text, reading: null, wordId: null, grammar: null, ...extra });
+const run = (text: string, extra: Partial<Run> = {}): Run => ({ text, reading: null, wordId: null, grammar: null, story: null, ...extra });
 const text: TextView = {
   batchTextId: BATCH_TEXT,
   confidence: "medium",
@@ -131,6 +131,65 @@ describe("TextReader", () => {
     cleanup();
     read({ value: { ...text, episode: null } });
     expect(screen.queryByText(/Episode/)).toBeNull();
+  });
+});
+
+const lighthouse = { reading: "とうだい", story: { reading: "とうだい", meaning: "lighthouse" } };
+const story: TextView = {
+  ...text,
+  sentences: [
+    {
+      id: "00000000-0000-7000-8000-000000000002",
+      runs: [
+        run("陽翔", { reading: "はると", story: { reading: "はると", meaning: null } }),
+        run("と"),
+        run("エマ", { story: { reading: "えま", meaning: null } }),
+        run("は"),
+        run("灯台", lighthouse),
+        run("と"),
+        run("灯台", lighthouse),
+        run("食べる", { reading: "たべる", wordId: WORD as never }),
+        run("魔王", { reading: "まおう", story: { reading: "まおう", meaning: "demon king" } }),
+      ],
+    },
+  ],
+};
+const storyList = () => screen.queryByRole("region", { name: "Words in this story" });
+
+describe("TextReader with story words", () => {
+  it("keeps the readings of names and theme words with furigana off", () => {
+    read({ value: story });
+    flip("Furigana");
+    expect([...sheet().querySelectorAll("rt")].map((rt) => rt.textContent)).toEqual(["はると", "とうだい", "とうだい", "まおう"]);
+  });
+
+  it("lists each theme word once above the text, with reading and meaning, and no names", () => {
+    read({ value: story });
+    const items = within(storyList()!).getAllByRole("listitem");
+    expect(items.map((li) => [...li.children].map((child) => child.textContent))).toEqual([["灯台", "とうだい", "lighthouse"], ["魔王", "まおう", "demon king"]]);
+    expect(storyList()!.compareDocumentPosition(sheet()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows reading and meaning of a tapped theme word, without a Lookup", () => {
+    const { onLookup } = read({ value: story });
+    fireEvent.click(within(sheet()).getAllByRole("button", { name: /灯台/ })[0]!);
+    expect(card("Word")!.textContent).toContain("とうだい");
+    expect(card("Word")!.textContent).toContain("lighthouse");
+    expect(onLookup).not.toHaveBeenCalled();
+    escape();
+    expect(card("Word")).toBeNull();
+  });
+
+  it("opens a name with the keyboard and calls it a name", () => {
+    read({ value: story });
+    fireEvent.keyDown(inText("エマ"), { key: "Enter" });
+    expect(card("Word")!.textContent).toContain("えま");
+    expect(within(card("Word")!).getByText("name")).toBeTruthy();
+  });
+
+  it("shows no story list for a text without story words", () => {
+    read();
+    expect(storyList()).toBeNull();
   });
 });
 

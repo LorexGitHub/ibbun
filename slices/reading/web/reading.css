@@ -40,6 +40,13 @@
 .practice-library li a { display: flex; align-items: center; min-height: 44px; color: inherit; font: 600 19px / 1.4 var(--font-jp); }
 
 .reader { height: 100%; }
+.reader-story { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; height: 100%; }
+.reader-story-words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; max-height: 5.5em; overflow-y: auto; padding-inline: 14px; font-size: 14px; }
+.reader-story-words :is(h2, ul) { margin: 0; padding: 0; }
+.reader-story-words h2 { font: 700 14px / 1.6 var(--font-display); }
+.reader-story-words ul { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; }
+.reader-story-words li { display: flex; align-items: baseline; gap: 6px; }
+.reader-story-words strong { font: 700 17px / 1.6 var(--font-jp); }
 .reader-text { margin: 0; padding: 0; list-style: none; word-break: auto-phrase; line-break: strict; }
 .reader-text li { margin-block-end: 0.3em; }
 [data-upright="false"] > .reader-text { max-width: 36em; margin-inline: auto; }

@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import type { GrammarMark, LookupRequest, LookupView, MarkRequest, TextView } from "../contract.ts";
-import { hitKey, type WordId } from "./pieces.ts";
+import { hitKey, type StoryRun, type WordId } from "./pieces.ts";
 
 export type Verdict = MarkRequest["mark"];
-export type Open = { kind: "grammar_point"; hit: GrammarMark; at: string } | { kind: "word"; id: WordId; at: string };
+export type Open = { kind: "grammar_point"; hit: GrammarMark; at: string } | { kind: "word"; id: WordId; at: string } | { kind: "story"; run: StoryRun; at: string };
 export type Looked = { state: "loading" } | { state: "failed" } | { state: "ready"; lookup: LookupView };
 
 type LookUp = (request: LookupRequest) => Promise<LookupView>;
 type SaveMark = (mark: MarkRequest) => Promise<void>;
 
-const targetOf = (open: Open) => (open.kind === "word" ? open.id : open.hit.id);
+type Sought = Exclude<Open, { kind: "story" }>;
+
+const targetOf = (open: Sought) => (open.kind === "word" ? open.id : open.hit.id);
 
 const LOADING: Looked = { state: "loading" };
 
@@ -17,7 +19,7 @@ export const useLookup = (open: Open | null, passageId: TextView["passageId"], o
   const seen = useRef(new Map<string, Promise<LookupView>>());
   const [found, setFound] = useState<{ open: Open | null; looked: Looked }>({ open: null, looked: LOADING });
   useEffect(() => {
-    if (!open) return;
+    if (!open || open.kind === "story") return;
     let live = true;
     const targetId = targetOf(open);
     const before = seen.current.get(targetId);

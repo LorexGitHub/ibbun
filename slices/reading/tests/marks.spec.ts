@@ -20,22 +20,22 @@ const view = (confidence: "high" | "medium" | "low" | null) => ({
     {
       id: SENTENCE,
       runs: [
-        { text: "パン", reading: null, wordId: null, grammar: null },
-        { text: "を", reading: null, wordId: null, grammar: { id: POINT, kind: "batch", occurrence: 0 } },
-        { text: "食べる", reading: "たべる", wordId: WORD, grammar: { id: POINT, kind: "batch", occurrence: 0 } },
+        { text: "パン", reading: null, wordId: null, grammar: null, story: null },
+        { text: "を", reading: null, wordId: null, grammar: { id: POINT, kind: "batch", occurrence: 0 }, story: null },
+        { text: "食べる", reading: "たべる", wordId: WORD, grammar: { id: POINT, kind: "batch", occurrence: 0 }, story: null },
       ],
     },
     {
       id: "00000000-0000-7000-8000-000000000306",
       runs: [
-        { text: "パン", reading: null, wordId: null, grammar: null },
-        { text: "を", reading: null, wordId: null, grammar: { id: POINT, kind: "batch", occurrence: 1 } },
-        { text: "見る", reading: "みる", wordId: null, grammar: { id: POINT, kind: "batch", occurrence: 1 } },
+        { text: "パン", reading: null, wordId: null, grammar: null, story: null },
+        { text: "を", reading: null, wordId: null, grammar: { id: POINT, kind: "batch", occurrence: 1 }, story: null },
+        { text: "見る", reading: "みる", wordId: null, grammar: { id: POINT, kind: "batch", occurrence: 1 }, story: null },
       ],
     },
     {
       id: "00000000-0000-7000-8000-000000000307",
-      runs: [{ text: "水", reading: "みず", wordId: WATER, grammar: null }],
+      runs: [{ text: "水", reading: "みず", wordId: WATER, grammar: null, story: null }],
     },
   ],
 });
