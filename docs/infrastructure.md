@@ -80,7 +80,7 @@ docker push "$repo:latest"
 
 After that apply, run the migration block above once more with `DATABASE_APP_ROLE_ARN="$(out worker_role_arn)"`. Without it the worker cannot sign in to the database. Then follow the confirmation link AWS emails for the alarm.
 
-Stories are off until `terraform apply -var stories=true`, which sets `SHOWCASE_STORIES=1` on the API. People with an account then get them; guests never do. Apply without the variable to switch them off again. The worker spends at most `daily_token_budget` tokens a day, half of it on stories. A story that meets a spent budget is not written later: nothing runs `resumePaused`.
+Stories are on since 2027-01-01 ([#615](https://github.com/LorexGitHub/ibbun/issues/615)): the `stories` variable defaults to `true`, which sets `SHOWCASE_STORIES=1` on the API. People with an account get them; guests never do. To switch them off, run `terraform apply -var stories=false`; to keep them off, also change the default, because the next apply without the variable switches them on again. The worker spends at most `daily_token_budget` tokens a day, half of it on stories. A story that meets a spent budget is not written later: nothing runs `resumePaused`.
 
 `bash apps/worker/smoke/smoke.sh` runs the worker's zip locally, in AWS's Lambda image, with stubbed models.
 

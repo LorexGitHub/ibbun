@@ -34,7 +34,7 @@ variable "cost_email" {
 variable "stories" {
   description = "Switches Batch Texts on for everybody with an account. Each one costs AI money."
   type        = bool
-  default     = false
+  default     = true
 }
 
 module "database" {
