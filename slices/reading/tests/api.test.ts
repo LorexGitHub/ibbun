@@ -166,6 +166,38 @@ describe("reading API", () => {
     });
   });
 
+  describe("story words", () => {
+    const themeWords = [
+      { text: "パンを", reading: "ぱんを", meaning: "bread" },
+      { text: "べる", reading: "べる", meaning: "starts inside a token" },
+      { text: "灯台", reading: "とうだい", meaning: "not in the text" },
+    ];
+    const story = { worldId: "time-loop", worldDescription: "a day repeats", placeId: "station", shapeId: "choice", themeWords, names: [{ text: "陽翔", reading: "はると" }] };
+
+    const viewOf = async () => {
+      const graph = buildGraph();
+      Object.assign(graph.sentence[1]!, { text: "陽翔を見る。", tokens: [token("陽", "ヨウ", 0), token("翔", "ショウ", 1), token("を", "ヲ", 2), token("見る", "ミル", 3), token("。", "。", 5)] });
+      Object.assign(graph.sentenceUsesWord[1]!, { spanStart: 3, spanEnd: 5 });
+      Object.assign(graph.sentenceDemonstratesGrammar[1]!, { spanStart: 1, spanEnd: 3 });
+      const own = await setup(graph);
+      await own.learners.changePreferences(own.learner.id, { furigana: "off" });
+      const text = await own.texts.record({ kind: "batch", learnerId: own.learner.id, passageId: PASSAGE, at: "2026-02-01T10:00:00Z", level: "N5", episode: 1, studyItemIds: [BATCH_POINT], episodeSummary: "", cast: ["陽翔"], story });
+      return (await own.get(`/batch-texts/${text.id}`)).json();
+    };
+
+    it("joins a split name into one run with the story's reading, even with furigana off, and keeps the overlapping Grammar Point", async () => {
+      const [, second] = (await viewOf()).sentences;
+      expect(second.runs.map((r: { text: string }) => r.text)).toEqual(["陽翔", "を", "見る", "。"]);
+      expect(second.runs[0]).toMatchObject({ reading: "はると", story: { reading: "はると", meaning: null }, grammar: { id: EARLIER_POINT } });
+    });
+
+    it("joins only whole tokens, and gives a theme word its meaning", async () => {
+      const [first] = (await viewOf()).sentences;
+      expect(first.runs.map((r: { text: string }) => r.text)).toEqual(["パンを", "食べる", "。"]);
+      expect(first.runs[0]).toMatchObject({ reading: null, story: { reading: "ぱんを", meaning: "bread" }, grammar: { id: BATCH_POINT } });
+    });
+  });
+
   describe("episodes", () => {
     it("lists Unread texts first, oldest first, each with its level", async () => {
       const later = await t.batchText(2, "N5", PASSAGE, "2026-02-03T10:00:00Z");

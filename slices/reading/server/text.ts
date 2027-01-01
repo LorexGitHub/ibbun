@@ -1,5 +1,6 @@
 import type { ReadingPassage, Token } from "@ibbun/content-graph";
 import { showsFurigana, type FuriganaSetting } from "@ibbun/content-graph/levels";
+import type { BatchText } from "@ibbun/progress";
 import type { JlptLevel, StudyItemId } from "@ibbun/shared";
 import type { CardFace, ConfidenceLevel, GrammarMark, MarkRequest, Run, SentenceView, TextView } from "../contract.ts";
 
@@ -34,28 +35,59 @@ export const occurrencesOf = (passage: ReadingPassage): Occurrences => {
 export const hasOccurrence = (passage: ReadingPassage, { grammarPointId, occurrence }: Pick<MarkRequest, "grammarPointId" | "occurrence">) =>
   [...occurrencesOf(passage)].some(([hit, n]) => hit.grammarPointId === grammarPointId && n === occurrence);
 
-const wordAt = (sentence: Sentence, token: Token) => sentence.words.find((w) => w.start <= token.start && token.end <= w.end)?.wordId ?? null;
+type Written = { text: string; reading: string; meaning: string | null };
+type Span = { text: string; start: number; end: number };
+type Chunk = Span & { reading: string; written: Written | null };
 
-const grammarAt = (reader: Reader, occurrences: Occurrences, sentence: Sentence, token: Token): GrammarMark | null => {
-  const hit = sentence.grammarPoints.find((g) => token.start < g.end && g.start < token.end);
+const writtenIn = (story: BatchText["story"]): Written[] =>
+  story ? [...story.themeWords, ...story.names.map((name) => ({ ...name, meaning: null }))].sort((a, b) => b.text.length - a.text.length) : [];
+
+// why: a word only matches whole tokens, so 時 is never found inside a 時間 token
+const chunksOf = ({ text, tokens }: Sentence, written: readonly Written[]): Chunk[] => {
+  const chunks: Chunk[] = [];
+  let joinedTo = 0;
+  for (const token of tokens) {
+    if (token.start < joinedTo) continue;
+    const found = written.find((w) => text.startsWith(w.text, token.start) && tokens.some((t) => t.end === token.start + w.text.length));
+    if (found) joinedTo = token.start + found.text.length;
+    chunks.push(
+      found
+        ? { text: found.text, start: token.start, end: joinedTo, reading: found.reading, written: found }
+        : { text: token.surface, start: token.start, end: token.end, reading: hiragana(token.reading), written: null },
+    );
+  }
+  return chunks;
+};
+
+const wordAt = (sentence: Sentence, span: Span) => sentence.words.find((w) => w.start <= span.start && span.end <= w.end)?.wordId ?? null;
+
+const grammarAt = (reader: Reader, occurrences: Occurrences, sentence: Sentence, span: Span): GrammarMark | null => {
+  const hit = sentence.grammarPoints.find((g) => span.start < g.end && g.start < span.end);
   return hit ? { id: hit.grammarPointId, kind: reader.batch.has(hit.grammarPointId) ? "batch" : "earlier", occurrence: occurrences.get(hit) ?? 0 } : null;
 };
 
-const runOf = (reader: Reader, occurrences: Occurrences, sentence: Sentence, token: Token): Run => {
-  const wordId = wordAt(sentence, token);
+const runOf = (reader: Reader, occurrences: Occurrences, sentence: Sentence, chunk: Chunk): Run => {
+  const wordId = wordAt(sentence, chunk);
   const wordLevel = wordId ? reader.wordLevel(wordId) : null;
-  const furigana = HAS_KANJI.test(token.surface) && showsFurigana(reader.furigana, { wordLevel, textLevel: reader.textLevel });
-  return { text: token.surface, reading: furigana ? hiragana(token.reading) : null, wordId, grammar: grammarAt(reader, occurrences, sentence, token) };
+  const { written } = chunk;
+  const furigana = HAS_KANJI.test(chunk.text) && (written !== null || showsFurigana(reader.furigana, { wordLevel, textLevel: reader.textLevel }));
+  return {
+    text: chunk.text,
+    reading: furigana ? chunk.reading : null,
+    wordId,
+    grammar: grammarAt(reader, occurrences, sentence, chunk),
+    story: written && { reading: written.reading, meaning: written.meaning },
+  };
 };
 
-const runsOf = (reader: Reader, occurrences: Occurrences, sentence: Sentence): Run[] =>
+const runsOf = (reader: Reader, occurrences: Occurrences, sentence: Sentence, written: readonly Written[]): Run[] =>
   sentence.tokens.length === 0
-    ? [{ text: sentence.text, reading: null, wordId: null, grammar: null }]
-    : sentence.tokens.map((token) => runOf(reader, occurrences, sentence, token));
+    ? [{ text: sentence.text, reading: null, wordId: null, grammar: null, story: null }]
+    : chunksOf(sentence, written).map((chunk) => runOf(reader, occurrences, sentence, chunk));
 
-const sentenceView = (reader: Reader, occurrences: Occurrences, sentence: Sentence): SentenceView => ({
+const sentenceView = (reader: Reader, occurrences: Occurrences, sentence: Sentence, written: readonly Written[]): SentenceView => ({
   id: sentence.id,
-  runs: runsOf(reader, occurrences, sentence),
+  runs: runsOf(reader, occurrences, sentence, written),
 });
 
 const creditsOf = (passage: ReadingPassage) =>
@@ -63,10 +95,11 @@ const creditsOf = (passage: ReadingPassage) =>
     .filter((c) => c.inline)
     .map((c) => ({ text: [c.author, c.dataset ?? c.licenceName].filter(Boolean).join(" · "), ...(c.url ? { href: c.url } : {}) }));
 
-export type BatchTextView = { id: string; confidence: ConfidenceLevel | null; marks: MarkRequest[] };
+export type BatchTextView = { id: string; confidence: ConfidenceLevel | null; marks: MarkRequest[]; story: BatchText["story"] };
 
 export const textView = (passage: ReadingPassage, reader: Reader, episode: TextView["episode"], batch: BatchTextView | null = null): TextView => {
   const occurrences = occurrencesOf(passage);
+  const written = writtenIn(batch?.story);
   return {
     batchTextId: batch?.id ?? null,
     confidence: batch?.confidence ?? null,
@@ -75,7 +108,7 @@ export const textView = (passage: ReadingPassage, reader: Reader, episode: TextV
     title: passage.title,
     episode,
     cards: reader.cards,
-    sentences: passage.sentences.map((s) => sentenceView(reader, occurrences, s)),
+    sentences: passage.sentences.map((s) => sentenceView(reader, occurrences, s, written)),
     credits: creditsOf(passage),
   };
 };

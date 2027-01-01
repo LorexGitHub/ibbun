@@ -34,11 +34,14 @@ const Occurrence = z.number().int().min(0).max(10_000);
 export const GrammarMark = z.strictObject({ id: StudyItemId, kind: z.enum(["batch", "earlier"]), occurrence: Occurrence });
 export type GrammarMark = z.infer<typeof GrammarMark>;
 
+export const StoryNote = z.strictObject({ reading: z.string(), meaning: z.string().nullable() });
+
 export const Run = z.strictObject({
   text: z.string(),
   reading: z.string().nullable(),
   wordId: StudyItemId.nullable(),
   grammar: GrammarMark.nullable(),
+  story: StoryNote.nullable(),
 });
 export type Run = z.infer<typeof Run>;
 

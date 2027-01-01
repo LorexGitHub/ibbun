@@ -2,9 +2,10 @@ import { useRef, useState } from "react";
 import { centreInSheet, ReadingSheet, SessionTitle, SheetPanel, SheetScreen, TextButton, useUpright } from "@ibbun/ui";
 import type { CardFace, LookupRequest, LookupView, MarkRequest, SentenceView, TextView } from "../contract.ts";
 import { Done } from "./Done.tsx";
-import { firstHit, hitKey, isWord, piecesOf, type Piece } from "./pieces.ts";
+import { firstHit, hitKey, isStory, isWord, piecesOf, themeWordsOf, type Piece } from "./pieces.ts";
 import { ReaderPanel } from "./ReaderPanel.tsx";
 import { RunText } from "./RunText.tsx";
+import { StoryWords } from "./StoryWords.tsx";
 import { useEscape, useLookup, useMarks, type Marks, type Open } from "./use-reader.ts";
 import "./reading.css";
 
@@ -13,6 +14,7 @@ type Tapping = { open: Open | null; onOpen: (open: Open) => void; marks: Marks; 
 const openingOf = (piece: Piece, at: string): Open | null => {
   if (piece.grammar) return { kind: "grammar_point", hit: piece.grammar, at: hitKey(piece.grammar) };
   const [run] = piece.runs;
+  if (isStory(run)) return { kind: "story", run, at };
   return isWord(run) ? { kind: "word", id: run.wordId, at } : null;
 };
 
@@ -72,6 +74,17 @@ export const TextReader = ({ text, onLookup, onMark, onRead, onDone }: ReaderPro
 
   useEscape(open !== null, close);
 
+  const sheet = (
+    <ReadingSheet label={text.title} upright={upright[0]}>
+      <ol className="reader-text" lang="ja">
+        {text.sentences.map((sentence) => (
+          <SentenceLine key={sentence.id} sentence={sentence} open={open} onOpen={setOpen} marks={marks} furigana={furigana[0]} />
+        ))}
+      </ol>
+    </ReadingSheet>
+  );
+  const themeWords = themeWordsOf(text);
+
   return (
     <div ref={screen} className="reader">
       <SessionTitle>
@@ -79,13 +92,14 @@ export const TextReader = ({ text, onLookup, onMark, onRead, onDone }: ReaderPro
       </SessionTitle>
       <SheetScreen
         sheet={
-          <ReadingSheet label={text.title} upright={upright[0]}>
-            <ol className="reader-text" lang="ja">
-              {text.sentences.map((sentence) => (
-                <SentenceLine key={sentence.id} sentence={sentence} open={open} onOpen={setOpen} marks={marks} furigana={furigana[0]} />
-              ))}
-            </ol>
-          </ReadingSheet>
+          themeWords.length === 0 ? (
+            sheet
+          ) : (
+            <div className="reader-story">
+              <StoryWords words={themeWords} />
+              {sheet}
+            </div>
+          )
         }
         panel={
           <SheetPanel done={<Done onRead={onRead} onDone={onDone} />}>

@@ -5,7 +5,7 @@ import type { CardFace, GrammarMark, LookupView, TextView } from "../contract.ts
 import { ConfidenceMark } from "./ConfidenceMark.tsx";
 import { episodeNote } from "./EpisodeList.tsx";
 import { RunText } from "./RunText.tsx";
-import { wordsOf, type WordRun } from "./pieces.ts";
+import { wordsOf, type StoryRun, type WordRun } from "./pieces.ts";
 import { useEscape, type Looked, type Marks, type Open, type Verdict } from "./use-reader.ts";
 
 const VERDICTS: { verdict: Verdict; glyph: string; label: string }[] = [
@@ -87,6 +87,14 @@ const WordCard = ({ looked }: { looked: Looked }) => (
       </div>
     )}
   </Looking>
+);
+
+const StoryCard = ({ run: { text, story } }: { run: StoryRun }) => (
+  <div className="reader-word">
+    <strong lang="ja">{text}</strong>
+    <span lang="ja">{story.reading}</span>
+    <p>{story.meaning ?? "name"}</p>
+  </div>
 );
 
 const Back = ({ onBack }: { onBack: () => void }) => (
@@ -175,14 +183,12 @@ const AtRest = ({ text, cards, furigana, upright, onCard, onWord }: PanelProps) 
 
 const Opened = ({ open, cards, looked, marks, onClose }: PanelProps & { open: Open }) => (
   <>
-    {open.kind === "word" ? (
-      <section aria-label="Word">
-        <WordCard looked={looked} />
-      </section>
-    ) : (
+    {open.kind === "grammar_point" ? (
       <section aria-label="Grammar Point" className="reader-card">
         <GrammarCard hit={open.hit} face={cards.find((card) => card.id === open.hit.id)} looked={looked} marks={marks} />
       </section>
+    ) : (
+      <section aria-label="Word">{open.kind === "story" ? <StoryCard run={open.run} /> : <WordCard looked={looked} />}</section>
     )}
     <Back onBack={onClose} />
   </>
