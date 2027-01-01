@@ -1,0 +1,103 @@
+{
+  "id": "robot-friend",
+  "level": "N5",
+  "description": "everyday life, except that robots live with people as friends",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "ロボット",
+      "reading": "ロボット",
+      "meaning": "robot"
+    },
+    {
+      "text": "電池",
+      "reading": "でんち",
+      "meaning": "battery"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "robot-shop",
+      "description": "a shop for robots",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "daily-actions",
+        "reasons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "classroom",
+      "description": "a classroom",
+      "tags": [
+        "introductions",
+        "questions",
+        "daily-actions",
+        "rules",
+        "permission",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "hospital",
+      "description": "a hospital",
+      "tags": [
+        "places",
+        "questions",
+        "daily-actions",
+        "rules",
+        "permission",
+        "reasons"
+      ]
+    },
+    {
+      "id": "swimming-pool",
+      "description": "a swimming pool",
+      "tags": [
+        "daily-actions",
+        "rules",
+        "permission",
+        "refusals",
+        "reasons",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "family-table",
+      "description": "a family's table at a meal",
+      "tags": [
+        "introductions",
+        "daily-actions",
+        "questions",
+        "refusals",
+        "plans",
+        "wishes"
+      ]
+    },
+    {
+      "id": "supermarket",
+      "description": "a supermarket",
+      "tags": [
+        "places",
+        "belongings",
+        "questions",
+        "daily-actions",
+        "comparisons",
+        "plans"
+      ]
+    }
+  ]
+}

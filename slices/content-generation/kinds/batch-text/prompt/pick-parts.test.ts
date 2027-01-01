@@ -191,6 +191,6 @@ describe("pickParts", () => {
   it("reads past the texts that have no story", () => {
     const history = [past("cosy"), undefined, past("everyday"), undefined];
     const fiction = over(200, { history, level: "N5" }).map((p) => p.world.id);
-    expect(seen(fiction)).toEqual(["everyday", "strange-door", "talking-animal"]);
+    expect(seen(fiction)).toEqual(PARTS.worlds.filter((w) => w.level === "N5" && w.id !== "cosy").map((w) => w.id).sort());
   });
 });

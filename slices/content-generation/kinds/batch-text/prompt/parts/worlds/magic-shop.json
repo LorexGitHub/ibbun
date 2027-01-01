@@ -1,0 +1,100 @@
+{
+  "id": "magic-shop",
+  "level": "N5",
+  "description": "everyday life, except that one small shop sells little magic things",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "魔法",
+      "reading": "まほう",
+      "meaning": "magic"
+    },
+    {
+      "text": "魔女",
+      "reading": "まじょ",
+      "meaning": "witch"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "magic-shelves",
+      "description": "the inside of the magic shop, full of small things",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "daily-actions",
+        "wishes",
+        "refusals"
+      ]
+    },
+    {
+      "id": "magic-shop-door",
+      "description": "the door of the magic shop, in a narrow street",
+      "tags": [
+        "introductions",
+        "places",
+        "questions",
+        "daily-actions",
+        "plans"
+      ]
+    },
+    {
+      "id": "magic-back-room",
+      "description": "a room at the back of the magic shop that few people may enter",
+      "tags": [
+        "places",
+        "belongings",
+        "questions",
+        "rules",
+        "permission",
+        "refusals"
+      ]
+    },
+    {
+      "id": "magic-flower-garden",
+      "description": "a garden of magic flowers behind the shop",
+      "tags": [
+        "places",
+        "daily-actions",
+        "rules",
+        "reasons",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "magic-tea-table",
+      "description": "a table in the magic shop where visitors drink tea",
+      "tags": [
+        "introductions",
+        "questions",
+        "daily-actions",
+        "wishes",
+        "reasons",
+        "plans"
+      ]
+    },
+    {
+      "id": "magic-desk",
+      "description": "a desk where the magic things are made",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "rules",
+        "reasons",
+        "plans"
+      ]
+    }
+  ]
+}
