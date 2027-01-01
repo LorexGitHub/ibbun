@@ -33,7 +33,7 @@ The first 8 stories were varied but not fun, and read too easy.
 - In about half of the fiction texts the main event must happen because of the World. The writer decides how.
 - A text is 250 to 350 characters at every level and never over 500, so every text gets two extras.
 - A text brings back at most 2 earlier Grammar Points.
-- At most 8 difficult Words: the theme words, plus at most 6 others ([ADR 0023](0023-text-vocabulary-bounded-by-word-level.md)).
+- At most 8 difficult Words: the theme words, plus at most 6 others. Since #627 these are targets, and a text may go up to three Words over ([ADR 0023](0023-text-vocabulary-bounded-by-word-level.md)).
 
 ## Consequences
 

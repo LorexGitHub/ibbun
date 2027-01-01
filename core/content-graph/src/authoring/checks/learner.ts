@@ -28,6 +28,7 @@ export type StoryWords = { themeWords: readonly { text: string }[]; names: reado
 
 const DIFFICULT_WORDS = 8;
 const STRETCH_WORDS = 6;
+const WORDS_OVER_TARGET = 3;
 const STRETCH_LEVELS = 2;
 const UNLEVELLED_FROM: Level = "N3";
 
@@ -51,9 +52,10 @@ const hardness = (level: Level): number => (level === null ? Infinity : compareL
 const mayStretch = (level: Level, cap: Level): boolean =>
   level === null ? cap === null || compareLevels(cap, UNLEVELLED_FROM) >= 0 : cap !== null && compareLevels(level, cap) <= STRETCH_LEVELS;
 
-const stretchWords = (words: readonly LinkedWord[], cap: Level, room: number): Set<string> => {
+const stretchWords = (words: readonly LinkedWord[], cap: Level, target: number): Set<string> => {
   const near = words.filter(({ level }) => mayStretch(level, cap));
-  return new Set(near.sort((x, y) => hardness(x.level) - hardness(y.level)).slice(0, room).map((word) => word.id));
+  const kept = near.length <= target + WORDS_OVER_TARGET ? near : near.sort((x, y) => hardness(x.level) - hardness(y.level)).slice(0, target);
+  return new Set(kept.map((word) => word.id));
 };
 
 export const checkWithinReach = (
@@ -72,7 +74,7 @@ export const checkWithinReach = (
   const grammar = sentences.flatMap((s) => s.grammar.map((g) => ({ ...g, name: g.id })));
   const unique = (items: readonly { id: string; level: Level; name: string }[]) => [...new Map(items.map((item) => [item.id, item])).values()];
   const above = unique(words.filter((word) => !atOrBelow(word.level, cap)));
-  const allowed = stretchWords(above, cap, story ? stretchRoom(story, sentences, cap) : 0);
+  const allowed = story ? stretchWords(above, cap, stretchRoom(story, sentences, cap)) : new Set<string>();
   return [
     ...above.filter((word) => !allowed.has(word.id)).map((word) => fail("out-of-reach", `「${word.name}」 is ${wordReason(word.level, cap)}. Replace it.`)),
     ...unique(grammar.filter((point) => !skip.has(point.id) && !known.has(point.id) && !atOrBelow(point.level, cap))).map((point) =>
