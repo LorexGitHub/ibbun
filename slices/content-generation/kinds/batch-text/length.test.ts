@@ -2,20 +2,21 @@ import { describe, expect, it } from "vitest";
 import { batchLength } from "./length.ts";
 
 describe("batchLength", () => {
-  it("grows with the number of Grammar Points", () => {
-    expect(batchLength("N5", 80, 1)).toEqual({ target: 150, min: 100, max: 225 });
-    expect(batchLength("N5", 80, 4)).toEqual({ target: 180, min: 100, max: 270 });
-    expect(batchLength("N5", 80, 5)).toEqual({ target: 225, min: 113, max: 300 });
+  it.each([
+    [0, 250],
+    [0.5, 300],
+    [1, 350],
+    [2, 350],
+  ])("grows from 250 to 350 characters with the progress in a level: %f", (progress, target) => {
+    for (const level of ["N5", "N4", "N3", "N2", "N1"] as const) expect(batchLength(level, progress)).toEqual({ target, min: 200, max: 500 });
   });
 
-  it("keeps an N5 text between 100 and 300 characters", () => {
-    expect(batchLength("N5", 250, 4)).toEqual({ target: 250, min: 125, max: 300 });
-    expect(batchLength("N5", 80, 20)).toEqual({ target: 300, min: 150, max: 300 });
-  });
-
-  it("follows the level's own length once that is longer, with no cap above N5", () => {
-    expect(batchLength("N4", 100, 4)).toEqual({ target: 180, min: 100, max: 270 });
-    expect(batchLength("N1", 1000, 4)).toEqual({ target: 1000, min: 500, max: 1500 });
-    expect(batchLength("unlevelled", 200, 5)).toEqual({ target: 225, min: 113, max: 338 });
+  it.each([
+    [0, 250],
+    [400, 300],
+    [800, 350],
+    [5000, 350],
+  ])("grows an Unlevelled text with the number of Unlevelled points met: %i", (met, target) => {
+    expect(batchLength("unlevelled", met)).toEqual({ target, min: 200, max: 500 });
   });
 });

@@ -4,15 +4,16 @@ import { definePlan, type FeedbackSource, type Kind, type Services } from "../ki
 import { levelProgress, earlierItems, levelsByItem } from "../passage/earlier.ts";
 import { factsOf, subjects, writePassageDraft } from "../passage/draft.ts";
 import { idsOf, savePlan } from "../passage/plan.ts";
-import { earlierItemCount, targetLength } from "../passage/plan-numbers.ts";
 import { contextOf, reasonOf, type BatchContext } from "./context.ts";
 import { draftOf } from "./draft.ts";
 import { batchLength } from "./length.ts";
 import { pointsOf } from "./points-of.ts";
-import { BatchTextOutput, buildFixPrompt, buildPrompt, PARTS, pickGenre, pickParts, retell, seededRng, type BuiltPrompt, type Genre, type Parts, type PartsPick, type PartsRequest, type PromptInput } from "./prompt/index.ts";
+import { BatchTextOutput, buildFixPrompt, buildPrompt, drivesPlot, PARTS, pickGenre, pickParts, retell, seededRng, type BuiltPrompt, type Genre, type Parts, type PartsPick, type PartsRequest, type PromptInput } from "./prompt/index.ts";
 import { sentencesOf } from "./sentences.ts";
 
-export const TEMPLATE_VERSION = "batch-text/4";
+export const TEMPLATE_VERSION = "batch-text/5";
+
+const EARLIER_POINTS = 2;
 
 type Fresh = PromptInput & { story: BatchText["story"] };
 
@@ -67,17 +68,16 @@ const plan = async (auth: Authoring, request: GenerationRequest, feedback: strin
   const [past, met, levels] = await Promise.all([texts.batchTexts(context.learnerId), progress.items(context.learnerId), levelsByItem(auth)]);
   const own = past.find((t) => t.passageId === request.targetId);
   const others = past.filter((t) => t.passageId !== request.targetId);
-  const progressTarget = targetLength(context.level, levelProgress(met, levels, context.level));
-  const earlier = await subjects(auth, earlierItems(met, levels, context.level, context.itemIds, earlierItemCount(progressTarget)));
-  const { target, min, max } = batchLength(context.level, progressTarget, batch.length);
+  const earlier = await subjects(auth, earlierItems(met, levels, context.level, context.itemIds, EARLIER_POINTS));
+  const { target, min, max } = batchLength(context.level, levelProgress(met, levels, context.level));
   const pool = await pointsOf(auth, context.itemIds);
   const rng = seededRng(request.targetId);
-  const parts = partsFor(own, { points: pool, level: context.level, target, history: others.map((t) => t.story), rng });
+  const parts = partsFor(own, { points: pool, level: context.level, history: others.map((t) => t.story), rng });
   const genre = pickGenre(context.learnerId, others.flatMap((t) => (t.passageType ? [t.passageType] : [])), parts.world.genres);
   const fixed = source === "review" && feedback && draft ? { fixed: true as const } : {};
   await savePlan(auth, request, reasonOf({ ...context, plan: { givenIds: idsOf(earlier), length: { min, max } }, ...fixed }));
 
-  const built = promptFor(feedback, draft, source, { points: pool, earlier: factsOf(earlier), genre, parts, story: keptStory(own, parts), level: context.level, length: { target, min, max }, rng });
+  const built = promptFor(feedback, draft, source, { points: pool, earlier: factsOf(earlier), genre, parts: { ...parts, worldDrives: drivesPlot(parts.story, seededRng(`${request.targetId} drives`)) }, story: keptStory(own, parts), level: context.level, length: { target, min, max }, rng });
   const used = [...batch, ...earlier];
   const recorded: Recorded = { texts, now, request, context, episode: others.length + 1, genre, story: parts.story };
   return definePlan({

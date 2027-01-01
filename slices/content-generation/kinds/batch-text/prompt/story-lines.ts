@@ -26,15 +26,17 @@ const limits = (level: BatchLevel) => {
   return `No violence, death, politics or anything sexual, and ${alcohol}.`;
 };
 
-export type StoryLinesInput = { story: Story; place: Place; shape: PlotShape; level: BatchLevel };
+export type StoryLinesInput = { story: Story; place: Place; shape: PlotShape; level: BatchLevel; worldDrives: boolean };
 
-export const storyLines = ({ story, place, shape, level }: StoryLinesInput): string[] => [
+export const storyLines = ({ story, place, shape, level, worldDrives }: StoryLinesInput): string[] => [
   `World: ${story.worldDescription}.`,
+  ...(worldDrives ? ["The main event must happen because of this World, and could not happen without it. You decide how."] : []),
   `Place: ${place.description}.`,
   `Plot: ${shape.instruction}`,
   ...(NEEDS_EXPLAINING.includes(shape.id) ? ["Give the reason in one clear explanation."] : []),
   ...extraLines(story),
   characterRule(level),
+  "Build the story on one idea of your own. Something must change because of it, and the ending must pay it off.",
   "Every Grammar Point must serve the story: no sentence or question that is there only to use one.",
   ...(story.themeWords.length ? [`You may use these words, spelled exactly like this, even if they are above the level: ${written(story.themeWords)}.`] : []),
   story.names.length

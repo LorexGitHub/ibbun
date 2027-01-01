@@ -14,26 +14,8 @@ describe("target length", () => {
     expect(targetLength("N3", 2)).toBe(550);
   });
 
-  it("grows an Unlevelled batch in bands of 200 items up to the N1 長文 length", () => {
-    expect(targetLength("unlevelled", 0)).toBe(200);
-    expect(targetLength("unlevelled", 199)).toBe(200);
-    expect(targetLength("unlevelled", 200)).toBe(400);
-    expect(targetLength("unlevelled", 800)).toBe(1000);
-    expect(targetLength("unlevelled", 5000)).toBe(1000);
-  });
-
   it("brings back about one earlier item per 50 characters", () => {
     expect(earlierItemCount(80)).toBe(2);
     expect(earlierItemCount(1000)).toBe(20);
-  });
-});
-
-describe("the Unlevelled target length", () => {
-  it("grows by band and stops at the N1 long length", () => {
-    const longest = targetLength("N1", 1);
-    expect(targetLength("unlevelled", 800)).toBe(longest);
-    expect(targetLength("unlevelled", 5_000)).toBe(longest);
-    expect(targetLength("unlevelled", 799)).toBeLessThan(longest);
-    expect(targetLength("unlevelled", 0)).toBe(targetLength("N1", 0));
   });
 });

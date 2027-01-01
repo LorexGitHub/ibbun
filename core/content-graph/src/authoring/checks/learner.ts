@@ -26,9 +26,10 @@ const wordReason = (level: Level, cap: Level): string =>
 
 export type StoryWords = { themeWords: readonly { text: string }[]; names: readonly { text: string }[] };
 
-const DIFFICULT_WORDS = 5;
-const STRETCH_WORDS = 3;
+const DIFFICULT_WORDS = 8;
+const STRETCH_WORDS = 6;
 const STRETCH_LEVELS = 2;
+const UNLEVELLED_FROM: Level = "N3";
 
 const tokensWriting = (text: string, { text: whole, tokens }: CheckedSentence): LinkedToken[] => {
   const found: LinkedToken[] = [];
@@ -45,10 +46,14 @@ const isDifficult = (text: string, sentences: readonly CheckedSentence[], cap: L
 const stretchRoom = ({ themeWords }: StoryWords, sentences: readonly CheckedSentence[], cap: Level): number =>
   Math.min(STRETCH_WORDS, DIFFICULT_WORDS - themeWords.filter(({ text }) => isDifficult(text, sentences, cap)).length);
 
+const hardness = (level: Level): number => (level === null ? Infinity : compareLevels(level, "N5"));
+
+const mayStretch = (level: Level, cap: Level): boolean =>
+  level === null ? cap === null || compareLevels(cap, UNLEVELLED_FROM) >= 0 : cap !== null && compareLevels(level, cap) <= STRETCH_LEVELS;
+
 const stretchWords = (words: readonly LinkedWord[], cap: Level, room: number): Set<string> => {
-  if (cap === null) return new Set();
-  const near = words.flatMap(({ id, level }) => (level !== null && compareLevels(level, cap) <= STRETCH_LEVELS ? [{ id, level }] : []));
-  return new Set(near.sort((x, y) => compareLevels(x.level, y.level)).slice(0, room).map((word) => word.id));
+  const near = words.filter(({ level }) => mayStretch(level, cap));
+  return new Set(near.sort((x, y) => hardness(x.level) - hardness(y.level)).slice(0, room).map((word) => word.id));
 };
 
 export const checkWithinReach = (

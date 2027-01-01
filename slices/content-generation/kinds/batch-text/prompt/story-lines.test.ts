@@ -11,7 +11,7 @@ const asked = (worldId: string, placeId: string, shapeId: string, level: Level, 
   const place = world.places.find((p) => p.id === placeId)!;
   const shape = PARTS.shapes.find((s) => s.id === shapeId)!;
   const story: Story = { worldId, worldDescription: world.description, placeId, shapeId, themeWords: world.themeWords, names: [], ...extras };
-  return { story, place, shape, level };
+  return { story, place, shape, level, worldDrives: false };
 };
 const lines = (...args: Parameters<typeof asked>) => storyLines(asked(...args));
 const text = (...args: Parameters<typeof asked>) => lines(...args).join("\n");
@@ -88,6 +88,13 @@ describe("storyLines", () => {
     expect(text("everyday", "library", shape, "N3").includes("one clear explanation")).toBe(explained);
   });
 
+  it("makes the World cause the main event only when it drives the plot", () => {
+    const quiet = asked("talking-animal", "roof-at-night", "choice", "N5");
+    const driven = storyLines({ ...quiet, worldDrives: true });
+    const extra = driven.filter((line) => !storyLines(quiet).includes(line));
+    expect(extra).toEqual(["The main event must happen because of this World, and could not happen without it. You decide how."]);
+  });
+
   it("writes the lines for a talking animal at N5", () => {
     expect(lines("talking-animal", "roof-at-night", "secret-revealed", "N5", { mood: "funny" })).toMatchInlineSnapshot(`
       [
@@ -97,6 +104,7 @@ describe("storyLines", () => {
         "Give the reason in one clear explanation.",
         "Mood: funny.",
         "Two named characters. It all happens in one day, told in time order.",
+        "Build the story on one idea of your own. Something must change because of it, and the ending must pay it off.",
         "Every Grammar Point must serve the story: no sentence or question that is there only to use one.",
         "You may use these words, spelled exactly like this, even if they are above the level: しっぽ.",
         "Give the characters common names, such as ジョン, 田中, 山田 or 佐藤.",
@@ -114,6 +122,7 @@ describe("storyLines", () => {
         "Plot: One person understands something wrongly, and later learns what was really meant.",
         "Mood: funny.",
         "One to three named characters. Tell it in time order.",
+        "Build the story on one idea of your own. Something must change because of it, and the ending must pay it off.",
         "Every Grammar Point must serve the story: no sentence or question that is there only to use one.",
         "You may use these words, spelled exactly like this, even if they are above the level: 魔王, 勇者.",
         "Give the characters common names, such as ジョン, 田中, 山田 or 佐藤.",
@@ -133,6 +142,7 @@ describe("storyLines", () => {
         "Mood: tense.",
         "An important thing in it: a letter.",
         "One to three named characters. It may cover any span of time.",
+        "Build the story on one idea of your own. Something must change because of it, and the ending must pay it off.",
         "Every Grammar Point must serve the story: no sentence or question that is there only to use one.",
         "You may use these words, spelled exactly like this, even if they are above the level: 後宮, 皇帝, 毒.",
         "Give the characters common names, such as ジョン, 田中, 山田 or 佐藤.",

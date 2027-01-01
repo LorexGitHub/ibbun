@@ -1,16 +1,14 @@
-import { lengthRange, type TextPlan } from "../passage/plan.ts";
+import type { TextPlan } from "../passage/plan.ts";
 import type { BatchLevel } from "../passage/plan-numbers.ts";
 
-const CHARACTERS_PER_POINT = 45;
-const SHORTEST_TARGET = 150;
-const SHORTEST = 100;
-const LONGEST_N5 = 300;
+const SHORTEST_TARGET = 250;
+const LONGEST_TARGET = 350;
+const LIMITS = { min: 200, max: 500 };
+const UNLEVELLED_POINTS_TO_LONGEST = 800;
 
 export type BatchLength = TextPlan["length"] & { target: number };
 
-export const batchLength = (level: BatchLevel, progressTarget: number, points: number): BatchLength => {
-  const longest = level === "N5" ? LONGEST_N5 : Infinity;
-  const target = Math.min(Math.max(progressTarget, points * CHARACTERS_PER_POINT, SHORTEST_TARGET), longest);
-  const { min, max } = lengthRange(target);
-  return { target, min: Math.max(min, SHORTEST), max: Math.min(max, longest) };
+export const batchLength = (level: BatchLevel, progress: number): BatchLength => {
+  const share = Math.min(level === "unlevelled" ? progress / UNLEVELLED_POINTS_TO_LONGEST : progress, 1);
+  return { target: Math.round(SHORTEST_TARGET + (LONGEST_TARGET - SHORTEST_TARGET) * share), ...LIMITS };
 };

@@ -25,6 +25,16 @@ The picked parts are saved as `story` on the Batch Text record in core `progress
 
 The parts are data in `slices/content-generation/kinds/batch-text/prompt/parts/`, one file per fiction World.
 
+## Amendment, 2027-01-01 (#624)
+
+The first 8 stories were varied but not fun, and read too easy.
+
+- The writer builds each text on one idea of its own. Something changes because of it, and the ending pays it off.
+- In about half of the fiction texts the main event must happen because of the World. The writer decides how.
+- A text is 250 to 350 characters at every level and never over 500, so every text gets two extras.
+- A text brings back at most 2 earlier Grammar Points.
+- At most 8 difficult Words: the theme words, plus at most 6 others ([ADR 0023](0023-text-vocabulary-bounded-by-word-level.md)).
+
 ## Consequences
 
 - Until issue #612 connects the parts, Batch Texts are still written from ADR 0026's recipe.

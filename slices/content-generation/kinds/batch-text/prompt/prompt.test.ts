@@ -5,7 +5,7 @@ import { parseStrict } from "../../../parse.ts";
 import { buildFixPrompt, buildPrompt } from "./build.ts";
 import { MISTAKE_RULES } from "./mistakes.ts";
 import { PARTS } from "./parts/index.ts";
-import { pickGenre, retell } from "./pick.ts";
+import { drivesPlot, pickGenre, retell } from "./pick.ts";
 import { PointPool, PointPools, POINTS, type Point } from "./points.ts";
 import { seededRng } from "./rng.ts";
 import { GENRES } from "./scenes.ts";
@@ -84,6 +84,18 @@ describe("retell", () => {
   });
 });
 
+describe("drivesPlot", () => {
+  const fiction = { ...story, worldId: "cosy" };
+
+  it.each([[0, true], [0.4999, true], [0.5, false], [0.9999, false]])("lets the World drive half of the fiction texts: %f", (value, driven) => {
+    expect(drivesPlot(fiction, () => value)).toBe(driven);
+  });
+
+  it("never lets everyday life drive a plot", () => {
+    expect(drivesPlot(story, () => 0)).toBe(false);
+  });
+});
+
 describe("pickGenre", () => {
   const all = GENRES.map((g) => g.id);
   const rotate = (n: number, turns: number, allowed: (turn: number) => readonly string[] = () => all) => {
@@ -118,7 +130,7 @@ describe("buildPrompt", () => {
     points,
     earlier: ["〜か (question marker)"],
     genre: GENRES[0]!,
-    parts: { story, place: library, shape: choice },
+    parts: { story, place: library, shape: choice, worldDrives: false },
     level: "N5" as const,
     length: { target: 180, min: 100, max: 270 },
     rng: seededRng(seed),
@@ -157,12 +169,23 @@ describe("buildPrompt", () => {
 
   it("tells the picked story and no fixed plot", () => {
     const { prompt } = buildPrompt(input("seed"));
-    for (const line of storyLines({ story, place: library, shape: choice, level: "N5" })) expect(prompt).toContain(line);
+    for (const line of storyLines({ story, place: library, shape: choice, level: "N5", worldDrives: false })) expect(prompt).toContain(line);
     expect(prompt).not.toMatch(/wants something|afternoon or evening|Japanese names/);
   });
 
   it("asks for no fixed number of characters or time of day in any Genre", () => {
     for (const { instruction } of GENRES) expect(instruction).not.toMatch(/two|afternoon|evening|day\b/);
+  });
+
+  it.each(["N5", "N3", "N1", "unlevelled"] as const)("asks for the vocabulary of %s, and allows a few harder words", (level) => {
+    const { prompt } = buildPrompt({ ...input("seed"), level });
+    expect(prompt).toContain(level === "unlevelled" ? "vocabulary of an advanced learner" : `vocabulary a learner at JLPT ${level} is expected to know`);
+    expect(prompt).toContain("not only the easiest words");
+    expect(prompt).toContain("A few words may be");
+  });
+
+  it.each([["N5", false], ["N4", false], ["N3", true], ["N2", true], ["N1", true], ["unlevelled", true]] as const)("asks %s for the usual kanji throughout: %s", (level, asked) => {
+    expect(buildPrompt({ ...input("seed"), level }).prompt.includes("verbs, adjectives and adverbs too")).toBe(asked);
   });
 
   it("leaves out the earlier-items block when there are none", () => {

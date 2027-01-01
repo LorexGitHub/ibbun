@@ -10,13 +10,12 @@ const WORLD_MEMORY = 5;
 const PLACE_MEMORY = 10;
 const SHAPE_MEMORY = 2;
 const NAME_MEMORY = 3;
-const TWO_EXTRAS = 250;
-const THREE_EXTRAS = 450;
+const EXTRAS = 2;
 
 type Story = NonNullable<BatchText["story"]>;
 type Needs = { situationTags: readonly SituationTag[] };
 
-const isFiction = (worldId: string) => worldId !== EVERYDAY;
+export const isFiction = (worldId: string) => worldId !== EVERYDAY;
 
 const rested = <T extends { id: string }>(items: readonly T[], used: readonly string[], memory: number): readonly T[] => {
   const recent = used.slice(-memory);
@@ -45,10 +44,9 @@ const pickPlace = (places: readonly Place[], points: readonly Needs[], used: rea
   return pickOne(scored.filter((s) => s.missed === fewest), rng).place;
 };
 
-const pickExtras = (extras: Extras, shape: PlotShape, target: number, rng: Rng) => {
+const pickExtras = (extras: Extras, shape: PlotShape, rng: Rng) => {
   const from = { mood: extras.moods, object: extras.objects, ending: extras.endings.filter((e) => shape.endings.includes(e.id)) };
-  const count = target >= THREE_EXTRAS ? 3 : target >= TWO_EXTRAS ? 2 : 1;
-  const keys = shuffled(["mood", "object", "ending"] as const, rng).slice(0, count);
+  const keys = shuffled(["mood", "object", "ending"] as const, rng).slice(0, EXTRAS);
   return Object.fromEntries(keys.map((key) => [key, pickOne(from[key], rng).description]));
 };
 
@@ -63,7 +61,6 @@ const pickNames = (names: readonly Name[], world: World, level: BatchLevel, hist
 export type PartsRequest = {
   points: readonly Needs[];
   level: BatchLevel;
-  target: number;
   history: readonly (Story | undefined)[];
   rng: Rng;
   parts: Parts;
@@ -71,7 +68,7 @@ export type PartsRequest = {
 
 export type PartsPick = { story: Story; world: World; place: Place; shape: PlotShape };
 
-export const pickParts = ({ points, level, target, history, rng, parts }: PartsRequest): PartsPick => {
+export const pickParts = ({ points, level, history, rng, parts }: PartsRequest): PartsPick => {
   const told = history.filter((story) => story !== undefined);
   const world = pickWorld(parts.worlds, level === "unlevelled" ? "N1" : level, wantsFiction(history, rng), told.map((s) => s.worldId), rng);
   const place = pickPlace(world.places, points, told.map((s) => s.placeId), rng);
@@ -81,7 +78,7 @@ export const pickParts = ({ points, level, target, history, rng, parts }: PartsR
     worldDescription: world.description,
     placeId: place.id,
     shapeId: shape.id,
-    ...pickExtras(parts.extras, shape, target, rng),
+    ...pickExtras(parts.extras, shape, rng),
     themeWords: world.themeWords,
     names: pickNames(parts.names, world, level, history, rng),
   };
