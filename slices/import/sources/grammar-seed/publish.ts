@@ -4,7 +4,7 @@ import { hanabiraReview, type Review, type ReviewedExample } from "./review.ts";
 import { hanabiraRules, type Rules } from "./rules.ts";
 
 export type PublishDeps = { authoring: Authoring; transact: <T>(work: (authoring: Authoring) => Promise<T>) => Promise<T> };
-export type Published = { points: number; examples: number; retired: number; rules: number; unmatched: string[] };
+export type Published = { points: number; examples: number; corrected: number; retired: number; rules: number; unmatched: string[] };
 
 const decider = { kind: "derived", process: "hanabira-review", version: "1" } as const;
 
@@ -21,34 +21,56 @@ const approve = async (auth: Authoring, recordTable: RecordTable, record: { id: 
 
 const hasExample = async (auth: Authoring, studyItemId: string) => (await auth.rows("example", { studyItemId, approval: "approved", retired: false })).length > 0;
 
-const addExample = async (auth: Authoring, studyItemId: string, sentence: { id: string; provenanceId: string }, { spanStart, blank, reading }: ReviewedExample) => {
+const addExample = async (auth: Authoring, studyItemId: string, sentence: { id: string; provenanceId: string }, reviewed: ReviewedExample) => {
   const [point] = await auth.rows("grammarPoint", { studyItemId });
   const id = randomUUID();
   const answerId = randomUUID();
   const life = { approval: "draft", retired: false, provenanceId: sentence.provenanceId } as const;
   await auth.insert("example", [
-    { id, sentenceId: sentence.id, studyItemId, spanStart, spanEnd: spanStart + blank.length, targetSenseId: null, hint: point!.meaning, comprehensionQuestion: null, ...life },
+    { id, sentenceId: sentence.id, studyItemId, ...spanOf(reviewed), targetSenseId: null, hint: point!.meaning, comprehensionQuestion: null, ...life },
   ]);
-  await auth.insert("exampleAnswer", [{ id: answerId, exampleId: id, kind: "accepted", written: blank, reading, message: null, ...life }]);
+  await auth.insert("exampleAnswer", [{ id: answerId, exampleId: id, kind: "accepted", written: reviewed.blank, reading: reviewed.reading, message: null, ...life }]);
   await approve(auth, "exampleAnswer", { id: answerId, approval: life.approval }, 1);
   await approve(auth, "example", { id, approval: life.approval }, 1);
 };
 
+const spanOf = ({ spanStart, blank }: ReviewedExample) => ({ spanStart, spanEnd: spanStart + blank.length });
+
 type Link = Awaited<ReturnType<typeof linksOf>>[number];
 const linksOf = (auth: Authoring, grammarPointId: string) => auth.rows("sentenceDemonstratesGrammar", { grammarPointId, retired: false });
 
-const publishSentence = async (auth: Authoring, provenanceId: string, link: Link, examples: Map<string, ReviewedExample>): Promise<boolean> => {
+const decidedBySupervisor = async (auth: Authoring, recordIds: string[]) => {
+  const decisions = await Promise.all(recordIds.map((id) => auth.decisions(id)));
+  return decisions.flat().some(({ decider: { kind } }) => kind === "supervisor");
+};
+
+const correctExample = async (auth: Authoring, link: Link, text: string, reviewed: ReviewedExample): Promise<boolean> => {
+  const [example] = await auth.rows("example", { sentenceId: link.sentenceId, studyItemId: link.grammarPointId, provenanceId: link.provenanceId, approval: "approved", retired: false });
+  if (!example) return false;
+  const written = text.slice(example.spanStart, example.spanEnd);
+  const [answer] = await auth.rows("exampleAnswer", { exampleId: example.id, kind: "accepted", written, retired: false });
+  if (!answer || (example.spanStart === reviewed.spanStart && written === reviewed.blank && answer.reading === reviewed.reading)) return false;
+  const ids = [example.id, answer.id, link.id, link.sentenceId];
+  const versions = await auth.versions(ids);
+  if (await decidedBySupervisor(auth, ids)) return false;
+  await auth.update("example", { id: example.id }, spanOf(reviewed), versions.get(example.id)!);
+  await auth.update("exampleAnswer", { id: answer.id }, { written: reviewed.blank, reading: reviewed.reading }, versions.get(answer.id)!);
+  await auth.update("sentenceDemonstratesGrammar", { id: link.id }, spanOf(reviewed), versions.get(link.id)!);
+  return true;
+};
+
+const publishSentence = async (auth: Authoring, provenanceId: string, link: Link, examples: Map<string, ReviewedExample>): Promise<"added" | "corrected" | "kept"> => {
   const versions = await auth.versions([link.id, link.sentenceId]);
   const linkVersion = versions.get(link.id)!;
   const [sentence] = await auth.rows("sentence", { id: link.sentenceId, provenanceId, retired: false });
   const reviewed = sentence && examples.get(sentence.text);
-  if (!reviewed || (await refused(auth, sentence.id)) || (await refused(auth, link.id))) return false;
-  if ((await auth.rows("example", { sentenceId: sentence.id, studyItemId: link.grammarPointId })).length) return false;
+  if (!reviewed || (await refused(auth, sentence.id)) || (await refused(auth, link.id))) return "kept";
+  if ((await auth.rows("example", { sentenceId: sentence.id, studyItemId: link.grammarPointId })).length) return (await correctExample(auth, link, sentence.text, reviewed)) ? "corrected" : "kept";
   await approve(auth, "sentence", sentence, versions.get(sentence.id)!);
-  await auth.update("sentenceDemonstratesGrammar", { id: link.id }, { spanStart: reviewed.spanStart, spanEnd: reviewed.spanStart + reviewed.blank.length }, linkVersion);
+  await auth.update("sentenceDemonstratesGrammar", { id: link.id }, spanOf(reviewed), linkVersion);
   await approve(auth, "sentenceDemonstratesGrammar", link, linkVersion + 1);
   await addExample(auth, link.grammarPointId, sentence, reviewed);
-  return true;
+  return "added";
 };
 
 const approvePoint = async (auth: Authoring, item: { id: string; approval: string }, itemVersion: number) => {
@@ -59,14 +81,16 @@ const approvePoint = async (auth: Authoring, item: { id: string; approval: strin
   await approve(auth, "studyItem", item, itemVersion);
 };
 
-const publishPoint = async (auth: Authoring, id: string, examples: Map<string, ReviewedExample>): Promise<number> => {
+const NOTHING = { added: 0, corrected: 0 };
+
+const publishPoint = async (auth: Authoring, id: string, examples: Map<string, ReviewedExample>): Promise<{ added: number; corrected: number }> => {
   const itemVersion = await auth.version(id);
   const [item] = await auth.rows("studyItem", { id, retired: false });
-  if (!item || (await refused(auth, id))) return 0;
-  let added = 0;
-  for (const link of await linksOf(auth, id)) if (await publishSentence(auth, item.provenanceId, link, examples)) added++;
-  if (added) await approvePoint(auth, item, itemVersion);
-  return added;
+  if (!item || (await refused(auth, id))) return NOTHING;
+  const count = { added: 0, corrected: 0, kept: 0 };
+  for (const link of await linksOf(auth, id)) count[await publishSentence(auth, item.provenanceId, link, examples)]++;
+  if (count.added) await approvePoint(auth, item, itemVersion);
+  return count;
 };
 
 const retireRepeat = async (auth: Authoring, id: string, keptId: string): Promise<boolean> => {
@@ -102,11 +126,12 @@ const closeSuspensions = async (auth: Authoring) => {
 
 export const publishHanabira = async ({ authoring, transact }: PublishDeps, review: Review = hanabiraReview(), rules: Rules = hanabiraRules()): Promise<Published> => {
   const ids = new Map((await authoring.rows("sourceKey", { dataset: "hanabira" })).map((k) => [k.upstreamKey, k.recordId]));
-  const published: Published = { points: 0, examples: 0, retired: 0, rules: 0, unmatched: [] };
+  const published: Published = { points: 0, examples: 0, corrected: 0, retired: 0, rules: 0, unmatched: [] };
   for (const [key, examples] of review.examples) {
     const id = ids.get(key);
-    const added = id ? await transact((auth) => publishPoint(auth, id, examples)) : 0;
+    const { added, corrected } = id ? await transact((auth) => publishPoint(auth, id, examples)) : NOTHING;
     published.examples += added;
+    published.corrected += corrected;
     if (added) published.points++;
   }
   for (const [key, sameAs] of review.repeats) {

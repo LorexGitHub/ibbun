@@ -14,6 +14,8 @@ So:
 - **Hints, alternates and known wrong answers are optional.** The hint is the point's meaning. Accepted answers are the blank and its reading.
 - **Repeats are Retired.** hanabira lists many patterns twice, some at two levels. The list names the point that is kept, normally the one at the easier level. The other is Retired once the kept one has an Example.
 - **The supervisor's decisions stand.** Publishing overrides the reviewer agent, never the supervisor, and each approval is recorded as derived from `hanabira-review`.
+- **The blank holds what the card says.** The text after a blank never repeats the end of the Grammar Point's card, so `広【くないです】。` and not `広【くない】です。` (#642). The list keeps each point's title so that a test can check this. A repeat that is correct Japanese is named in the test with its reason.
+- **A changed blank corrects the published Example in place.** The Example keeps its id, so Reviews and schedules go on. An Example whose records the supervisor decided on is left as it is.
 - **The seed is pinned** to the hanabira commit that was reviewed, because the list names points by their place in its files.
 
 Generation stays for what hanabira cannot give: Tanos-only points, Batch Texts and Practice Texts, and top-ups.

@@ -45,13 +45,13 @@ const world = async () => {
   };
   const supervise = (recordTable: RecordTable, recordId: string, outcome: "approved" | "rejected") => decideNow(authoring, { recordTable, recordId, outcome, decider: { kind: "supervisor" } });
   const item = (key: string) => graph.studyItem.find((i) => i.id === idOf(key))!;
-  return { graph, authoring, idOf, item, sentenceOf, supervise, publish: (rules: Rules = new Map()) => publishHanabira({ authoring, transact: (work) => work(authoring) }, review, rules) };
+  return { graph, authoring, idOf, item, sentenceOf, supervise, publish: (rules: Rules = new Map(), reviewed = review) => publishHanabira({ authoring, transact: (work) => work(authoring) }, reviewed, rules) };
 };
 
 describe("publishHanabira", () => {
   it("publishes a reviewed sentence as an Example with one accepted answer, credited to hanabira", async () => {
     const w = await world();
-    expect(await w.publish()).toEqual({ points: 1, examples: 2, retired: 1, rules: 0, unmatched: [] });
+    expect(await w.publish()).toEqual({ points: 1, examples: 2, corrected: 0, retired: 1, rules: 0, unmatched: [] });
     const { sentence, link } = w.sentenceOf(SUSHI);
     const example = w.graph.example.find((e) => e.sentenceId === sentence.id)!;
     expect(example).toMatchObject({ studyItemId: w.idOf("N5:0"), spanStart: 3, spanEnd: 5, hint: "the most", comprehensionQuestion: null, targetSenseId: null, approval: "approved", provenanceId: sentence.provenanceId });
@@ -87,17 +87,17 @@ describe("publishHanabira", () => {
   it("retires a repeat once the point it repeats has an Example, and not before", async () => {
     const w = await world();
     await w.supervise("studyItem", w.idOf("N5:0"), "rejected");
-    expect(await w.publish()).toEqual({ points: 0, examples: 0, retired: 0, rules: 0, unmatched: [] });
+    expect(await w.publish()).toEqual({ points: 0, examples: 0, corrected: 0, retired: 0, rules: 0, unmatched: [] });
     expect(w.item("N5:1").retired).toBe(false);
     await w.supervise("studyItem", w.idOf("N5:0"), "approved");
-    expect(await w.publish()).toEqual({ points: 1, examples: 2, retired: 1, rules: 0, unmatched: [] });
+    expect(await w.publish()).toEqual({ points: 1, examples: 2, corrected: 0, retired: 1, rules: 0, unmatched: [] });
     expect(w.item("N5:1").retired).toBe(true);
   });
 
   it("retires a repeat when the kept point has a single Example", async () => {
     const w = await world();
     await w.supervise("sentence", w.sentenceOf(RIVER).sentence.id, "rejected");
-    expect(await w.publish()).toEqual({ points: 1, examples: 1, retired: 1, rules: 0, unmatched: [] });
+    expect(await w.publish()).toEqual({ points: 1, examples: 1, corrected: 0, retired: 1, rules: 0, unmatched: [] });
   });
 
   it("overrides the reviewer agent but never the supervisor", async () => {
@@ -106,7 +106,7 @@ describe("publishHanabira", () => {
     await decideNow(w.authoring, { recordTable: "sentenceDemonstratesGrammar", recordId: w.sentenceOf(SUSHI).link.id, outcome: "rejected", decider: reviewer });
     await w.supervise("sentence", w.sentenceOf(RIVER).sentence.id, "rejected");
     await w.supervise("studyItem", w.idOf("N5:1"), "approved");
-    expect(await w.publish()).toEqual({ points: 1, examples: 1, retired: 0, rules: 0, unmatched: [] });
+    expect(await w.publish()).toEqual({ points: 1, examples: 1, corrected: 0, retired: 0, rules: 0, unmatched: [] });
     expect(w.sentenceOf(SUSHI).link.approval).toBe("approved");
     expect(w.sentenceOf(RIVER).sentence.approval).toBe("rejected");
     expect(w.item("N5:1")).toMatchObject({ approval: "approved", retired: false });
@@ -124,7 +124,7 @@ describe("publishHanabira", () => {
     await w.publish();
     await decideNow(w.authoring, { recordTable: "example", recordId: w.graph.example[0]!.id, outcome: "retired", decider: { kind: "supervisor" } });
     const before = structuredClone(w.graph);
-    expect(await w.publish()).toEqual({ points: 0, examples: 0, retired: 0, rules: 0, unmatched: [] });
+    expect(await w.publish()).toEqual({ points: 0, examples: 0, corrected: 0, retired: 0, rules: 0, unmatched: [] });
     expect(w.graph).toEqual(before);
   });
 
@@ -157,7 +157,68 @@ describe("publishHanabira", () => {
   it("skips a point that was retired", async () => {
     const w = await world();
     w.item("N5:0").retired = true;
-    expect(await w.publish()).toEqual({ points: 0, examples: 0, retired: 0, rules: 0, unmatched: [] });
+    expect(await w.publish()).toEqual({ points: 0, examples: 0, corrected: 0, retired: 0, rules: 0, unmatched: [] });
+  });
+});
+
+describe("publishHanabira after the review moved a blank", () => {
+  const moved = parseReview([{ key: "N5:0", title: "N5:0", examples: { "寿司が【一番好き】です。": "いちばんすき", "川が【一番】長いです。": "いちばん" } }]);
+  const published = async () => {
+    const w = await world();
+    await w.publish();
+    const { sentence, link } = w.sentenceOf(SUSHI);
+    const example = w.graph.example.find((e) => e.sentenceId === sentence.id)!;
+    const answers = () => w.graph.exampleAnswer.filter((a) => a.exampleId === example.id);
+    return { ...w, link: () => w.graph.sentenceDemonstratesGrammar.find((l) => l.id === link.id)!, example: () => w.graph.example.find((e) => e.id === example.id)!, answers, correct: () => w.publish(new Map(), moved) };
+  };
+
+  it("moves the gap, the link and the accepted answer of the same Example, so its Reviews go on", async () => {
+    const w = await published();
+    const [example, answers, link] = structuredClone([w.example(), w.answers(), w.link()] as const);
+    expect(await w.correct()).toEqual({ points: 0, examples: 0, corrected: 1, retired: 0, rules: 0, unmatched: [] });
+    expect(w.example()).toEqual({ ...example, spanStart: 3, spanEnd: 7 });
+    expect(w.answers()).toEqual([{ ...answers[0], written: "一番好き", reading: "いちばんすき" }]);
+    expect(w.link()).toEqual({ ...link, spanStart: 3, spanEnd: 7 });
+    expect(w.graph.example).toHaveLength(2);
+  });
+
+  it("changes nothing the second time", async () => {
+    const w = await published();
+    await w.correct();
+    const before = structuredClone(w.graph);
+    expect(await w.correct()).toMatchObject({ corrected: 0 });
+    expect(w.graph).toEqual(before);
+  });
+
+  it("corrects an answer whose reading alone changed", async () => {
+    const w = await published();
+    const reread = parseReview([{ key: "N5:0", title: "N5:0", examples: { "寿司が【一番】好きです。": "いっちばん" } }]);
+    expect(await w.publish(new Map(), reread)).toMatchObject({ corrected: 1 });
+    expect(w.answers()).toMatchObject([{ written: "一番", reading: "いっちばん" }]);
+  });
+
+  it("keeps the other answers of the Example", async () => {
+    const w = await published();
+    const alternate = { ...w.answers()[0]!, id: randomUUID(), kind: "alternate" as const, written: "最も", reading: "もっとも" };
+    const accepted = { ...w.answers()[0]!, id: randomUUID(), written: "いちばーん", reading: "いちばーん" };
+    w.graph.exampleAnswer.push(alternate, accepted);
+    await w.correct();
+    expect(w.answers().slice(1)).toEqual([alternate, accepted]);
+  });
+
+  it.each(["example", "exampleAnswer", "sentenceDemonstratesGrammar", "sentence"] as const)("leaves an Example alone once the supervisor approved its %s", async (table) => {
+    const w = await published();
+    const ids = { example: w.example().id, exampleAnswer: w.answers()[0]!.id, sentenceDemonstratesGrammar: w.link().id, sentence: w.example().sentenceId };
+    await w.supervise(table, ids[table], "approved");
+    expect(await w.correct()).toMatchObject({ corrected: 0 });
+    expect(w.example()).toMatchObject({ spanStart: 3, spanEnd: 5 });
+  });
+
+  it("leaves a Retired Example as it was", async () => {
+    const w = await published();
+    await decideNow(w.authoring, { recordTable: "example", recordId: w.example().id, outcome: "retired", decider: { kind: "reviewer", model: "m", rubricVersion: "1" } });
+    expect(await w.correct()).toMatchObject({ corrected: 0 });
+    expect(w.example().spanEnd).toBe(5);
   });
 });
 
