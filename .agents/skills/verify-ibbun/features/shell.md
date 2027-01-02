@@ -6,7 +6,7 @@ The shell is the web app every slice mounts into: the slice routes, a home scree
 
 - `shell-home` renders Today at `/` for a logged-in Learner: `Layout` with the slices' `home` widgets, and their `home-beside` widgets handed to them through the kit's `HomeContext`. While the session check runs no frame is painted.
 - `shell-fallback` sends any unknown address to `/`.
-- `shell-frame`: every screen stands in the kit's `Layout`: a bar with the title or the session's name and count, and the screen. No credit stands under it. No browser scrollbar shows anywhere.
+- `shell-frame`: every screen stands in the kit's `Layout`: a bar with the title or the session's name and count, and the screen. No credit stands under it. No browser scrollbar shows anywhere. A table screen that scrolls fades out softly under the bar, over the height of its own top padding, so at the top nothing is faded (issue #662).
 - `shell-top` is the quiet top line: the logo (文 on a tilted card with a green edge, the same drawing as the favicon) alone on the left, a link named "ibbun" to `/`; the wide **Where to?** field (⌘K or Ctrl K) and the account button on the right. Logged out, the account button is a **Log in** pill.
 - `shell-account-menu` opens from the initial in the top line: the email, Settings, the Supervisor screens (Approval, Import) for a Supervisor only, and **Log out**, which shows a toast.
 - `shell-command-menu` opens on ⌘K, Ctrl K or `/` (not while typing). It lists every place the Learner can reach, grouped, and filters by label and blurb ("story" finds Learn).
