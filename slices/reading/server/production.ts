@@ -19,7 +19,7 @@ export const productionDeps = (env: Record<string, string | undefined>): Reading
   const url = env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
   const db = createDb(url);
-  const { sessions, learners } = createLearnerAuth({ db, mail: noMail, config: learnerConfigFromEnv(env) });
+  const { sessions, learners } = createLearnerAuth({ db, mail: noMail, config: learnerConfigFromEnv(env), studyData: [] });
   return {
     contentGraph: createContentGraph(db),
     progress: createProgress(db),

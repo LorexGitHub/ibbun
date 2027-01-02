@@ -22,11 +22,10 @@ describe("Progress, real", () => {
     at: "2026-11-01T00:00:00Z",
   });
 
-  it("refuses to update, delete or truncate the log", async () => {
+  it("refuses to update or truncate the log", async () => {
     await createProgress(pg.db).record(review());
     for (const statement of [
       sql`UPDATE progress.reviews SET passed = false`,
-      sql`DELETE FROM progress.reviews`,
       sql`TRUNCATE progress.reviews`,
     ]) {
       await expect(pg.db.execute(statement)).rejects.toThrow();

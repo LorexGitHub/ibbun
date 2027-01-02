@@ -87,7 +87,9 @@ Preferences are stored in `learner` and set on the `account` slice's preferences
 
 - **Deactivate** (Supervisor, from `/admin`): the account's sessions end and it can't log in. Its data stays. A Supervisor can reactivate it.
 - **Delete** (the Learner, from settings, after entering their password again): every Learner-owned row is hard-deleted: account, sessions, preferences, Reviews, Mastery projections, Batch Text and Practice Text records, Lookups, story state, Learning Path seed and Active Levels. Batch Text Reading Passages stay in the Content Graph as shared content, because they hold no personal data. Learner answer flags in Content Approval stay, with the author cleared.
-- Tables in other packages that hold Learner data reference `learner`'s Learner ID with `ON DELETE CASCADE`. Answer flags use `ON DELETE SET NULL`. A contract test in each package checks that deleting a Learner leaves none of their rows behind.
+- `learner`'s own tables go by `ON DELETE CASCADE`. Packages that hold study data (`progress` and `learning-path`) have no foreign key to the Learner. Each exports a `forget(learnerId)` instead, and the api shell hands them to `createLearnerAuth` as `studyData`. `progress` deletes in portions of 1,000 rows, because DSQL refuses a transaction that changes more than 3,000. A test fails when a `progress` table with a `learner_id` is not covered.
+- Study data goes first, then the account. If removing study data fails, the account stays and the Learner can try again. A mail that cannot be sent does not fail the deletion; the log says `mail-failed`.
+- Each guest login on the showcase also forgets up to 20 Learners who have study data but no account: purged guests, older deletions, and a story that finished after its Learner was gone. If that fails, the log says `clean-up-failed` and the guest still gets in.
 - There's no data export in v1.
 
 ## Email

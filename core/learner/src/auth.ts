@@ -17,11 +17,13 @@ import { hashPassword, verifyPassword } from "./password.ts";
 import { purgeGuests } from "./guests.ts";
 import { answerFailedLogin, GUEST, guardRequest, ipOf, oldEmailOfChange } from "./policy.ts";
 import { handlePreferences, PREFERENCES_PATH } from "./preferences-endpoint.ts";
+import { forgetDeletedLearners, forgetEverywhere, type StudyData } from "./study-data.ts";
 
 export type LearnerAuthOptions = {
   db: Db;
   mail: Mail;
   config: LearnerConfig;
+  studyData: StudyData[];
   log?: AuthLog;
   now?: () => Date;
 };
@@ -36,7 +38,7 @@ const DAY = 24 * 3600;
 const BREACHED = "This password appears in a known data breach. Choose a different one.";
 const id = (raw: string) => parseOrThrow(LearnerId, raw);
 
-type Deps = { db: Db; mail: Mail; config: LearnerConfig; log: AuthLog; now: () => Date; learners: Learners };
+type Deps = { db: Db; mail: Mail; config: LearnerConfig; studyData: StudyData[]; log: AuthLog; now: () => Date; learners: Learners };
 
 const storage = (db: Db) =>
   ({
@@ -49,7 +51,12 @@ const storage = (db: Db) =>
     verification: { modelName: "verifications", storeIdentifier: "hashed" },
   }) satisfies BetterAuthOptions;
 
-const accounts = ({ mail, config, log }: Deps) =>
+const cleanUpGuests = async ({ db, studyData, log, now }: Deps) => {
+  await purgeGuests(db, now());
+  await forgetDeletedLearners(db, studyData).catch(() => log({ type: "clean-up-failed" }));
+};
+
+const accounts = ({ mail, config, studyData, log }: Deps) =>
   ({
   user: {
     modelName: "learners",
@@ -60,9 +67,14 @@ const accounts = ({ mail, config, log }: Deps) =>
     changeEmail: { enabled: true },
     deleteUser: {
       enabled: true,
+      beforeDelete: (user) => forgetEverywhere(studyData, id(user.id)),
       afterDelete: async (user, request) => {
-        await mail.send({ to: user.email, template: "account-deleted", data: {} });
-        log({ type: "deleted", learnerId: id(user.id), ip: ipOf({ request }) });
+        const learnerId = id(user.id);
+        log({ type: "deleted", learnerId, ip: ipOf({ request }) });
+        // why: the account is already gone, and a mail error can name the address
+        await mail
+          .send({ to: user.email, template: "account-deleted", data: {} })
+          .catch(() => log({ type: "mail-failed", learnerId, template: "account-deleted" }));
       },
     },
   },
@@ -108,9 +120,9 @@ const rowHooks = ({ mail, log, learners }: Deps): BetterAuthOptions["databaseHoo
   },
 });
 
-export const createLearnerAuth = ({ db, mail, config, log = consoleAuthLog, now = () => new Date() }: LearnerAuthOptions): LearnerAuth => {
+export const createLearnerAuth = ({ db, mail, config, studyData, log = consoleAuthLog, now = () => new Date() }: LearnerAuthOptions): LearnerAuth => {
   const learners = createLearners(db, log);
-  const deps: Deps = { db, mail, config, log, now, learners };
+  const deps: Deps = { db, mail, config, studyData, log, now, learners };
 
   const auth = betterAuth({
     appName: "ibbun",
@@ -125,7 +137,7 @@ export const createLearnerAuth = ({ db, mail, config, log = consoleAuthLog, now 
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === GUEST && !(config.showcase && config.signupOpen)) throw new APIError("NOT_FOUND", { message: "guest login is off" });
         const changed = await guardRequest(ctx, { db, now });
-        if (ctx.path === GUEST) await purgeGuests(db, now());
+        if (ctx.path === GUEST) await cleanUpGuests(deps);
         return changed;
       }),
     },

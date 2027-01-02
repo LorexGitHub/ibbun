@@ -220,9 +220,15 @@ importers:
       '@ibbun/learner':
         specifier: workspace:*
         version: link:../../core/learner
+      '@ibbun/learning-path':
+        specifier: workspace:*
+        version: link:../../core/learning-path
       '@ibbun/mail':
         specifier: workspace:*
         version: link:../../platform/mail
+      '@ibbun/progress':
+        specifier: workspace:*
+        version: link:../../core/progress
       '@ibbun/shared':
         specifier: workspace:*
         version: link:../../platform/shared

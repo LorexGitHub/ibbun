@@ -49,6 +49,7 @@ const sessions = once(
       db,
       mail: createMail(mailConfigFromEnv(env)),
       config: learnerConfigFromEnv(env),
+      studyData: [],
     }).sessions,
 );
 

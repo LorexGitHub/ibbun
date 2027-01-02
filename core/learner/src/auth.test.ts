@@ -2,10 +2,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeMail, type FakeMail } from "@ibbun/mail";
+import { LearnerId } from "@ibbun/shared";
 import * as t from "../db/learner-tables.ts";
 import { createLearnerAuth, type LearnerAuth } from "./auth.ts";
 import { createLearnerClient, type LearnerClient } from "./learner-client.ts";
 import type { AuthEvent } from "./events.ts";
+import type { StudyData } from "./study-data.ts";
+import { parseOrThrow } from "./parse.ts";
 import { useLearnerDb } from "./db.testing.ts";
 
 const APP = "http://localhost:5173";
@@ -33,14 +36,17 @@ afterEach(() => vi.unstubAllGlobals());
 
 type World = { auth: LearnerAuth; mail: FakeMail; events: AuthEvent[]; clock: { now: Date } };
 
-const world = (overrides: { signupOpen?: boolean; showcase?: boolean } = {}): World => {
-  const mail = createFakeMail();
+type Overrides = { signupOpen?: boolean; showcase?: boolean; studyData?: StudyData[]; mail?: FakeMail };
+
+const world = (overrides: Overrides = {}): World => {
+  const mail = overrides.mail ?? createFakeMail();
   const events: AuthEvent[] = [];
   const clock = { now: new Date() };
   const auth = createLearnerAuth({
     db: pg.db,
     mail,
     config: { secret: "s".repeat(32), appUrl: APP, signupOpen: overrides.signupOpen ?? true, showcase: overrides.showcase ?? false },
+    studyData: overrides.studyData ?? [],
     log: (e) => void events.push(e),
     now: () => clock.now,
   });
@@ -67,6 +73,11 @@ const browser = (auth: LearnerAuth, ip = `10.${rand()}.${rand()}.${rand()}`): Br
   };
   return { client: createLearnerClient({ baseUrl: `${APP}/api/auth`, fetch: fetchVia }), fetch: fetchVia, cookies };
 };
+const studied = (...ids: LearnerId[]): StudyData & { left: Set<LearnerId> } => {
+  const left = new Set(ids);
+  return { left, learnerIds: async () => [...left], forget: async (id) => void left.delete(id) };
+};
+const someId = () => parseOrThrow(LearnerId, randomUUID());
 const rand = () => Math.floor(Math.random() * 250) + 1;
 
 const newEmail = () => `${randomUUID()}@ibbun.test`;
@@ -524,6 +535,46 @@ describe("deleting the account", () => {
     expect(w.mail.last(email)).toEqual({ to: email, template: "account-deleted", data: {} });
     expect(w.events).toContainEqual({ type: "deleted", learnerId: id, ip: expect.any(String) });
   });
+
+  it("forgets the Learner's study data everywhere, and nobody else's", async () => {
+    const other = someId();
+    const [progress, path] = [studied(other), studied(other)];
+    const w = world({ studyData: [progress, path] });
+    const email = newEmail();
+    const b = await verifiedLearner(w, email);
+    const id = (await w.auth.learners.findByEmail(email))!.id;
+    progress.left.add(id);
+    path.left.add(id);
+    expect((await b.client.deleteAccount(GOOD)).ok).toBe(true);
+    expect([...progress.left, ...path.left]).toEqual([other, other]);
+  });
+
+  it("keeps the account when its study data could not be removed, so the Learner can try again", async () => {
+    const data = studied();
+    const forget = vi.spyOn(data, "forget").mockRejectedValueOnce(new Error("database away"));
+    const w = world({ studyData: [data] });
+    const email = newEmail();
+    const b = await verifiedLearner(w, email);
+    expect((await b.client.deleteAccount(GOOD)).ok).toBe(false);
+    expect(await w.auth.learners.findByEmail(email)).not.toBeNull();
+    expect((await b.client.deleteAccount(GOOD)).ok).toBe(true);
+    expect(await w.auth.learners.findByEmail(email)).toBeNull();
+    expect(forget).toHaveBeenCalledTimes(2);
+  });
+
+  it("succeeds when the mail cannot be sent, and logs that without the address", async () => {
+    const mail = createFakeMail();
+    const w = world({ mail });
+    const email = newEmail();
+    const b = await verifiedLearner(w, email);
+    const id = (await w.auth.learners.findByEmail(email))!.id;
+    vi.spyOn(mail, "send").mockRejectedValue(new Error(`not verified: ${email}`));
+    expect((await b.client.deleteAccount(GOOD)).ok).toBe(true);
+    expect(await w.auth.learners.findByEmail(email)).toBeNull();
+    expect(w.events).toContainEqual({ type: "mail-failed", learnerId: id, template: "account-deleted" });
+    expect(w.events).toContainEqual({ type: "deleted", learnerId: id, ip: expect.any(String) });
+    expect(JSON.stringify(w.events)).not.toContain(email);
+  });
 });
 
 describe("the client", () => {
@@ -685,6 +736,43 @@ describe("guest login (showcase)", () => {
     hours(w, 72);
     await browser(w.auth).client.tryAsGuest();
     expect(await w.auth.learners.findByEmail(real)).not.toBeNull();
+  });
+
+  it("forgets study data without a Learner on a guest login, and keeps everyone else's", async () => {
+    const email = newEmail();
+    await verifiedLearner(world(), email);
+    const real = (await world().auth.learners.findByEmail(email))!.id;
+    const data = studied(someId(), real, someId());
+    await browser(world({ showcase: true, studyData: [data] }).auth).client.tryAsGuest();
+    expect([...data.left]).toEqual([real]);
+  });
+
+  it("forgets the study data of a guest it purges", async () => {
+    const data = studied();
+    const w = world({ showcase: true, studyData: [data] });
+    const old = browser(w.auth);
+    await old.client.tryAsGuest();
+    const session = (await old.client.session()) as { ok: true; data: { learnerId: string } };
+    data.left.add(parseOrThrow(LearnerId, session.data.learnerId));
+    hours(w, 25);
+    await browser(w.auth).client.tryAsGuest();
+    expect([...data.left]).toEqual([]);
+  });
+
+  it("forgets at most 20 Learners per guest login, so a long backlog does not hold up the visitor", async () => {
+    const data = studied(...Array.from({ length: 25 }, someId));
+    const w = world({ showcase: true, studyData: [data] });
+    await browser(w.auth).client.tryAsGuest();
+    expect(data.left.size).toBe(5);
+    await browser(w.auth).client.tryAsGuest();
+    expect(data.left.size).toBe(0);
+  });
+
+  it("lets the guest in when the clean-up fails, and logs it", async () => {
+    const data: StudyData = { learnerIds: () => Promise.reject(new Error("database away")), forget: async () => undefined };
+    const w = world({ showcase: true, studyData: [data] });
+    expect((await browser(w.auth).client.tryAsGuest()).ok).toBe(true);
+    expect(w.events).toContainEqual({ type: "clean-up-failed" });
   });
 
   it("limits guest creation to 10 an hour per IP", async () => {
