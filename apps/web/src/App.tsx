@@ -53,6 +53,11 @@ const LogIn = () => (
   </Link>
 );
 
+const Aside = ({ session, way, at, who }: { session: NavEntry | undefined; way: WayOut | null; at: string; who: Who }) => {
+  if (session) return <Leave way={way ?? TODAY} />;
+  return who.state === "out" && !atDoor(at, who) && <LogIn />;
+};
+
 const useLevels = (nav: NavEntry[], who: Who, pathname: string) =>
   useLevelFilter() !== undefined && who.state === "in" && takesLevel(nav, pathname) && !picksOwnLevel(pathname) && <LevelFilter />;
 
@@ -115,12 +120,11 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const levels = useLevels(nav, who, pathname);
   const Frame = pathname === "/" && who.state === "loading" && !showcase ? Unpainted : Layout;
   const title = titleOf({ session, resting, counts });
-  const aside = session ? <Leave way={way ?? TODAY} /> : who.state === "out" && !atDoor(pathname, who) && <LogIn />;
 
   return (
     <TrialContext.Provider value={trial}>
       <MotionConfig reducedMotion="user">
-        <Frame notice={<TrialNotice />} nav={barOf(title, levels)} aside={aside} dock={account && <TableRail nav={nav} counts={counts} at={pathname} foot={account} />} shut={shut}>
+        <Frame notice={<TrialNotice />} nav={barOf(title, levels)} aside={<Aside session={session} way={way} at={pathname} who={who} />} dock={account && <TableRail nav={nav} counts={counts} at={pathname} foot={account} />} shut={shut}>
           <HomeContext value={home}>
             <WayOutContext value={setWay}>
               <SlotContext value={slot}>

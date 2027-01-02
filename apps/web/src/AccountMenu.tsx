@@ -13,7 +13,7 @@ import {
 } from "@/vendor/ui/dropdown-menu";
 import { entriesAt } from "./places.ts";
 
-const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }) => {
+const Entries = ({ heading, entries }: { heading?: string; entries: Pick<NavEntry, "label" | "path">[] }) => {
   const navigate = useNavigate();
   if (entries.length === 0) return null;
   return (
@@ -31,7 +31,7 @@ const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }
   );
 };
 
-const ACCOUNT: NavEntry = { label: "Account", path: "/account", place: "account", blurb: "Email, password and where you are logged in." };
+const ACCOUNT = { label: "Account", path: "/account" };
 
 export const AccountMenu = ({ learner, nav, onSignOut }: { learner: CurrentLearner; nav: NavEntry[]; onSignOut: () => void }) => {
   const { active: trying } = useTrial();
