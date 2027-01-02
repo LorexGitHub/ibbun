@@ -1,0 +1,107 @@
+{
+  "id": "workplace-drama",
+  "level": "N2",
+  "description": "the working life of colleagues who depend on each other, disagree and find a way",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "上司",
+      "reading": "じょうし",
+      "meaning": "boss"
+    },
+    {
+      "text": "企画",
+      "reading": "きかく",
+      "meaning": "project"
+    },
+    {
+      "text": "締め切り",
+      "reading": "しめきり",
+      "meaning": "deadline"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "meeting-room",
+      "description": "a meeting room just before a presentation",
+      "tags": [
+        "introductions",
+        "questions",
+        "plans",
+        "rules",
+        "reasons",
+        "refusals"
+      ]
+    },
+    {
+      "id": "office-kitchenette",
+      "description": "the small office kitchen where people talk",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "belongings",
+        "comparisons",
+        "wishes",
+        "rules"
+      ]
+    },
+    {
+      "id": "open-plan-office",
+      "description": "a large office in the late afternoon",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "rules",
+        "refusals",
+        "plans",
+        "reasons"
+      ]
+    },
+    {
+      "id": "clients-reception",
+      "description": "the reception desk of a client",
+      "tags": [
+        "introductions",
+        "questions",
+        "rules",
+        "permission",
+        "plans",
+        "reasons"
+      ]
+    },
+    {
+      "id": "stuck-lift",
+      "description": "a lift that has stopped between two floors",
+      "tags": [
+        "places",
+        "questions",
+        "rules",
+        "wishes",
+        "reasons",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "new-branch-office",
+      "description": "an almost empty new office",
+      "tags": [
+        "places",
+        "plans",
+        "belongings",
+        "comparisons",
+        "questions",
+        "wishes"
+      ]
+    }
+  ]
+}

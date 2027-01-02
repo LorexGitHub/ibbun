@@ -1,0 +1,105 @@
+{
+  "id": "exorcists",
+  "level": "N2",
+  "description": "an old Japanese capital where experts in spirits calm troubled spirits with words and paper charms, without fighting",
+  "nameStyles": [
+    "japanese"
+  ],
+  "themeWords": [
+    {
+      "text": "陰陽師",
+      "reading": "おんみょうじ",
+      "meaning": "yin-yang diviner"
+    },
+    {
+      "text": "式神",
+      "reading": "しきがみ",
+      "meaning": "shikigami"
+    },
+    {
+      "text": "お札",
+      "reading": "おふだ",
+      "meaning": "amulet"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "capital-gate",
+      "description": "the great gate of the old capital",
+      "tags": [
+        "introductions",
+        "places",
+        "questions",
+        "rules",
+        "permission",
+        "reasons"
+      ]
+    },
+    {
+      "id": "charm-writing-room",
+      "description": "a room where paper charms are written",
+      "tags": [
+        "daily-actions",
+        "rules",
+        "questions",
+        "belongings",
+        "comparisons",
+        "reasons"
+      ]
+    },
+    {
+      "id": "star-watching-tower",
+      "description": "a tower for watching the stars",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "plans",
+        "reasons",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "nobles-garden",
+      "description": "a noble's garden with a strange sound",
+      "tags": [
+        "introductions",
+        "questions",
+        "places",
+        "permission",
+        "reasons",
+        "refusals"
+      ]
+    },
+    {
+      "id": "willow-bridge",
+      "description": "a bridge beside an old willow tree",
+      "tags": [
+        "places",
+        "questions",
+        "wishes",
+        "rules",
+        "refusals",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "apprentices-room",
+      "description": "a room where the apprentices study",
+      "tags": [
+        "daily-actions",
+        "rules",
+        "questions",
+        "comparisons",
+        "wishes",
+        "permission"
+      ]
+    }
+  ]
+}
