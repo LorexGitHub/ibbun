@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { patternOf } from "@ibbun/content-graph/pattern";
 import { matchRule, type RecordTable } from "@ibbun/content-graph/authoring";
 import { createFakeAuthoring, emptyGraph } from "@ibbun/content-graph/testing";
 import { publishHanabira } from "./publish.ts";
@@ -16,9 +17,9 @@ const RIVER = "川が一番長いです。";
 const UNREAD = "山が一番高いです。";
 
 const review = parseReview([
-  { key: "N5:0", examples: { "寿司が【一番】好きです。": "いちばん", "川が【一番】長いです。": "いちばん" } },
+  { key: "N5:0", title: "N5:0", examples: { "寿司が【一番】好きです。": "いちばん", "川が【一番】長いです。": "いちばん" } },
   { key: "N5:1", sameAs: "N5:0" },
-  { key: "N1:9", examples: { "ない【文】。": "ぶん" } },
+  { key: "N1:9", title: "N1:9", examples: { "ない【文】。": "ぶん" } },
   { key: "N1:8", sameAs: "N5:0" },
 ]);
 
@@ -164,9 +165,11 @@ describe("parseReview", () => {
   it.each([
     ["a key that is not a hanabira key", [{ key: "N6:1", sameAs: "N5:0" }]],
     ["a key that is there twice", [{ key: "N5:1", sameAs: "N5:0" }, { key: "N5:1", sameAs: "N5:2" }]],
-    ["a sentence with no blank", [{ key: "N5:1", examples: { "寿司。": "すし" } }]],
-    ["a sentence with two blanks", [{ key: "N5:1", examples: { "【寿司】が【好き】。": "すし" } }]],
-    ["a reading with Kanji", [{ key: "N5:1", examples: { "【寿司】。": "寿司" } }]],
+    ["a sentence with no blank", [{ key: "N5:1", title: "N5:1", examples: { "寿司。": "すし" } }]],
+    ["a sentence with two blanks", [{ key: "N5:1", title: "N5:1", examples: { "【寿司】が【好き】。": "すし" } }]],
+    ["a reading with Kanji", [{ key: "N5:1", title: "N5:1", examples: { "【寿司】。": "寿司" } }]],
+    ["a point with no title", [{ key: "N5:1", examples: { "【寿司】。": "すし" } }]],
+    ["an empty title", [{ key: "N5:1", title: " ", examples: { "【寿司】。": "すし" } }]],
     ["an unknown field", [{ key: "N5:1", sameAs: "N5:0", note: randomUUID() }]],
   ])("refuses %s", (_, value) => {
     expect(() => parseReview(value)).toThrow("the hanabira review");
@@ -174,7 +177,37 @@ describe("parseReview", () => {
 });
 
 describe("the committed hanabira review", () => {
-  const { examples, repeats } = hanabiraReview();
+  const { titles, examples, repeats } = hanabiraReview();
+  const marked = [...examples].flatMap(([key, texts]) =>
+    [...texts].map(([text, { spanStart, blank }]) => ({ key, before: text.slice(0, spanStart), blank, after: text.slice(spanStart + blank.length) })),
+  );
+
+  const repeatedEnd = (card: string, after: string) => {
+    const end = card.split("〜").at(-1)!;
+    return [...end].map((_, at) => end.slice(at)).find((ending) => after.startsWith(ending));
+  };
+
+  it.each([
+    ["くないです", "です。", "です"],
+    ["くないです", "。", undefined],
+    ["しか〜ない", "ない。", "ない"],
+    ["くらい〜は〜ない", "は解決しない。", undefined],
+  ])("finds what %s repeats before %s", (card, after, repeated) => expect(repeatedEnd(card, after)).toBe(repeated));
+
+  const CORRECT_REPEATS = new Map([
+    ["N4:6 この店にはビール【しか】ない。", "the card is しか〜ない, and this ない is its second half"],
+    ["N1:95 この問題を解決できるのは彼【をおいて他に】いない。", "the い belongs to いない, the second half of をおいて他に〜ない"],
+  ]);
+
+  it("never repeats the end of the card after the gap, except where that is correct Japanese", () => {
+    const repeated = marked.filter(({ key, after }) => repeatedEnd(patternOf(titles.get(key)!), after));
+    expect(repeated.map(({ key, before, blank, after }) => `${key} ${before}【${blank}】${after}`).sort()).toEqual([...CORRECT_REPEATS.keys()].sort());
+  });
+
+  it("gives い-Adjective くないです (N5:15) a gap its card fits", () => {
+    const filled = marked.filter(({ key, blank }) => key === "N5:15" && blank !== "くありません").map(({ before, after }) => before + patternOf(titles.get("N5:15")!) + after);
+    expect(filled).toEqual(["このピザは美味しくないです。", "この部屋は広くないです。", "彼の意見は面白くないです。"]);
+  });
 
   it("covers every JLPT level", () => {
     const levels = [...examples.keys()].map((key) => key.slice(0, 2));
