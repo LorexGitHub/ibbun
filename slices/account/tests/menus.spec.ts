@@ -42,22 +42,29 @@ for (const look of LOOKS) {
     await expect(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
     await page.waitForTimeout(400);
     expect(await faint(page, ".menu")).toEqual([]);
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Control+k");
-    await expect(page.getByRole("dialog", { name: "Where to?" })).toBeVisible();
-    await page.waitForTimeout(400);
-    expect(await faint(page, ".cmd")).toEqual([]);
   });
 }
 
 for (const viewport of [{ width: 360, height: 560 }, { width: 780, height: 340 }, { width: 1280, height: 800 }]) {
-  test(`the menu of places fits at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+  test(`the account stands at the end of the bar of places and opens its page at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/browse");
-    await expect(page.getByRole("heading", { level: 1, name: "Your cards" })).toBeVisible();
-    await page.keyboard.press("Control+k");
-    const menu = page.getByRole("dialog", { name: "Where to?" });
-    await expect(menu).toBeInViewport({ ratio: 1 });
-    expect((await menu.getByRole("combobox").locator("..").boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const places = page.getByRole("navigation", { name: "Main" });
+    const account = places.getByRole("button", { name: /^Account/ });
+    await expect(account).toBeInViewport({ ratio: 1 });
+    const [bar, button, last] = await Promise.all([places, account, places.getByRole("link").last()].map(async (part) => (await part.boundingBox())!));
+    expect(Math.min(button!.width, button!.height)).toBeGreaterThanOrEqual(44);
+    const phone = viewport.width < 861 && viewport.height > 500;
+    if (phone) expect(button!.x).toBeGreaterThanOrEqual(last!.x + last!.width);
+    else {
+      expect(bar!.x).toBe(0);
+      expect(button!.y).toBeGreaterThanOrEqual(last!.y + last!.height);
+      expect(viewport.height - button!.y - button!.height).toBeLessThan(40);
+    }
+    await account.click();
+    await expect(page.getByRole("menu")).toBeInViewport({ ratio: 1 });
+    await page.getByRole("menuitem", { name: "Account", exact: true }).click();
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
   });
 }

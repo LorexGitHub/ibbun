@@ -37,7 +37,7 @@ export type RailPlace = { href: string; ja: string; name: string; count?: number
 
 type RailLink = ElementType<ComponentProps<"a"> & { href: string }>;
 
-export const Rail = ({ places, link: To = "a" }: { places: readonly RailPlace[]; link?: RailLink }) => (
+export const Rail = ({ places, link: To = "a", foot }: { places: readonly RailPlace[]; link?: RailLink; foot?: ReactNode }) => (
   <nav className="rail" aria-label="Main">
     {places.map(({ href, ja, name, count = 0, current }) => (
       <To key={href} href={href} aria-label={count ? `${name}, ${count} waiting` : name} aria-current={current ? "page" : undefined}>
@@ -46,5 +46,6 @@ export const Rail = ({ places, link: To = "a" }: { places: readonly RailPlace[];
         {count > 0 && <b>{count}</b>}
       </To>
     ))}
+    {foot}
   </nav>
 );

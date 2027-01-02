@@ -7,13 +7,13 @@ export type Who = { state: "loading" } | { state: "out" } | { state: "in"; learn
 
 export const atDoor = (pathname: string, who: Who) => DOORS.includes(pathname) || (pathname === "/" && who.state === "out");
 
-export const PLACES: Record<Place, { heading: string; byLevel: boolean }> = {
-  home: { heading: "Today", byLevel: false },
-  study: { heading: "Study", byLevel: true },
-  practice: { heading: "Practice", byLevel: true },
-  library: { heading: "Library", byLevel: false },
-  account: { heading: "Account", byLevel: false },
-  supervisor: { heading: "Supervisor", byLevel: false },
+const PLACES: Record<Place, { byLevel: boolean }> = {
+  home: { byLevel: false },
+  study: { byLevel: true },
+  practice: { byLevel: true },
+  library: { byLevel: false },
+  account: { byLevel: false },
+  supervisor: { byLevel: false },
 };
 
 const ORDER = Object.keys(PLACES) as Place[];
@@ -28,9 +28,6 @@ export const visibleTo = (nav: NavEntry[], who: Who): NavEntry[] =>
     .sort(byPlace);
 
 export const entriesAt = (nav: NavEntry[], place: Place) => nav.filter((n) => n.place === place);
-
-export const groups = (nav: NavEntry[]) =>
-  ORDER.map((place) => ({ place, heading: PLACES[place].heading, entries: entriesAt(nav, place) })).filter((g) => g.entries.length > 0);
 
 const under = (path: string, pathname: string) => pathname === path || pathname.startsWith(`${path}/`);
 

@@ -1,11 +1,11 @@
 // why: these tests render React, which needs a DOM; @vitest-environment happy-dom
+import type { CurrentLearner } from "@ibbun/learner/client";
 import type { NavEntry } from "@ibbun/slice";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { TrialContext } from "@ibbun/ui";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountMenu } from "./AccountMenu.tsx";
-import { CommandMenu, CommandTrigger, matchScore, useCommandKey } from "./CommandMenu.tsx";
-import type { Who } from "./places.ts";
 
 afterEach(cleanup);
 
@@ -16,12 +16,16 @@ const nav: NavEntry[] = [
   { label: "Approval", path: "/admin/content-approval", place: "supervisor", blurb: "Check drafts." },
 ];
 
-const as = (role: "learner" | "supervisor"): Who => ({ state: "in", learner: { learnerId: "x", email: `${role}@x.test`, role } });
+const as = (role: "learner" | "supervisor"): CurrentLearner => ({ learnerId: "x", email: `${role}@x.test`, role });
+const LEARNER = as("learner");
 
-const openAccountMenu = (who: Who, entries: NavEntry[], onSignOut = () => {}) => {
+const Address = () => <output data-testid="address">{useLocation().pathname}</output>;
+
+const openAccountMenu = (learner: CurrentLearner, entries: NavEntry[], onSignOut = () => {}) => {
   render(
     <MemoryRouter>
-      <AccountMenu at="/" who={who} nav={entries} onSignOut={onSignOut} />
+      <AccountMenu learner={learner} nav={entries} onSignOut={onSignOut} />
+      <Address />
     </MemoryRouter>,
   );
   fireEvent.keyDown(screen.getByRole("button", { name: /Account/ }), { key: "Enter" });
@@ -29,22 +33,23 @@ const openAccountMenu = (who: Who, entries: NavEntry[], onSignOut = () => {}) =>
 };
 
 describe("the account menu", () => {
-  it("offers a visitor a way to log in", () => {
-    render(
-      <MemoryRouter>
-        <AccountMenu at="/sample" who={{ state: "out" }} nav={nav} onSignOut={() => {}} />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
+  it("leads to the account page first, then to the other account screens", () => {
+    openAccountMenu(as("learner"), nav.slice(0, 3));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Account", "Settings", "Log out"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Account" }));
+    expect(screen.getByTestId("address").textContent).toBe("/account");
   });
 
-  it("offers no way to the login screen on that screen", () => {
+  it("offers no account page in a trial, which has no account", () => {
     render(
-      <MemoryRouter>
-        <AccountMenu at="/login" who={{ state: "out" }} nav={nav} onSignOut={() => {}} />
-      </MemoryRouter>,
+      <TrialContext.Provider value={{ active: true, start: async () => {} }}>
+        <MemoryRouter>
+          <AccountMenu learner={LEARNER} nav={nav.slice(0, 3)} onSignOut={() => {}} />
+        </MemoryRouter>
+      </TrialContext.Provider>,
     );
-    expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Account: Trying ibbun" }), { key: "Enter" });
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Settings", "End trial"]);
   });
 
   it("lists the account screens and logs out, under the Learner's email", () => {
@@ -72,132 +77,5 @@ describe("the account menu", () => {
     openAccountMenu(as("supervisor"), nav);
     expect(screen.getByText("Supervisor")).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Approval" })).toBeTruthy();
-  });
-});
-
-const Keyed = ({ onOpen }: { onOpen?: () => void }) => {
-  useCommandKey(onOpen);
-  return <input aria-label="answer" />;
-};
-
-const Address = () => {
-  const { pathname, search } = useLocation();
-  return <output data-testid="address">{pathname + search}</output>;
-};
-
-const openCommandMenu = (who: Who, onOpenChange = (_open: boolean) => {}) =>
-  render(
-    <MemoryRouter>
-      <CommandMenu open onOpenChange={onOpenChange} nav={nav} who={who} onSignOut={() => {}} />
-      <Address />
-    </MemoryRouter>,
-  );
-const address = () => screen.getByTestId("address").textContent;
-const pick = async (name: RegExp) => act(async () => fireEvent.click(screen.getByRole("option", { name })));
-
-describe("the Where to? field", () => {
-  it("opens the command menu and names its key", () => {
-    const open = vi.fn();
-    render(<CommandTrigger onOpen={open} />);
-    const field = screen.getByRole("button", { name: /Where to\?/ });
-    expect(field.textContent).toContain("Ctrl K");
-    fireEvent.click(field);
-    expect(open).toHaveBeenCalledOnce();
-  });
-});
-
-describe("the command menu", () => {
-  it("opens the picked place and closes", async () => {
-    const close = vi.fn();
-    openCommandMenu(as("learner"), close);
-    expect(screen.queryByRole("radiogroup")).toBeNull();
-    await pick(/Reviews/);
-    expect(address()).toBe("/reviews");
-    expect(close).toHaveBeenCalledWith(false);
-  });
-
-  it("opens on Ctrl K anywhere and on / unless the Learner is typing", () => {
-    const open = vi.fn();
-    render(<Keyed onOpen={open} />);
-    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-    expect(open).toHaveBeenCalledTimes(1);
-    fireEvent.keyDown(window, { key: "/" });
-    expect(open).toHaveBeenCalledTimes(2);
-    fireEvent.keyDown(screen.getByLabelText("answer"), { key: "/" });
-    expect(open).toHaveBeenCalledTimes(2);
-    fireEvent.keyDown(window, { key: "k" });
-    expect(open).toHaveBeenCalledTimes(2);
-  });
-
-  it("leaves Ctrl K to the browser on a screen without the menu", () => {
-    const open = vi.fn();
-    const { rerender } = render(<Keyed onOpen={open} />);
-    rerender(<Keyed />);
-    expect(fireEvent.keyDown(window, { key: "k", ctrlKey: true })).toBe(true);
-    expect(open).not.toHaveBeenCalled();
-  });
-
-  it("opens on / from a focused button, which takes no typing", () => {
-    const open = vi.fn();
-    render(
-      <>
-        <Keyed onOpen={open} />
-        <button type="button">Next</button>
-      </>,
-    );
-    fireEvent.keyDown(screen.getByRole("button", { name: "Next" }), { key: "/" });
-    expect(open).toHaveBeenCalledTimes(1);
-  });
-
-  it("names the Command key on a Mac", () => {
-    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)");
-    render(<CommandTrigger onOpen={() => {}} />);
-    expect(screen.getByRole("button", { name: /Where to\?/ }).textContent).toContain("⌘K");
-    vi.restoreAllMocks();
-  });
-
-  it("shows an entry's glyph, or its label's first letter when it has none", () => {
-    render(
-      <MemoryRouter>
-        <CommandMenu open onOpenChange={() => {}} nav={[{ label: "Zebra", path: "/z", place: "library", blurb: "Z." }, { label: "Quiet", path: "/q", place: "library", blurb: "Q.", glyph: "静" }]} who={as("learner")} onSignOut={() => {}} />
-      </MemoryRouter>,
-    );
-    const glyphs = [...document.querySelectorAll(".cmd-glyph")].map((g) => g.textContent);
-    expect(glyphs).toContain("Z");
-    expect(glyphs).toContain("静");
-  });
-
-  it("groups every place, offers Log out to a Learner, and closes when one is picked", async () => {
-    const close = vi.fn();
-    render(
-      <MemoryRouter>
-        <CommandMenu open onOpenChange={close} nav={nav} who={as("learner")} onSignOut={() => {}} />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("dialog", { name: "Where to?" })).toBeTruthy();
-    expect(screen.getByText("Study")).toBeTruthy();
-    expect(screen.getByRole("option", { name: /Log out/ })).toBeTruthy();
-    await act(async () => fireEvent.click(screen.getByRole("option", { name: /Library/ })));
-    expect(close).toHaveBeenCalledWith(false);
-  });
-
-  it("offers a visitor Log in and Sign up instead", () => {
-    render(
-      <MemoryRouter>
-        <CommandMenu open onOpenChange={() => {}} nav={nav} who={{ state: "out" }} onSignOut={() => {}} />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("option", { name: "Log in" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Sign up" })).toBeTruthy();
-  });
-});
-
-describe("the command menu's matching", () => {
-  it("ranks a name match over a description match, and never matches scattered letters", () => {
-    expect(matchScore("Reading", "read", ["Short texts built from what you already know."])).toBe(1);
-    expect(matchScore("Library", "kanji", ["Look up any kanji, word or grammar point."])).toBe(0.5);
-    expect(matchScore("Today", "read", ["What's due, your streak and your way up."])).toBe(0);
-    expect(matchScore("Placement", "read", ["Mark what you already know at a JLPT level."])).toBe(0);
-    expect(matchScore("Today", "", [])).toBe(1);
   });
 });

@@ -38,7 +38,7 @@ test.describe("a visitor", () => {
   test("meets the sign-up form before the box of cards first", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator(".box-login")).toHaveAttribute("data-picture", /live|still/);
-    await expect(page.getByRole("button", { name: "Where to?" })).toHaveCount(0);
+    await expect(page.locator(".karuta-bar").getByRole("link", { name: "Log in" })).toHaveCount(0);
     await page.mouse.move(640, 120);
     await page.mouse.wheel(0, 2000);
     await expect(page.getByRole("heading", { name: "Read", exact: true })).toBeInViewport();
@@ -46,7 +46,9 @@ test.describe("a visitor", () => {
   });
 
   test("tries the whole app without one call to the server, and loses it on reload", async ({ page }) => {
+    const checked = page.waitForResponse("**/api/auth/get-session");
     await page.goto("/signup");
+    await checked;
     await page.waitForLoadState("networkidle");
     const calls: string[] = [];
     page.on("request", (request) => {
@@ -56,17 +58,13 @@ test.describe("a visitor", () => {
     const notice = page.getByRole("complementary", { name: "Trial" });
     await expect(notice).toContainText("Nothing is saved");
 
-    const goTo = async (door: string) => {
-      await page.keyboard.press("Control+k");
-      await page.getByRole("option", { name: door }).first().click();
-      await expect(notice).toBeVisible();
-    };
+    const place = (name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: new RegExp(`^${name}`) });
 
-    await goTo("Placement");
+    await place("Cards").click();
+    await page.getByRole("link", { name: "Placement", exact: true }).click();
     await expect(page.getByText("〜です").first()).toBeVisible();
-    await page.keyboard.press("Escape");
 
-    await goTo("Learn");
+    await place("Learn").click();
     await page.getByRole("button", { name: "Start", exact: true }).click();
     await page.getByRole("button", { name: "Turn it over" }).click();
     await expect(page.getByRole("button", { name: "Mark as Known" })).toBeVisible();
@@ -74,10 +72,16 @@ test.describe("a visitor", () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(notice).toBeVisible();
 
-    for (const [door, path] of [["Cards", "/browse"], ["Reading", "/reading"], ["Cram", "/cram"], ["Reviews", "/reviews"], ["Settings", "/settings"]] as const) {
-      await goTo(door);
-      await expect(page).toHaveURL(new RegExp(`${path}$`));
-    }
+    await place("Read").click();
+    await expect(page).toHaveURL(/\/reading$/);
+    await place("Cards").click();
+    await page.getByRole("link", { name: "Cram", exact: true }).click();
+    await expect(page).toHaveURL(/\/cram$/);
+    await page.getByRole("button", { name: /^Account/ }).click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Settings", "End trial"]);
+    await page.getByRole("menuitem", { name: "Settings" }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(notice).toBeVisible();
     await expect(page.getByRole("region", { name: "Account" })).toBeHidden();
     await page.getByLabel("Turn romaji into kana as I type").click();
     await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
@@ -97,12 +101,16 @@ test.describe("a visitor", () => {
   });
 });
 
-test("settings shows the Learner, their session and their preferences", async ({ page }) => {
+test("the account page shows the Learner and their devices", async ({ page }) => {
+  await page.goto("/account");
+  await expect(page.getByRole("region", { name: "Account" }).getByText("learner@ibbun.test")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Devices" }).getByText("(this device)")).toBeVisible();
+});
+
+test("settings shows the Learner's preferences and keeps them", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-  await expect(page.getByText("learner@ibbun.test")).toBeVisible();
-  await expect(page.getByRole("complementary", { name: "Devices" }).getByText("(this device)")).toBeVisible();
-  for (const name of ["Look", "Study", "Account"]) await expect(page.getByRole("region", { name })).toBeVisible();
+  for (const name of ["Look", "Study"]) await expect(page.getByRole("region", { name })).toBeVisible();
 
   const english = page.getByLabel("Show the English translation");
   const japanese = page.getByLabel("Show the Japanese explanation");

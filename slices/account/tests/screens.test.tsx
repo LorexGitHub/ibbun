@@ -6,7 +6,7 @@ import { TrialContext } from "@ibbun/ui";
 import type { ActiveSession, LearnerClient, Preferences, Result } from "@ibbun/learner/client";
 import { ClientContext, LevelsContext, type LevelsClient } from "../web/client.ts";
 import { routes, widgets } from "../web/index.ts";
-import { deviceName } from "../web/settings.tsx";
+import { deviceName } from "../web/account.tsx";
 import type { ActiveLevels } from "../contract.ts";
 
 afterEach(cleanup);
@@ -241,11 +241,10 @@ describe("the trial of the whole app", () => {
     vi.unstubAllEnvs();
   });
 
-  it("shows settings without the account and its devices, which a trial does not have", async () => {
-    openTrial(async () => {}, "/settings", true);
+  it("shows settings in place of the account page, because a trial has no account", async () => {
+    openTrial(async () => {}, "/account", true);
     expect(await screen.findByRole("region", { name: "Study" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Account" })).toBeNull();
-    expect(screen.queryByRole("complementary", { name: "Devices" })).toBeNull();
   });
 });
 
@@ -336,18 +335,11 @@ describe("settings", () => {
     await waitFor(() => expect(where()).toBe("/login"));
   });
 
-  it("puts Look, Study, Account and Devices on papers of their own, with no Save button", async () => {
+  it("has Look, Study and Credits, no Save button, and leaves the account to its own page", async () => {
     open("/settings");
-    await screen.findByLabelText("Off");
-    const column = (name: string) => within(screen.getByRole("region", { name }));
-    expect(column("Study").getByLabelText("Show the English translation")).toBeTruthy();
-    expect(column("Account").getByRole("button", { name: "Change email" })).toBeTruthy();
-    expect(column("Account").getByRole("button", { name: "Log out" })).toBeTruthy();
-    expect(column("Account").getByRole("button", { name: "Delete my account" })).toBeTruthy();
-    const devices = within(screen.getByRole("complementary", { name: "Devices" }));
-    expect(await devices.findByText(/Firefox \(this device\)/)).toBeTruthy();
-    expect(devices.getByRole("button", { name: "Log out everywhere" })).toBeTruthy();
-    expect(devices.queryByRole("button", { name: "Log out" })).toBeNull();
+    await screen.findByLabelText("Show the English translation");
+    expect(screen.getAllByRole("region").map((paper) => paper.getAttribute("aria-label"))).toEqual(["Look", "Study", "Credits"]);
+    expect(screen.queryByRole("complementary", { name: "Devices" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
   });
 
@@ -357,9 +349,26 @@ describe("settings", () => {
     expect(credits.getByText(/property of the/).textContent).toContain("Electronic Dictionary Research and Development Group");
     expect(credits.getByRole("link", { name: "All sources and licences" }).getAttribute("href")).toBe("/credits");
   });
+});
+
+describe("the account page", () => {
+  it("sends a visitor without a session to log in", async () => {
+    open("/account", fakeClient({ session: vi.fn(async () => ok(null)) }));
+    await waitFor(() => expect(where()).toBe("/login"));
+  });
+
+  it("puts Account and Devices on papers of their own", async () => {
+    open("/account");
+    const account = within(await screen.findByRole("region", { name: "Account" }));
+    for (const name of ["Change email", "Change password", "Log out", "Delete my account"]) expect(account.getByRole("button", { name })).toBeTruthy();
+    const devices = within(screen.getByRole("complementary", { name: "Devices" }));
+    expect(await devices.findByText(/Firefox \(this device\)/)).toBeTruthy();
+    expect(devices.getByRole("button", { name: "Log out everywhere" })).toBeTruthy();
+    expect(devices.queryByRole("button", { name: "Log out" })).toBeNull();
+  });
 
   it("shows the email and changes it", async () => {
-    const client = open("/settings");
+    const client = open("/account");
     expect((await screen.findByText("a@x.test")).tagName).toBe("STRONG");
     type("New email", "new@x.test");
     press("Change email");
@@ -368,7 +377,7 @@ describe("settings", () => {
   });
 
   it("changes the password and says the other sessions ended", async () => {
-    const client = open("/settings");
+    const client = open("/account");
     await screen.findByText("a@x.test");
     type("Current password", "old");
     type(/^New password$/, "a long and unusual passphrase");
@@ -378,7 +387,7 @@ describe("settings", () => {
   });
 
   it("lists sessions, ends another one and offers no end button for this device", async () => {
-    const client = open("/settings");
+    const client = open("/account");
     expect((await screen.findByText(/Firefox \(this device\)/)).textContent).toContain("2026-11-05");
     expect(screen.getAllByRole("button", { name: "End session" })).toHaveLength(1);
     press("End session");
@@ -387,34 +396,34 @@ describe("settings", () => {
   });
 
   it("shows a session of an unknown device", async () => {
-    open("/settings", fakeClient({ listSessions: vi.fn(async () => ok([{ ...SESSIONS[1], userAgent: null }])) }));
+    open("/account", fakeClient({ listSessions: vi.fn(async () => ok([{ ...SESSIONS[1], userAgent: null }])) }));
     expect(await screen.findByText(/Unknown device/)).toBeTruthy();
   });
 
   it("logs out here, or everywhere, and goes to log in", async () => {
-    const client = open("/settings");
+    const client = open("/account");
     await screen.findByText("a@x.test");
     press("Log out");
     await waitFor(() => expect(where()).toBe("/login"));
     expect(client.signOut).toHaveBeenCalled();
     cleanup();
-    const again = open("/settings");
+    const again = open("/account");
     await screen.findByText("a@x.test");
     press("Log out everywhere");
     await waitFor(() => expect(again.signOutEverywhere).toHaveBeenCalled());
     await waitFor(() => expect(where()).toBe("/login"));
   });
 
-  it("stays on settings when logging out fails", async () => {
-    open("/settings", fakeClient({ signOut: vi.fn(async () => fail(500, "down")) }));
+  it("stays on the page when logging out fails", async () => {
+    open("/account", fakeClient({ signOut: vi.fn(async () => fail(500, "down")) }));
     await screen.findByText("a@x.test");
     press("Log out");
     await new Promise((r) => setTimeout(r, 20));
-    expect(where()).toBe("/settings");
+    expect(where()).toBe("/account");
   });
 
   it("deletes the account with the password and goes to sign-up", async () => {
-    const client = open("/settings");
+    const client = open("/account");
     await screen.findByText("a@x.test");
     type("Password to confirm", "pw");
     press("Delete my account");
@@ -423,19 +432,19 @@ describe("settings", () => {
   });
 
   it("keeps the account and shows the message when the password is wrong", async () => {
-    open("/settings", fakeClient({ deleteAccount: vi.fn(async () => fail(400, "invalid password")) }));
+    open("/account", fakeClient({ deleteAccount: vi.fn(async () => fail(400, "invalid password")) }));
     await screen.findByText("a@x.test");
     type("Password to confirm", "bad");
     press("Delete my account");
     expect((await screen.findByText("invalid password")).getAttribute("role")).toBe("alert");
-    expect(where()).toBe("/settings");
+    expect(where()).toBe("/account");
   });
 });
 
 describe("preferences", () => {
   it("shows no preferences until they load", async () => {
     open("/settings", fakeClient({ preferences: vi.fn(async () => fail(401, "log in first")) }));
-    await screen.findByText("a@x.test");
+    await screen.findByRole("region", { name: "Study" });
     expect(screen.queryByRole("group", { name: /Preferences/ })).toBeNull();
   });
 
@@ -584,7 +593,7 @@ describe("Active Levels", () => {
 
   it("shows none until they load", async () => {
     open("/settings", fakeClient(), { ...fakeLevels(), get: vi.fn(async () => fail(401, "log in first")) });
-    await screen.findByText("a@x.test");
+    await screen.findByRole("region", { name: "Study" });
     expect(screen.queryByRole("group", { name: "Active Levels" })).toBeNull();
   });
 });
