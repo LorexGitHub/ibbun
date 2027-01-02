@@ -12,6 +12,7 @@ export { MATURE_STABILITY_DAYS, type ItemProgress, type Mastery } from "./projec
 export type { MetTarget, Progress } from "./progress.ts";
 export { NewReview, ReviewKind, type Review } from "./review.ts";
 export { Scheduler, type Schedule } from "./scheduler.ts";
+export { createStudyData, type StudyData } from "./study-data-postgres.ts";
 export { createTexts } from "./texts-postgres.ts";
 export {
   NewBatchText,
