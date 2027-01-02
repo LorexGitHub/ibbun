@@ -88,7 +88,7 @@ export const EpisodeList = ({ lists, counted }: { lists: EpisodeLists; counted: 
     <TableScreen>
       <section aria-labelledby="reading-title" className="reading">
         <header>
-          <h1 id="reading-title">{empty && samples.length > 0 ? "Stories" : "Stories written from your cards"}</h1>
+          <h1 id="reading-title">{samples.length > 0 ? "Stories" : "Stories written from your cards"}</h1>
           <Link className="reading-practice" to="/reading/practice">
             Practice Texts
           </Link>

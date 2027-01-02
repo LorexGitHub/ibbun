@@ -40,6 +40,7 @@ describe("applySampleStories", () => {
     const passages = await w.passages();
     expect(passages.map((p) => p?.title)).toEqual(["ねこの手紙", "雨の日のかさ"]);
     expect(passages.map((p) => p?.sentences.map((s) => s.text).join(""))).toEqual(TEXTS);
+    expect(w.graph.sentence.every((s) => s.unlevelledWordCount === 0)).toBe(true);
   });
 
   it("links each Word and Grammar Point to the place in the text that uses it", async () => {

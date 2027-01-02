@@ -662,6 +662,16 @@ describe("EpisodeList", () => {
     expect(waiting.mock.calls).toEqual([[{ "/reading": 0 }]]);
   });
 
+  it("shows the sample list for a single sample, and names the page after the Learner's cards without one", () => {
+    show({ ...none, stories: "account", samples: [{ id: U1, title: "ねこの手紙", level: "N5" }] });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Stories");
+    expect(within(screen.getByRole("region", { name: "Sample stories" })).getAllByRole("link")).toHaveLength(1);
+    cleanup();
+    show({ ...none, stories: "account" });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Stories written from your cards");
+    expect(screen.queryByRole("region", { name: "Sample stories" })).toBeNull();
+  });
+
   it("offers no way to Learn once there are stories", () => {
     show(lists);
     expect(screen.queryByRole("link", { name: "Learn a batch" })).toBeNull();
