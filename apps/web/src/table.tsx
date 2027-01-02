@@ -2,7 +2,7 @@ import type { NavEntry } from "@ibbun/slice";
 import { language, LanguageSwitch, Rail, SessionCountSlot, SessionTitleSlot, type Home, type RailPlace, type Waiting } from "@ibbun/ui";
 import { useCallback, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Link } from "react-router";
-import { entryAt, namesOf, sessionAt, type Who } from "./places.ts";
+import { entryAt, nameOf, sessionAt, type Who } from "./places.ts";
 import { rich, t } from "./words.ts";
 
 const RAIL = [
@@ -23,7 +23,7 @@ export const railPlaces = (nav: NavEntry[], counts: Waiting, pathname: string): 
 
 const RouterLink = ({ href, ...rest }: ComponentProps<"a"> & { href: string }) => <Link to={href} {...rest} />;
 
-export const TableRail = ({ nav, counts, at }: { nav: NavEntry[]; counts: Waiting; at: string }) => <Rail places={railPlaces(nav, counts, at)} link={RouterLink} foot={<LanguageSwitch />} />;
+export const TableRail = ({ nav, counts, at, foot }: { nav: NavEntry[]; counts: Waiting; at: string; foot: ReactNode }) => <Rail places={railPlaces(nav, counts, at)} link={RouterLink} foot={<><LanguageSwitch />{foot}</>} />;
 
 export const TableTitle = ({ count = 0 }: { count?: number }) => (
   <h1 className="session-name">
@@ -36,7 +36,7 @@ export const SessionName = ({ session }: { session: NavEntry }) => (
     <span className="jp" lang="ja" aria-hidden>
       {session.glyph}
     </span>
-    <span className="session-label">{namesOf(session).label}</span>
+    <span className="session-label">{nameOf(session)}</span>
     <SessionTitleSlot />
     <SessionCountSlot />
   </div>

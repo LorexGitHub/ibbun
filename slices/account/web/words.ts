@@ -65,6 +65,7 @@ export const { message, rich, t } = words({
   "Language of the app": "アプリの言語",
   "Meanings and translations stay in English.": "意味と訳は英語のままです。",
   Account: "アカウント",
+  "Your account": "あなたのアカウント",
   "Signed in as {email}": "{email}でログイン中",
   Settings: "設定",
   Look: "見た目",

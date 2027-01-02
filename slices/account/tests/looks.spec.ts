@@ -24,7 +24,7 @@ const open = async (page: Page, path: string, look = { palette: "tatami", mode: 
   await expect(page.locator("html")).toHaveAttribute("data-palette", look.palette);
   await expect(page.locator("html")).toHaveAttribute("data-mode", look.mode);
   await expect(page.locator(".karuta").getByRole("heading", { level: 1 })).toBeVisible();
-  if (path === "/settings") await expect(page.getByText("(this device)")).toBeVisible();
+  if (path === "/account") await expect(page.getByText("(this device)")).toBeVisible();
   await page.waitForTimeout(700);
 };
 
@@ -132,6 +132,6 @@ test.describe("a visitor", () => {
 });
 
 test.describe("a Learner", () => {
-  everySize(["/settings"]);
-  everyLook(["/settings"]);
+  everySize(["/settings", "/account"]);
+  everyLook(["/settings", "/account"]);
 });

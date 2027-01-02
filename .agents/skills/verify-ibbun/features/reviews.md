@@ -25,7 +25,7 @@ The `reviews` slice (`slices/reviews`): the review session. It lists the Grammar
 
 ## How to get to it (user POV)
 
-- Log in: the first due Review is on Today. Or pick **Reviews** in "Where to?", or open `http://localhost:5173/reviews`.
+- Log in: the first due Review is on Today. Or open `http://localhost:5173/reviews`.
 - A Grammar Point is due after Learn (or Placement, "I know this") and once its interval has passed.
 
 ## Driving it with Playwright

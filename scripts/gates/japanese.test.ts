@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-const NAMES = ["JMdict", "KANJIDIC2", "KRADFILE", "Electronic Dictionary Research and Development Group", "EN", "Ctrl K"];
+const NAMES = ["JMdict", "KANJIDIC2", "KRADFILE", "Electronic Dictionary Research and Development Group", "EN"];
 const SPOKEN = /^(aria-label|alt|title|placeholder|description|heading|label|note|fact|submit)$/;
 const WORDS = /[A-Za-z]{2}/;
 

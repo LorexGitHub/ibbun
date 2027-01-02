@@ -1,6 +1,7 @@
+import type { CurrentLearner } from "@ibbun/learner/client";
 import type { NavEntry } from "@ibbun/slice";
-import { buttonClass, useTrial } from "@ibbun/ui";
-import { Link, useNavigate } from "react-router";
+import { useTrial } from "@ibbun/ui";
+import { useNavigate } from "react-router";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,10 +11,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/vendor/ui/dropdown-menu";
-import { atDoor, entriesAt, namesOf, type Who } from "./places.ts";
+import { entriesAt, nameOf } from "./places.ts";
 import { t } from "./words.ts";
 
-const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }) => {
+const Entries = ({ heading, entries }: { heading?: string; entries: Pick<NavEntry, "label" | "path" | "ja">[] }) => {
   const navigate = useNavigate();
   if (entries.length === 0) return null;
   return (
@@ -23,7 +24,7 @@ const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }
         {heading && <DropdownMenuLabel className="menu-heading">{heading}</DropdownMenuLabel>}
         {entries.map((e) => (
           <DropdownMenuItem key={e.path} className="menu-item" onSelect={() => navigate(e.path)}>
-            {namesOf(e).label}
+            {nameOf(e)}
           </DropdownMenuItem>
         ))}
       </DropdownMenuGroup>
@@ -31,24 +32,18 @@ const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }
   );
 };
 
-export const AccountMenu = ({ at, who, nav, onSignOut }: { at: string; who: Who; nav: NavEntry[]; onSignOut: () => void }) => {
+export const AccountMenu = ({ learner, nav, onSignOut }: { learner: CurrentLearner; nav: NavEntry[]; onSignOut: () => void }) => {
   const { active: trying } = useTrial();
-  if (who.state === "loading") return <span className="who" aria-hidden />;
-  if (who.state === "out")
-    return atDoor(at, who) ? null : (
-      <Link className={buttonClass()} to="/login">
-        {t("Log in")}
-      </Link>
-    );
-  const name = trying ? t("Trying ibbun") : who.learner.email;
+  const name = trying ? t("Trying ibbun") : learner.email;
+  const entries = entriesAt(nav, "account");
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger className="who" aria-label={t("Account: {name}", { name })}>
         {name.charAt(0).toUpperCase()}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={10} className="paper menu zoom-in-100 zoom-out-100 w-64">
+      <DropdownMenuContent side="top" align="start" sideOffset={10} collisionPadding={8} className="paper menu zoom-in-100 zoom-out-100 w-64">
         <DropdownMenuLabel className="menu-email">{name}</DropdownMenuLabel>
-        <Entries entries={entriesAt(nav, "account")} />
+        <Entries entries={trying ? entries : [{ label: t("Account"), path: "/account" }, ...entries]} />
         <Entries heading={t("Supervisor")} entries={entriesAt(nav, "supervisor")} />
         <DropdownMenuSeparator />
         <DropdownMenuItem className="menu-item" onSelect={onSignOut}>

@@ -47,7 +47,7 @@ export const misfits = (page: Page) =>
     }
     const bar = document.querySelector(".karuta-bar")!.getBoundingClientRect();
     if (edge.top < bar.bottom - 1 && edge.left < bar.right) found.push("the bar covers the screen");
-    for (const target of document.querySelectorAll(".table-body :is(a, button, input, select), .karuta-bar :is(a, button), .rail a")) {
+    for (const target of document.querySelectorAll(".table-body :is(a, button, input, select), .karuta-bar :is(a, button), .rail :is(a, .who)")) {
       const { width, height } = target.getBoundingClientRect();
       if (width < 44 || height < 44) found.push(`${target.textContent || target.tagName} is ${Math.round(width)}x${Math.round(height)}`);
     }
