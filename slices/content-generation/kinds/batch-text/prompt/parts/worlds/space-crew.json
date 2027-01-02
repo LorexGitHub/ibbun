@@ -1,0 +1,108 @@
+{
+  "id": "space-crew",
+  "level": "N3",
+  "description": "the daily life of a small crew who live and work together on a spaceship",
+  "nameStyles": [
+    "katakana",
+    "fantasy"
+  ],
+  "themeWords": [
+    {
+      "text": "宇宙船",
+      "reading": "うちゅうせん",
+      "meaning": "spaceship"
+    },
+    {
+      "text": "乗組員",
+      "reading": "のりくみいん",
+      "meaning": "crew member"
+    },
+    {
+      "text": "無重力",
+      "reading": "むじゅうりょく",
+      "meaning": "weightlessness"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "ship-kitchen",
+      "description": "the tiny kitchen of a spaceship",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "rules",
+        "refusals",
+        "wishes",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "observation-window",
+      "description": "a large window with a view of the stars",
+      "tags": [
+        "places",
+        "questions",
+        "wishes",
+        "comparisons",
+        "reasons",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "ship-greenhouse",
+      "description": "a room where plants grow on a spaceship",
+      "tags": [
+        "daily-actions",
+        "places",
+        "questions",
+        "rules",
+        "reasons",
+        "plans"
+      ]
+    },
+    {
+      "id": "sleeping-cabin",
+      "description": "a narrow cabin with two beds",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "rules",
+        "permission",
+        "questions",
+        "refusals"
+      ]
+    },
+    {
+      "id": "repair-corridor",
+      "description": "a corridor with an open wall panel",
+      "tags": [
+        "questions",
+        "rules",
+        "belongings",
+        "reasons",
+        "plans",
+        "permission"
+      ]
+    },
+    {
+      "id": "space-station-market",
+      "description": "a market on a space station",
+      "tags": [
+        "introductions",
+        "questions",
+        "comparisons",
+        "belongings",
+        "wishes",
+        "refusals"
+      ]
+    }
+  ]
+}

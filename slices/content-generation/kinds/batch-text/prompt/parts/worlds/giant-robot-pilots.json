@@ -1,0 +1,108 @@
+{
+  "id": "giant-robot-pilots",
+  "level": "N3",
+  "description": "a future where pilots use giant robots to rescue people and repair cities, never to fight",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "操縦",
+      "reading": "そうじゅう",
+      "meaning": "operation"
+    },
+    {
+      "text": "訓練",
+      "reading": "くんれん",
+      "meaning": "training"
+    },
+    {
+      "text": "格納庫",
+      "reading": "かくのうこ",
+      "meaning": "hangar"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "robot-hangar",
+      "description": "a hangar where a giant robot stands",
+      "tags": [
+        "places",
+        "questions",
+        "rules",
+        "belongings",
+        "permission",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "cockpit",
+      "description": "the pilot's seat inside a giant robot",
+      "tags": [
+        "rules",
+        "questions",
+        "permission",
+        "daily-actions",
+        "reasons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "training-ground",
+      "description": "a wide training ground",
+      "tags": [
+        "daily-actions",
+        "rules",
+        "questions",
+        "comparisons",
+        "plans",
+        "refusals"
+      ]
+    },
+    {
+      "id": "pilots-canteen",
+      "description": "the canteen where pilots eat",
+      "tags": [
+        "introductions",
+        "questions",
+        "daily-actions",
+        "comparisons",
+        "refusals",
+        "wishes"
+      ]
+    },
+    {
+      "id": "broken-bridge-site",
+      "description": "a bridge that the robots are repairing",
+      "tags": [
+        "places",
+        "rules",
+        "plans",
+        "reasons",
+        "questions",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "control-room",
+      "description": "a room full of screens",
+      "tags": [
+        "questions",
+        "rules",
+        "plans",
+        "permission",
+        "reasons",
+        "refusals"
+      ]
+    }
+  ]
+}

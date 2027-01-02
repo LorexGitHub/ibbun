@@ -1,0 +1,108 @@
+{
+  "id": "virtual-game-world",
+  "level": "N3",
+  "description": "a virtual game world where people meet as their game characters and also have ordinary lives outside it",
+  "nameStyles": [
+    "katakana",
+    "fantasy"
+  ],
+  "themeWords": [
+    {
+      "text": "仮想現実",
+      "reading": "かそうげんじつ",
+      "meaning": "virtual reality"
+    },
+    {
+      "text": "装備",
+      "reading": "そうび",
+      "meaning": "equipment"
+    },
+    {
+      "text": "初心者",
+      "reading": "しょしんしゃ",
+      "meaning": "beginner"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "starting-town",
+      "description": "the town where every new player begins",
+      "tags": [
+        "introductions",
+        "questions",
+        "rules",
+        "places",
+        "plans",
+        "wishes"
+      ]
+    },
+    {
+      "id": "item-shop",
+      "description": "a shop that sells items for the game",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "wishes",
+        "refusals",
+        "permission"
+      ]
+    },
+    {
+      "id": "floating-island",
+      "description": "an island floating in the sky",
+      "tags": [
+        "places",
+        "questions",
+        "comparisons",
+        "wishes",
+        "reasons",
+        "plans"
+      ]
+    },
+    {
+      "id": "guild-house",
+      "description": "the house of a team of players",
+      "tags": [
+        "introductions",
+        "rules",
+        "plans",
+        "permission",
+        "questions",
+        "belongings"
+      ]
+    },
+    {
+      "id": "character-screen",
+      "description": "the place where players choose how they look",
+      "tags": [
+        "comparisons",
+        "questions",
+        "wishes",
+        "belongings",
+        "permission",
+        "refusals"
+      ]
+    },
+    {
+      "id": "fishing-spot",
+      "description": "a quiet lake where players only fish",
+      "tags": [
+        "daily-actions",
+        "places",
+        "questions",
+        "wishes",
+        "reasons",
+        "comparisons"
+      ]
+    }
+  ]
+}

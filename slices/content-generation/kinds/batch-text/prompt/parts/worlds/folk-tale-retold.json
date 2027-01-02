@@ -1,0 +1,105 @@
+{
+  "id": "folk-tale-retold",
+  "level": "N3",
+  "description": "the world of old folk tales, told again from an unexpected point of view",
+  "nameStyles": [
+    "japanese"
+  ],
+  "themeWords": [
+    {
+      "text": "昔話",
+      "reading": "むかしばなし",
+      "meaning": "folk tale"
+    },
+    {
+      "text": "恩返し",
+      "reading": "おんがえし",
+      "meaning": "repayment of a kindness"
+    },
+    {
+      "text": "鬼",
+      "reading": "おに",
+      "meaning": "ogre"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "ogres-island",
+      "description": "an island where gentle ogres live",
+      "tags": [
+        "introductions",
+        "places",
+        "questions",
+        "comparisons",
+        "reasons",
+        "rules"
+      ]
+    },
+    {
+      "id": "bamboo-grove",
+      "description": "a bamboo grove",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "reasons",
+        "wishes",
+        "belongings"
+      ]
+    },
+    {
+      "id": "snowy-hut",
+      "description": "a small hut in the snow",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "permission",
+        "rules",
+        "refusals",
+        "reasons"
+      ]
+    },
+    {
+      "id": "palace-under-the-sea",
+      "description": "a palace under the sea",
+      "tags": [
+        "introductions",
+        "places",
+        "questions",
+        "rules",
+        "wishes",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "mountain-pass-teahouse",
+      "description": "a teahouse on a mountain road",
+      "tags": [
+        "introductions",
+        "questions",
+        "daily-actions",
+        "plans",
+        "refusals",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "old-couples-house",
+      "description": "the house of an old couple",
+      "tags": [
+        "introductions",
+        "daily-actions",
+        "belongings",
+        "questions",
+        "wishes",
+        "permission"
+      ]
+    }
+  ]
+}
