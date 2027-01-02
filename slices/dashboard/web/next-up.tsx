@@ -5,8 +5,12 @@ import { z } from "zod";
 import { Today, type Unread } from "../contract.ts";
 import "./next-up.css";
 
+const TODAY = "/api/dashboard/today";
+
+export const openingReads = () => [TODAY];
+
 const loadToday = async (): Promise<Today> => {
-  const response = await fetch("/api/dashboard/today", { credentials: "same-origin" });
+  const response = await fetch(TODAY, { credentials: "same-origin" });
   if (!response.ok) throw new Error(`today answered ${response.status}`);
   const parsed = Today.safeParse(await response.json());
   if (!parsed.success) throw new Error(z.prettifyError(parsed.error));

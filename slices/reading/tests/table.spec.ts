@@ -54,14 +54,15 @@ const lists = {
   ],
 };
 
-const open = async (page: Page, path: string, look = { palette: "tatami", mode: "light" }) => {
+const open = async (page: Page, path: string, look = { palette: "tatami", mode: "light" }, more = 0) => {
+  const shelf = { ...lists, texts: [...lists.texts, ...Array.from({ length: more }, (_, i) => story(7 + i, "夏休みの計画", "N5", false))] };
   await page.addInitScript((theme) => localStorage.setItem("ibbun.theme", JSON.stringify(theme)), look);
   const sent: { path: string; body: unknown }[] = [];
   await page.route("**/api/reading/**", (route) => {
     const request = route.request();
     const at = new URL(request.url()).pathname.replace("/api/reading", "");
     if (request.method() === "POST") sent.push({ path: at, body: request.postDataJSON() });
-    if (at === "/episodes") return route.fulfill({ json: lists });
+    if (at === "/episodes") return route.fulfill({ json: shelf });
     if (at === `/batch-texts/${TEXT}`) return route.fulfill({ json: text });
     if (at === `/batch-texts/${TEXT}/read`) return route.fulfill({ json: { next: NEXT } });
     if (at === `/batch-texts/${TEXT}/marks`) return route.fulfill({ json: request.postDataJSON() });
@@ -215,6 +216,33 @@ for (const viewport of SIZES) {
     test("the stories fit, and the selected one is previewed", async ({ page }) => {
       await open(page, "/reading");
       await stories(page, checkOn(page));
+    });
+
+    test("scrolled stories fade out under the bar, and the preview beside them does not", async ({ page }) => {
+      await open(page, "/reading", undefined, 24);
+      const preview = page.getByRole("region", { name: "Preview" });
+      await expect(preview).toBeVisible();
+      const body = page.locator(".table-body");
+      const edge = (await body.boundingBox())!.y;
+      const card = page.locator(".story-list .reading-card").first();
+      const { x, y } = (await card.boundingBox())!;
+      const pixel = async (at: number) => (await page.screenshot({ clip: { x: x + 40, y: at, width: 1, height: 1 }, animations: "disabled" })).toString("base64");
+      const shade = async (at: number) =>
+        page.evaluate(async (png) => {
+          const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+          const canvas = new OffscreenCanvas(1, 1).getContext("2d")!;
+          canvas.drawImage(image, 0, 0);
+          return [...canvas.getImageData(0, 0, 1, 1).data];
+        }, await pixel(at));
+      const apart = (a: number[], b: number[]) => Math.max(...a.map((c, i) => Math.abs(c - b[i]!)));
+      const bare = await shade(edge + 1);
+      await body.evaluate((el, top) => void (el.scrollTop = top), y - edge + 60);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/9-scrolled-${viewport.width}.jpg`, type: "jpeg", quality: 90 });
+      const whole = apart(await shade(edge + 40), bare);
+      expect(whole).toBeGreaterThan(40);
+      expect(apart(await shade(edge + 1), bare)).toBeLessThan(whole / 2);
+      const faded = await body.evaluate((el) => parseFloat(getComputedStyle(el).paddingTop));
+      if (await preview.evaluate((el) => getComputedStyle(el).position === "sticky")) expect((await preview.boundingBox())!.y).toBeGreaterThanOrEqual(edge + faded - 1);
     });
 
     test("a text reads upright, every part of it can be tapped, and one Done ends it", async ({ page }) => {

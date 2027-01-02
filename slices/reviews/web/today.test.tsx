@@ -68,7 +68,7 @@ describe("the cards on the mat", () => {
 });
 
 describe("Reviews on Today", () => {
-  it("is the home widget", () => expect(widgets).toEqual([{ slot: "home", component: ReviewsScreen }]));
+  it("is the home widget", () => expect(widgets).toMatchObject([{ slot: "home", component: ReviewsScreen }]));
 
   it("lays the first Review with what is next beside it, and says how many wait", async () => {
     const { begin, waiting } = today([prompt("a"), prompt("b")]);

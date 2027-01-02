@@ -4,7 +4,7 @@ import { parsed } from "../parse.ts";
 
 const ErrorBody = z.strictObject({ message: z.string() }).optional();
 
-const BASE = "/api/reviews";
+export const BASE = "/api/reviews";
 
 export const call = async (path: string, init?: RequestInit): Promise<unknown> => {
   const response = await fetch(`${BASE}${path}`, { credentials: "same-origin", ...init });

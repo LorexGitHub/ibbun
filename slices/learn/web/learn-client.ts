@@ -1,7 +1,8 @@
 import type { JlptLevel } from "@ibbun/shared";
 import { z } from "zod";
 import { parsed } from "../server/parsed.ts";
-import { levelQuery } from "@ibbun/ui";
+import type { OpenedAt } from "@ibbun/slice";
+import { levelIn, levelQuery } from "@ibbun/ui";
 import { Batch, BatchTextStatus, CompleteResponse, LookupView, State, type CompleteRequest, type CompleteResponse as Completed, type Level } from "../contract.ts";
 
 const BASE = "/api/learn";
@@ -21,6 +22,12 @@ const call = async (path: string, init?: RequestInit): Promise<unknown> => {
 const send = (method: string, path: string, body: unknown) =>
   call(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
+const STATE = "/state";
+
+const batchPath = (level?: JlptLevel) => `/batch${levelQuery(level)}`;
+
+export const openingReads = ({ search }: OpenedAt) => [BASE + STATE, BASE + batchPath(levelIn(search))];
+
 export type LearnApi = {
   state: () => Promise<State>;
   batch: (level?: JlptLevel) => Promise<Batch>;
@@ -35,8 +42,8 @@ export type LearnApi = {
 };
 
 export const learnApi: LearnApi = {
-  state: async () => parsed(State, await call("/state")),
-  batch: async (level) => parsed(Batch, await call(`/batch${levelQuery(level)}`)),
+  state: async () => parsed(State, await call(STATE)),
+  batch: async (level) => parsed(Batch, await call(batchPath(level))),
   start: async (level) => void (await send("POST", "/start", { level })),
   now: async (studyItemId) => parsed(Batch, await call(`/now/${encodeURIComponent(studyItemId)}`)),
   saveLevels: async (levels) => parsed(State, await send("PUT", "/levels", { levels })),
