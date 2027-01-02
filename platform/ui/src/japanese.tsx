@@ -1,17 +1,18 @@
 import { Fragment, type ChangeEvent, type InputHTMLAttributes } from "react";
 import { toKana } from "wanakana";
+import { overKanji, type FuriganaSegment } from "./okurigana.ts";
 
-export type FuriganaSegment = { text: string; reading?: string };
+export type { FuriganaSegment };
 
 export const Furigana = ({ segments, readings = true }: { segments: readonly FuriganaSegment[]; readings?: boolean }) => (
   <span className="jp" lang="ja">
-    {segments.map((s, i) =>
+    {segments.flatMap(overKanji).map((s, i) =>
       readings && s.reading ? (
         <ruby key={i}>
           {s.text}
-          <rp>(</rp>
-          <rt>{s.reading}</rt>
-          <rp>)</rp>
+          <rp aria-hidden="true">(</rp>
+          <rt aria-hidden="true">{s.reading}</rt>
+          <rp aria-hidden="true">)</rp>
         </ruby>
       ) : (
         <Fragment key={i}>{s.text}</Fragment>

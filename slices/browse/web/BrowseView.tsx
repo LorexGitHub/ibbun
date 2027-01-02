@@ -47,7 +47,7 @@ const Held = ({ tile, level }: { tile: Tile; level: boolean | undefined }) => {
       <Link to={itemPath(tile.id)} className="held" data-mastery={tile.mastery} onClick={(e) => leave({ id: tile.id, pattern: tile.pattern, down }, cardIn(e.currentTarget))}>
         <PatternCard id={tile.id} pattern={tile.pattern} down={down} />
         <span className="held-text">
-          <strong lang="ja">{tile.label}</strong> {tile.meaning && <span className="held-meaning" title={tile.meaning}>{glossOf(tile.meaning)}</span>}
+          <strong lang="ja">{tile.label}</strong> {level && tile.meaning && <span className="held-meaning" title={tile.meaning}>{glossOf(tile.meaning)}</span>}
           <small>{level ? `${levelLabel(tile.level)}, ${masteryName(tile.mastery)}` : masteryName(tile.mastery)}</small>
         </span>
       </Link>

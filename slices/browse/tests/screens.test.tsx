@@ -92,21 +92,26 @@ describe("the box of cards", () => {
     expect(rows("Learning").map((row) => row.querySelector(".pattern-front")!.textContent)).toEqual(["が", "を"]);
     const link = within(rows("Learning")[0]!).getByRole("link");
     expect(link.getAttribute("href")).toBe(`/browse/items/${id(2)}`);
-    expect(link.querySelector(".held-text")!.textContent).toBe("〜が subject markerLearning");
+    expect(link.querySelector(".held-text")!.textContent).toBe("〜が Learning");
   });
 
-  it("prints the meaning in short, keeps the whole of it at hand, and prints none where there is none", () => {
+  it("prints the meaning only in search results, in short, keeps the whole of it at hand, and prints none where there is none", () => {
     const meaning = "Used to express 'anyone' or 'everyone'.";
-    view({ tiles: [tile({ meaning }), tile({ id: id(2), label: "〜が", meaning: null })] });
-    const [short, none] = rows("New, still face down").map((row) => row.querySelector<HTMLElement>(".held-meaning"));
+    const tiles = [tile({ meaning }), tile({ id: id(2), label: "〜が", meaning: null })];
+    view({ tiles });
+    expect(screen.queryByText("anyone, everyone")).toBeNull();
+    cleanup();
+    view({ tiles, query: "any" });
+    const [short, none] = rows("Search results").map((row) => row.querySelector<HTMLElement>(".held-meaning"));
     expect([short!.textContent, short!.title]).toEqual(["anyone, everyone", meaning]);
     expect(none).toBeNull();
   });
 
-  it("lays only New cards face down, with their pattern and meaning printed below", () => {
+  it("lays only New cards face down, with only their pattern printed below", () => {
     view({ tiles: [tile(), tile({ id: id(2), mastery: "young" })] });
     expect(rows("New, still face down")[0]!.querySelector("[data-down]")).toBeTruthy();
-    expect(within(rows("New, still face down")[0]!).getByText("topic marker")).toBeTruthy();
+    expect(within(rows("New, still face down")[0]!).getByText("〜は")).toBeTruthy();
+    expect(screen.queryByText("topic marker")).toBeNull();
     expect(rows("Young")[0]!.querySelector("[data-down]")).toBeNull();
   });
 
