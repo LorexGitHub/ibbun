@@ -1,0 +1,101 @@
+{
+  "id": "living-toy",
+  "level": "N5",
+  "description": "everyday life, except that one toy can move and talk, and only its owner knows",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "おもちゃ",
+      "reading": "おもちゃ",
+      "meaning": "toy"
+    },
+    {
+      "text": "人形",
+      "reading": "にんぎょう",
+      "meaning": "doll"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "toy-box",
+      "description": "a big box full of toys",
+      "tags": [
+        "belongings",
+        "places",
+        "questions",
+        "comparisons",
+        "daily-actions",
+        "introductions"
+      ]
+    },
+    {
+      "id": "toy-shop",
+      "description": "a small toy shop",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "wishes",
+        "refusals",
+        "permission"
+      ]
+    },
+    {
+      "id": "childs-bed",
+      "description": "a child's bed at night",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "wishes",
+        "refusals",
+        "rules",
+        "reasons"
+      ]
+    },
+    {
+      "id": "under-the-sofa",
+      "description": "the dark space under a sofa",
+      "tags": [
+        "places",
+        "belongings",
+        "questions",
+        "reasons",
+        "daily-actions",
+        "wishes"
+      ]
+    },
+    {
+      "id": "school-bag",
+      "description": "the inside of a school bag on the way to school",
+      "tags": [
+        "belongings",
+        "places",
+        "rules",
+        "questions",
+        "reasons",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "garden-sandbox",
+      "description": "a sandbox in a garden",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "plans",
+        "comparisons",
+        "permission"
+      ]
+    }
+  ]
+}
