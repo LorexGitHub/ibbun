@@ -1,6 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { setLanguage } from "@ibbun/ui";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadSpotChecks, queueReReview, resumeKind, sendVerdict, submitVerdict, SpotChecksScreen, type KindReport, type SampleItem } from "./spot-checks.tsx";
 import { routes } from "../web.tsx";
 
@@ -24,6 +24,8 @@ const sample = (over: Partial<SampleItem> = {}): SampleItem => ({
 const render = (props: Partial<Parameters<typeof SpotChecksScreen>[0]> = {}) =>
   renderToString(<SpotChecksScreen kinds={[kind()]} samples={[sample()]} onVerdict={() => {}} onResume={() => {}} onReReview={() => {}} {...props} />).replaceAll("<!-- -->", "");
 
+beforeEach(() => vi.stubGlobal("document", { documentElement: {} }));
+
 afterEach(() => {
   setLanguage("en");
   vi.unstubAllGlobals();
@@ -31,7 +33,6 @@ afterEach(() => {
 
 describe("spot-checks screen", () => {
   it("writes why and when a sample was drawn in the language of the app", () => {
-    vi.stubGlobal("document", { documentElement: {} });
     const { at } = sample();
     expect(render()).toContain(new Date(at).toLocaleString());
     setLanguage("ja");
