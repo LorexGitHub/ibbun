@@ -28,6 +28,62 @@
         "comparisons",
         "reasons"
       ]
+    },
+    {
+      "id": "two-table-cafe",
+      "description": "a tiny cafe with only two tables",
+      "tags": [
+        "questions",
+        "wishes",
+        "comparisons",
+        "daily-actions",
+        "refusals",
+        "introductions"
+      ]
+    },
+    {
+      "id": "sunny-window-chair",
+      "description": "a chair by a sunny window",
+      "tags": [
+        "daily-actions",
+        "wishes",
+        "belongings",
+        "reasons",
+        "places"
+      ]
+    },
+    {
+      "id": "garden-in-the-rain",
+      "description": "a quiet garden in the rain",
+      "tags": [
+        "places",
+        "daily-actions",
+        "reasons",
+        "plans",
+        "wishes"
+      ]
+    },
+    {
+      "id": "bed-on-a-cold-morning",
+      "description": "a warm bed on a cold morning",
+      "tags": [
+        "daily-actions",
+        "wishes",
+        "reasons",
+        "refusals",
+        "plans"
+      ]
+    },
+    {
+      "id": "little-bridge",
+      "description": "a little bridge over a small river",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "comparisons",
+        "plans"
+      ]
     }
   ]
 }

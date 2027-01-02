@@ -31,6 +31,62 @@
         "refusals",
         "reasons"
       ]
+    },
+    {
+      "id": "misty-crossroads",
+      "description": "a crossroads in the mist",
+      "tags": [
+        "places",
+        "questions",
+        "reasons",
+        "plans",
+        "refusals"
+      ]
+    },
+    {
+      "id": "abandoned-well",
+      "description": "a well that nobody uses any more",
+      "tags": [
+        "places",
+        "rules",
+        "reasons",
+        "questions",
+        "refusals"
+      ]
+    },
+    {
+      "id": "paper-lantern-path",
+      "description": "a path lit by paper lanterns",
+      "tags": [
+        "places",
+        "daily-actions",
+        "plans",
+        "comparisons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "locked-storehouse",
+      "description": "the locked storehouse of an old family",
+      "tags": [
+        "belongings",
+        "permission",
+        "rules",
+        "reasons",
+        "questions"
+      ]
+    },
+    {
+      "id": "last-ferry-landing",
+      "description": "a river landing after the last ferry",
+      "tags": [
+        "places",
+        "introductions",
+        "questions",
+        "plans",
+        "wishes",
+        "comparisons"
+      ]
     }
   ]
 }
