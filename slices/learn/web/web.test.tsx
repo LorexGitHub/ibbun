@@ -735,6 +735,16 @@ describe("the quiz", () => {
     await passQuiz();
     expect((await screen.findByRole("alert")).textContent).toBe("the quiz is not fully correct yet");
   });
+
+  it("can send the quiz again after a failure", async () => {
+    const complete = vi.fn(async (request: CompleteRequest) => ({ recorded: request.answers.length, story: { status: "counting" as const } }));
+    complete.mockRejectedValueOnce(new Error("the quiz could not be saved"));
+    await toQuiz(apiOf({ complete }));
+    await passQuiz();
+    await screen.findByRole("alert");
+    press("Next");
+    expect(await learned(2)).toBeTruthy();
+  });
 });
 
 describe("check helpers", () => {
@@ -816,6 +826,23 @@ describe("the Batch Text after the quiz", () => {
     expect(api.text).toHaveBeenCalledWith([idOf(2), idOf(3)]);
     expect(screen.queryByRole("heading", { name: /learned/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Read the story" })).toBeNull();
+  });
+
+  it("stays open when Next is pressed again while the quiz is being saved", async () => {
+    let save = () => undefined as void;
+    const saving = new Promise<void>((resolve) => (save = resolve));
+    const complete = vi.fn(async ({ answers }: CompleteRequest) => {
+      const first = complete.mock.calls.length === 1;
+      await saving;
+      return { recorded: answers.length, story: first ? writing : { status: "counting" as const } };
+    });
+    await toEnd(withText({ complete }));
+    press("Next");
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    await act(async () => save());
+    expect(await screen.findByRole("heading", { name: "朝ごはん" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /learned/ })).toBeNull();
+    expect(complete).toHaveBeenCalledOnce();
   });
 
   it("marks the text read on Done, then goes to the Tally", async () => {
