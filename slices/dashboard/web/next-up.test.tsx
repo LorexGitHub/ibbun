@@ -38,7 +38,13 @@ const links = async () => {
 };
 
 describe("NextUp", () => {
-  it("stands beside the mat on Today", () => expect(widgets).toEqual([{ slot: "home-beside", component: NextUp }]));
+  it("stands beside the mat on Today", () => expect(widgets).toMatchObject([{ slot: "home-beside", component: NextUp }]));
+
+  it("names the one read it opens with", async () => {
+    show(today);
+    await links();
+    expect(vi.mocked(fetch).mock.calls.map(([path]) => path)).toEqual(widgets[0]!.reads!({ search: "", params: {} }));
+  });
 
   it("offers the oldest Unread text by its title, then the next batch", async () => {
     const waiting = show(today);

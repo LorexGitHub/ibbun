@@ -27,13 +27,18 @@ export type NavEntry = z.infer<typeof NavEntrySchema>;
 const isFunction = (v: unknown) => typeof v === "function";
 const isComponent = (v: unknown) => isFunction(v) || (typeof v === "object" && v !== null && "$$typeof" in v);
 
+export type OpenedAt = { search: string; params: Readonly<Record<string, string | undefined>> };
+const OpeningReads = z.custom<(at: OpenedAt) => string[]>(isFunction, "must be a function").optional();
+
 const WebRouteSchema = z.strictObject({
   path: routePath,
   component: z.custom<ComponentType>(isComponent, "must be a component"),
+  reads: OpeningReads,
 });
 const WidgetSchema = z.strictObject({
   slot: text(60),
   component: z.custom<ComponentType>(isComponent, "must be a component"),
+  reads: OpeningReads,
 });
 export type WebRoute = z.infer<typeof WebRouteSchema>;
 export type Widget = z.infer<typeof WidgetSchema>;

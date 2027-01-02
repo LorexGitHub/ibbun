@@ -30,6 +30,8 @@ const useApi = <T,>(url: string, parse: (json: unknown) => T | null): Loaded<T> 
   return loaded?.url === url ? loaded.result : { state: "loading" };
 };
 
+export const levelPath = (level: JlptLevel = "N5") => `/api/browse/levels/${level}`;
+
 const loadFailure = (status?: number) => (status === 401 ? "Log in to open your cards." : "Your cards could not load.");
 
 const NO_SUCH = "There is no such Grammar Point.";
@@ -69,7 +71,7 @@ export const BrowseScreen = () => {
   const [level, setLevel] = useLevel();
   const [query, setQuery] = useState("");
   const typed = query.trim();
-  const loaded = useApi<Tile[]>(typed ? `/api/browse/search?q=${encodeURIComponent(typed)}` : `/api/browse/levels/${level}`, (json) => {
+  const loaded = useApi<Tile[]>(typed ? `/api/browse/search?q=${encodeURIComponent(typed)}` : levelPath(level), (json) => {
     const list = (typed ? SearchResults : LevelList).safeParse(json);
     return list.success ? list.data.items : null;
   });
