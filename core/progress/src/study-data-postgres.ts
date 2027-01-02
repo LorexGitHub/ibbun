@@ -29,9 +29,9 @@ const OWNED: Owned[] = [
 const forgetIn = async (db: Db, { table, key }: Owned, learnerId: LearnerId) => {
   const theirs = eq(table.learnerId, learnerId);
   const some = db.select({ key }).from(table).where(theirs).limit(ROWS_AT_ONCE);
-  let deleted: number;
+  let deleted: number | null;
   do {
-    deleted = (await transaction(db, (tx) => tx.delete(table).where(and(theirs, inArray(key, some))))).rowCount ?? 0;
+    deleted = (await transaction(db, (tx) => tx.delete(table).where(and(theirs, inArray(key, some))))).rowCount;
   } while (deleted === ROWS_AT_ONCE);
 };
 
