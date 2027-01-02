@@ -27,6 +27,62 @@
         "permission",
         "belongings"
       ]
+    },
+    {
+      "id": "old-lift",
+      "description": "an old lift in a tall building",
+      "tags": [
+        "places",
+        "questions",
+        "rules",
+        "permission",
+        "reasons"
+      ]
+    },
+    {
+      "id": "hotel-room-door",
+      "description": "the door of a hotel room",
+      "tags": [
+        "places",
+        "belongings",
+        "questions",
+        "permission",
+        "rules",
+        "introductions"
+      ]
+    },
+    {
+      "id": "fridge-door",
+      "description": "the door of a fridge at home",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "questions",
+        "wishes",
+        "refusals"
+      ]
+    },
+    {
+      "id": "door-in-a-big-tree",
+      "description": "a small door in a big tree",
+      "tags": [
+        "places",
+        "questions",
+        "wishes",
+        "plans",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "bathroom-door",
+      "description": "the bathroom door at home",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "permission",
+        "reasons",
+        "refusals"
+      ]
     }
   ]
 }

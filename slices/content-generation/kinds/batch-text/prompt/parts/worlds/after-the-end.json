@@ -32,6 +32,63 @@
         "daily-actions",
         "wishes"
       ]
+    },
+    {
+      "id": "radio-room",
+      "description": "a small room with an old radio",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "belongings",
+        "wishes",
+        "reasons",
+        "introductions"
+      ]
+    },
+    {
+      "id": "rooftop-vegetable-garden",
+      "description": "a vegetable garden on the roof of a building",
+      "tags": [
+        "daily-actions",
+        "plans",
+        "rules",
+        "comparisons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "silent-station",
+      "description": "a station where no trains come any more",
+      "tags": [
+        "places",
+        "questions",
+        "reasons",
+        "plans",
+        "wishes"
+      ]
+    },
+    {
+      "id": "library-without-a-roof",
+      "description": "a library that has lost its roof",
+      "tags": [
+        "places",
+        "belongings",
+        "permission",
+        "comparisons",
+        "reasons"
+      ]
+    },
+    {
+      "id": "lamp-lit-shelter",
+      "description": "a shared shelter lit by one lamp",
+      "tags": [
+        "introductions",
+        "rules",
+        "daily-actions",
+        "refusals",
+        "permission",
+        "belongings"
+      ]
     }
   ]
 }

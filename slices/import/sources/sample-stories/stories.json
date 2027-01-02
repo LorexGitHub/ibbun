@@ -1,0 +1,425 @@
+[
+  {
+    "title": "ねこの手紙",
+    "sentences": [
+      {
+        "translationEn": "In the morning there was a letter in front of the door.",
+        "tokens": [
+          {"surface": "朝", "reading": "アサ", "lemma": "朝", "partOfSpeech": ["名詞", "普通名詞", "副詞可能"], "conjugationForm": null, "jmdict": "1428280"},
+          {"surface": "、", "reading": "、", "lemma": "、", "partOfSpeech": ["補助記号", "読点"], "conjugationForm": null},
+          {"surface": "ドア", "reading": "ドア", "lemma": "ドア", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1087820"},
+          {"surface": "の", "reading": "ノ", "lemma": "の", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "前", "reading": "マエ", "lemma": "前", "partOfSpeech": ["名詞", "普通名詞", "副詞可能"], "conjugationForm": null, "jmdict": "1392580"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "手紙", "reading": "テガミ", "lemma": "手紙", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1327720"},
+          {"surface": "が", "reading": "ガ", "lemma": "が", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "あり", "reading": "アリ", "lemma": "ある", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1296400"},
+          {"surface": "まし", "reading": "マシ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "連用形-一般"},
+          {"surface": "た", "reading": "タ", "lemma": "た", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:38", "start": 4, "end": 7}, {"hanabira": "N5:63", "start": 9, "end": 15}]
+      },
+      {
+        "translationEn": "\"Please come to the park today.\"",
+        "tokens": [
+          {"surface": "「", "reading": "キゴウ", "lemma": "「", "partOfSpeech": ["補助記号", "括弧開"], "conjugationForm": null},
+          {"surface": "今日", "reading": "キョウ", "lemma": "今日", "partOfSpeech": ["名詞", "普通名詞", "副詞可能"], "conjugationForm": null, "jmdict": "1579110"},
+          {"surface": "、", "reading": "、", "lemma": "、", "partOfSpeech": ["補助記号", "読点"], "conjugationForm": null},
+          {"surface": "公園", "reading": "コウエン", "lemma": "公園", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1273270"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "来", "reading": "キ", "lemma": "来る", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1547720"},
+          {"surface": "て", "reading": "テ", "lemma": "て", "partOfSpeech": ["助詞", "接続助詞"], "conjugationForm": null},
+          {"surface": "ください", "reading": "クダサイ", "lemma": "くださる", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "命令形", "jmdict": "1184280"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null},
+          {"surface": "」", "reading": "キゴウ", "lemma": "」", "partOfSpeech": ["補助記号", "括弧閉"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:35", "start": 6, "end": 8}, {"hanabira": "N5:48", "start": 8, "end": 13}]
+      },
+      {
+        "translationEn": "There is no name.",
+        "tokens": [
+          {"surface": "名前", "reading": "ナマエ", "lemma": "名前", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1531710"},
+          {"surface": "は", "reading": "ハ", "lemma": "は", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "あり", "reading": "アリ", "lemma": "ある", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1296400"},
+          {"surface": "ませ", "reading": "マセ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "未然形-一般"},
+          {"surface": "ん", "reading": "ン", "lemma": "ぬ", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-撥音便"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:39", "start": 2, "end": 3}]
+      },
+      {
+        "translationEn": "Whose letter is it?",
+        "tokens": [
+          {"surface": "だれ", "reading": "ダレ", "lemma": "だれ", "partOfSpeech": ["代名詞"], "conjugationForm": null, "jmdict": "1416830"},
+          {"surface": "の", "reading": "ノ", "lemma": "の", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "手紙", "reading": "テガミ", "lemma": "手紙", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1327720"},
+          {"surface": "です", "reading": "デス", "lemma": "です", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "か", "reading": "カ", "lemma": "か", "partOfSpeech": ["助詞", "終助詞"], "conjugationForm": null},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:89", "start": 0, "end": 2}, {"hanabira": "N5:124", "start": 2, "end": 3}]
+      },
+      {
+        "translationEn": "I went to the park.",
+        "tokens": [
+          {"surface": "わたし", "reading": "ワタシ", "lemma": "わたし", "partOfSpeech": ["代名詞"], "conjugationForm": null, "jmdict": "1311110"},
+          {"surface": "は", "reading": "ハ", "lemma": "は", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "公園", "reading": "コウエン", "lemma": "公園", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1273270"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "行き", "reading": "イキ", "lemma": "行く", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1578850"},
+          {"surface": "まし", "reading": "マシ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "連用形-一般"},
+          {"surface": "た", "reading": "タ", "lemma": "た", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:39", "start": 3, "end": 4}, {"hanabira": "N5:36", "start": 6, "end": 12}]
+      },
+      {
+        "translationEn": "Nobody is in the park.",
+        "tokens": [
+          {"surface": "公園", "reading": "コウエン", "lemma": "公園", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1273270"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "は", "reading": "ハ", "lemma": "は", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "だれ", "reading": "ダレ", "lemma": "だれ", "partOfSpeech": ["代名詞"], "conjugationForm": null, "jmdict": "1416830"},
+          {"surface": "も", "reading": "モ", "lemma": "も", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "い", "reading": "イ", "lemma": "いる", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1577980"},
+          {"surface": "ませ", "reading": "マセ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "未然形-一般"},
+          {"surface": "ん", "reading": "ン", "lemma": "ぬ", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-撥音便"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:39", "start": 3, "end": 4}, {"hanabira": "N5:92", "start": 4, "end": 11}]
+      },
+      {
+        "translationEn": "But there was a small cat under a tree.",
+        "tokens": [
+          {"surface": "で", "reading": "デ", "lemma": "で", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "も", "reading": "モ", "lemma": "も", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "、", "reading": "、", "lemma": "、", "partOfSpeech": ["補助記号", "読点"], "conjugationForm": null},
+          {"surface": "木", "reading": "キ", "lemma": "木", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1534520"},
+          {"surface": "の", "reading": "ノ", "lemma": "の", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "下", "reading": "シタ", "lemma": "下", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1184140"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "小さい", "reading": "チイサイ", "lemma": "小さい", "partOfSpeech": ["形容詞", "一般"], "conjugationForm": "連体形-一般", "jmdict": "1347750"},
+          {"surface": "ねこ", "reading": "ネコ", "lemma": "ねこ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1467640"},
+          {"surface": "が", "reading": "ガ", "lemma": "が", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "い", "reading": "イ", "lemma": "いる", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1577980"},
+          {"surface": "まし", "reading": "マシ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "連用形-一般"},
+          {"surface": "た", "reading": "タ", "lemma": "た", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:7", "start": 0, "end": 2}, {"hanabira": "N5:124", "start": 4, "end": 5}]
+      },
+      {
+        "translationEn": "In front of the cat was another letter.",
+        "tokens": [
+          {"surface": "ねこ", "reading": "ネコ", "lemma": "ねこ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1467640"},
+          {"surface": "の", "reading": "ノ", "lemma": "の", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "前", "reading": "マエ", "lemma": "前", "partOfSpeech": ["名詞", "普通名詞", "副詞可能"], "conjugationForm": null, "jmdict": "1392580"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "、", "reading": "、", "lemma": "、", "partOfSpeech": ["補助記号", "読点"], "conjugationForm": null},
+          {"surface": "もう", "reading": "モウ", "lemma": "もう", "partOfSpeech": ["副詞"], "conjugationForm": null, "jmdict": "1012480"},
+          {"surface": "一つ", "reading": "ヒトツ", "lemma": "一つ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1160820"},
+          {"surface": "手紙", "reading": "テガミ", "lemma": "手紙", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1327720"},
+          {"surface": "が", "reading": "ガ", "lemma": "が", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "あり", "reading": "アリ", "lemma": "ある", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1296400"},
+          {"surface": "まし", "reading": "マシ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "連用形-一般"},
+          {"surface": "た", "reading": "タ", "lemma": "た", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:38", "start": 2, "end": 5}, {"hanabira": "N5:63", "start": 12, "end": 18}]
+      },
+      {
+        "translationEn": "\"My name is Hana. Let's be friends.\"",
+        "tokens": [
+          {"surface": "「", "reading": "キゴウ", "lemma": "「", "partOfSpeech": ["補助記号", "括弧開"], "conjugationForm": null},
+          {"surface": "わたし", "reading": "ワタシ", "lemma": "わたし", "partOfSpeech": ["代名詞"], "conjugationForm": null, "jmdict": "1311110"},
+          {"surface": "の", "reading": "ノ", "lemma": "の", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "名前", "reading": "ナマエ", "lemma": "名前", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1531710"},
+          {"surface": "は", "reading": "ハ", "lemma": "は", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "ハナ", "reading": "ハナ", "lemma": "ハナ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null},
+          {"surface": "です", "reading": "デス", "lemma": "です", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null},
+          {"surface": "友だち", "reading": "トモダチ", "lemma": "友だち", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1540170"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "なり", "reading": "ナリ", "lemma": "なる", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1375610"},
+          {"surface": "ましょう", "reading": "マショウ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "意志推量形"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null},
+          {"surface": "」", "reading": "キゴウ", "lemma": "」", "partOfSpeech": ["補助記号", "括弧閉"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:124", "start": 4, "end": 5}, {"hanabira": "N5:39", "start": 7, "end": 8}, {"hanabira": "N5:34", "start": 16, "end": 19}, {"hanabira": "N5:53", "start": 19, "end": 23}]
+      },
+      {
+        "translationEn": "I looked at the cat.",
+        "tokens": [
+          {"surface": "わたし", "reading": "ワタシ", "lemma": "わたし", "partOfSpeech": ["代名詞"], "conjugationForm": null, "jmdict": "1311110"},
+          {"surface": "は", "reading": "ハ", "lemma": "は", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "ねこ", "reading": "ネコ", "lemma": "ねこ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1467640"},
+          {"surface": "を", "reading": "ヲ", "lemma": "を", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "見", "reading": "ミ", "lemma": "見る", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1259290"},
+          {"surface": "まし", "reading": "マシ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "連用形-一般"},
+          {"surface": "た", "reading": "タ", "lemma": "た", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:39", "start": 3, "end": 4}, {"hanabira": "N5:42", "start": 6, "end": 7}]
+      },
+      {
+        "translationEn": "The cat looked at me too.",
+        "tokens": [
+          {"surface": "ねこ", "reading": "ネコ", "lemma": "ねこ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1467640"},
+          {"surface": "も", "reading": "モ", "lemma": "も", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "わたし", "reading": "ワタシ", "lemma": "わたし", "partOfSpeech": ["代名詞"], "conjugationForm": null, "jmdict": "1311110"},
+          {"surface": "を", "reading": "ヲ", "lemma": "を", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "見", "reading": "ミ", "lemma": "見る", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1259290"},
+          {"surface": "まし", "reading": "マシ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "連用形-一般"},
+          {"surface": "た", "reading": "タ", "lemma": "た", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:40", "start": 2, "end": 3}, {"hanabira": "N5:42", "start": 6, "end": 7}]
+      },
+      {
+        "translationEn": "Since then I eat lunch in the park with Hana every day.",
+        "tokens": [
+          {"surface": "それ", "reading": "ソレ", "lemma": "それ", "partOfSpeech": ["代名詞"], "conjugationForm": null},
+          {"surface": "から", "reading": "カラ", "lemma": "から", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "、", "reading": "、", "lemma": "、", "partOfSpeech": ["補助記号", "読点"], "conjugationForm": null},
+          {"surface": "毎日", "reading": "マイニチ", "lemma": "毎日", "partOfSpeech": ["名詞", "普通名詞", "副詞可能"], "conjugationForm": null, "jmdict": "1524720"},
+          {"surface": "、", "reading": "、", "lemma": "、", "partOfSpeech": ["補助記号", "読点"], "conjugationForm": null},
+          {"surface": "ハナ", "reading": "ハナ", "lemma": "ハナ", "partOfSpeech": ["名詞", "固有名詞", "人名", "名"], "conjugationForm": null},
+          {"surface": "と", "reading": "ト", "lemma": "と", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "いっしょ", "reading": "イッショ", "lemma": "いっしょ", "partOfSpeech": ["名詞", "普通名詞", "サ変可能"], "conjugationForm": null, "jmdict": "1163400"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "公園", "reading": "コウエン", "lemma": "公園", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1273270"},
+          {"surface": "で", "reading": "デ", "lemma": "で", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "昼ご飯", "reading": "ヒルゴハン", "lemma": "昼ご飯", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1602340"},
+          {"surface": "を", "reading": "ヲ", "lemma": "を", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "食べ", "reading": "タベ", "lemma": "食べる", "partOfSpeech": ["動詞", "一般"], "conjugationForm": "連用形-一般", "jmdict": "1358280"},
+          {"surface": "ます", "reading": "マス", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:84", "start": 0, "end": 4}, {"hanabira": "N5:30", "start": 10, "end": 11}, {"hanabira": "N5:29", "start": 18, "end": 19}, {"hanabira": "N5:42", "start": 22, "end": 23}]
+      }
+    ]
+  },
+  {
+    "title": "雨の日のかさ",
+    "sentences": [
+      {
+        "translationEn": "In the evening it is raining in front of the station.",
+        "tokens": [
+          {"surface": "夕方", "reading": "ユウガタ", "lemma": "夕方", "partOfSpeech": ["名詞", "普通名詞", "副詞可能"], "conjugationForm": null, "jmdict": "1542790"},
+          {"surface": "、", "reading": "、", "lemma": "、", "partOfSpeech": ["補助記号", "読点"], "conjugationForm": null},
+          {"surface": "駅", "reading": "エキ", "lemma": "駅", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1175140"},
+          {"surface": "の", "reading": "ノ", "lemma": "の", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "前", "reading": "マエ", "lemma": "前", "partOfSpeech": ["名詞", "普通名詞", "副詞可能"], "conjugationForm": null, "jmdict": "1392580"},
+          {"surface": "で", "reading": "デ", "lemma": "で", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "雨", "reading": "アメ", "lemma": "雨", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1171900"},
+          {"surface": "が", "reading": "ガ", "lemma": "が", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "ふっ", "reading": "フッ", "lemma": "ふる", "partOfSpeech": ["動詞", "一般"], "conjugationForm": "連用形-促音便", "jmdict": "1282790"},
+          {"surface": "て", "reading": "テ", "lemma": "て", "partOfSpeech": ["助詞", "接続助詞"], "conjugationForm": null},
+          {"surface": "い", "reading": "イ", "lemma": "いる", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1577980"},
+          {"surface": "ます", "reading": "マス", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:124", "start": 4, "end": 5}, {"hanabira": "N5:29", "start": 6, "end": 7}, {"hanabira": "N5:69", "start": 11, "end": 15}]
+      },
+      {
+        "translationEn": "I don't have an umbrella.",
+        "tokens": [
+          {"surface": "わたし", "reading": "ワタシ", "lemma": "わたし", "partOfSpeech": ["代名詞"], "conjugationForm": null, "jmdict": "1311110"},
+          {"surface": "は", "reading": "ハ", "lemma": "は", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "かさ", "reading": "カサ", "lemma": "かさ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1301940"},
+          {"surface": "を", "reading": "ヲ", "lemma": "を", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "持っ", "reading": "モッ", "lemma": "持つ", "partOfSpeech": ["動詞", "一般"], "conjugationForm": "連用形-促音便", "jmdict": "1315720"},
+          {"surface": "て", "reading": "テ", "lemma": "て", "partOfSpeech": ["助詞", "接続助詞"], "conjugationForm": null},
+          {"surface": "い", "reading": "イ", "lemma": "いる", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1577980"},
+          {"surface": "ませ", "reading": "マセ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "未然形-一般"},
+          {"surface": "ん", "reading": "ン", "lemma": "ぬ", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-撥音便"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:39", "start": 3, "end": 4}, {"hanabira": "N5:42", "start": 6, "end": 7}, {"hanabira": "N5:69", "start": 9, "end": 14}]
+      },
+      {
+        "translationEn": "An old woman I don't know came.",
+        "tokens": [
+          {"surface": "知ら", "reading": "シラ", "lemma": "知る", "partOfSpeech": ["動詞", "一般"], "conjugationForm": "未然形-一般", "jmdict": "1420470"},
+          {"surface": "ない", "reading": "ナイ", "lemma": "ない", "partOfSpeech": ["助動詞"], "conjugationForm": "連体形-一般"},
+          {"surface": "おばあさん", "reading": "オバアサン", "lemma": "おばあさん", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1002330"},
+          {"surface": "が", "reading": "ガ", "lemma": "が", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "来", "reading": "キ", "lemma": "来る", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1547720"},
+          {"surface": "まし", "reading": "マシ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "連用形-一般"},
+          {"surface": "た", "reading": "タ", "lemma": "た", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": []
+      },
+      {
+        "translationEn": "\"Please use this umbrella.\"",
+        "tokens": [
+          {"surface": "「", "reading": "キゴウ", "lemma": "「", "partOfSpeech": ["補助記号", "括弧開"], "conjugationForm": null},
+          {"surface": "この", "reading": "コノ", "lemma": "この", "partOfSpeech": ["連体詞"], "conjugationForm": null, "jmdict": "1582920"},
+          {"surface": "かさ", "reading": "カサ", "lemma": "かさ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1301940"},
+          {"surface": "を", "reading": "ヲ", "lemma": "を", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "使っ", "reading": "ツカッ", "lemma": "使う", "partOfSpeech": ["動詞", "一般"], "conjugationForm": "連用形-促音便", "jmdict": "1305990"},
+          {"surface": "て", "reading": "テ", "lemma": "て", "partOfSpeech": ["助詞", "接続助詞"], "conjugationForm": null},
+          {"surface": "ください", "reading": "クダサイ", "lemma": "くださる", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "命令形", "jmdict": "1184280"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null},
+          {"surface": "」", "reading": "キゴウ", "lemma": "」", "partOfSpeech": ["補助記号", "括弧閉"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:42", "start": 5, "end": 6}, {"hanabira": "N5:48", "start": 8, "end": 13}]
+      },
+      {
+        "translationEn": "\"My house is just there.\"",
+        "tokens": [
+          {"surface": "「", "reading": "キゴウ", "lemma": "「", "partOfSpeech": ["補助記号", "括弧開"], "conjugationForm": null},
+          {"surface": "わたし", "reading": "ワタシ", "lemma": "わたし", "partOfSpeech": ["代名詞"], "conjugationForm": null, "jmdict": "1311110"},
+          {"surface": "の", "reading": "ノ", "lemma": "の", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "家", "reading": "イエ", "lemma": "家", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1191730"},
+          {"surface": "は", "reading": "ハ", "lemma": "は", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "すぐ", "reading": "スグ", "lemma": "すぐ", "partOfSpeech": ["副詞"], "conjugationForm": null, "jmdict": "1430610"},
+          {"surface": "そこ", "reading": "ソコ", "lemma": "そこ", "partOfSpeech": ["代名詞"], "conjugationForm": null, "jmdict": "1006670"},
+          {"surface": "です", "reading": "デス", "lemma": "です", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null},
+          {"surface": "」", "reading": "キゴウ", "lemma": "」", "partOfSpeech": ["補助記号", "括弧閉"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:124", "start": 4, "end": 5}, {"hanabira": "N5:39", "start": 6, "end": 7}]
+      },
+      {
+        "translationEn": "The next day I went to return the umbrella.",
+        "tokens": [
+          {"surface": "つぎ", "reading": "ツギ", "lemma": "つぎ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1316380"},
+          {"surface": "の", "reading": "ノ", "lemma": "の", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "日", "reading": "ヒ", "lemma": "日", "partOfSpeech": ["名詞", "普通名詞", "副詞可能"], "conjugationForm": null, "jmdict": "1463770"},
+          {"surface": "、", "reading": "、", "lemma": "、", "partOfSpeech": ["補助記号", "読点"], "conjugationForm": null},
+          {"surface": "わたし", "reading": "ワタシ", "lemma": "わたし", "partOfSpeech": ["代名詞"], "conjugationForm": null, "jmdict": "1311110"},
+          {"surface": "は", "reading": "ハ", "lemma": "は", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "かさ", "reading": "カサ", "lemma": "かさ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1301940"},
+          {"surface": "を", "reading": "ヲ", "lemma": "を", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "返し", "reading": "カエシ", "lemma": "返す", "partOfSpeech": ["動詞", "一般"], "conjugationForm": "連用形-一般", "jmdict": "1512130"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "行き", "reading": "イキ", "lemma": "行く", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1578850"},
+          {"surface": "まし", "reading": "マシ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "連用形-一般"},
+          {"surface": "た", "reading": "タ", "lemma": "た", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:124", "start": 2, "end": 3}, {"hanabira": "N5:39", "start": 8, "end": 9}, {"hanabira": "N5:42", "start": 11, "end": 12}, {"hanabira": "N5:52", "start": 14, "end": 20}]
+      },
+      {
+        "translationEn": "But there is no house there.",
+        "tokens": [
+          {"surface": "で", "reading": "デ", "lemma": "で", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "も", "reading": "モ", "lemma": "も", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "、", "reading": "、", "lemma": "、", "partOfSpeech": ["補助記号", "読点"], "conjugationForm": null},
+          {"surface": "そこ", "reading": "ソコ", "lemma": "そこ", "partOfSpeech": ["代名詞"], "conjugationForm": null, "jmdict": "1006670"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "家", "reading": "イエ", "lemma": "家", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1191730"},
+          {"surface": "は", "reading": "ハ", "lemma": "は", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "あり", "reading": "アリ", "lemma": "ある", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1296400"},
+          {"surface": "ませ", "reading": "マセ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "未然形-一般"},
+          {"surface": "ん", "reading": "ン", "lemma": "ぬ", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-撥音便"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:7", "start": 0, "end": 2}, {"hanabira": "N5:39", "start": 7, "end": 8}]
+      },
+      {
+        "translationEn": "There is one old tree.",
+        "tokens": [
+          {"surface": "古い", "reading": "フルイ", "lemma": "古い", "partOfSpeech": ["形容詞", "一般"], "conjugationForm": "連体形-一般", "jmdict": "1265070"},
+          {"surface": "木", "reading": "キ", "lemma": "木", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1534520"},
+          {"surface": "が", "reading": "ガ", "lemma": "が", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "一本", "reading": "イッポン", "lemma": "一本", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1166600"},
+          {"surface": "あり", "reading": "アリ", "lemma": "ある", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1296400"},
+          {"surface": "ます", "reading": "マス", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:63", "start": 6, "end": 10}]
+      },
+      {
+        "translationEn": "Under the tree was a small piece of paper.",
+        "tokens": [
+          {"surface": "木", "reading": "キ", "lemma": "木", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1534520"},
+          {"surface": "の", "reading": "ノ", "lemma": "の", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "下", "reading": "シタ", "lemma": "下", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1184140"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "小さい", "reading": "チイサイ", "lemma": "小さい", "partOfSpeech": ["形容詞", "一般"], "conjugationForm": "連体形-一般", "jmdict": "1347750"},
+          {"surface": "紙", "reading": "カミ", "lemma": "紙", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1311530"},
+          {"surface": "が", "reading": "ガ", "lemma": "が", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "あり", "reading": "アリ", "lemma": "ある", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1296400"},
+          {"surface": "まし", "reading": "マシ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "連用形-一般"},
+          {"surface": "た", "reading": "タ", "lemma": "た", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:124", "start": 1, "end": 2}, {"hanabira": "N5:63", "start": 8, "end": 14}]
+      },
+      {
+        "translationEn": "\"Please give the umbrella to the next person.\"",
+        "tokens": [
+          {"surface": "「", "reading": "キゴウ", "lemma": "「", "partOfSpeech": ["補助記号", "括弧開"], "conjugationForm": null},
+          {"surface": "かさ", "reading": "カサ", "lemma": "かさ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1301940"},
+          {"surface": "は", "reading": "ハ", "lemma": "は", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "、", "reading": "、", "lemma": "、", "partOfSpeech": ["補助記号", "読点"], "conjugationForm": null},
+          {"surface": "つぎ", "reading": "ツギ", "lemma": "つぎ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1316380"},
+          {"surface": "の", "reading": "ノ", "lemma": "の", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "人", "reading": "ヒト", "lemma": "人", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1580640"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "あげ", "reading": "アゲ", "lemma": "あげる", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1352320"},
+          {"surface": "て", "reading": "テ", "lemma": "て", "partOfSpeech": ["助詞", "接続助詞"], "conjugationForm": null},
+          {"surface": "ください", "reading": "クダサイ", "lemma": "くださる", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "命令形", "jmdict": "1184280"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null},
+          {"surface": "」", "reading": "キゴウ", "lemma": "」", "partOfSpeech": ["補助記号", "括弧閉"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:39", "start": 3, "end": 4}, {"hanabira": "N5:124", "start": 7, "end": 8}, {"hanabira": "N5:122", "start": 9, "end": 12}, {"hanabira": "N5:48", "start": 12, "end": 17}]
+      },
+      {
+        "translationEn": "Today it is raining again.",
+        "tokens": [
+          {"surface": "今日", "reading": "キョウ", "lemma": "今日", "partOfSpeech": ["名詞", "普通名詞", "副詞可能"], "conjugationForm": null, "jmdict": "1579110"},
+          {"surface": "も", "reading": "モ", "lemma": "も", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "雨", "reading": "アメ", "lemma": "雨", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1171900"},
+          {"surface": "です", "reading": "デス", "lemma": "です", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:40", "start": 2, "end": 3}]
+      },
+      {
+        "translationEn": "In front of the station is a boy without an umbrella.",
+        "tokens": [
+          {"surface": "駅", "reading": "エキ", "lemma": "駅", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1175140"},
+          {"surface": "の", "reading": "ノ", "lemma": "の", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "前", "reading": "マエ", "lemma": "前", "partOfSpeech": ["名詞", "普通名詞", "副詞可能"], "conjugationForm": null, "jmdict": "1392580"},
+          {"surface": "に", "reading": "ニ", "lemma": "に", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "、", "reading": "、", "lemma": "、", "partOfSpeech": ["補助記号", "読点"], "conjugationForm": null},
+          {"surface": "かさ", "reading": "カサ", "lemma": "かさ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1301940"},
+          {"surface": "の", "reading": "ノ", "lemma": "の", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "ない", "reading": "ナイ", "lemma": "ない", "partOfSpeech": ["形容詞", "非自立可能"], "conjugationForm": "連体形-一般", "jmdict": "1529520"},
+          {"surface": "男の子", "reading": "オトコノコ", "lemma": "男の子", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1420010"},
+          {"surface": "が", "reading": "ガ", "lemma": "が", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "い", "reading": "イ", "lemma": "いる", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "連用形-一般", "jmdict": "1577980"},
+          {"surface": "ます", "reading": "マス", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:38", "start": 1, "end": 4}]
+      },
+      {
+        "translationEn": "I said: \"Please use this umbrella.\"",
+        "tokens": [
+          {"surface": "わたし", "reading": "ワタシ", "lemma": "わたし", "partOfSpeech": ["代名詞"], "conjugationForm": null, "jmdict": "1311110"},
+          {"surface": "は", "reading": "ハ", "lemma": "は", "partOfSpeech": ["助詞", "係助詞"], "conjugationForm": null},
+          {"surface": "言い", "reading": "イイ", "lemma": "言う", "partOfSpeech": ["動詞", "一般"], "conjugationForm": "連用形-一般", "jmdict": "1587040"},
+          {"surface": "まし", "reading": "マシ", "lemma": "ます", "partOfSpeech": ["助動詞"], "conjugationForm": "連用形-一般"},
+          {"surface": "た", "reading": "タ", "lemma": "た", "partOfSpeech": ["助動詞"], "conjugationForm": "終止形-一般"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null},
+          {"surface": "「", "reading": "キゴウ", "lemma": "「", "partOfSpeech": ["補助記号", "括弧開"], "conjugationForm": null},
+          {"surface": "この", "reading": "コノ", "lemma": "この", "partOfSpeech": ["連体詞"], "conjugationForm": null, "jmdict": "1582920"},
+          {"surface": "かさ", "reading": "カサ", "lemma": "かさ", "partOfSpeech": ["名詞", "普通名詞", "一般"], "conjugationForm": null, "jmdict": "1301940"},
+          {"surface": "を", "reading": "ヲ", "lemma": "を", "partOfSpeech": ["助詞", "格助詞"], "conjugationForm": null},
+          {"surface": "使っ", "reading": "ツカッ", "lemma": "使う", "partOfSpeech": ["動詞", "一般"], "conjugationForm": "連用形-促音便", "jmdict": "1305990"},
+          {"surface": "て", "reading": "テ", "lemma": "て", "partOfSpeech": ["助詞", "接続助詞"], "conjugationForm": null},
+          {"surface": "ください", "reading": "クダサイ", "lemma": "くださる", "partOfSpeech": ["動詞", "非自立可能"], "conjugationForm": "命令形", "jmdict": "1184280"},
+          {"surface": "。", "reading": "。", "lemma": "。", "partOfSpeech": ["補助記号", "句点"], "conjugationForm": null},
+          {"surface": "」", "reading": "キゴウ", "lemma": "」", "partOfSpeech": ["補助記号", "括弧閉"], "conjugationForm": null}
+        ],
+        "grammar": [{"hanabira": "N5:39", "start": 3, "end": 4}, {"hanabira": "N5:42", "start": 15, "end": 16}, {"hanabira": "N5:48", "start": 18, "end": 23}]
+      }
+    ]
+  }
+]

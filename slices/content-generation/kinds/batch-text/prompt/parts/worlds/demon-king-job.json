@@ -33,6 +33,65 @@
         "daily-actions",
         "refusals"
       ]
+    },
+    {
+      "id": "job-interview-room",
+      "description": "a small room for job interviews",
+      "tags": [
+        "introductions",
+        "questions",
+        "reasons",
+        "wishes",
+        "rules",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "staff-break-room",
+      "description": "a break room for the staff",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "questions",
+        "permission",
+        "refusals",
+        "reasons"
+      ]
+    },
+    {
+      "id": "morning-commuter-train",
+      "description": "a crowded train in the morning",
+      "tags": [
+        "places",
+        "rules",
+        "daily-actions",
+        "comparisons",
+        "permission"
+      ]
+    },
+    {
+      "id": "demon-kings-flat",
+      "description": "the small flat of the demon king",
+      "tags": [
+        "belongings",
+        "daily-actions",
+        "places",
+        "plans",
+        "introductions",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "town-hall-counter",
+      "description": "a counter at the town hall",
+      "tags": [
+        "questions",
+        "rules",
+        "permission",
+        "belongings",
+        "reasons",
+        "refusals"
+      ]
     }
   ]
 }

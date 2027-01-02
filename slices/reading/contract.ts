@@ -18,11 +18,15 @@ export type CardFace = z.infer<typeof CardFace>;
 export const Lead = z.strictObject({ opening: z.string() });
 export type Lead = z.infer<typeof Lead>;
 
+export const SampleStory = z.strictObject({ id: z.uuid(), title: z.string(), level: JlptLevel });
+export type SampleStory = z.infer<typeof SampleStory>;
+
 export const EpisodeLists = z.strictObject({
   lead: Lead.nullable(),
   unread: z.array(LevelledEpisode),
   levels: z.array(z.strictObject({ level: TextLevel, episodes: z.array(Episode) })),
   stories: Stories,
+  samples: z.array(SampleStory),
 });
 export type EpisodeLists = z.infer<typeof EpisodeLists>;
 

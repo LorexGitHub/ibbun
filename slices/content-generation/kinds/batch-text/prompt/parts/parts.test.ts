@@ -32,6 +32,10 @@ describe("the story parts", () => {
     expect(homeless.map((point) => point.form)).toEqual([]);
   });
 
+  it("gives every fiction World at least 6 Places", () => {
+    expect(worlds.filter((w) => w.id !== "everyday" && w.places.length < 6).map((w) => w.id)).toEqual([]);
+  });
+
   it.each([
     ["World", ids(worlds)],
     ["Place", ids(places)],
@@ -67,8 +71,8 @@ describe("the story parts", () => {
       for (const extra of list) expect(NewBatchText.shape.story.safeParse({ ...base, shapeId: shapes[0]!.id, [key]: extra.description }).success).toBe(true);
   });
 
-  it("starts with 60 names, none twice", () => {
-    expect(names).toHaveLength(60);
+  it("holds 120 names, none twice", () => {
+    expect(names).toHaveLength(120);
     expect(repeated(names.map((n) => n.text))).toEqual([]);
   });
 

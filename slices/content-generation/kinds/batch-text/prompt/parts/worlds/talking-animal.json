@@ -26,6 +26,64 @@
         "places",
         "daily-actions"
       ]
+    },
+    {
+      "id": "zoo",
+      "description": "a zoo on a quiet day",
+      "tags": [
+        "places",
+        "introductions",
+        "questions",
+        "rules",
+        "wishes",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "animal-doctor",
+      "description": "the waiting room of an animal doctor",
+      "tags": [
+        "introductions",
+        "questions",
+        "belongings",
+        "reasons",
+        "refusals",
+        "permission"
+      ]
+    },
+    {
+      "id": "under-a-parked-car",
+      "description": "the space under a parked car",
+      "tags": [
+        "places",
+        "questions",
+        "reasons",
+        "refusals",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "kitchen-door-at-breakfast",
+      "description": "the kitchen door at breakfast time",
+      "tags": [
+        "daily-actions",
+        "wishes",
+        "refusals",
+        "questions",
+        "permission",
+        "rules"
+      ]
+    },
+    {
+      "id": "tree-by-the-river",
+      "description": "a tall tree by a river",
+      "tags": [
+        "places",
+        "plans",
+        "comparisons",
+        "questions",
+        "wishes"
+      ]
     }
   ]
 }

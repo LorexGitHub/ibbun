@@ -21,7 +21,6 @@ const world = (id: string, places: Place[] = [place(`${id}-place`)], level: Worl
 const parts = (...worlds: World[]): Parts => ({ ...PARTS, worlds });
 
 const fictionIds = PARTS.worlds.filter((w) => w.id !== "everyday").map((w) => w.id);
-const everydayPlaces = PARTS.worlds.find((w) => w.id === "everyday")!.places.map((p) => p.id);
 
 describe("pickParts", () => {
   it("gives the same parts for the same seed", () => {
@@ -114,9 +113,10 @@ describe("pickParts", () => {
   });
 
   it("takes the Place used longest ago when all were used recently", () => {
-    const history = [...[...everydayPlaces].reverse().map((id) => past("everyday", id)), undefined];
-    const places = over(200, { history }).filter((p) => p.world.id === "everyday").map((p) => p.place.id);
-    expect(seen(places)).toEqual([everydayPlaces.at(-1)]);
+    const ten = Array.from({ length: 10 }, (_, i) => place(`place-${i}`));
+    const history = [...ten.toReversed().map(({ id }) => past("everyday", id)), undefined];
+    const places = over(200, { history, parts: parts(world("everyday", ten)) }).map((p) => p.place.id);
+    expect(seen(places)).toEqual(["place-9"]);
   });
 
   it("keeps the only Place of a fiction World", () => {

@@ -37,6 +37,64 @@
         "comparisons",
         "wishes"
       ]
+    },
+    {
+      "id": "rose-garden-tea-table",
+      "description": "a tea table in a rose garden",
+      "tags": [
+        "introductions",
+        "questions",
+        "comparisons",
+        "refusals",
+        "rules",
+        "wishes"
+      ]
+    },
+    {
+      "id": "academy-hallway",
+      "description": "the grand hallway of an academy for nobles",
+      "tags": [
+        "introductions",
+        "places",
+        "rules",
+        "questions",
+        "reasons",
+        "permission"
+      ]
+    },
+    {
+      "id": "dressmakers-salon",
+      "description": "the salon of a dressmaker",
+      "tags": [
+        "belongings",
+        "comparisons",
+        "wishes",
+        "refusals",
+        "questions"
+      ]
+    },
+    {
+      "id": "family-carriage",
+      "description": "the carriage of a noble family",
+      "tags": [
+        "places",
+        "plans",
+        "questions",
+        "reasons",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "manor-study",
+      "description": "the study of a country manor",
+      "tags": [
+        "belongings",
+        "permission",
+        "rules",
+        "reasons",
+        "plans",
+        "refusals"
+      ]
     }
   ]
 }

@@ -49,7 +49,7 @@ const at = (path: string, route: string, element: React.ReactNode) =>
 
 describe("reading screens", () => {
   it("loads the episode lists", async () => {
-    stub({ "/api/reading/episodes": { body: { lead: null, unread: [], levels: [], stories: "on" } } });
+    stub({ "/api/reading/episodes": { body: { lead: null, unread: [], levels: [], stories: "on", samples: [] } } });
     at("/reading", "/reading", <EpisodesScreen />);
     expect(screen.getByRole("status").textContent).toBe("Loading…");
     expect(screen.getByRole("status").closest(".table-body")).toBeTruthy();
@@ -58,7 +58,7 @@ describe("reading screens", () => {
 
   it("loads one level's episodes when the Level filter names a level", async () => {
     history.replaceState(null, "", "/reading?level=n4");
-    const calls = stub({ "/api/reading/episodes?level=N4": { body: { lead: null, unread: [], levels: [], stories: "on" } } });
+    const calls = stub({ "/api/reading/episodes?level=N4": { body: { lead: null, unread: [], levels: [], stories: "on", samples: [] } } });
     at("/reading", "/reading", <EpisodesScreen />);
     await waitFor(() => expect(screen.getByText(/No stories yet/)).toBeTruthy());
     expect(calls.map((c) => c.url)).toEqual(["/api/reading/episodes?level=N4"]);
@@ -70,7 +70,7 @@ describe("reading screens", () => {
     at("/reading", "/reading", <EpisodesScreen />);
     expect((await screen.findByRole("alert")).textContent).toContain("This did not load");
     calls.length = 0;
-    stub({ "/api/reading/episodes": { body: { lead: null, unread: [], levels: [], stories: "on" } } });
+    stub({ "/api/reading/episodes": { body: { lead: null, unread: [], levels: [], stories: "on", samples: [] } } });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByText(/No stories yet/)).toBeTruthy());
     expect(screen.queryByRole("alert")).toBeNull();
