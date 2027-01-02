@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
 import type { Batch, CompleteRequest, QuizAnswer, QuizPrompt, State, StoryStart, TextView } from "../contract.ts";
-import { WayOutContext } from "@ibbun/ui";
+import { HomeContext, WayOutContext } from "@ibbun/ui";
 import { parsed } from "../server/parsed.ts";
 import { learnApi, type LearnApi } from "./learn-client.ts";
 import { notAnswers, shownByDefault, SWITCH_TO_JAPANESE } from "./check.ts";
@@ -320,6 +320,20 @@ describe("the Learn screen", () => {
     fireEvent.click(within(await screen.findByRole("alert")).getByRole("button", { name: "Try again" }));
     await screen.findByRole("heading", { name: "2 new cards" });
     expect(checked("N5")).toBe(true);
+  });
+
+  it("takes the number off Learn in the rail once the day's new cards are done", async () => {
+    const waiting = vi.fn();
+    const shown = (doneForToday: boolean) => (
+      <HomeContext value={{ resting: false, beside: null, begin: () => undefined, waiting }}>
+        <LearnScreen key={String(doneForToday)} api={apiOf({ state: vi.fn(async () => state({ doneForToday })) })} />
+      </HomeContext>
+    );
+    const { rerender } = render(shown(false));
+    await screen.findByRole("button", { name: "Start" });
+    expect(waiting).not.toHaveBeenCalled();
+    rerender(shown(true));
+    await waitFor(() => expect(waiting).toHaveBeenCalledExactlyOnceWith({ "/learn": 0 }));
   });
 
   it("says the day's new cards are done, not that the level is empty", async () => {
