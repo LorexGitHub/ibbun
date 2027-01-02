@@ -1,0 +1,107 @@
+{
+  "id": "school-club-comedy",
+  "level": "N5",
+  "description": "funny everyday life in a small school club where small plans go wrong in harmless ways",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "部活",
+      "reading": "ぶかつ",
+      "meaning": "club activities"
+    },
+    {
+      "text": "部員",
+      "reading": "ぶいん",
+      "meaning": "club member"
+    },
+    {
+      "text": "部室",
+      "reading": "ぶしつ",
+      "meaning": "clubroom"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "tiny-clubroom",
+      "description": "a very small clubroom with too many things in it",
+      "tags": [
+        "introductions",
+        "places",
+        "belongings",
+        "rules",
+        "permission",
+        "questions"
+      ]
+    },
+    {
+      "id": "school-gym",
+      "description": "the gym of a school",
+      "tags": [
+        "daily-actions",
+        "places",
+        "rules",
+        "questions",
+        "permission",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "school-festival-stand",
+      "description": "a club's table at the school festival",
+      "tags": [
+        "introductions",
+        "questions",
+        "comparisons",
+        "wishes",
+        "plans",
+        "refusals"
+      ]
+    },
+    {
+      "id": "teachers-room-door",
+      "description": "the door of the teachers' room",
+      "tags": [
+        "permission",
+        "rules",
+        "questions",
+        "reasons",
+        "refusals",
+        "plans"
+      ]
+    },
+    {
+      "id": "school-drinks-machine",
+      "description": "a drinks machine at school",
+      "tags": [
+        "questions",
+        "comparisons",
+        "wishes",
+        "refusals",
+        "daily-actions",
+        "belongings"
+      ]
+    },
+    {
+      "id": "club-trip-bus",
+      "description": "a bus on a club trip",
+      "tags": [
+        "places",
+        "plans",
+        "questions",
+        "daily-actions",
+        "rules",
+        "wishes"
+      ]
+    }
+  ]
+}

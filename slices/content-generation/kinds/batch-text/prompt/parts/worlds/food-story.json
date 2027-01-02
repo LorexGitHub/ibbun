@@ -1,0 +1,102 @@
+{
+  "id": "food-story",
+  "level": "N5",
+  "description": "everyday life where a dish and its taste bring people together",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "味",
+      "reading": "あじ",
+      "meaning": "taste"
+    },
+    {
+      "text": "材料",
+      "reading": "ざいりょう",
+      "meaning": "ingredients"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email"
+  ],
+  "places": [
+    {
+      "id": "noodle-shop-counter",
+      "description": "the counter of a small noodle shop",
+      "tags": [
+        "introductions",
+        "questions",
+        "comparisons",
+        "wishes",
+        "refusals",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "grandmothers-kitchen",
+      "description": "the kitchen of a grandmother's house",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "rules",
+        "belongings",
+        "reasons",
+        "permission"
+      ]
+    },
+    {
+      "id": "vegetable-market",
+      "description": "a morning market with vegetables and fruit",
+      "tags": [
+        "places",
+        "questions",
+        "comparisons",
+        "wishes",
+        "refusals",
+        "plans"
+      ]
+    },
+    {
+      "id": "cooking-class",
+      "description": "a cooking class for beginners",
+      "tags": [
+        "introductions",
+        "rules",
+        "questions",
+        "daily-actions",
+        "permission",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "picnic-blanket",
+      "description": "a picnic under a big tree",
+      "tags": [
+        "places",
+        "belongings",
+        "plans",
+        "wishes",
+        "comparisons",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "lunch-table",
+      "description": "a table at lunchtime with homemade lunches",
+      "tags": [
+        "belongings",
+        "comparisons",
+        "questions",
+        "refusals",
+        "reasons",
+        "wishes"
+      ]
+    }
+  ]
+}
