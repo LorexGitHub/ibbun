@@ -1,6 +1,6 @@
 import type { NavEntry } from "@ibbun/slice";
 import { describe, expect, it } from "vitest";
-import { entryAt, groups, sessionAt, takesLevel, visibleTo, type Who } from "./places.ts";
+import { entryAt, sessionAt, takesLevel, visibleTo, type Who } from "./places.ts";
 
 const entry = (label: string, place: NavEntry["place"], extra: Partial<NavEntry> = {}): NavEntry => ({
   label,
@@ -38,10 +38,6 @@ describe("the app's map", () => {
   it("puts a place ranked 0 ahead of one ranked 1", () => {
     const first = entry("Placement", "study", { rank: 0 });
     expect(labels(visibleTo([...nav, first], supervisor)).slice(1, 3)).toEqual(["Placement", "Reviews"]);
-  });
-
-  it("groups entries under their place's heading and leaves out empty places", () => {
-    expect(groups(visibleTo(nav, learner)).map((g) => g.heading)).toEqual(["Today", "Study", "Practice", "Library", "Account"]);
   });
 
   it("knows a session by its path and the paths below it", () => {

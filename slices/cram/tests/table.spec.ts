@@ -110,7 +110,7 @@ const problems = (page: Page) =>
       const { left, right } = won.getBoundingClientRect();
       if (left < 0 || right > innerWidth) found.push(`a card leaves the fan: ${won.textContent}`);
     }
-    for (const target of document.querySelectorAll(".cram :is(button, a, .input, select), .cram-dock .btn, .cram-place:enabled, .karuta-bar :is(.btn, .where-to, .who), .cram-panel :is(.btn, .input), .cram-ways .btn, .rail a")) {
+    for (const target of document.querySelectorAll(".cram :is(button, a, .input, select), .cram-dock .btn, .cram-place:enabled, .karuta-bar .btn, .cram-panel :is(.btn, .input), .cram-ways .btn, .rail :is(a, .who)")) {
       const { width, height } = target.getBoundingClientRect();
       if (width > 0 && (width < 44 || height < 44)) found.push(`${target.textContent} is ${Math.round(width)}x${Math.round(height)}`);
     }

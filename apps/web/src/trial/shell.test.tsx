@@ -126,8 +126,6 @@ describe("the shell during a trial", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "End trial" }));
     expect(port.leave).toHaveBeenCalledWith("/");
     expect(signOut).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /Where to/ }));
-    expect(await screen.findByRole("option", { name: "End trial" })).toBeTruthy();
   });
 
   it("does not touch links outside a trial", async () => {

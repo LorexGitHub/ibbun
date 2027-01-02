@@ -31,26 +31,25 @@ describe("web shell", () => {
     expect(html).toContain('href="/browse"');
   });
 
-  it("keeps the Where to? field in the bar for a Learner and a visitor", async () => {
+  const barAt = async (location: string, who: Who) => {
     const shell = await buildShell(discoverSlices(modules));
-    const at = (who: Who) =>
-      renderToString(
-        <StaticRouter location="/sample">
-          <App shell={shell} initialWho={who} />
-        </StaticRouter>,
-      );
-    expect(at({ state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } })).toContain('class="where-to"');
-    expect(at({ state: "out" })).toContain('class="where-to"');
+    return renderToString(
+      <StaticRouter location={location}>
+        <App shell={shell} initialWho={who} />
+      </StaticRouter>,
+    ).match(/<header class="karuta-bar">.*?<\/header>/s)![0];
+  };
+
+  it("offers a visitor Log in in the bar", async () => {
+    expect(await barAt("/sample", { state: "out" })).toContain('href="/login"');
   });
 
-  it.each(["/", "/login", "/signup", "/forgot-password", "/reset-password"])("leaves the Where to? field out at %s", async (location) => {
-    const shell = await buildShell(discoverSlices(modules));
-    const html = renderToString(
-      <StaticRouter location={location}>
-        <App shell={shell} initialWho={{ state: "out" }} />
-      </StaticRouter>,
-    );
-    expect(html).not.toContain('class="where-to"');
+  it.each(["/", "/login", "/signup", "/forgot-password", "/reset-password"])("offers no second Log in at %s", async (location) => {
+    expect(await barAt(location, { state: "out" })).not.toContain('href="/login"');
+  });
+
+  it("leaves the bar empty for a Learner on a screen that puts nothing in it", async () => {
+    expect(await barAt("/sample", { state: "in", learner: { learnerId: "l", email: "l@x.test", role: "learner" } })).toBe('<header class="karuta-bar"><div class="karuta-aside"></div></header>');
   });
 
   it("welcomes a visitor with a way to sign up and log in instead of an empty Today", async () => {
@@ -116,7 +115,6 @@ describe("web shell", () => {
     );
     expect(html).toContain("Done");
     expect(html).not.toContain('href="/sample"');
-    expect(html).not.toContain('class="where-to"');
     expect(html).toContain('id="session-count"');
     expect(html).not.toContain('<nav aria-label="Main"');
   });

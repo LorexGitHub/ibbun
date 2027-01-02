@@ -22,7 +22,7 @@ export const railPlaces = (nav: NavEntry[], counts: Waiting, pathname: string): 
 
 const RouterLink = ({ href, ...rest }: ComponentProps<"a"> & { href: string }) => <Link to={href} {...rest} />;
 
-export const TableRail = ({ nav, counts, at }: { nav: NavEntry[]; counts: Waiting; at: string }) => <Rail places={railPlaces(nav, counts, at)} link={RouterLink} />;
+export const TableRail = ({ nav, counts, at, foot }: { nav: NavEntry[]; counts: Waiting; at: string; foot: ReactNode }) => <Rail places={railPlaces(nav, counts, at)} link={RouterLink} foot={foot} />;
 
 export const TableTitle = ({ count = 0 }: { count?: number }) => (
   <h1 className="session-name">

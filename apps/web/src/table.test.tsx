@@ -72,7 +72,7 @@ describe("Today as the karuta table", () => {
     expect(container.querySelector(".karuta")).toBeTruthy();
     const places = within(rail()!).getAllByRole("link").map((a) => [a.getAttribute("href"), a.getAttribute("aria-label"), a.getAttribute("aria-current")]);
     expect(places).toEqual([["/", "Today", "page"], ["/learn", "Learn", null], ["/reading", "Read", null], ["/browse", "Cards", null]]);
-    expect(screen.getByRole("button", { name: "Account: l@x.test" })).toBeTruthy();
+    expect(rail()!.lastElementChild).toBe(screen.getByRole("button", { name: "Account: l@x.test" }));
   });
 
   it("leaves a place out when no slice has it", () => {

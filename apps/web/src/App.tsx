@@ -1,12 +1,11 @@
 import type { NavEntry } from "@ibbun/slice";
 import { buttonClass, HomeContext, KeyMark, Layout, LevelFilter, TrialContext, useKey, useLevelFilter, usePassage, SlotContext, useSystemModeSync, WayOutContext, type Waiting, type WayOut } from "@ibbun/ui";
 import { MotionConfig } from "motion/react";
-import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, type Location } from "react-router";
 import { toast } from "sonner";
 import { Toaster } from "@/vendor/ui/sonner";
 import { AccountMenu } from "./AccountMenu.tsx";
-import { CommandMenu, CommandTrigger, useCommandKey } from "./CommandMenu.tsx";
 import { Welcome } from "./Home.tsx";
 import { atDoor, takesLevel, visibleTo, type Who } from "./places.ts";
 import type { Shell } from "./slices.ts";
@@ -49,16 +48,15 @@ const Leave = ({ way: { to, label } }: { way: WayOut }) => {
   );
 };
 
-const menuAt = (pathname: string, who: Who, open: () => void) => (atDoor(pathname, who) ? undefined : open);
+const LogIn = () => (
+  <Link className={buttonClass()} to="/login">
+    Log in
+  </Link>
+);
 
-const Ways = ({ onOpen, ...account }: ComponentProps<typeof AccountMenu> & { onOpen: () => void }) => {
-  const open = menuAt(account.at, account.who, onOpen);
-  return (
-    <>
-      {open && <CommandTrigger onOpen={open} />}
-      <AccountMenu {...account} />
-    </>
-  );
+const Aside = ({ session, way, at, who }: { session: NavEntry | undefined; way: WayOut | null; at: string; who: Who }) => {
+  if (session) return <Leave way={way ?? TODAY} />;
+  return who.state === "out" && !atDoor(at, who) && <LogIn />;
 };
 
 const useLevels = (nav: NavEntry[], who: Who, pathname: string) =>
@@ -116,23 +114,19 @@ export const App = ({ shell, initialWho, showcase, trial: port, readAhead }: { s
   const { session, resting, place, counts, home } = useTable({ nav, who, pathname, visit: key, beside });
   const slot = useCallback((name: string) => <Slot shell={shell} name={name} />, [shell]);
   const [way, setWay] = useState<WayOut | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const openMenu = useCallback(() => setMenuOpen(true), []);
-  useCommandKey(menuAt(pathname, who, openMenu));
   useSystemModeSync();
 
   const signOut = useSignOut(setWho, end);
 
-  const map = who.state === "in" && !session;
+  const account = who.state === "in" && !session && <AccountMenu learner={who.learner} nav={nav} onSignOut={signOut} />;
   const levels = useLevels(nav, who, pathname);
   const Frame = pathname === "/" && who.state === "loading" && !showcase ? Unpainted : Layout;
   const title = titleOf({ session, resting, counts });
-  const aside = session ? <Leave way={way ?? TODAY} /> : <Ways at={pathname} who={who} nav={nav} onSignOut={signOut} onOpen={openMenu} />;
 
   return (
     <TrialContext.Provider value={trial}>
       <MotionConfig reducedMotion="user">
-        <Frame notice={<TrialNotice />} nav={barOf(title, levels)} aside={aside} dock={map && <TableRail nav={nav} counts={counts} at={pathname} />} shut={shut}>
+        <Frame notice={<TrialNotice />} nav={barOf(title, levels)} aside={<Aside session={session} way={way} at={pathname} who={who} />} dock={account && <TableRail nav={nav} counts={counts} at={pathname} foot={account} />} shut={shut}>
           <HomeContext value={home}>
             <WayOutContext value={setWay}>
               <SlotContext value={slot}>
@@ -141,7 +135,6 @@ export const App = ({ shell, initialWho, showcase, trial: port, readAhead }: { s
             </WayOutContext>
           </HomeContext>
         </Frame>
-        <CommandMenu open={menuOpen} onOpenChange={setMenuOpen} nav={nav} who={who} onSignOut={signOut} />
         <Toaster position="top-center" />
       </MotionConfig>
     </TrialContext.Provider>
