@@ -79,17 +79,20 @@ const Samples = ({ samples, stories }: { samples: SampleStory[]; stories: Storie
   </>
 );
 
+const Empty = ({ samples, stories }: { samples: SampleStory[]; stories: Stories }) =>
+  samples.length > 0 ? <Samples samples={samples} stories={stories} /> : <NoStories stories={stories} />;
+
 type Shelf = "unread" | "read";
 type LevelChoice = TextLevel | "all";
 
-const Listed = ({ texts, level }: { texts: Story[]; level?: JlptLevel }) => {
-  const [atLevel, setAtLevel] = useState<LevelChoice>(level ?? "all");
+const Listed = ({ texts, level = "all" }: { texts: Story[]; level?: LevelChoice }) => {
+  const [atLevel, setAtLevel] = useState(level);
   const here = texts.filter((story) => atLevel === "all" || story.level === atLevel);
   const on: Record<Shelf, Story[]> = { unread: here.filter(({ read }) => !read), read: here.filter(({ read }) => read) };
   const [shelf, setShelf] = useState<Shelf>(on.unread.length > 0 ? "unread" : "read");
   const [chosenId, setChosenId] = useState<string | null>(null);
   const stories = on[shelf];
-  const chosen = stories.find(({ id }) => id === chosenId) ?? stories[0];
+  const [chosen = stories[0]] = stories.filter(({ id }) => id === chosenId);
   const levels = LEVELS.filter((value) => value === atLevel || texts.some((story) => story.level === value));
   return (
     <>
@@ -123,8 +126,7 @@ export const EpisodeList = ({ lists: { texts, stories, samples: all }, level }: 
             Practice Texts
           </Link>
         </header>
-        {texts.length > 0 && <Listed texts={texts} level={level} />}
-        {texts.length === 0 && (samples.length > 0 ? <Samples samples={samples} stories={stories} /> : <NoStories stories={stories} />)}
+        {texts.length === 0 ? <Empty samples={samples} stories={stories} /> : <Listed texts={texts} level={level} />}
       </section>
     </TableScreen>
   );

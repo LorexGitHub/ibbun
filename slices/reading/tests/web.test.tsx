@@ -540,7 +540,6 @@ describe("EpisodeList", () => {
   const U2 = "00000000-0000-7000-8000-0000000000a2";
   const B1 = "00000000-0000-7000-8000-0000000000b1";
   const B2 = "00000000-0000-7000-8000-0000000000b2";
-  const B3 = "00000000-0000-7000-8000-0000000000b3";
   const at = "2026-02-01T10:00:00Z";
   const lists: EpisodeLists = {
     stories: "on",
@@ -616,8 +615,8 @@ describe("EpisodeList", () => {
   });
 
   it("reports how many wait to the rail, whatever the level", () => {
-    show(lists, "N4");
-    expect(waiting.mock.calls).toEqual([[{ "/reading": 2 }]]);
+    show({ ...lists, texts: lists.texts.slice(0, 3) }, "N4");
+    expect(waiting.mock.calls).toEqual([[{ "/reading": 1 }]]);
   });
 
   it("links to the Practice Texts, with stories or without", () => {
