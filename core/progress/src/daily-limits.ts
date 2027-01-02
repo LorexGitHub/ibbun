@@ -3,7 +3,8 @@ import type { Review } from "./review.ts";
 export type DailyLimits = { newPerDay: number | null; reviewsPerDay: number | null };
 export type LeftToday = { newCards: number; reviews: number };
 
-const utcDay = (at: Date) => at.toISOString().slice(0, 10);
+const DAY_MS = 86_400_000;
+const utcDay = (at: Date) => Math.floor(at.getTime() / DAY_MS);
 
 const left = (limit: number | null, done: number) => (limit === null ? Infinity : Math.max(0, limit - done));
 

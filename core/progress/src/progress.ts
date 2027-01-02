@@ -65,7 +65,7 @@ export const createProgressOver = (store: ReviewStore, newId: () => string, stud
       const when = parseStrict(Instant, at, "at");
       const unlimited = limits.newPerDay === null && limits.reviewsPerDay === null;
       const log = unlimited ? [] : await store.read(learnerId, undefined, tx);
-      const introductions = [...groupByItem(log).values()].flatMap((reviews) => introductionOf(reviews) ?? []);
+      const introductions = [...groupByItem(log).values()].map(introductionOf).filter((first) => first !== undefined);
       return leftOf(limits, { introductions, log }, when);
     },
   };
