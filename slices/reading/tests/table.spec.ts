@@ -39,15 +39,18 @@ const lookups = {
   word: { kind: "word", label: "雨", reading: "あめ", meanings: ["rain", "rainy weather", "the suit of rain in hanafuda"], level: "N5" },
   grammar_point: { kind: "grammar_point", id: cards[3]!.id, pattern: "〜といったらありはしない", meaning: "Nothing is more ... than this; there is no way to say how ... it is.", formation: ["い-Adjective + といったらありはしない", "Noun + といったらありはしない"], met: false },
 };
-const story = (n: number, title: string) => ({ id: ID(200 + n), episode: n, title, at: "2026-12-20T10:00:00Z" });
+const OPENING = "雨が降りそうだったので、たろうは駅前の小さな喫茶店に入って、しばらく本を読みました。家より静かで、本を読みながらコーヒーを飲む人が何人もいました。";
+const story = (episode: number, title: string, level: string, read = true) => ({ id: ID(200 + episode), episode, title, at: "2026-12-20T10:00:00Z", level, opening: OPENING, read });
 const lists = {
   stories: "on",
   samples: [],
-  lead: { opening: "雨が降りそうだったので、たろうは駅前の小さな喫茶店に入って、しばらく本を読みました。家より静かで、本を読みながらコーヒーを飲む人が何人もいました。" },
-  unread: [{ ...story(4, TITLE), id: TEXT, level: "N5" }, { ...story(5, "友だちの誕生日"), id: NEXT, level: "N5" }],
-  levels: [
-    { level: "N5", episodes: [story(1, "はじめての図書館で会った人"), story(2, "駅のホームで"), story(3, "夏休みの計画")] },
-    { level: "unlevelled", episodes: [story(1, "旅")] },
+  texts: [
+    story(1, "はじめての図書館で会った人", "N5"),
+    story(2, "駅のホームで", "N5"),
+    story(3, "夏休みの計画", "N5"),
+    { ...story(4, TITLE, "N5", false), id: TEXT },
+    { ...story(5, "友だちの誕生日", "N5", false), id: NEXT },
+    story(6, "旅", "unlevelled"),
   ],
 };
 
@@ -89,7 +92,7 @@ const problems = async (page: Page) => {
       if (line < 18) found.push(`the text is set at ${line}px`);
       if ((upright ? sheet.clientHeight : sheet.clientWidth) < line * 11) found.push("a line holds under eleven characters");
     }
-    for (const fixed of document.querySelectorAll(".reading-ja, .story-about, .story-list a, .grab-card, .reader-found, .reader-word")) {
+    for (const fixed of document.querySelectorAll(".reading-ja, .story-preview, .story-list button, .grab-card, .reader-found, .reader-word")) {
       if (fixed.scrollHeight > fixed.clientHeight + 2 || fixed.scrollWidth > fixed.clientWidth + 2) found.push(`cut: ${fixed.className} ${fixed.textContent}`);
     }
     const title = document.querySelector(".session-title:not(:empty)");
@@ -151,12 +154,17 @@ const SHOTS = process.env.READING_SHOTS;
 
 type Check = (step: string) => Promise<void>;
 
-const LEAD = `${TITLE} Episode 4, N5 Unread`;
-
 const stories = async (page: Page, check: Check) => {
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Read, 2 waiting" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("link", { name: LEAD })).toBeVisible();
+  const opens = page.getByRole("link", { name: "Read the story" });
+  await expect(opens).toHaveAttribute("href", `/reading/texts/${TEXT}`);
   await check("1-list");
+  await page.getByRole("button", { name: "友だちの誕生日" }).click();
+  await expect(opens).toHaveAttribute("href", `/reading/texts/${NEXT}`);
+  await expect(opens).toBeInViewport({ ratio: 1 });
+  await page.getByText("Read 4", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "駅のホームで" })).toBeAttached();
+  await check("1-read");
   await page.getByRole("link", { name: "Practice Texts" }).click();
   await expect(page.getByText("旅行のメモ")).toBeAttached();
   await check("2-practice");
@@ -204,7 +212,7 @@ for (const viewport of SIZES) {
       expect.soft(found, step).toEqual([]);
     };
 
-    test("the stories fit, and the one to read leads", async ({ page }) => {
+    test("the stories fit, and the selected one is previewed", async ({ page }) => {
       await open(page, "/reading");
       await stories(page, checkOn(page));
     });

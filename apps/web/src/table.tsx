@@ -16,7 +16,7 @@ export const roomAt = (pathname: string): string | undefined => RAIL.find(({ hre
 
 export const leftFrom = (pathname: string) => (pathname === "/login" ? "Log in" : roomAt(pathname));
 
-export const picksOwnLevel = (pathname: string) => roomAt(pathname) === "Cards";
+export const picksOwnLevel = (pathname: string) => ["Cards", "Read"].includes(roomAt(pathname) ?? "");
 
 export const railPlaces = (nav: NavEntry[], counts: Waiting, pathname: string): RailPlace[] =>
   RAIL.filter(({ href }) => nav.some((entry) => entry.path === href)).map(({ href, ja, name }) => ({ href, ja, name: language() === "ja" ? ja : name, count: counts[href], current: name === roomAt(pathname) }));

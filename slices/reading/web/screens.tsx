@@ -7,7 +7,6 @@ import { EpisodeList } from "./EpisodeList.tsx";
 import { TextReader } from "./TextReader.tsx";
 import { t } from "./words.ts";
 
-
 type Loaded<T> = { state: "loading" } | { state: "failed"; retry: () => void } | { state: "ready"; value: T };
 
 export const useLoaded = <T,>(load: () => Promise<T>, key: string): Loaded<T> => {
@@ -40,7 +39,7 @@ export const Shown = <T,>({ loaded, inline = false, children }: { loaded: Loaded
 
 export const EpisodesScreen = () => {
   const level = useLevelFilter();
-  return <Shown<EpisodeLists> loaded={useLoaded(() => loadEpisodes(level), `episodes:${level}`)}>{(lists) => <EpisodeList lists={lists} counted={level === undefined} />}</Shown>;
+  return <Shown<EpisodeLists> loaded={useLoaded(loadEpisodes, "episodes")}>{(lists) => <EpisodeList key={level} lists={lists} level={level} />}</Shown>;
 };
 
 const allStories = (): WayOut => ({ to: "/reading", label: t("All stories") });

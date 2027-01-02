@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-test("a Learner reads their next Unread text, or is told there are none yet", async ({ page }) => {
+test("a Learner reads a story from the list, or is told there are none yet", async ({ page }) => {
   await page.goto("/reading");
   await expect(page.getByRole("heading", { level: 1, name: "Stories written from your cards" })).toBeVisible();
 
-  const next = page.getByRole("link", { name: /Unread$/ });
+  const next = page.getByRole("link", { name: "Read the story" });
   const empty = page.getByText(/No stories yet/);
-  const again = page.getByRole("heading", { name: "Read them again" });
-  await expect(next.or(empty).or(again).first()).toBeVisible();
+  await expect(next.or(empty).first()).toBeVisible();
 
   if (await next.isVisible()) {
     await next.click();

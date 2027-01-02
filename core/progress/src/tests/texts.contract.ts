@@ -58,6 +58,17 @@ export const textsContract = (make: () => Promise<Texts>) => {
       expect(await texts.practiceTexts(l)).toEqual([]);
     });
 
+    it("numbers a Learner's Batch Texts in order, also when two were recorded with the same number", async () => {
+      const texts = await make();
+      const l = learner();
+      await texts.record(batch(l, hour(0), 1));
+      await texts.record(batch(l, hour(1), 2));
+      await texts.record(batch(l, hour(2), 2));
+      await texts.record(batch(learner(), hour(1), 2));
+      expect((await texts.batchTexts(l)).map((t) => t.episode)).toEqual([1, 2, 3]);
+      expect((await texts.unreadBatchTexts(l)).map((t) => t.episode)).toEqual([1, 2, 3]);
+    });
+
     it("records Practice Texts apart from Batch Texts", async () => {
       const texts = await make();
       const l = learner();
