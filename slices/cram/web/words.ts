@@ -38,6 +38,7 @@ export const { message, rich, t } = words({
   "Choose others": "別の札を選ぶ",
   "Back to Today": "今日に戻る",
   "Type the missing part": "空欄に入る言葉を入力",
+  "The missing Japanese": "抜けている日本語",
   Check: "答え合わせ",
   Hint: "ヒント",
   "Cards up": "札を表にする",

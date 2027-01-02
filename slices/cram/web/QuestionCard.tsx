@@ -30,7 +30,7 @@ const Typed = ({ question, a }: { question: Question; a: Answering }) => {
   return (
     <form className="cram-typed" onSubmit={check}>
       {question.facets.map(({ facet, label }, n) => (
-        <KanaInput key={facet} ime="hiragana" aria-label={label} placeholder={t("Type the missing part")} autoFocus={n === 0} autoCapitalize="off" spellCheck={false} value={a.typed[n]!.input} onChange={(e) => a.type(facet, e.target.value)} />
+        <KanaInput key={facet} ime="hiragana" aria-label={message(label)} placeholder={t("Type the missing part")} autoFocus={n === 0} autoCapitalize="off" spellCheck={false} value={a.typed[n]!.input} onChange={(e) => a.type(facet, e.target.value)} />
       ))}
       <Button variant="primary" type="submit" hotkey="Enter" disabled={a.busy}>
         {t("Check")}
