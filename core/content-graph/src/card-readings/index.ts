@@ -14,4 +14,7 @@ export const withReadings = (text: string): Annotation[] =>
   text
     .split(JAPANESE)
     .filter((part) => part !== "")
-    .flatMap((part) => byPhrase.get(part) ?? [{ text: part }]);
+    .flatMap((part) => {
+      const known = byPhrase.get(part);
+      return known ? known : [{ text: part }];
+    });
