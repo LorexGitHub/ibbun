@@ -1,4 +1,5 @@
 import { createElement, Fragment, useSyncExternalStore, type ReactNode } from "react";
+import { createChanges } from "./changes.ts";
 
 export const LANGUAGES = [
   { key: "en", name: "English" },
@@ -26,7 +27,7 @@ const read = (): Language => {
 };
 
 let current: Language = typeof window === "undefined" ? DEFAULT : read();
-const listeners = new Set<() => void>();
+const { announce, subscribe } = createChanges();
 
 export const language = (): Language => current;
 
@@ -41,12 +42,7 @@ export const setLanguage = (next: Language) => {
   } catch {
   }
   applyLanguage();
-  listeners.forEach((l) => l());
-};
-
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => listeners.delete(l);
+  announce();
 };
 
 export const useLanguage = (): Language => useSyncExternalStore(subscribe, language, () => DEFAULT);

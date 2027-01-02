@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { createChanges } from "./changes.ts";
 import { GrabCard } from "./karuta.tsx";
 import { t } from "./words.ts";
 
@@ -46,7 +47,7 @@ const read = (): Theme => {
 };
 
 let current: Theme = typeof window === "undefined" ? DEFAULT : read();
-const listeners = new Set<() => void>();
+const { announce, subscribe } = createChanges();
 const dark = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches;
 
 export const applyTheme = (theme: Theme = current) => {
@@ -62,7 +63,7 @@ export const setTheme = (change: Partial<Theme>) => {
   } catch {
   }
   applyTheme();
-  listeners.forEach((l) => l());
+  announce();
 };
 
 type ViewTransitions = { startViewTransition?: (update: () => void) => unknown };
@@ -74,11 +75,6 @@ export const revealTheme = (change: Partial<Theme>, from?: Element) => {
   doc.documentElement.style.setProperty("--reveal-x", `${box.left + box.width / 2}px`);
   doc.documentElement.style.setProperty("--reveal-y", `${box.top + box.height / 2}px`);
   doc.startViewTransition(() => setTheme(change));
-};
-
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => listeners.delete(l);
 };
 
 export const useTheme = (): Theme => useSyncExternalStore(subscribe, () => current, () => DEFAULT);
