@@ -59,7 +59,9 @@ const correctExample = async (auth: Authoring, link: Link, text: string, reviewe
   return true;
 };
 
-const publishSentence = async (auth: Authoring, provenanceId: string, link: Link, examples: Map<string, ReviewedExample>): Promise<"added" | "corrected" | "kept"> => {
+type Outcome = "added" | "corrected" | "kept";
+
+const publishSentence = async (auth: Authoring, provenanceId: string, link: Link, examples: Map<string, ReviewedExample>): Promise<Outcome> => {
   const versions = await auth.versions([link.id, link.sentenceId]);
   const linkVersion = versions.get(link.id)!;
   const [sentence] = await auth.rows("sentence", { id: link.sentenceId, provenanceId, retired: false });
@@ -87,10 +89,12 @@ const publishPoint = async (auth: Authoring, id: string, examples: Map<string, R
   const itemVersion = await auth.version(id);
   const [item] = await auth.rows("studyItem", { id, retired: false });
   if (!item || (await refused(auth, id))) return NOTHING;
-  const count = { added: 0, corrected: 0, kept: 0 };
-  for (const link of await linksOf(auth, id)) count[await publishSentence(auth, item.provenanceId, link, examples)]++;
-  if (count.added) await approvePoint(auth, item, itemVersion);
-  return count;
+  const outcomes: Outcome[] = [];
+  for (const link of await linksOf(auth, id)) outcomes.push(await publishSentence(auth, item.provenanceId, link, examples));
+  const count = (outcome: Outcome) => outcomes.filter((o) => o === outcome).length;
+  const added = count("added");
+  if (added) await approvePoint(auth, item, itemVersion);
+  return { added, corrected: count("corrected") };
 };
 
 const retireRepeat = async (auth: Authoring, id: string, keptId: string): Promise<boolean> => {
