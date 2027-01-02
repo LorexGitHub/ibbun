@@ -1,8 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { buttonClass, ReadingCard, State, TableScreen, useHome } from "@ibbun/ui";
-import { SHOWCASE_NO_STORIES, type Stories } from "@ibbun/shared";
-import type { EpisodeLists, Lead, LevelledEpisode, TextLevel } from "../contract.ts";
+import { JLPT_LEVELS, SHOWCASE_NO_STORIES, type JlptLevel, type Stories } from "@ibbun/shared";
+import type { EpisodeLists, LevelledEpisode, Story, TextLevel } from "../contract.ts";
 import "./reading.css";
 
 const levelName = (level: TextLevel) => (level === "unlevelled" ? "Unlevelled" : level);
@@ -11,34 +11,45 @@ export const episodeNote = ({ episode, level }: Pick<LevelledEpisode, "episode" 
 
 export const textPath = ({ id }: Pick<LevelledEpisode, "id">) => `/reading/texts/${id}`;
 
-const LeadStory = ({ story, lead }: { story: LevelledEpisode; lead: Lead }) => (
-  <Link className="story-lead" to={textPath(story)} aria-labelledby="lead-story">
-    <ReadingCard>{lead.opening}</ReadingCard>
-    <div id="lead-story" className="story-about">
-      <strong lang="ja">{story.title}</strong>
-      <span> {episodeNote(story)} </span>
-      <b>Unread</b>
-    </div>
-  </Link>
+const LEVELS: TextLevel[] = [...JLPT_LEVELS, "unlevelled"];
+
+type Choice<T> = { value: T; label: string };
+
+const Filter = <T extends string>({ label, choices, value, onPick }: { label: string; choices: Choice<T>[]; value: T; onPick: (value: T) => void }) => (
+  <fieldset role="radiogroup" aria-label={label} className="story-filter">
+    {choices.map((choice) => (
+      <label key={choice.value}>
+        <input type="radio" className="visually-hidden" name={`stories-${label}`} checked={choice.value === value} onChange={() => onPick(choice.value)} />
+        {choice.label}
+      </label>
+    ))}
+  </fieldset>
 );
 
-const StoryList = ({ id, title, stories }: { id: string; title: string; stories: LevelledEpisode[] }) => {
-  if (stories.length === 0) return null;
-  return (
-    <section aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
-      <ul className="story-list">
-        {stories.map((story) => (
-          <li key={story.id}>
-            <Link to={textPath(story)}>
-              <ReadingCard translation={episodeNote(story)}>{story.title}</ReadingCard>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-};
+const Cards = ({ stories, chosen, onChoose }: { stories: Story[]; chosen: Story; onChoose: (id: string) => void }) => (
+  <ul aria-label="Stories" className="story-list">
+    {stories.map((story) => (
+      <li key={story.id}>
+        <button type="button" aria-label={`${story.title} ${episodeNote(story)}`} aria-pressed={story.id === chosen.id} data-episode={story.episode} onClick={() => onChoose(story.id)}>
+          <ReadingCard translation={episodeNote(story)}>{story.title}</ReadingCard>
+        </button>
+      </li>
+    ))}
+  </ul>
+);
+
+const Preview = ({ story }: { story: Story }) => (
+  <section aria-label="Preview" className="story-preview">
+    <h2 lang="ja">{story.title}</h2>
+    <p>{episodeNote(story)}</p>
+    <p key={story.id} className="story-opening" lang="ja">
+      {story.opening}
+    </p>
+    <Link className={buttonClass({ variant: "primary" })} to={textPath(story)}>
+      Read the story
+    </Link>
+  </section>
+);
 
 const NO_STORIES: Record<Stories, string> = { ...SHOWCASE_NO_STORIES, on: "Finish a few Learn batches and your first one arrives." };
 
@@ -50,25 +61,40 @@ const NoStories = ({ stories }: { stories: Stories }) => (
   </State>
 );
 
-const Listed = ({ lists: { lead, unread, levels } }: { lists: EpisodeLists }) => {
-  const [first, ...rest] = unread;
-  const read = levels.flatMap(({ level, episodes }) => episodes.map((episode) => ({ ...episode, level })));
+type Shelf = "unread" | "read";
+type LevelChoice = TextLevel | "all";
+
+const Listed = ({ texts, level }: { texts: Story[]; level?: JlptLevel }) => {
+  const [atLevel, setAtLevel] = useState<LevelChoice>(level ?? "all");
+  const here = texts.filter((story) => atLevel === "all" || story.level === atLevel);
+  const on: Record<Shelf, Story[]> = { unread: here.filter(({ read }) => !read), read: here.filter(({ read }) => read) };
+  const [shelf, setShelf] = useState<Shelf>(on.unread.length > 0 ? "unread" : "read");
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const stories = on[shelf];
+  const chosen = stories.find(({ id }) => id === chosenId) ?? stories[0];
+  const levels = LEVELS.filter((value) => value === atLevel || texts.some((story) => story.level === value));
   return (
     <>
-      {first && lead && <LeadStory story={first} lead={lead} />}
-      <StoryList id="unread-stories" title="Also unread" stories={rest} />
-      <StoryList id="read-stories" title="Read them again" stories={read} />
+      <div className="story-filters">
+        <Filter label="Show" value={shelf} onPick={setShelf} choices={[{ value: "unread", label: `Unread ${on.unread.length}` }, { value: "read", label: `Read ${on.read.length}` }]} />
+        <Filter<LevelChoice> label="Level" value={atLevel} onPick={setAtLevel} choices={[{ value: "all", label: "All" }, ...levels.map((value) => ({ value, label: levelName(value) }))]} />
+      </div>
+      {chosen ? (
+        <div className="story-shelf">
+          <Cards stories={stories} chosen={chosen} onChoose={setChosenId} />
+          <Preview story={chosen} />
+        </div>
+      ) : (
+        <p role="status">{shelf === "unread" ? "No unread stories here." : "No read stories here."}</p>
+      )}
     </>
   );
 };
 
-export const EpisodeList = ({ lists, counted }: { lists: EpisodeLists; counted: boolean }) => {
+export const EpisodeList = ({ lists: { texts, stories }, level }: { lists: EpisodeLists; level?: JlptLevel }) => {
   const { waiting } = useHome();
-  const { unread, levels } = lists;
-  const empty = unread.length + levels.length === 0;
-  useEffect(() => {
-    if (counted) waiting({ "/reading": unread.length });
-  }, [counted, unread, waiting]);
+  const unread = texts.filter(({ read }) => !read).length;
+  useEffect(() => waiting({ "/reading": unread }), [unread, waiting]);
   return (
     <TableScreen>
       <section aria-labelledby="reading-title" className="reading">
@@ -78,7 +104,7 @@ export const EpisodeList = ({ lists, counted }: { lists: EpisodeLists; counted: 
             Practice Texts
           </Link>
         </header>
-        {empty ? <NoStories stories={lists.stories} /> : <Listed lists={lists} />}
+        {texts.length === 0 ? <NoStories stories={stories} /> : <Listed texts={texts} level={level} />}
       </section>
     </TableScreen>
   );

@@ -49,19 +49,19 @@ const at = (path: string, route: string, element: React.ReactNode) =>
 
 describe("reading screens", () => {
   it("loads the episode lists", async () => {
-    stub({ "/api/reading/episodes": { body: { lead: null, unread: [], levels: [], stories: "on" } } });
+    stub({ "/api/reading/episodes": { body: { texts: [], stories: "on" } } });
     at("/reading", "/reading", <EpisodesScreen />);
     expect(screen.getByRole("status").textContent).toBe("Loading…");
     expect(screen.getByRole("status").closest(".table-body")).toBeTruthy();
     await waitFor(() => expect(screen.getByText(/No stories yet/)).toBeTruthy());
   });
 
-  it("loads one level's episodes when the Level filter names a level", async () => {
+  it("opens the list at the level of the address, without asking the API for it", async () => {
     history.replaceState(null, "", "/reading?level=n4");
-    const calls = stub({ "/api/reading/episodes?level=N4": { body: { lead: null, unread: [], levels: [], stories: "on" } } });
+    const text = { id: "00000000-0000-7000-8000-0000000000a1", episode: 1, title: "朝ごはん", at: "2026-02-01T10:00:00Z", level: "N5", opening: "パン。", read: false };
+    stub({ "/api/reading/episodes": { body: { texts: [text], stories: "on" } } });
     at("/reading", "/reading", <EpisodesScreen />);
-    await waitFor(() => expect(screen.getByText(/No stories yet/)).toBeTruthy());
-    expect(calls.map((c) => c.url)).toEqual(["/api/reading/episodes?level=N4"]);
+    await screen.findByText("No read stories here.");
     history.replaceState(null, "", "/");
   });
 
@@ -70,7 +70,7 @@ describe("reading screens", () => {
     at("/reading", "/reading", <EpisodesScreen />);
     expect((await screen.findByRole("alert")).textContent).toContain("This did not load");
     calls.length = 0;
-    stub({ "/api/reading/episodes": { body: { lead: null, unread: [], levels: [], stories: "on" } } });
+    stub({ "/api/reading/episodes": { body: { texts: [], stories: "on" } } });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByText(/No stories yet/)).toBeTruthy());
     expect(screen.queryByRole("alert")).toBeNull();

@@ -1,10 +1,8 @@
 import type { ReadingPassage } from "@ibbun/content-graph";
 import type { BatchText } from "@ibbun/progress";
-import { JLPT_LEVELS, type StudyItemId } from "@ibbun/shared";
-import type { EpisodeLists, LevelledEpisode, MetIn, TextLevel } from "../contract.ts";
+import type { StudyItemId } from "@ibbun/shared";
+import type { LevelledEpisode, MetIn, Story } from "../contract.ts";
 import { pointsIn } from "./cards.ts";
-
-const LEVEL_ORDER: TextLevel[] = [...JLPT_LEVELS, "unlevelled"];
 
 export const readyTexts = async (
   texts: BatchText[],
@@ -22,30 +20,12 @@ const OPENING_SENTENCES = 2;
 
 const openingOf = ({ passage }: Ready) => passage.sentences.slice(0, OPENING_SENTENCES).map((s) => s.text).join("");
 
-const line = ({ text, title }: Ready) => ({ id: text.id, episode: text.episode, title, at: text.at });
-
-const levelled = (ready: Ready): LevelledEpisode => ({ ...line(ready), level: ready.text.level });
+const levelled = ({ text, title }: Ready): LevelledEpisode => ({ id: text.id, episode: text.episode, title, at: text.at, level: text.level });
 
 export const metIn = async (texts: BatchText[], id: StudyItemId, passageOf: (id: string) => Promise<ReadingPassage | null>): Promise<MetIn> => {
   const ready = await readyTexts(texts, passageOf);
   return { texts: ready.filter(({ passage }) => pointsIn(passage).includes(id)).sort(oldestFirst).reverse().map(levelled) };
 };
 
-export const episodeLists = async (
-  texts: BatchText[],
-  unread: ReadonlySet<string>,
-  passageOf: (id: string) => Promise<ReadingPassage | null>,
-): Promise<Omit<EpisodeLists, "stories">> => {
-  const ready = await readyTexts(texts, passageOf);
-  const waiting = ready.filter(({ text }) => unread.has(text.id)).sort(oldestFirst);
-  const [first] = waiting;
-  const earlier = ready.filter(({ text }) => !unread.has(text.id));
-  const levels = LEVEL_ORDER.map((level) => ({
-    level,
-    episodes: earlier
-      .filter(({ text }) => text.level === level)
-      .sort((a, b) => a.text.episode - b.text.episode)
-      .map(line),
-  }));
-  return { lead: first ? { opening: openingOf(first) } : null, unread: waiting.map(levelled), levels: levels.filter((l) => l.episodes.length > 0) };
-};
+export const storiesOf = async (texts: BatchText[], unread: ReadonlySet<string>, passageOf: (id: string) => Promise<ReadingPassage | null>): Promise<Story[]> =>
+  (await readyTexts(texts, passageOf)).map((ready) => ({ ...levelled(ready), opening: openingOf(ready), read: !unread.has(ready.text.id) }));

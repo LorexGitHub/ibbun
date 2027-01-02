@@ -6,22 +6,28 @@
 .reading-practice { display: inline-flex; align-items: center; grid-area: 1 / 2; min-height: 44px; color: inherit; font-weight: 700; text-underline-offset: 4px; }
 .reading > section { display: grid; gap: 12px; }
 
-.story-lead { display: grid; grid-template-columns: 1.5fr 1fr; box-sizing: border-box; width: 100%; max-width: 980px; border: 9px solid var(--karuta-edge); background: var(--karuta-card); color: var(--karuta-on-card); box-shadow: var(--karuta-shadow); text-decoration: none; }
-.story-lead, .story-list a, .met-texts a { transition: translate 380ms cubic-bezier(0.2, 0.9, 0.25, 1); }
-:is(.story-lead, .story-list a):hover { translate: 0 -5px; }
-.story-lead .reading-card { height: 300px; border: 0; box-shadow: none; }
-.story-lead .reading-ja { margin-right: 0; padding: 20px; font-size: 25px; line-height: 1.9; text-wrap: wrap; }
-.story-about { display: grid; align-content: center; gap: 8px; min-width: 0; padding: 26px; border-left: 1px solid color-mix(in oklab, var(--karuta-on-card), transparent 85%); }
-.story-about strong { font: 700 32px / 1.25 var(--font-jp); word-break: auto-phrase; }
+.reading :is(.story-filters, .story-filter) { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.reading .story-filter { gap: 0; min-width: 0; margin: 0; padding: 0; border: 0; }
+.story-filter label { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; box-shadow: inset 0 -1px 0 color-mix(in oklab, currentColor, transparent 65%); cursor: pointer; }
+.story-filter label:has(:checked) { box-shadow: inset 0 -3px 0 var(--color-accent); font-weight: 700; }
+.story-filter label:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 
+.story-shelf { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 28px; }
 .story-list { display: flex; flex-wrap: wrap; gap: 18px; margin: 0; padding: 0; list-style: none; }
-.story-list a { display: block; width: 150px; height: 240px; text-decoration: none; }
+.story-list button { position: relative; isolation: isolate; display: block; width: 150px; height: 240px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: translate 380ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+.story-list button:is(:hover, [aria-pressed="true"]) { translate: 0 -5px; }
+.story-list button[aria-pressed="true"] { outline: 3px solid var(--karuta-gold); outline-offset: 2px; }
+.story-list button::before { content: attr(data-episode) / ""; position: absolute; z-index: 1; bottom: 52px; left: 16px; color: var(--karuta-edge); font: 700 66px / 0.8 var(--font-display); letter-spacing: -0.04em; opacity: 0.18; pointer-events: none; }
 .story-list .reading-card { box-sizing: border-box; }
-.story-list .reading-ja { font-size: 23px; font-weight: 700; }
+.story-list .reading-ja { position: relative; z-index: 2; font-size: 23px; font-weight: 700; }
 .story-list .reading-en { padding: 8px 10px; font-size: 14px; }
+.story-preview { position: sticky; top: 0; display: grid; gap: 10px; box-sizing: border-box; padding: 20px; border: 9px solid var(--karuta-edge); background: var(--karuta-card); color: var(--karuta-on-card); box-shadow: var(--karuta-shadow); }
+.story-preview h2 { font: 700 25px / 1.3 var(--font-jp); word-break: auto-phrase; }
+.story-opening { height: 230px; overflow: hidden; writing-mode: vertical-rl; font: 500 20px / 1.9 var(--font-jp); animation: story-open 300ms backwards; }
+@keyframes story-open { from { opacity: 0; } }
 
 .met-texts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.met-texts a { display: block; padding: 12px 16px; border-left: 8px solid var(--karuta-edge); background: var(--karuta-card); color: var(--karuta-on-card); box-shadow: var(--karuta-shadow); text-decoration: none; }
+.met-texts a { display: block; transition: translate 380ms cubic-bezier(0.2, 0.9, 0.25, 1); padding: 12px 16px; border-left: 8px solid var(--karuta-edge); background: var(--karuta-card); color: var(--karuta-on-card); box-shadow: var(--karuta-shadow); text-decoration: none; }
 .met-texts a:hover { translate: 0 -3px; }
 .met-texts strong { display: block; font: 700 18px / 1.3 var(--font-jp); }
 .met-texts span { font-size: 14px; }
@@ -84,19 +90,20 @@
   .reader-face { width: 62px; }
 }
 @media (max-width: 860px) and (min-height: 501px) {
-  .story-lead { grid-template-columns: minmax(0, 1fr); }
-  .story-lead .reading-card { height: 210px; }
-  .story-lead .reading-ja { margin-inline: auto; padding: 14px; font-size: 21px; }
-  .story-about { padding: 0 16px 18px; border: 0; }
-  .story-about strong { font-size: 25px; }
+  .story-shelf { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .story-list { justify-content: center; }
+  .story-preview { top: auto; bottom: -14px; z-index: 3; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin-inline: -14px; padding: 10px 14px; border-width: 6px 0 0; }
+  .story-preview h2 { overflow: hidden; font-size: 18px; text-overflow: ellipsis; white-space: nowrap; }
+  .story-preview .btn { grid-area: 1 / 2 / 3 / 3; align-self: center; padding-inline: 16px; }
+  .story-opening { display: -webkit-box; grid-column: 1 / -1; height: auto; writing-mode: horizontal-tb; font-size: 16px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }
 @media (max-height: 500px) {
   .reading { gap: 12px; }
   .reading h1 { font-size: 24px; }
-  .story-lead .reading-card { height: 190px; }
-  .story-lead .reading-ja { padding: 12px; font-size: 20px; }
-  .story-about { padding: 14px 18px; }
-  .story-about strong { font-size: 24px; }
+  .story-shelf { grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; }
+  .story-preview { padding: 10px 12px; border-width: 6px; }
+  .story-preview h2 { font-size: 18px; }
+  .story-opening { height: 76px; font-size: 15px; line-height: 1.6; writing-mode: horizontal-tb; }
   .reader-verdicts .panel-button { flex: 1; padding: 0 6px; font-size: 14px; }
 }
-@media (prefers-reduced-motion: reduce) { .story-lead, .story-list a, .met-texts a { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .story-list button, .met-texts a { transition: none; } .story-opening { animation: none; } }

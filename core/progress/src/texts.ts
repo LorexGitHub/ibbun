@@ -76,7 +76,8 @@ export type TextStore = {
 };
 
 export const createTextsOver = (store: TextStore, newId: () => string): Texts => {
-  const batchTexts = async (learnerId: LearnerId, tx?: DbOrTx) => (await store.read(learnerId, "batch", tx)) as BatchText[];
+  // why: stories written at the same time are recorded with the same number, so a story's place in the order recorded is its episode
+  const batchTexts = async (learnerId: LearnerId, tx?: DbOrTx) => ((await store.read(learnerId, "batch", tx)) as BatchText[]).map((text, i) => ({ ...text, episode: i + 1 }));
   const ownBatchText = async (learnerId: LearnerId, textId: string, tx?: DbOrTx) => {
     const id = parseStrict(RowId, textId, "textId");
     if (!(await batchTexts(learnerId, tx)).some((t) => t.id === id)) throw new Error(`${id} is not a Batch Text of this Learner`);

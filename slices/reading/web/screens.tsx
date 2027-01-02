@@ -38,7 +38,7 @@ export const Shown = <T,>({ loaded, inline = false, children }: { loaded: Loaded
 
 export const EpisodesScreen = () => {
   const level = useLevelFilter();
-  return <Shown<EpisodeLists> loaded={useLoaded(() => loadEpisodes(level), `episodes:${level}`)}>{(lists) => <EpisodeList lists={lists} counted={level === undefined} />}</Shown>;
+  return <Shown<EpisodeLists> loaded={useLoaded(loadEpisodes, "episodes")}>{(lists) => <EpisodeList key={level} lists={lists} level={level} />}</Shown>;
 };
 
 const ALL_STORIES: WayOut = { to: "/reading", label: "All stories" };
