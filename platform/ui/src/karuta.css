@@ -160,15 +160,15 @@
 }
 
 .mat-screen.table-screen { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); padding: 0; }
-.table-body { display: grid; align-content: start; min-height: 0; margin-top: calc(48px + env(safe-area-inset-top)); overflow: hidden auto; padding: 4px 14px 14px; }
+.table-body { display: grid; align-content: start; min-height: 0; margin-top: calc(48px + env(safe-area-inset-top)); overflow: hidden auto; --table-fade: 16px; padding: var(--table-fade) 14px 14px; scroll-padding-top: var(--table-fade); mask-image: linear-gradient(transparent, black var(--table-fade)); }
 .table-screen > .mat-panel { grid-area: auto; align-self: stretch; min-height: 0; max-height: 50dvh; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
 .karuta-main:has(.table-screen, .mat-screen[data-whole]) > .karuta-bar { width: auto; right: 14px; }
 @media (min-width: 861px) and (min-height: 501px) {
-  .table-body { margin-top: 76px; padding: 12px 34px 24px; }
+  .table-body { --table-fade: 32px; margin-top: 70px; padding: var(--table-fade) 34px 24px; }
   .karuta-main:has(.table-screen, .mat-screen[data-whole]) > .karuta-bar { right: 34px; }
   .table-screen > .mat-panel { padding: 14px 34px; }
 }
-@media (max-height: 500px) { .table-body { margin-top: 52px; } }
+@media (max-height: 500px) { .table-body { --table-fade: 8px; margin-top: 50px; } }
 
 .mat-screen.sheet-screen { grid-template: minmax(0, 1fr) clamp(256px, 40dvh, 360px) / minmax(0, 1fr); padding: 0; }
 .sheet-place { min-width: 0; min-height: 0; padding-top: calc(48px + env(safe-area-inset-top)); }

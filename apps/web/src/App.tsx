@@ -10,6 +10,7 @@ import { CommandMenu, CommandTrigger, useCommandKey } from "./CommandMenu.tsx";
 import { Welcome } from "./Home.tsx";
 import { atDoor, takesLevel, visibleTo, type Who } from "./places.ts";
 import type { Shell } from "./slices.ts";
+import { useReadAhead } from "./opening-reads.ts";
 import { leftFrom, picksOwnLevel, roomAt, SessionName, TableRail, TableTitle, useTable } from "./table.tsx";
 import { TrialNotice } from "./trial/TrialNotice.tsx";
 import { useTrialShell, type TrialPort } from "./trial/use-trial-shell.ts";
@@ -104,7 +105,7 @@ const useSignOut = (setWho: (who: Who) => void, endTrial: (() => void) | undefin
   };
 };
 
-export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell; initialWho?: Who; showcase?: boolean; trial?: TrialPort }) => {
+export const App = ({ shell, initialWho, showcase, trial: port, readAhead }: { shell: Shell; initialWho?: Who; showcase?: boolean; trial?: TrialPort; readAhead?: (paths: string[]) => void }) => {
   const asked = useLocation();
   const { shown: at, shut } = usePassage(asked, roomAt(asked.pathname), leftFrom(asked.pathname));
   const { pathname, key } = at;
@@ -113,6 +114,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const who = initialWho ?? fetched;
   const nav = visibleTo(shell.nav, who);
   const spoken = useLanguage();
+  useReadAhead({ shell, asked, shown: at, loggedIn: who.state === "in", start: readAhead });
   const beside = useMemo(() => <Slot shell={shell} name="home-beside" />, [shell, spoken]);
   const { session, resting, place, counts, home } = useTable({ nav, who, pathname, visit: key, beside });
   const slot = useCallback((name: string) => <Slot shell={shell} name={name} />, [shell, spoken]);

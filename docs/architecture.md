@@ -100,7 +100,7 @@ How slices interact:
 
 ## Registration
 
-Each slice exports one `register` object from `register.ts`: its API routes, job handlers, web routes, widgets and nav entry. `apps/web` finds slices with a Vite glob import, and `apps/api` and `apps/worker` with a generated index. Adding a slice touches only the slice's own folder.
+Each slice exports one `register` object from `register.ts`: its API routes, job handlers, web routes, widgets and nav entry. `apps/web` finds slices with a Vite glob import, and `apps/api` and `apps/worker` with a generated index. Adding a slice touches only the slice's own folder. A web route or home widget may name the `GET` addresses it opens with (`reads`), built by the same code as its own loader; the shell starts them while the doors shut, and the screen's `fetch` picks up the answers.
 
 ### Trial without an account
 

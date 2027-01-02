@@ -88,6 +88,12 @@ describe("web parts", () => {
     expect(parseWebPart(slice, part)).toEqual(part);
   });
 
+  it("lets a route and a widget name the reads they open with", () => {
+    const reads = () => ["/api/learn/state"];
+    const part = { routes: [{ path: "/learn", component, reads }], widgets: [{ slot: "home", component, reads }] };
+    expect(parseWebPart(slice, part)).toEqual(part);
+  });
+
   it("allows the other exports of a web module", () => {
     const part = { routes: [{ path: "/x", component }], QueueScreen: component };
     expect(parseWebPart(slice, part).routes).toHaveLength(1);
@@ -108,6 +114,7 @@ describe("web parts", () => {
     ["a route whose component is a plain object", { routes: [{ path: "/x", component: {} }] }],
     ["a relative route path", { routes: [{ path: "x", component }] }],
     ["a route with an unknown key", { routes: [{ path: "/x", component, exact: true }] }],
+    ["a route whose reads are a list", { routes: [{ path: "/x", component, reads: ["/api/x"] }] }],
     ["a blank widget slot", { widgets: [{ slot: " ", component }] }],
     ["too many routes", { routes: Array.from({ length: 101 }, () => ({ path: "/x", component })) }],
   ])("rejects %s", (_, part) => {

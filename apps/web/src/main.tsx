@@ -1,4 +1,4 @@
-import { gate } from "./sign-bodies.ts";
+import { ahead, gate } from "./sign-bodies.ts";
 import "@ibbun/ui/styles.css";
 import "./index.css";
 import "./shell.css";
@@ -24,6 +24,6 @@ const trial = {
 };
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
-    <App shell={shell} showcase={showcase} trial={trial} />
+    <App shell={shell} showcase={showcase} trial={trial} readAhead={ahead.start} />
   </BrowserRouter>,
 );

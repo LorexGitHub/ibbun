@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { levelQuery, Loading, useHome, useLevelFilter } from "@ibbun/ui";
+import type { OpenedAt } from "@ibbun/slice";
+import { levelIn, levelQuery, Loading, useHome, useLevelFilter } from "@ibbun/ui";
 import type { JlptLevel } from "@ibbun/shared";
 import { DueResponse, SubmitResponse, type AnswerKind, type ReviewPrompt, type SubmitRequest } from "../contract.ts";
 import { WrapUp, type LoadWrapUp, type Miss } from "../wrap-up/WrapUp.tsx";
@@ -8,14 +9,17 @@ import { Ending } from "./SessionEnd.tsx";
 import { parsed } from "../parse.ts";
 import { useBegin } from "./begin.ts";
 import { FaceDownProvider } from "./face-down.tsx";
-import { call, postJson, useLoaded } from "./http.ts";
+import { BASE, call, postJson, useLoaded } from "./http.ts";
 import type { Submit } from "./ReviewCard.tsx";
 import { Run } from "./Run.tsx";
 import "./reviews.css";
 import { message, t } from "./words.ts";
 
+const duePath = (level?: JlptLevel) => `/due${levelQuery(level)}`;
 
-export const loadDue = async (level?: JlptLevel): Promise<DueResponse> => parsed(DueResponse, await call(`/due${levelQuery(level)}`));
+export const openingReads = ({ search }: OpenedAt) => [BASE + duePath(levelIn(search))];
+
+export const loadDue = async (level?: JlptLevel): Promise<DueResponse> => parsed(DueResponse, await call(duePath(level)));
 
 export const loadGhosts = async (): Promise<DueResponse> => parsed(DueResponse, await call("/ghosts"));
 
