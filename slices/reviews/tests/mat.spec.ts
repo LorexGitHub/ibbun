@@ -95,7 +95,7 @@ const problems = (page: Page) =>
       const { left, right } = card.getBoundingClientRect();
       if (left < 0 || right > innerWidth) found.push(`a card leaves the fan: ${card.textContent}`);
     }
-    for (const target of document.querySelectorAll(".laid-place:enabled, .karuta-bar :is(.btn, .where-to, .who), .review-panel :is(.btn, .input), .review-over a, .slip, .rail a")) {
+    for (const target of document.querySelectorAll(".laid-place:enabled, .karuta-bar .btn, .review-panel :is(.btn, .input), .review-over a, .slip, .rail :is(a, .who)")) {
       const { width, height } = target.getBoundingClientRect();
       if (width === 0) continue;
       if (width < 44 || height < 44) found.push(`${target.textContent} is ${Math.round(width)}x${Math.round(height)}`);

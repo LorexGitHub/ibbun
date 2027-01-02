@@ -1,6 +1,7 @@
+import type { CurrentLearner } from "@ibbun/learner/client";
 import type { NavEntry } from "@ibbun/slice";
-import { buttonClass, useTrial } from "@ibbun/ui";
-import { Link, useNavigate } from "react-router";
+import { useTrial } from "@ibbun/ui";
+import { useNavigate } from "react-router";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/vendor/ui/dropdown-menu";
-import { atDoor, entriesAt, type Who } from "./places.ts";
+import { entriesAt } from "./places.ts";
 
 const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }) => {
   const navigate = useNavigate();
@@ -30,24 +31,20 @@ const Entries = ({ heading, entries }: { heading?: string; entries: NavEntry[] }
   );
 };
 
-export const AccountMenu = ({ at, who, nav, onSignOut }: { at: string; who: Who; nav: NavEntry[]; onSignOut: () => void }) => {
+const ACCOUNT: NavEntry = { label: "Account", path: "/account", place: "account", blurb: "Email, password and where you are logged in." };
+
+export const AccountMenu = ({ learner, nav, onSignOut }: { learner: CurrentLearner; nav: NavEntry[]; onSignOut: () => void }) => {
   const { active: trying } = useTrial();
-  if (who.state === "loading") return <span className="who" aria-hidden />;
-  if (who.state === "out")
-    return atDoor(at, who) ? null : (
-      <Link className={buttonClass()} to="/login">
-        Log in
-      </Link>
-    );
-  const name = trying ? "Trying ibbun" : who.learner.email;
+  const name = trying ? "Trying ibbun" : learner.email;
+  const entries = entriesAt(nav, "account");
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger className="who" aria-label={`Account: ${name}`}>
         {name.charAt(0).toUpperCase()}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={10} className="paper menu zoom-in-100 zoom-out-100 w-64">
+      <DropdownMenuContent side="top" align="start" sideOffset={10} collisionPadding={8} className="paper menu zoom-in-100 zoom-out-100 w-64">
         <DropdownMenuLabel className="menu-email">{name}</DropdownMenuLabel>
-        <Entries entries={entriesAt(nav, "account")} />
+        <Entries entries={trying ? entries : [ACCOUNT, ...entries]} />
         <Entries heading="Supervisor" entries={entriesAt(nav, "supervisor")} />
         <DropdownMenuSeparator />
         <DropdownMenuItem className="menu-item" onSelect={onSignOut}>

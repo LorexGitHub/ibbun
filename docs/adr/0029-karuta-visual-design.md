@@ -21,7 +21,7 @@ These are names for how things look. The domain terms in [CONTEXT.md](../../CONT
 
 **Screens.**
 
-- **Today** is the mat. The first due Review is on it, ready to answer. Under it are the next Unread text and the next Learn batch. Both step away once the Learner starts. The session then runs in place, on the same mat, and **Done for now** brings Today back. The streak is on the Learn slip. The way up through the JLPT Levels leaves Today and belongs in Cards, which leads to the level pages. "Where to?" lists places only, not levels (2026-12-30).
+- **Today** is the mat. The first due Review is on it, ready to answer. Under it are the next Unread text and the next Learn batch. Both step away once the Learner starts. The session then runs in place, on the same mat, and **Done for now** brings Today back. The streak is on the Learn slip. The way up through the JLPT Levels leaves Today and belongs in Cards, which leads to the level pages. The "Where to?" search is gone: every place is on the rail or reached from it, and the account button ends the rail (2027-01-02).
 - **Reviews** use the same mat. After an answer the full Sentence stays until **Next**, and **Another sentence** shows the Grammar Point's other approved Examples. That is reading, never a Review.
 - **Learn** shows the grab card with approved Examples first, without their translations. Turning the card shows the meaning, formation, Japanese Explanation and translations. A point with a single approved Example shows that one.
 - **Writing** shows the Batch Text's Grammar Points on the mat while it is generated. The states shown are the job's real states. If the text is late, the Learner is told and moves on, as today.
