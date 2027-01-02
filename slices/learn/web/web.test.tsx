@@ -262,6 +262,66 @@ describe("the Learn screen", () => {
     await waitFor(() => expect(api.saveLevels).toHaveBeenLastCalledWith(["unlevelled"]));
   });
 
+  const pick = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
+  const startButton = () => screen.getByRole("button", { name: "Start" }) as HTMLButtonElement;
+
+  it("marks the chosen level at once, and holds Start until its batch is there", async () => {
+    let arrive = (_: Batch) => {};
+    const later = new Promise<Batch>((resolve) => (arrive = resolve));
+    await open(apiOf({ batch: vi.fn(async (level) => (level === "N4" ? later : twoItems)) }));
+    pick("N4");
+    expect(checked("N4")).toBe(true);
+    expect(checked("N5")).toBe(false);
+    expect(startButton().disabled).toBe(true);
+    arrive(batchOf([gaItem]));
+    await screen.findByRole("heading", { name: "1 new card" });
+    expect(startButton().disabled).toBe(false);
+  });
+
+  it("asks for the level's batch without waiting for the save, and reads the state only once", async () => {
+    const api = await open(apiOf({ saveLevels: vi.fn(() => new Promise<State>(() => {})) }));
+    pick("N4");
+    expect(api.batch).toHaveBeenLastCalledWith("N4");
+    expect(api.state).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the last level chosen when an earlier one answers late", async () => {
+    let arrive = (_: Batch) => {};
+    const late = new Promise<Batch>((resolve) => (arrive = resolve));
+    await open(apiOf({ batch: vi.fn(async (level) => (level === "N4" ? late : level === "N3" ? batchOf([gaItem]) : twoItems)) }));
+    pick("N4");
+    pick("N3");
+    await screen.findByRole("heading", { name: "1 new card" });
+    await act(async () => arrive(batchOf([])));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("1 new card");
+    expect(checked("N3")).toBe(true);
+  });
+
+  it("loads the Unlevelled batch once that choice is saved, and starts from it", async () => {
+    history.replaceState(null, "", "/learn?level=n3");
+    const steps: string[] = [];
+    const api = await open(
+      apiOf({
+        saveLevels: vi.fn(async ([level]) => (steps.push(`save ${level}`), state({ activeLevels: ["unlevelled"] }))),
+        batch: vi.fn(async (level) => (steps.push(`batch ${level}`), twoItems)),
+      }),
+    );
+    pick("Unlevelled");
+    await waitFor(() => expect(startButton().disabled).toBe(false));
+    expect(steps).toEqual(["batch N3", "save unlevelled", "batch undefined"]);
+    press("Start");
+    expect(api.start).toHaveBeenCalledWith(undefined);
+    history.replaceState(null, "", "/");
+  });
+
+  it("goes back to the saved level after a save that failed", async () => {
+    await open(apiOf({ saveLevels: vi.fn(async () => Promise.reject(new Error("not saved"))) }));
+    pick("N4");
+    fireEvent.click(within(await screen.findByRole("alert")).getByRole("button", { name: "Try again" }));
+    await screen.findByRole("heading", { name: "2 new cards" });
+    expect(checked("N5")).toBe(true);
+  });
+
   it("says nothing new is left for an empty batch, without sending the Learner away", async () => {
     await open(apiOf({ batch: vi.fn(async () => batchOf([])) }));
     expect(screen.getByText("Nothing new is left at this level. Choose another level, or keep what you learned fresh.")).toBeTruthy();

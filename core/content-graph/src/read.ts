@@ -272,7 +272,7 @@ const ofType = (type?: BrowsableType) => (item: StudyItem) => !type || item.type
 const distinct = (ids: string[]) => [...new Set(ids)].sort() as StudyItemId[];
 
 const sentencesOf = <R extends Lifecycle & { sentenceId: string }>(ctx: Ctx, links: R[]) =>
-  new Set(links.filter((r) => visible(r) && sentenceOf(ctx, r.sentenceId)).map((r) => r.sentenceId));
+  new Set(links.filter((r) => visible(r) && where(ctx, ctx.graph.sentence, "id", r.sentenceId).some(visible)).map((r) => r.sentenceId));
 
 const linkedFrom = <R extends Lifecycle & { sentenceId: string }>(ctx: Ctx, rows: R[], sentences: Set<string>, end: (r: R) => string) =>
   [...sentences].flatMap((id) => where(ctx, rows, "sentenceId", id as R["sentenceId"])).filter((r) => visible(r) && ctx.items.has(end(r))).map(end);

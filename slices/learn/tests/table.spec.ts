@@ -233,6 +233,25 @@ for (const viewport of SIZES) {
   });
 }
 
+test("the start page stands in the middle, and another level shows at once", async ({ page }) => {
+  await open(page);
+  await page.route("**/api/learn/levels", (route) => route.fulfill({ json: { activeLevels: ["N4"], batchSize: 5, nextText: { done: 0, every: 3 }, stories: "on" } }));
+  let arrive = () => {};
+  const asked = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route("**/api/learn/batch?level=N4", async (route) => {
+    await asked;
+    await route.fulfill({ json: { preferences: { convertRomaji: true, explanations: "english" }, items: [itemOf(0)] } });
+  });
+  const middle = (selector: string) => page.locator(selector).evaluate((el) => (({ left, width }) => left + width / 2)(el.getBoundingClientRect()));
+  for (const part of [".learn-start h1", ".source", ".learn-fan", ".learn-start > .btn"]) expect(Math.abs((await middle(part)) - (await middle(".table-body"))), part).toBeLessThan(12);
+  await page.getByText("N4", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: "N4" })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
+  arrive();
+  await expect(page.getByRole("heading", { name: "1 new card" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
+});
+
 for (const look of LOOKS) {
   test(`every text of a batch is readable in ${look.palette} ${look.mode}`, async ({ page }) => {
     await batch(page, await open(page, look), async (step) => {
