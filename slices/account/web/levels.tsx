@@ -3,11 +3,12 @@ import { JLPT_LEVELS } from "@ibbun/shared";
 import type { ActiveLevels } from "../contract.ts";
 import { Notice, useOutcome } from "./form.tsx";
 import { useLevels } from "./client.ts";
+import { t } from "./words.ts";
 
 const LEVELS: ActiveLevels["levels"] = [...JLPT_LEVELS, "unlevelled"];
 type Level = ActiveLevels["levels"][number];
 
-const labelOf = (level: Level) => (level === "unlevelled" ? "Unlevelled" : level);
+const labelOf = (level: Level) => (level === "unlevelled" ? t("Unlevelled") : level);
 
 export const switchLevel = (levels: Level[], level: Level, on: boolean): Level[] | null => {
   const next = on ? [...levels, level] : levels.filter((l) => l !== level);
@@ -26,12 +27,12 @@ export const ActiveLevelsSection = () => {
   const save = async (next: Level[]) => {
     const result = await client.save(next);
     if (result.ok) setLevels(result.data.levels);
-    await run(Promise.resolve(result), "Saved.");
+    await run(Promise.resolve(result), t("Saved."));
   };
 
   return (
-    <fieldset className="account-form" aria-label="Active Levels">
-      <h3>Active Levels</h3>
+    <fieldset className="account-form" aria-label={t("Active Levels")}>
+      <h3>{t("Active Levels")}</h3>
       <div className="segments">
         {LEVELS.map((level) => {
           const on = levels.includes(level);

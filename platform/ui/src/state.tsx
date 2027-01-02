@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "./paper.tsx";
+import { t } from "./words.ts";
 
 type StateProps = {
   title: ReactNode;
@@ -30,7 +31,7 @@ const Actions = ({ inline, onRetry, children }: Pick<StateProps, "inline" | "onR
   if (!onRetry && !children) return null;
   return (
     <div className="state-actions">
-      {onRetry && <Button variant={inline ? "secondary" : "primary"} onClick={onRetry}>Try again</Button>}
+      {onRetry && <Button variant={inline ? "secondary" : "primary"} onClick={onRetry}>{t("Try again")}</Button>}
       {children}
     </div>
   );
@@ -42,7 +43,7 @@ const classOf = (inline: boolean, failed: boolean) =>
 export const State = ({ title, heading = 2, mark, score, label, fact, note, inline = false, onRetry, children }: StateProps) => {
   const Heading = `h${heading}` as const;
   const failed = onRetry !== undefined;
-  const caption = label || (failed ? "Not loaded" : undefined);
+  const caption = label || (failed ? t("Not loaded") : undefined);
   return (
     <section className={classOf(inline, failed)} role={failed ? "alert" : undefined}>
       {!inline && <Mark mark={mark} score={score} />}
@@ -55,7 +56,7 @@ export const State = ({ title, heading = 2, mark, score, label, fact, note, inli
   );
 };
 
-export const Loading = ({ children = "Loading…", status = false }: { children?: ReactNode; status?: boolean }) => (
+export const Loading = ({ children = t("Loading…"), status = false }: { children?: ReactNode; status?: boolean }) => (
   <div className="loading">
     <span className="loading-line" aria-hidden="true" />
     <p role={status ? "status" : undefined}>{children}</p>

@@ -1,6 +1,7 @@
 import type { ComponentProps, CSSProperties, ElementType, ReactNode } from "react";
 import { columnsOf } from "./columns.ts";
 import { useFit } from "./fit.ts";
+import { t } from "./words.ts";
 
 export const GrabCard = ({ pattern }: { pattern: string }) => {
   const columns = columnsOf(pattern);
@@ -13,7 +14,7 @@ export const GrabCard = ({ pattern }: { pattern: string }) => {
   );
 };
 
-export const Gap = () => <span className="gap" role="img" aria-label="blank" />;
+export const Gap = () => <span className="gap" role="img" aria-label={t("blank")} />;
 
 export const Filled = ({ verdict, children }: { verdict?: "right" | "miss"; children: ReactNode }) => (
   <strong className="filled" data-verdict={verdict}>
@@ -38,11 +39,11 @@ export type RailPlace = { href: string; ja: string; name: string; count?: number
 type RailLink = ElementType<ComponentProps<"a"> & { href: string }>;
 
 export const Rail = ({ places, link: To = "a", foot }: { places: readonly RailPlace[]; link?: RailLink; foot?: ReactNode }) => (
-  <nav className="rail" aria-label="Main">
+  <nav className="rail" aria-label={t("Main")}>
     {places.map(({ href, ja, name, count = 0, current }) => (
-      <To key={href} href={href} aria-label={count ? `${name}, ${count} waiting` : name} aria-current={current ? "page" : undefined}>
+      <To key={href} href={href} aria-label={count ? t("{name}, {count} waiting", { name, count }) : name} aria-current={current ? "page" : undefined}>
         <span lang="ja">{ja}</span>
-        <small>{name}</small>
+        {name !== ja && <small>{name}</small>}
         {count > 0 && <b>{count}</b>}
       </To>
     ))}

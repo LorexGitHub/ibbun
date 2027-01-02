@@ -11,9 +11,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/vendor/ui/dropdown-menu";
-import { entriesAt } from "./places.ts";
+import { entriesAt, nameOf } from "./places.ts";
+import { t } from "./words.ts";
 
-const Entries = ({ heading, entries }: { heading?: string; entries: Pick<NavEntry, "label" | "path">[] }) => {
+const Entries = ({ heading, entries }: { heading?: string; entries: Pick<NavEntry, "label" | "path" | "ja">[] }) => {
   const navigate = useNavigate();
   if (entries.length === 0) return null;
   return (
@@ -23,7 +24,7 @@ const Entries = ({ heading, entries }: { heading?: string; entries: Pick<NavEntr
         {heading && <DropdownMenuLabel className="menu-heading">{heading}</DropdownMenuLabel>}
         {entries.map((e) => (
           <DropdownMenuItem key={e.path} className="menu-item" onSelect={() => navigate(e.path)}>
-            {e.label}
+            {nameOf(e)}
           </DropdownMenuItem>
         ))}
       </DropdownMenuGroup>
@@ -31,24 +32,22 @@ const Entries = ({ heading, entries }: { heading?: string; entries: Pick<NavEntr
   );
 };
 
-const ACCOUNT = { label: "Account", path: "/account" };
-
 export const AccountMenu = ({ learner, nav, onSignOut }: { learner: CurrentLearner; nav: NavEntry[]; onSignOut: () => void }) => {
   const { active: trying } = useTrial();
-  const name = trying ? "Trying ibbun" : learner.email;
+  const name = trying ? t("Trying ibbun") : learner.email;
   const entries = entriesAt(nav, "account");
   return (
     <DropdownMenu modal={false}>
-      <DropdownMenuTrigger className="who" aria-label={`Account: ${name}`}>
+      <DropdownMenuTrigger className="who" aria-label={t("Account: {name}", { name })}>
         {name.charAt(0).toUpperCase()}
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" sideOffset={10} collisionPadding={8} className="paper menu zoom-in-100 zoom-out-100 w-64">
         <DropdownMenuLabel className="menu-email">{name}</DropdownMenuLabel>
-        <Entries entries={trying ? entries : [ACCOUNT, ...entries]} />
-        <Entries heading="Supervisor" entries={entriesAt(nav, "supervisor")} />
+        <Entries entries={trying ? entries : [{ label: t("Account"), path: "/account" }, ...entries]} />
+        <Entries heading={t("Supervisor")} entries={entriesAt(nav, "supervisor")} />
         <DropdownMenuSeparator />
         <DropdownMenuItem className="menu-item" onSelect={onSignOut}>
-          {trying ? "End trial" : "Log out"}
+          {trying ? t("End trial") : t("Log out")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

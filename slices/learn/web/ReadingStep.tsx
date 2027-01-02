@@ -5,12 +5,13 @@ import type { LearnApi } from "./learn-client.ts";
 import { Answer, AtRest, type Shown } from "./StoryAside.tsx";
 import { StoryLines, StorySteps, type Tap } from "./StorySheet.tsx";
 import { useBatchText, type Waited } from "./use-batch-text.ts";
+import { t } from "./words.ts";
 
 const POLL_MS = 1_000;
 const WRITING = "Writing your story";
-const ALL_STORIES = { to: "/reading", label: "All stories" };
+const allStories = () => ({ to: "/reading", label: t("All stories") });
 
-const titleOf = (text: TextView | null) => text?.title ?? WRITING;
+const titleOf = (text: TextView | null) => text?.title ?? t(WRITING);
 
 const isBeingWritten = ({ status }: Waited) => status === "writing" || status === "checking";
 
@@ -41,7 +42,7 @@ export const ReadingStep = ({ api, cards, onDone, waitMs = BATCH_TEXT_WAIT_MS, p
   const furigana = useState(true);
   const upright = useUpright();
   const { shown, touched, tap, back } = useAnswer(api, cards);
-  useLeaveBy(isBeingWritten(waited) ? null : ALL_STORIES);
+  useLeaveBy(isBeingWritten(waited) ? null : allStories());
   const finish = () => (waited.status === "ready" ? void api.markRead(waited.textId).then(onDone, onDone) : onDone());
   return (
     <>
@@ -57,7 +58,7 @@ export const ReadingStep = ({ api, cards, onDone, waitMs = BATCH_TEXT_WAIT_MS, p
             done={
               !isBeingWritten(waited) && (
                 <Button variant="primary" onClick={finish}>
-                  Done
+                  {t("Done")}
                 </Button>
               )
             }

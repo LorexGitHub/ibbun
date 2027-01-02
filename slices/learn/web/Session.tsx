@@ -4,6 +4,7 @@ import { isOver, quizOf, tallyOf, type Tally } from "./batch-view.ts";
 import type { LearnApi } from "./learn-client.ts";
 import { LessonCard } from "./LessonCard.tsx";
 import { Quiz } from "./Quiz.tsx";
+import { message } from "./words.ts";
 
 export const Session = ({ batch, api, now, onFinished }: { batch: Batch; api: LearnApi; now: boolean; onFinished: (tally: Tally, story: StoryStart) => void }) => {
   const { items } = batch;
@@ -36,7 +37,7 @@ export const Session = ({ batch, api, now, onFinished }: { batch: Batch; api: Le
       at={at + 1}
       of={items.length}
       toTake={at === items.length - 1 ? quizOf(items, known).length : null}
-      alert={failed && <p role="alert">{failed}</p>}
+      alert={failed && <p role="alert">{message(failed)}</p>}
       onNext={() => advance(known)}
       onKnown={() => void markKnown(item.lesson.studyItemId)}
     />

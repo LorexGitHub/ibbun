@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Button } from "@ibbun/ui";
 import { cardAt } from "./cards.ts";
+import { t } from "../words.ts";
 
 type CardSheetProps = { place: number; onNext: () => void; onClose: () => void };
 
@@ -35,9 +36,9 @@ export const CardSheet = ({ place, onNext, onClose }: CardSheetProps) => {
       </div>
       <div ref={actions} className="card-sheet-actions">
         <Button variant="primary" onClick={onClose}>
-          Close
+          {t("Close")}
         </Button>
-        <Button onClick={onNext}>Next card</Button>
+        <Button onClick={onNext}>{t("Next card")}</Button>
       </div>
     </div>
   );

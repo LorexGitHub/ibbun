@@ -1,4 +1,6 @@
 import type { StudyItemId } from "@ibbun/shared";
+import { language } from "@ibbun/ui";
+import { t } from "./words.ts";
 
 export type Outcome = { studyItemId: StudyItemId; pattern: string; passed: boolean };
 
@@ -17,6 +19,6 @@ export const clearUntil = (nextDue: string | null | undefined, now: Date): strin
   if (!nextDue) return null;
   const at = new Date(nextDue);
   const time = `${two(at.getHours())}:${two(at.getMinutes())}`;
-  const day = `${at.toLocaleString("en", { month: "short" })} ${at.getDate()}, `;
-  return `Clear until ${at.toDateString() === now.toDateString() ? "" : day}${time}`;
+  if (at.toDateString() === now.toDateString()) return t("Clear until {time}", { time });
+  return t("Clear until {month} {day}, {time}", { month: at.toLocaleString(language(), { month: "short" }), day: at.getDate(), time });
 };

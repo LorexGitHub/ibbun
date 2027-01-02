@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { z } from "zod";
 import { Today, type Unread } from "../contract.ts";
 import "./next-up.css";
+import { t } from "./words.ts";
 
 const TODAY = "/api/dashboard/today";
 
@@ -20,16 +21,16 @@ const loadToday = async (): Promise<Today> => {
 const Story = ({ next }: { next: Unread["next"] }) =>
   next && (
     <Link className="slip slip-story" to={`/reading/texts/${next.id}`}>
-      <small>Unread story</small>
-      <strong lang={next.title ? "ja" : undefined}>{next.title || `Read episode ${next.episode}`}</strong>
+      <small>{t("Unread story")}</small>
+      <strong lang={next.title ? "ja" : undefined}>{next.title || t("Read episode {n}", { n: next.episode })}</strong>
     </Link>
   );
 
-const learnLabel = (count: number) => (count === 0 ? "Today's new cards are done" : `Learn ${count} new ${count === 1 ? "card" : "cards"}`);
+const learnLabel = (count: number) => (count === 0 ? t("Today's new cards are done") : t(count === 1 ? "Learn {n} new card" : "Learn {n} new cards", { n: count }));
 
 const learnNote = ({ streakDays, batchSize }: Today) => {
-  if (streakDays > 1) return `${streakDays} days in a row`;
-  return batchSize === 0 ? "Learn" : "Next batch";
+  if (streakDays > 1) return t("{n} days in a row", { n: streakDays });
+  return batchSize === 0 ? t("Learn") : t("Next batch");
 };
 
 const waitingIn = ({ unread, batchSize }: Today) => ({ "/learn": batchSize, "/reading": unread.next ? unread.more + 1 : 0 });
@@ -47,10 +48,10 @@ export const NextUp = () => {
       () => setFailed(true),
     );
   }, [waiting]);
-  if (failed) return <p role="alert">Your next text and batch didn't load. Reload to try again.</p>;
+  if (failed) return <p role="alert">{t("Your next text and batch didn't load. Reload to try again.")}</p>;
   if (!today) return null;
   return (
-    <nav aria-label="Next up" className="slips">
+    <nav aria-label={t("Next up")} className="slips">
       <Story next={today.unread.next} />
       <Link className="slip slip-learn" to="/learn">
         <small>{learnNote(today)}</small>

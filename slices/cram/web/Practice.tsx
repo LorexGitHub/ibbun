@@ -6,6 +6,7 @@ import type { Choice } from "./choice.ts";
 import type { CramClient, Result } from "./client.ts";
 import { PracticeEnd, type Outcome } from "./PracticeEnd.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
+import { message, t } from "./words.ts";
 
 type Reply = { at: number; result: Result<Question> };
 
@@ -47,11 +48,11 @@ const patternIn = ({ cards, studyItemId }: Question) => cards.find((c) => c.stud
 
 const Waiting = ({ children }: { children: ReactNode }) => <div className="mat-screen cram-waiting">{children}</div>;
 
-const Failed = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
+const Failed = ({ failed, onRetry }: { failed: string; onRetry: () => void }) => (
   <Waiting>
-    <p role="alert">{message}</p>
+    <p role="alert">{message(failed)}</p>
     <Button variant="primary" hotkey="Enter" onClick={onRetry}>
-      Try again
+      {t("Try again")}
     </Button>
   </Waiting>
 );
@@ -70,7 +71,7 @@ const Run = ({ items, client, onMore }: Props) => {
 
   if (at === items.length) return <PracticeEnd outcomes={outcomes} skipped={skipped} onMore={() => onMore(outcomes.map(({ id, pattern }) => ({ id, pattern })))} />;
   if (!result) return <Waiting><Loading status /></Waiting>;
-  if (!result.ok) return <Failed message={result.message} onRetry={retry} />;
+  if (!result.ok) return <Failed failed={result.message} onRetry={retry} />;
   const question = result.data;
   const next = (passed: boolean) => {
     setOutcomes((now) => [...now, { id: question.studyItemId, pattern: patternIn(question), passed }]);
@@ -81,7 +82,7 @@ const Run = ({ items, client, onMore }: Props) => {
 
 export const Practice = (props: Props) => (
   <>
-    <h1 className="visually-hidden">Cram</h1>
+    <h1 className="visually-hidden">{t("Cram")}</h1>
     <Run {...props} />
   </>
 );

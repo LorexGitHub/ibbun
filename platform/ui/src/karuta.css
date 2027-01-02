@@ -95,6 +95,14 @@
 .rail .who { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin-top: auto; padding: 0; border: 1px solid color-mix(in oklab, currentColor, transparent 40%); border-radius: 50%; background: none; color: inherit; font: 700 16px/1 var(--font-body); cursor: pointer; transition: background-color var(--dur-short), color var(--dur-short); }
 .rail .who:is(:hover, [data-state="open"]) { background: var(--karuta-card); color: var(--karuta-on-card); }
 
+.language-switch { display: inline-grid; grid-auto-flow: column; align-items: center; min-width: 60px; min-height: 44px; padding: 0; border: 1px solid color-mix(in oklab, currentColor, transparent 55%); background: var(--karuta-lacquer); color: var(--karuta-on-lacquer); font: 600 13px / 1 var(--font-body); cursor: pointer; }
+.language-switch:hover { border-color: currentColor; }
+.language-switch > span { display: grid; place-content: center; align-self: stretch; }
+.language-switch > [data-on] { background: var(--karuta-card); color: var(--karuta-on-card); }
+.rail .language-switch { margin-top: auto; }
+.rail .language-switch + .who { margin-top: 0; }
+.rail .language-switch [lang="ja"] { font: inherit; writing-mode: horizontal-tb; }
+
 @media (max-width: 860px), (max-height: 500px) {
   .karuta-main { flex: none; height: 100%; }
 }
@@ -103,6 +111,7 @@
   .karuta:has(> .rail) .mat-screen:not([data-typing]) { --panel-room: 56px; }
   .rail { flex-direction: row; justify-content: space-evenly; gap: 4px; width: auto; height: calc(66px + env(safe-area-inset-bottom)); padding: 0 6px env(safe-area-inset-bottom); }
   .rail a { flex: 0 1 76px; width: auto; height: 50px; gap: 3px; }
+  .rail .language-switch { min-width: 48px; height: 50px; margin-top: 0; }
   .rail .who { margin-top: 0; }
   .rail [lang="ja"] { font-size: 18px; writing-mode: horizontal-tb; }
   .mat-screen { grid-template-rows: auto minmax(178px, 36dvh) minmax(0, 1fr) auto calc(var(--panel-room) + env(safe-area-inset-bottom)); }
@@ -128,6 +137,7 @@
 @media (max-height: 500px) {
   .rail { width: calc(62px + env(safe-area-inset-left)); justify-content: space-evenly; gap: 6px; padding: 6px 0 6px env(safe-area-inset-left); }
   .rail a { flex: 0 1 72px; width: 52px; }
+  .rail .language-switch { min-width: 52px; margin-top: 0; }
   .rail .who { margin-top: 0; }
   .rail [lang="ja"] { font-size: 17px; }
   .rail b { top: -4px; right: -5px; }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { t } from "./words.ts";
 
 export const WAKING_DELAY_MS = 1500;
 
@@ -16,11 +17,10 @@ export const WakingDatabase = () => {
         <span className="grab-back" />
         <span className="grab-back" />
       </div>
-      <h1>Just 10 seconds.</h1>
-      <p>The showcase database is loading...</p>
+      <h1>{t("Just 10 seconds.")}</h1>
+      <p>{t("The showcase database is loading...")}</p>
       <p>
-        ibbun is fully serverless on AWS: Lambda answers each request, Aurora Serverless v2 keeps the data and pauses
-        when nobody is studying, and S3 and CloudFront serve the app. This first visit is waking the database up.
+        {t("ibbun is fully serverless on AWS: Lambda answers each request, Aurora Serverless v2 keeps the data and pauses when nobody is studying, and S3 and CloudFront serve the app. This first visit is waking the database up.")}
       </p>
     </div>
   );

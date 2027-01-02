@@ -4,10 +4,11 @@ import { buttonClass, ReadingCard, State, TableScreen, useHome } from "@ibbun/ui
 import { JLPT_LEVELS, SHOWCASE_NO_STORIES, type JlptLevel, type Stories } from "@ibbun/shared";
 import type { EpisodeLists, LevelledEpisode, SampleStory, Story, TextLevel } from "../contract.ts";
 import "./reading.css";
+import { message, t } from "./words.ts";
 
-const levelName = (level: TextLevel) => (level === "unlevelled" ? "Unlevelled" : level);
+const levelName = (level: TextLevel) => (level === "unlevelled" ? t("Unlevelled") : level);
 
-export const episodeNote = ({ episode, level }: Pick<LevelledEpisode, "episode" | "level">) => `Episode ${episode}, ${levelName(level)}`;
+export const episodeNote = ({ episode, level }: Pick<LevelledEpisode, "episode" | "level">) => t("Episode {n}, {level}", { n: episode, level: levelName(level) });
 
 export const textPath = ({ id }: Pick<LevelledEpisode, "id">) => `/reading/texts/${id}`;
 
@@ -27,7 +28,7 @@ const Filter = <T extends string>({ label, choices, value, onPick }: { label: st
 );
 
 const Cards = ({ stories, chosen, onChoose }: { stories: Story[]; chosen: Story; onChoose: (id: string) => void }) => (
-  <ul aria-label="Stories" className="story-list">
+  <ul aria-label={t("Stories")} className="story-list">
     {stories.map((story) => (
       <li key={story.id}>
         <button type="button" aria-label={`${story.title} ${episodeNote(story)}`} aria-pressed={story.id === chosen.id} data-episode={story.episode} onClick={() => onChoose(story.id)}>
@@ -39,14 +40,14 @@ const Cards = ({ stories, chosen, onChoose }: { stories: Story[]; chosen: Story;
 );
 
 const Preview = ({ story }: { story: Story }) => (
-  <section aria-label="Preview" className="story-preview">
+  <section aria-label={t("Preview")} className="story-preview">
     <h2 lang="ja">{story.title}</h2>
     <p>{episodeNote(story)}</p>
     <p key={story.id} className="story-opening" lang="ja">
       {story.opening}
     </p>
     <Link className={buttonClass({ variant: "primary" })} to={textPath(story)}>
-      Read the story
+      {t("Read the story")}
     </Link>
   </section>
 );
@@ -54,9 +55,9 @@ const Preview = ({ story }: { story: Story }) => (
 const NO_STORIES: Record<Stories, string> = { ...SHOWCASE_NO_STORIES, on: "Finish a few Learn batches and your first one arrives." };
 
 const NoStories = ({ stories }: { stories: Stories }) => (
-  <State mark="読" title="No stories yet" fact={NO_STORIES[stories]}>
+  <State mark="読" title={t("No stories yet")} fact={message(NO_STORIES[stories])}>
     <Link className={buttonClass({ variant: "primary" })} to="/learn">
-      Learn a batch
+      {t("Learn a batch")}
     </Link>
   </State>
 );
@@ -64,18 +65,18 @@ const NoStories = ({ stories }: { stories: Stories }) => (
 const Samples = ({ samples, stories }: { samples: SampleStory[]; stories: Stories }) => (
   <>
     <section aria-labelledby="sample-stories">
-      <h2 id="sample-stories">Sample stories</h2>
+      <h2 id="sample-stories">{t("Sample stories")}</h2>
       <ul className="story-list">
         {samples.map(({ id, title, level }) => (
           <li key={id}>
-            <Link to={`/reading/passages/${id}`} aria-label={`${title} Sample story, ${level}`}>
-              <ReadingCard translation={`Sample story, ${level}`}>{title}</ReadingCard>
+            <Link to={`/reading/passages/${id}`} aria-label={`${title} ${t("Sample story, {level}", { level })}`}>
+              <ReadingCard translation={t("Sample story, {level}", { level })}>{title}</ReadingCard>
             </Link>
           </li>
         ))}
       </ul>
     </section>
-    <p>{NO_STORIES[stories]}</p>
+    <p>{message(NO_STORIES[stories])}</p>
   </>
 );
 
@@ -97,8 +98,8 @@ const Listed = ({ texts, level = "all" }: { texts: Story[]; level?: LevelChoice 
   return (
     <>
       <div className="story-filters">
-        <Filter label="Show" value={shelf} onPick={setShelf} choices={[{ value: "unread", label: `Unread ${on.unread.length}` }, { value: "read", label: `Read ${on.read.length}` }]} />
-        <Filter<LevelChoice> label="Level" value={atLevel} onPick={setAtLevel} choices={[{ value: "all", label: "All" }, ...levels.map((value) => ({ value, label: levelName(value) }))]} />
+        <Filter label={t("Show")} value={shelf} onPick={setShelf} choices={[{ value: "unread", label: t("Unread {n}", { n: on.unread.length }) }, { value: "read", label: t("Read {n}", { n: on.read.length }) }]} />
+        <Filter<LevelChoice> label={t("Level")} value={atLevel} onPick={setAtLevel} choices={[{ value: "all", label: t("All") }, ...levels.map((value) => ({ value, label: levelName(value) }))]} />
       </div>
       {chosen ? (
         <div className="story-shelf">
@@ -106,7 +107,7 @@ const Listed = ({ texts, level = "all" }: { texts: Story[]; level?: LevelChoice 
           <Preview story={chosen} />
         </div>
       ) : (
-        <p role="status">{shelf === "unread" ? "No unread stories here." : "No read stories here."}</p>
+        <p role="status">{shelf === "unread" ? t("No unread stories here.") : t("No read stories here.")}</p>
       )}
     </>
   );
@@ -121,9 +122,9 @@ export const EpisodeList = ({ lists: { texts, stories, samples: all }, level }: 
     <TableScreen>
       <section aria-labelledby="reading-title" className="reading">
         <header>
-          <h1 id="reading-title">{samples.length > 0 ? "Stories" : "Stories written from your cards"}</h1>
+          <h1 id="reading-title">{samples.length > 0 ? t("Stories") : t("Stories written from your cards")}</h1>
           <Link className="reading-practice" to="/reading/practice">
-            Practice Texts
+            {t("Practice Texts")}
           </Link>
         </header>
         {texts.length === 0 ? <Empty samples={samples} stories={stories} /> : <Listed texts={texts} level={level} />}

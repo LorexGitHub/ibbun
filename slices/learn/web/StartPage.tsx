@@ -2,21 +2,22 @@ import type { CSSProperties } from "react";
 import { Button, buttonClass, TableScreen } from "@ibbun/ui";
 import type { Batch, Level, State } from "../contract.ts";
 import { SourceChooser } from "./SourceChooser.tsx";
+import { rich, t } from "./words.ts";
 
 type Props = { state: State; batch: Batch; chosen?: Level; dealing: boolean; onLevel: (level: Level) => void; onStart: () => void };
 
 const headingOf = (count: number, doneForToday: boolean) => {
-  if (count > 0) return `${count} new ${count === 1 ? "card" : "cards"}`;
-  return doneForToday ? "Today's new cards are done" : "No new cards here";
+  if (count > 0) return t(count === 1 ? "{n} new card" : "{n} new cards", { n: count });
+  return doneForToday ? t("Today's new cards are done") : t("No new cards here");
 };
 
 const WhyNone = ({ doneForToday }: { doneForToday: boolean }) =>
   doneForToday ? (
     <p>
-      More come tomorrow. You can change how many you get a day in <a href="/settings">Settings</a>.
+      {rich("More come tomorrow. You can change how many you get a day in {settings}.", { settings: <a href="/settings">{t("Settings")}</a> })}
     </p>
   ) : (
-    <p>Nothing new is left at this level. Choose another level, or keep what you learned fresh.</p>
+    <p>{t("Nothing new is left at this level. Choose another level, or keep what you learned fresh.")}</p>
   );
 
 const Fan = ({ count }: { count: number }) => (
@@ -39,12 +40,12 @@ export const StartPage = ({ state, batch: { items }, chosen, dealing, onLevel, o
         <>
           <Fan count={items.length} />
           <Button variant="primary" hotkey="Enter" disabled={dealing} onClick={onStart}>
-            Start
+            {t("Start")}
           </Button>
         </>
       ) : (
         <a className={buttonClass({ variant: "primary" })} href="/reviews">
-          Start Reviews
+          {t("Start Reviews")}
         </a>
       )}
     </section>

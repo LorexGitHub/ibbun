@@ -6,6 +6,7 @@ import { ANY, LENGTHS, PASSAGE_TYPES, TOPICS, type Library, type PracticeOptions
 import { Shown, TextShown, useLoaded } from "../../web/screens.tsx";
 import "../../web/reading.css";
 import { generate, loadLibrary, loadOptions, loadPracticeText } from "./practice-client.ts";
+import { message, t } from "../../web/words.ts";
 
 const LENGTH_LABEL = { short: "Short", medium: "Medium", exam: "Exam length" } as const;
 
@@ -19,7 +20,7 @@ const NOTICES = {
 };
 
 const Notice = ({ outcome }: { outcome: Outcome }) => {
-  if (outcome) return <p role="status">{NOTICES[outcome.status]}</p>;
+  if (outcome) return <p role="status">{message(NOTICES[outcome.status])}</p>;
   return null;
 };
 
@@ -45,51 +46,51 @@ const GenerateForm = ({ options, onOutcome }: { options: PracticeOptions; onOutc
     }
   };
 
-  if (options.remaining === 0) return <p>You have used today's practice texts. Try again tomorrow.</p>;
+  if (options.remaining === 0) return <p>{t("You have used today's practice texts. Try again tomorrow.")}</p>;
   return (
     <form className="paper" onSubmit={(e) => (e.preventDefault(), void submit())}>
       <label>
-        Level
+        {t("Level")}
         <select value={level} onChange={(e) => (setLevel(e.target.value as JlptLevel), setPassageType(ANY))}>
           {options.clearedLevels.map((l) => <option key={l}>{l}</option>)}
         </select>
       </label>
       <label>
-        Passage type
+        {t("Passage type")}
         <select value={passageType} onChange={(e) => setPassageType(e.target.value)}>
-          <option value={ANY}>Any</option>
-          {PASSAGE_TYPES[level].map((p) => <option key={p}>{p}</option>)}
+          <option value={ANY}>{t("Any")}</option>
+          {PASSAGE_TYPES[level].map((p) => <option key={p} value={p}>{message(p)}</option>)}
         </select>
       </label>
       <label>
-        Length
+        {t("Length")}
         <select value={length} onChange={(e) => setLength(e.target.value as typeof length)}>
-          {LENGTHS.map((l) => <option key={l} value={l}>{LENGTH_LABEL[l]}</option>)}
+          {LENGTHS.map((l) => <option key={l} value={l}>{t(LENGTH_LABEL[l])}</option>)}
         </select>
       </label>
       <label>
-        Topic
+        {t("Topic")}
         <select value={topic} onChange={(e) => setTopic(e.target.value)}>
-          <option value="">Any</option>
-          {TOPICS.map((t) => <option key={t}>{t}</option>)}
+          <option value="">{t("Any")}</option>
+          {TOPICS.map((about) => <option key={about}>{about}</option>)}
         </select>
       </label>
-      <p>{options.remaining} left in the next 24 hours.</p>
-      <Button type="submit" variant="primary" disabled={busy}>{busy ? "Writing your text…" : "Generate"}</Button>
+      <p>{t("{n} left in the next 24 hours.", { n: options.remaining })}</p>
+      <Button type="submit" variant="primary" disabled={busy}>{busy ? t("Writing your text…") : t("Generate")}</Button>
     </form>
   );
 };
 
 const LibraryList = ({ library }: { library: Library }) => (
   <>
-    {library.texts.length === 0 && <State heading={3} inline title="Nothing here yet" note="Texts you generate are kept here." />}
+    {library.texts.length === 0 && <State heading={3} inline title={t("Nothing here yet")} note={t("Texts you generate are kept here.")} />}
     <ul>
-      {library.texts.map((t) => (
-        <li key={t.id}>
-          {t.title ? <Link to={`/reading/practice/${t.id}`} lang="ja">{t.title}</Link> : <span>Still being made</span>}
+      {library.texts.map((text) => (
+        <li key={text.id}>
+          {text.title ? <Link to={`/reading/practice/${text.id}`} lang="ja">{text.title}</Link> : <span>{t("Still being made")}</span>}
           <small>
-            {t.level}, {t.passageType}
-            {t.topic && <>, <span lang="ja">{t.topic}</span></>}
+            {text.level}, {message(text.passageType)}
+            {text.topic && <>, <span lang="ja">{text.topic}</span></>}
           </small>
         </li>
       ))}
@@ -105,11 +106,11 @@ export const PracticeScreen = () => {
   return (
     <TableScreen>
     <section className="practice-texts">
-      <h1>Practice texts</h1>
+      <h1>{t("Practice texts")}</h1>
       <Shown loaded={options} inline>
         {(o) =>
           o.clearedLevels.length === 0 ? (
-            <p>Practice texts open once you know every Grammar Point of a JLPT level.</p>
+            <p>{t("Practice texts open once you know every Grammar Point of a JLPT level.")}</p>
           ) : (
             <GenerateForm options={o} onOutcome={(result) => (setOutcome(result), result && setRound((r) => r + 1))} />
           )
@@ -117,7 +118,7 @@ export const PracticeScreen = () => {
       </Shown>
       <Notice outcome={outcome} />
       <section aria-labelledby="practice-library" className="paper practice-library">
-        <h2 id="practice-library">Your library</h2>
+        <h2 id="practice-library">{t("Your library")}</h2>
         <Shown loaded={library} inline>
           {(l) => <LibraryList library={l} />}
         </Shown>
@@ -129,5 +130,5 @@ export const PracticeScreen = () => {
 
 export const PracticeTextScreen = () => {
   const { id = "" } = useParams();
-  return <TextShown loaded={useLoaded(() => loadPracticeText(id), `practice:${id}`)} way={{ to: "/reading/practice", label: "Practice texts" }} />;
+  return <TextShown loaded={useLoaded(() => loadPracticeText(id), `practice:${id}`)} way={{ to: "/reading/practice", label: t("Practice texts") }} />;
 };

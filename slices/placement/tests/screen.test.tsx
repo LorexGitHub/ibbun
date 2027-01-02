@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setLanguage } from "@ibbun/ui";
 import placement from "../register.ts";
 import { PlacementScreen } from "../web/PlacementScreen.tsx";
 
@@ -62,6 +63,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setLanguage("en");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(Element.prototype, "animate");
@@ -233,6 +235,14 @@ describe("marking as Known", () => {
     expect([where(), tray(), button("Mark as Known").disabled]).toEqual(["/placement", ["です"], false]);
     await pick("〜は");
     expect(count()).toBe("2 chosen");
+  });
+
+  it("says a refused save in Japanese", async () => {
+    setLanguage("ja");
+    serve([200, list], [500, {}]);
+    await pick("〜です");
+    press("習得済みにする");
+    expect(await screen.findByText("保存できませんでした。もう一度試してください。")).toBeTruthy();
   });
 
   it("says so when the request never arrives", async () => {

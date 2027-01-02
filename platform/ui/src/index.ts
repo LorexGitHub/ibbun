@@ -1,6 +1,8 @@
 export { Attribution, DictionaryCredit, type Credit } from "./attribution.tsx";
 export { Furigana, Input, KanaInput, type FuriganaSegment, type Ime } from "./japanese.tsx";
 export { KeyMark, keyRuns, useKey, type Press } from "./keys.tsx";
+export { applyLanguage, language, LANGUAGES, parseLanguage, setLanguage, useLanguage, words, type Language } from "./language.ts";
+export { LanguageSwitch } from "./language-switch.tsx";
 export { Layout } from "./layout.tsx";
 export { SHUT_MS, usePassage } from "./doors.tsx";
 export { Mark } from "./mark.tsx";

@@ -8,6 +8,7 @@ import { frameOf, isTall } from "./box/ring.ts";
 import { Still } from "./box/Still.tsx";
 import "./box/box.css";
 import { useBox } from "./box/use-box.ts";
+import { t } from "./words.ts";
 
 const SCREENS = {
   "/": SignUp,
@@ -43,7 +44,7 @@ export const BoxDoor = () => {
   return (
     <section className="box-login" data-picture={picture} data-near={picked !== undefined}>
       <button type="button" className="btn box-look" onClick={() => setPicked(0)}>
-        Look at the cards
+        {t("Look at the cards")}
       </button>
       <div ref={host} className="box-picture" aria-hidden="true" onClick={pickStill}>
         <Still />

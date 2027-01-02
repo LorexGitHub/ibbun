@@ -1,14 +1,15 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { withReadings } from "@ibbun/content-graph/card-readings";
-import { Button, Filled, Furigana, GrabCard, ReadingCard, SessionTitle, TableScreen } from "@ibbun/ui";
+import { Button, Filled, Furigana, GrabCard, language, ReadingCard, SessionTitle, TableScreen } from "@ibbun/ui";
 import type { Lesson } from "../contract.ts";
 import { Progress } from "./Progress.tsx";
+import { t } from "./words.ts";
 
 const factsOf = ({ formation, casualForms, notes }: Lesson) =>
   [
-    { term: "Formation", text: formation.join(" / ") },
-    { term: "Casual form", text: casualForms.join(" / ") },
-    { term: "Notes", text: notes },
+    { term: t("Formation"), text: formation.join(" / ") },
+    { term: t("Casual form"), text: casualForms.join(" / ") },
+    { term: t("Notes"), text: notes },
   ].flatMap(({ term, text }) => (text ? [{ term, text }] : []));
 
 const Annotated = ({ text }: { text: string }) =>
@@ -66,11 +67,11 @@ const Sentences = ({ examples, turned }: { examples: Lesson["examples"]; turned:
 
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-const takeThe = (cards: number) => (cards === 1 ? "Take the card" : `Take the ${NUMBERS[cards] ?? cards} cards`);
+const takeThe = (cards: number) => (cards === 1 ? t("Take the card") : t("Take the {n} cards", { n: language() === "ja" ? cards : (NUMBERS[cards] ?? cards) }));
 
 const mainOf = (turned: boolean, toTake: number | null) => {
-  if (!turned) return "Turn it over";
-  return toTake === null ? "Next card" : takeThe(toTake);
+  if (!turned) return t("Turn it over");
+  return toTake === null ? t("Next card") : takeThe(toTake);
 };
 
 type Props = { lesson: Lesson; at: number; of: number; toTake: number | null; alert: ReactNode; onNext: () => void; onKnown: () => void };
@@ -83,7 +84,7 @@ export const LessonCard = ({ lesson, at, of, toTake, alert, onNext, onKnown }: P
       panel={
         <div className="learn-actions">
           {alert}
-          {turned && <Button onClick={onKnown}>Mark as Known</Button>}
+          {turned && <Button onClick={onKnown}>{t("Mark as Known")}</Button>}
           <Button variant="primary" hotkey="Enter" onClick={turned ? onNext : turn}>
             {mainOf(turned, toTake)}
           </Button>
@@ -92,7 +93,7 @@ export const LessonCard = ({ lesson, at, of, toTake, alert, onNext, onKnown }: P
     >
       <SessionTitle>
         <h1>
-          New card {at} of {of}
+          {t("New card {at} of {of}", { at, of })}
         </h1>
       </SessionTitle>
       <Progress done={at - 1} of={of} />

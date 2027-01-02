@@ -13,6 +13,7 @@ import { BASE, call, postJson, useLoaded } from "./http.ts";
 import type { Submit } from "./ReviewCard.tsx";
 import { Run } from "./Run.tsx";
 import "./reviews.css";
+import { message, t } from "./words.ts";
 
 const duePath = (level?: JlptLevel) => `/due${levelQuery(level)}`;
 
@@ -43,7 +44,7 @@ const Ghosts = ({ load, submit, onFinish }: { load: () => Promise<DueResponse>; 
     );
   }, [load]);
   if (!ghosts) return <div className="mat-screen" />;
-  const title = <h2>Ghosts</h2>;
+  const title = <h2>{t("Ghosts")}</h2>;
   return <Run prompts={ghosts.reviews} preferences={ghosts.preferences} submit={asKind(submit, "ghost")} title={title} onFinish={onFinish} />;
 };
 
@@ -86,7 +87,7 @@ const Session = ({ level, ...props }: Loaders & { level: JlptLevel | undefined }
     if (due) waiting({ "/": due.reviews.length });
   }, [due, waiting]);
 
-  if (failed) return <Waiting><p role="alert">{failed}</p>{beside}</Waiting>;
+  if (failed) return <Waiting><p role="alert">{message(failed)}</p>{beside}</Waiting>;
   if (!due) return <Waiting><Loading /></Waiting>;
   const next = (to: Phase) => () => setPhase(to);
   const at = phase === "reviews" && due.reviews.length === 0 ? "wrap-up" : phase;
@@ -109,7 +110,7 @@ const Session = ({ level, ...props }: Loaders & { level: JlptLevel | undefined }
   };
   return (
     <FaceDownProvider>
-      {!resting && <h1 className="visually-hidden">Reviews</h1>}
+      {!resting && <h1 className="visually-hidden">{t("Reviews")}</h1>}
       {steps[at]}
     </FaceDownProvider>
   );

@@ -1,5 +1,6 @@
 import { renderToString } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { setLanguage } from "@ibbun/ui";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadSpotChecks, queueReReview, resumeKind, sendVerdict, submitVerdict, SpotChecksScreen, type KindReport, type SampleItem } from "./spot-checks.tsx";
 import { routes } from "../web.tsx";
 
@@ -23,7 +24,23 @@ const sample = (over: Partial<SampleItem> = {}): SampleItem => ({
 const render = (props: Partial<Parameters<typeof SpotChecksScreen>[0]> = {}) =>
   renderToString(<SpotChecksScreen kinds={[kind()]} samples={[sample()]} onVerdict={() => {}} onResume={() => {}} onReReview={() => {}} {...props} />).replaceAll("<!-- -->", "");
 
+beforeEach(() => vi.stubGlobal("document", { documentElement: {} }));
+
+afterEach(() => {
+  setLanguage("en");
+  vi.unstubAllGlobals();
+});
+
 describe("spot-checks screen", () => {
+  it("writes why and when a sample was drawn in the language of the app", () => {
+    const { at } = sample();
+    expect(render()).toContain(new Date(at).toLocaleString());
+    setLanguage("ja");
+    const html = render();
+    expect(html).toContain(new Date(at).toLocaleString("ja"));
+    expect(html).toContain("審査エージェントの承認から無作為に抜き取ったものです。");
+  });
+
   it("shows each kind's error rate and each sample's text, reviewer and why it was drawn", () => {
     const html = render();
     expect(html).toContain("Examples");

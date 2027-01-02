@@ -1,5 +1,6 @@
 import type { CurrentLearner } from "@ibbun/learner/client";
 import type { NavEntry, Place } from "@ibbun/slice";
+import { language } from "@ibbun/ui";
 import { matchPath } from "react-router";
 import { DOORS } from "./trial/use-trial-shell.ts";
 
@@ -28,6 +29,8 @@ export const visibleTo = (nav: NavEntry[], who: Who): NavEntry[] =>
     .sort(byPlace);
 
 export const entriesAt = (nav: NavEntry[], place: Place) => nav.filter((n) => n.place === place);
+
+export const nameOf = ({ label, ja }: Pick<NavEntry, "label" | "ja">) => (language() === "ja" && ja ? ja.label : label);
 
 const under = (path: string, pathname: string) => pathname === path || pathname.startsWith(`${path}/`);
 

@@ -6,6 +6,7 @@ import { ItemPage, LevelList, SearchResults, type JlptLevel, type Tile } from ".
 import { BrowseView } from "./BrowseView.tsx";
 import { carried } from "./flight.ts";
 import { ItemOpening, ItemView } from "./ItemView.tsx";
+import { t } from "./words.ts";
 
 type Loaded<T> = { state: "loading" } | { state: "failed"; status?: number } | { state: "ready"; value: T };
 
@@ -30,9 +31,9 @@ const useApi = <T,>(url: string, parse: (json: unknown) => T | null): Loaded<T> 
   return loaded?.url === url ? loaded.result : { state: "loading" };
 };
 
-export const levelPath = (level: JlptLevel = "N5") => `/api/browse/levels/${level}`;
+const loadFailure = (status?: number) => (status === 401 ? t("Log in to open your cards.") : t("Your cards could not load."));
 
-const loadFailure = (status?: number) => (status === 401 ? "Log in to open your cards." : "Your cards could not load.");
+export const levelPath = (level: JlptLevel = "N5") => `/api/browse/levels/${level}`;
 
 const NO_SUCH = "There is no such Grammar Point.";
 
@@ -42,7 +43,7 @@ const Missing = ({ children }: { children: string }) => (
   <Told>
     <p role="status">{children}</p>
     <p>
-      <Link to="/browse">Back to your cards</Link>
+      <Link to="/browse">{t("Back to your cards")}</Link>
     </p>
   </Told>
 );
@@ -54,7 +55,7 @@ const Item = ({ id }: { id: StudyItemId }) => {
   });
   const [card] = useState(() => carried(id));
   if (loaded.state === "loading") return card ? <ItemOpening card={card} /> : <Told><Loading /></Told>;
-  if (loaded.state === "failed") return <Missing>{loaded.status === 404 ? NO_SUCH : loadFailure(loaded.status)}</Missing>;
+  if (loaded.state === "failed") return <Missing>{loaded.status === 404 ? t(NO_SUCH) : loadFailure(loaded.status)}</Missing>;
   return <ItemView page={loaded.value} />;
 };
 
@@ -89,5 +90,5 @@ export const BrowseScreen = () => {
 
 export const ItemScreen = () => {
   const id = StudyItemId.safeParse(useParams().id);
-  return id.success ? <Item key={id.data} id={id.data} /> : <Missing>{NO_SUCH}</Missing>;
+  return id.success ? <Item key={id.data} id={id.data} /> : <Missing>{t(NO_SUCH)}</Missing>;
 };

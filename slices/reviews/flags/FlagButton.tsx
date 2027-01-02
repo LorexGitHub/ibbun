@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Button } from "@ibbun/ui";
 import type { Facet, SubmitResponse } from "../contract.ts";
 import type { FlagRequest } from "./contract.ts";
+import { t } from "../web/words.ts";
+
 
 export type Flag = (request: FlagRequest) => Promise<void>;
 
@@ -31,13 +33,13 @@ export const FlagButton = ({ request, flag }: { request: FlagRequest; flag: Flag
       () => setState("failed"),
     );
   };
-  if (state === "sent") return <p role="status">Thanks, we will check your answer. This Review stays as graded.</p>;
+  if (state === "sent") return <p role="status">{t("Thanks, we will check your answer. This Review stays as graded.")}</p>;
   return (
     <>
       <Button disabled={state === "sending"} onClick={send}>
-        My answer was right
+        {t("My answer was right")}
       </Button>
-      {state === "failed" && <p role="alert">Could not send the flag. Try again.</p>}
+      {state === "failed" && <p role="alert">{t("Could not send the flag. Try again.")}</p>}
     </>
   );
 };

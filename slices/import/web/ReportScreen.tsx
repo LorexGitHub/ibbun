@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Loading, TableScreen } from "@ibbun/ui";
+import { language, Loading, TableScreen } from "@ibbun/ui";
 import { RunsResponse, type RunReport } from "../contract.ts";
 import "./imports.css";
+import { message, t } from "./words.ts";
 
 const COUNT_LABELS: [string, string][] = [
   ["added", "added"],
@@ -29,25 +30,26 @@ const RESULTS = new Map([
   ["breaker tripped", "Held by the circuit breaker"],
 ]);
 
-const nameIn = (names: Map<string, string>, key: string) => names.get(key) || key;
+const nameIn = (names: Map<string, string>, key: string) => message(names.get(key) || key);
 
 const midnight = (at: Date) => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
 
 const daysBetween = (from: Date, to: Date) => Math.round((midnight(to) - midnight(from)) / 86_400_000);
 
-const RECENT = ["Today", "Yesterday"];
+const RECENT = ["Today", "Yesterday"] as const;
 
 const wentLive = (appliedAt: string | null, now: Date) => {
-  if (!appliedAt) return "Not applied";
+  if (!appliedAt) return t("Not applied");
   const at = new Date(appliedAt);
   const day = RECENT[daysBetween(at, now)];
-  return day ? `${day}, ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : at.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const place = language() === "ja" ? "ja" : "en-GB";
+  return day ? `${t(day)}, ${at.toLocaleTimeString(place, { hour: "2-digit", minute: "2-digit" })}` : at.toLocaleDateString(place, { day: "numeric", month: "long", year: "numeric" });
 };
 
 const changesOf = ({ counts, status }: RunReport) => {
-  const said = COUNT_LABELS.filter(([key]) => counts[key]).map(([key, label]) => `${label} ${counts[key]}`).join(", ");
+  const said = COUNT_LABELS.filter(([key]) => counts[key]).map(([key, label]) => `${message(label)} ${counts[key]}`).join(", ");
   if (said) return said.charAt(0).toUpperCase() + said.slice(1);
-  return status === "applying" ? "Not known until it finishes" : "Nothing changed";
+  return status === "applying" ? t("Not known until it finishes") : t("Nothing changed");
 };
 
 const COLUMNS = ["Dataset", "Result", "When", "What changed"] as const;
@@ -62,8 +64,8 @@ const RunRow = ({ run, now }: { run: RunReport; now: Date }) => (
     <td>{wentLive(run.appliedAt, now)}</td>
     <td>
       <p>{changesOf(run)}</p>
-      {run.diff && <p>{`Against the previous snapshot: ${run.diff.added} keys added, ${run.diff.changed} changed, ${run.diff.gone} gone.`}</p>}
-      <a href={run.queuePath}>Open in the Content Approval queue</a>
+      {run.diff && <p>{t("Against the previous snapshot: {added} keys added, {changed} changed, {gone} gone.", { added: run.diff.added, changed: run.diff.changed, gone: run.diff.gone })}</p>}
+      <a href={run.queuePath}>{t("Open in the Content Approval queue")}</a>
     </td>
   </tr>
 );
@@ -72,12 +74,12 @@ export const RunList = ({ runs, now = new Date() }: { runs: RunReport[]; now?: D
   runs.length ? (
     <table>
       <thead>
-        <tr>{COLUMNS.map((name) => <th key={name} scope="col">{name}</th>)}</tr>
+        <tr>{COLUMNS.map((name) => <th key={name} scope="col">{t(name)}</th>)}</tr>
       </thead>
       <tbody>{runs.map((run) => <RunRow key={run.id} run={run} now={now} />)}</tbody>
     </table>
   ) : (
-    <p>No Import Run yet. The first one starts on its schedule.</p>
+    <p>{t("No Import Run yet. The first one starts on its schedule.")}</p>
   );
 
 type State = { kind: "loading" } | { kind: "failed"; message: string } | { kind: "ready"; runs: RunReport[] };
@@ -98,12 +100,12 @@ export const ReportScreen = () => {
     <TableScreen>
       <section className="imports" aria-labelledby="imports-title">
         <header>
-          <h1 id="imports-title">Import Runs</h1>
-          <p>Dictionary imports and their reports.</p>
+          <h1 id="imports-title">{t("Import Runs")}</h1>
+          <p>{t("Dictionary imports and their reports.")}</p>
         </header>
         <div className="imports-paper">
           {state.kind === "loading" && <Loading />}
-          {state.kind === "failed" && <p role="alert">{state.message}</p>}
+          {state.kind === "failed" && <p role="alert">{message(state.message)}</p>}
           {state.kind === "ready" && <RunList runs={state.runs} />}
         </div>
       </section>
