@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 import { expect, it } from "vitest";
 import { LearnerId } from "@ibbun/shared";
 import { learnerPath } from "../db/learning-path-tables.ts";
+import { parseStrict } from "./parse.ts";
 import { createPathData } from "./study-data.ts";
 import { useLearningPathDb } from "./tests/db.testing.ts";
 
 const pg = useLearningPathDb();
-const learner = () => LearnerId.parse(randomUUID());
+const learner = () => parseStrict(LearnerId, randomUUID(), "id");
 
 it("names the Learners with a path, and forgets one without touching the others", async () => {
   const [gone, stays] = [learner(), learner()];
