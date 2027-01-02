@@ -3,11 +3,11 @@ import type { createAuthGuards } from "@ibbun/auth";
 import { headword, type ContentGraph, type DictionaryWord, type GrammarPoint, type ReadingPassage } from "@ibbun/content-graph";
 import type { Learners } from "@ibbun/learner";
 import type { ClearedLevels, ComprehensionMarks, Lookups, Progress, Texts } from "@ibbun/progress";
-import { JlptLevel, storiesFor, type LearnerId, type StudyItemId } from "@ibbun/shared";
+import { JlptLevel, samplesFor, storiesFor, type LearnerId, type StudyItemId } from "@ibbun/shared";
 import { z } from "zod";
 import { LookupRequest, MarkRequest, type EpisodeLists, type GrammarLookup, type LookupView, type MetIn, type ReadResult, type TextView, type WordLookup } from "../contract.ts";
 import { facesOf, pointsIn } from "./cards.ts";
-import { episodeLists, metIn, readyTexts } from "./episodes.ts";
+import { episodeLists, metIn, readyTexts, sampleLevel, samplesAt } from "./episodes.ts";
 import { holdLearnerId, type ReadingEnv } from "./learner-guard.ts";
 import { CardParams, IdParams, NoParams, NoQuery, readBody, readInput, reject } from "./input.ts";
 import { hasOccurrence, textView, type Reader } from "./text.ts";
@@ -89,7 +89,9 @@ export const createReadingApi = (deps: ReadingDeps) => {
       const { level } = input.data.query;
       const [mine, unread, learner] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId), learners.get(learnerId)]);
       const lists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), passageOf);
-      const body: EpisodeLists = { ...lists, stories: storiesFor(process.env.SHOWCASE, process.env.SHOWCASE_STORIES, learner?.guest !== false) };
+      const guest = learner?.guest !== false;
+      const samples = samplesFor(process.env.SHOWCASE, guest) ? await samplesAt(level, passageOf) : [];
+      const body: EpisodeLists = { ...lists, stories: storiesFor(process.env.SHOWCASE, process.env.SHOWCASE_STORIES, guest), samples };
       return c.json(body);
     })
 
@@ -149,7 +151,7 @@ export const createReadingApi = (deps: ReadingDeps) => {
       if (!input.ok) return reject(c, input);
       const passage = await passageOf(input.data.params.id);
       if (!passage) return c.json(notFound, 404);
-      const body: TextView = textView(passage, await readerFor(deps, c.get("learnerId"), passage, null, []), null);
+      const body: TextView = textView(passage, await readerFor(deps, c.get("learnerId"), passage, sampleLevel(passage.id), []), null);
       return c.json(body);
     })
 

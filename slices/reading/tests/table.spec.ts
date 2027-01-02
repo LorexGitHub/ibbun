@@ -42,6 +42,7 @@ const lookups = {
 const story = (n: number, title: string) => ({ id: ID(200 + n), episode: n, title, at: "2026-12-20T10:00:00Z" });
 const lists = {
   stories: "on",
+  samples: [],
   lead: { opening: "雨が降りそうだったので、たろうは駅前の小さな喫茶店に入って、しばらく本を読みました。家より静かで、本を読みながらコーヒーを飲む人が何人もいました。" },
   unread: [{ ...story(4, TITLE), id: TEXT, level: "N5" }, { ...story(5, "友だちの誕生日"), id: NEXT, level: "N5" }],
   levels: [

@@ -13,6 +13,9 @@ export const storiesFor = (showcase: string | undefined, switched: string | unde
   return guest ? "account" : "on";
 };
 
+// why: the samples are fixed content that costs nothing, so the stories switch does not hide them
+export const samplesFor = (showcase: string | undefined, guest: boolean): boolean => isShowcase(showcase) && guest;
+
 export const SHOWCASE_NO_STORIES: Readonly<Record<Exclude<Stories, "on">, string>> = {
   account: "Stories written from your cards need an account.",
   off: "Stories written from your cards aren't available in this showcase.",
