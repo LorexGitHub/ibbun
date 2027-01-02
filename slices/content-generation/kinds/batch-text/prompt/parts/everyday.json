@@ -132,6 +132,579 @@
         "rules",
         "permission"
       ]
+    },
+    {
+      "id": "post-office",
+      "description": "a small post office",
+      "tags": [
+        "belongings",
+        "questions",
+        "rules",
+        "permission",
+        "reasons",
+        "plans"
+      ]
+    },
+    {
+      "id": "bus-stop",
+      "description": "a bus stop in the morning",
+      "tags": [
+        "places",
+        "questions",
+        "plans",
+        "daily-actions",
+        "introductions"
+      ]
+    },
+    {
+      "id": "city-supermarket",
+      "description": "a large supermarket in the evening",
+      "tags": [
+        "belongings",
+        "comparisons",
+        "questions",
+        "daily-actions",
+        "wishes"
+      ]
+    },
+    {
+      "id": "flower-shop",
+      "description": "a flower shop on a corner",
+      "tags": [
+        "comparisons",
+        "wishes",
+        "questions",
+        "reasons",
+        "belongings"
+      ]
+    },
+    {
+      "id": "bookshop",
+      "description": "a bookshop with many kinds of books",
+      "tags": [
+        "belongings",
+        "comparisons",
+        "questions",
+        "wishes",
+        "permission"
+      ]
+    },
+    {
+      "id": "doctors-waiting-room",
+      "description": "the waiting room of a doctor",
+      "tags": [
+        "questions",
+        "reasons",
+        "rules",
+        "permission",
+        "introductions"
+      ]
+    },
+    {
+      "id": "pharmacy",
+      "description": "a small pharmacy",
+      "tags": [
+        "questions",
+        "rules",
+        "reasons",
+        "belongings",
+        "refusals"
+      ]
+    },
+    {
+      "id": "hairdresser",
+      "description": "a hairdresser's shop",
+      "tags": [
+        "wishes",
+        "comparisons",
+        "questions",
+        "refusals",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "cinema",
+      "description": "a cinema before the film starts",
+      "tags": [
+        "plans",
+        "belongings",
+        "rules",
+        "questions",
+        "wishes",
+        "refusals"
+      ]
+    },
+    {
+      "id": "museum",
+      "description": "a museum on a Sunday",
+      "tags": [
+        "places",
+        "rules",
+        "permission",
+        "questions",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "public-pool",
+      "description": "a public swimming pool in summer",
+      "tags": [
+        "rules",
+        "permission",
+        "daily-actions",
+        "questions",
+        "places"
+      ]
+    },
+    {
+      "id": "beach",
+      "description": "a beach on a hot day",
+      "tags": [
+        "places",
+        "daily-actions",
+        "plans",
+        "wishes",
+        "comparisons",
+        "rules"
+      ]
+    },
+    {
+      "id": "mountain-path",
+      "description": "a mountain path on a walk",
+      "tags": [
+        "places",
+        "plans",
+        "daily-actions",
+        "reasons",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "riverside",
+      "description": "the side of a river in spring",
+      "tags": [
+        "places",
+        "daily-actions",
+        "wishes",
+        "plans",
+        "questions"
+      ]
+    },
+    {
+      "id": "campsite",
+      "description": "a campsite with a few tents",
+      "tags": [
+        "daily-actions",
+        "plans",
+        "rules",
+        "belongings",
+        "places",
+        "refusals"
+      ]
+    },
+    {
+      "id": "family-restaurant",
+      "description": "a family restaurant",
+      "tags": [
+        "questions",
+        "wishes",
+        "comparisons",
+        "refusals",
+        "daily-actions",
+        "introductions"
+      ]
+    },
+    {
+      "id": "ramen-shop",
+      "description": "a small ramen shop",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "wishes",
+        "comparisons",
+        "reasons"
+      ]
+    },
+    {
+      "id": "sweet-shop",
+      "description": "a shop that sells cakes and sweets",
+      "tags": [
+        "comparisons",
+        "wishes",
+        "questions",
+        "refusals",
+        "belongings"
+      ]
+    },
+    {
+      "id": "living-room",
+      "description": "a living room in the evening",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "questions",
+        "refusals",
+        "permission",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "own-bedroom",
+      "description": "a bedroom that needs cleaning",
+      "tags": [
+        "belongings",
+        "daily-actions",
+        "rules",
+        "reasons",
+        "places"
+      ]
+    },
+    {
+      "id": "garden-at-home",
+      "description": "a garden behind a house",
+      "tags": [
+        "places",
+        "daily-actions",
+        "wishes",
+        "questions",
+        "belongings"
+      ]
+    },
+    {
+      "id": "front-door",
+      "description": "the front door of a house in the morning",
+      "tags": [
+        "belongings",
+        "daily-actions",
+        "questions",
+        "plans",
+        "introductions",
+        "reasons"
+      ]
+    },
+    {
+      "id": "apartment-entrance",
+      "description": "the entrance of an apartment building",
+      "tags": [
+        "introductions",
+        "places",
+        "rules",
+        "questions",
+        "belongings"
+      ]
+    },
+    {
+      "id": "new-flat",
+      "description": "a new flat on moving day",
+      "tags": [
+        "belongings",
+        "places",
+        "introductions",
+        "comparisons",
+        "wishes",
+        "plans"
+      ]
+    },
+    {
+      "id": "school-classroom",
+      "description": "a classroom before the lesson starts",
+      "tags": [
+        "introductions",
+        "rules",
+        "questions",
+        "permission",
+        "belongings",
+        "reasons"
+      ]
+    },
+    {
+      "id": "school-canteen",
+      "description": "a school canteen at lunch time",
+      "tags": [
+        "daily-actions",
+        "comparisons",
+        "questions",
+        "refusals",
+        "wishes",
+        "rules"
+      ]
+    },
+    {
+      "id": "sports-ground",
+      "description": "a school sports ground",
+      "tags": [
+        "daily-actions",
+        "rules",
+        "comparisons",
+        "questions",
+        "plans"
+      ]
+    },
+    {
+      "id": "university-campus",
+      "description": "a university campus on the first day",
+      "tags": [
+        "introductions",
+        "places",
+        "questions",
+        "plans",
+        "wishes"
+      ]
+    },
+    {
+      "id": "language-class",
+      "description": "a language class with people from many countries",
+      "tags": [
+        "introductions",
+        "questions",
+        "comparisons",
+        "reasons",
+        "wishes",
+        "rules"
+      ]
+    },
+    {
+      "id": "piano-lesson",
+      "description": "a room for piano lessons",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "wishes",
+        "rules",
+        "permission",
+        "reasons"
+      ]
+    },
+    {
+      "id": "office",
+      "description": "a small office on a busy day",
+      "tags": [
+        "introductions",
+        "daily-actions",
+        "questions",
+        "reasons",
+        "belongings",
+        "permission"
+      ]
+    },
+    {
+      "id": "office-lunch-break",
+      "description": "a lunch break at work",
+      "tags": [
+        "questions",
+        "daily-actions",
+        "plans",
+        "refusals",
+        "comparisons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "train-station",
+      "description": "a big station with many exits",
+      "tags": [
+        "places",
+        "questions",
+        "belongings",
+        "rules",
+        "plans"
+      ]
+    },
+    {
+      "id": "bus-seat",
+      "description": "a seat on a city bus",
+      "tags": [
+        "places",
+        "questions",
+        "permission",
+        "rules",
+        "introductions"
+      ]
+    },
+    {
+      "id": "car-ride",
+      "description": "a car on the way to another town",
+      "tags": [
+        "places",
+        "plans",
+        "questions",
+        "daily-actions",
+        "reasons",
+        "refusals"
+      ]
+    },
+    {
+      "id": "taxi",
+      "description": "a taxi at night",
+      "tags": [
+        "places",
+        "questions",
+        "reasons",
+        "daily-actions",
+        "introductions"
+      ]
+    },
+    {
+      "id": "bicycle-shop",
+      "description": "a shop that sells and repairs bicycles",
+      "tags": [
+        "belongings",
+        "comparisons",
+        "questions",
+        "reasons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "hotel-reception",
+      "description": "the reception desk of a hotel",
+      "tags": [
+        "introductions",
+        "questions",
+        "belongings",
+        "rules",
+        "permission",
+        "places"
+      ]
+    },
+    {
+      "id": "hot-spring-inn",
+      "description": "an inn with a hot spring",
+      "tags": [
+        "rules",
+        "places",
+        "daily-actions",
+        "permission",
+        "wishes",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "birthday-party",
+      "description": "a birthday party at home",
+      "tags": [
+        "introductions",
+        "wishes",
+        "belongings",
+        "plans",
+        "refusals",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "clothes-shop",
+      "description": "a clothes shop",
+      "tags": [
+        "comparisons",
+        "belongings",
+        "questions",
+        "wishes",
+        "refusals",
+        "permission"
+      ]
+    },
+    {
+      "id": "shoe-shop",
+      "description": "a shoe shop",
+      "tags": [
+        "comparisons",
+        "belongings",
+        "questions",
+        "refusals",
+        "reasons"
+      ]
+    },
+    {
+      "id": "electronics-shop",
+      "description": "a shop that sells phones and cameras",
+      "tags": [
+        "comparisons",
+        "belongings",
+        "questions",
+        "reasons",
+        "wishes",
+        "rules"
+      ]
+    },
+    {
+      "id": "launderette",
+      "description": "a launderette on a rainy day",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "rules",
+        "questions",
+        "reasons"
+      ]
+    },
+    {
+      "id": "police-box",
+      "description": "a small police box where people ask the way",
+      "tags": [
+        "places",
+        "questions",
+        "belongings",
+        "introductions",
+        "reasons"
+      ]
+    },
+    {
+      "id": "temple-garden",
+      "description": "the garden of an old temple",
+      "tags": [
+        "places",
+        "rules",
+        "permission",
+        "comparisons",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "summer-festival-street",
+      "description": "a street with food stands at a summer festival",
+      "tags": [
+        "daily-actions",
+        "wishes",
+        "comparisons",
+        "places",
+        "plans",
+        "refusals"
+      ]
+    },
+    {
+      "id": "market",
+      "description": "a market with fruit and fish",
+      "tags": [
+        "comparisons",
+        "questions",
+        "belongings",
+        "refusals",
+        "daily-actions",
+        "wishes"
+      ]
+    },
+    {
+      "id": "snowy-street",
+      "description": "a street on a snowy morning",
+      "tags": [
+        "places",
+        "daily-actions",
+        "reasons",
+        "plans",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "grandparents-house",
+      "description": "the house of someone's grandparents in the country",
+      "tags": [
+        "introductions",
+        "daily-actions",
+        "places",
+        "belongings",
+        "questions",
+        "wishes"
+      ]
     }
   ]
 }

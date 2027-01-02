@@ -51,7 +51,7 @@ describe("writePool", () => {
   });
 
   it("refuses situation tags that no everyday Place holds together", async () => {
-    const { llm, prompts } = answering({ ...pool, situationTags: ["comparisons", "permission"] as never }, pool);
+    const { llm, prompts } = answering({ ...pool, situationTags: ["introductions", "plans", "permission", "comparisons"] as never }, pool);
     expect((await writePool(llm, facts, clean, new Set())).pool).toEqual(pool);
     expect(prompts[1]).toContain("no everyday Place has all of the tags");
   });
