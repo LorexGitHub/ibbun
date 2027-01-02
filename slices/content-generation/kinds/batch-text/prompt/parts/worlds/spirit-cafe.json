@@ -1,0 +1,102 @@
+{
+  "id": "spirit-cafe",
+  "level": "N3",
+  "description": "everyday life, except that one café serves gentle spirits of nature as well as people",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "精霊",
+      "reading": "せいれい",
+      "meaning": "spirit"
+    },
+    {
+      "text": "常連",
+      "reading": "じょうれん",
+      "meaning": "regular customer"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email"
+  ],
+  "places": [
+    {
+      "id": "spirit-cafe-counter",
+      "description": "the counter of the café",
+      "tags": [
+        "introductions",
+        "questions",
+        "comparisons",
+        "wishes",
+        "refusals",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "window-seat-in-rain",
+      "description": "a window seat on a rainy day",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "wishes",
+        "reasons",
+        "places",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "cafe-kitchen",
+      "description": "the café's small kitchen",
+      "tags": [
+        "daily-actions",
+        "rules",
+        "questions",
+        "permission",
+        "belongings",
+        "reasons"
+      ]
+    },
+    {
+      "id": "cafe-back-garden",
+      "description": "the garden behind the café, where the spirits rest",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "rules",
+        "wishes",
+        "permission"
+      ]
+    },
+    {
+      "id": "menu-board",
+      "description": "a menu board that changes by itself",
+      "tags": [
+        "questions",
+        "comparisons",
+        "wishes",
+        "refusals",
+        "reasons",
+        "plans"
+      ]
+    },
+    {
+      "id": "closing-time-door",
+      "description": "the café door at closing time",
+      "tags": [
+        "rules",
+        "permission",
+        "questions",
+        "plans",
+        "refusals",
+        "reasons"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "id": "letters-across-time",
+  "level": "N3",
+  "description": "everyday life, except that two people in different years can write letters to each other",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "未来",
+      "reading": "みらい",
+      "meaning": "future"
+    },
+    {
+      "text": "過去",
+      "reading": "かこ",
+      "meaning": "past"
+    },
+    {
+      "text": "郵便受け",
+      "reading": "ゆうびんうけ",
+      "meaning": "mailbox"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter"
+  ],
+  "places": [
+    {
+      "id": "old-mailbox",
+      "description": "an old mailbox in front of a house",
+      "tags": [
+        "places",
+        "belongings",
+        "questions",
+        "daily-actions",
+        "reasons",
+        "rules"
+      ]
+    },
+    {
+      "id": "writing-desk",
+      "description": "a writing desk by a window",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "questions",
+        "wishes",
+        "reasons",
+        "plans"
+      ]
+    },
+    {
+      "id": "same-tree",
+      "description": "a tree that both writers know",
+      "tags": [
+        "places",
+        "comparisons",
+        "questions",
+        "wishes",
+        "plans",
+        "reasons"
+      ]
+    },
+    {
+      "id": "small-post-office",
+      "description": "a small post office in the country",
+      "tags": [
+        "introductions",
+        "questions",
+        "rules",
+        "permission",
+        "belongings",
+        "reasons"
+      ]
+    },
+    {
+      "id": "attic",
+      "description": "an attic full of old boxes",
+      "tags": [
+        "places",
+        "belongings",
+        "questions",
+        "comparisons",
+        "reasons",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "seaside-station",
+      "description": "a small station by the sea",
+      "tags": [
+        "places",
+        "plans",
+        "questions",
+        "wishes",
+        "comparisons",
+        "refusals"
+      ]
+    }
+  ]
+}

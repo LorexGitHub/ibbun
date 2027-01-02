@@ -1,0 +1,107 @@
+{
+  "id": "detective",
+  "level": "N3",
+  "description": "the working life of a detective who solves small, harmless cases for ordinary people",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "探偵",
+      "reading": "たんてい",
+      "meaning": "detective"
+    },
+    {
+      "text": "依頼",
+      "reading": "いらい",
+      "meaning": "request"
+    },
+    {
+      "text": "証拠",
+      "reading": "しょうこ",
+      "meaning": "evidence"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "detective-office",
+      "description": "a small, untidy detective office",
+      "tags": [
+        "introductions",
+        "questions",
+        "belongings",
+        "reasons",
+        "rules",
+        "permission"
+      ]
+    },
+    {
+      "id": "hotel-lobby",
+      "description": "the lobby of an old hotel",
+      "tags": [
+        "introductions",
+        "questions",
+        "places",
+        "rules",
+        "refusals",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "night-train-carriage",
+      "description": "a carriage of a night train",
+      "tags": [
+        "places",
+        "questions",
+        "belongings",
+        "permission",
+        "daily-actions",
+        "plans"
+      ]
+    },
+    {
+      "id": "museum-gallery",
+      "description": "a quiet room in a museum",
+      "tags": [
+        "places",
+        "rules",
+        "questions",
+        "permission",
+        "comparisons",
+        "reasons"
+      ]
+    },
+    {
+      "id": "clients-living-room",
+      "description": "the living room of a client",
+      "tags": [
+        "introductions",
+        "questions",
+        "belongings",
+        "reasons",
+        "refusals",
+        "wishes"
+      ]
+    },
+    {
+      "id": "antique-shop",
+      "description": "an antique shop",
+      "tags": [
+        "belongings",
+        "questions",
+        "comparisons",
+        "wishes",
+        "refusals",
+        "reasons"
+      ]
+    }
+  ]
+}

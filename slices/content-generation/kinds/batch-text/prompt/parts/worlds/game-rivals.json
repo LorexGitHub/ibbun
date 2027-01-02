@@ -1,0 +1,108 @@
+{
+  "id": "game-rivals",
+  "level": "N3",
+  "description": "everyday life of people who are serious rivals at a card or board game and respect each other",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "勝負",
+      "reading": "しょうぶ",
+      "meaning": "match"
+    },
+    {
+      "text": "対戦",
+      "reading": "たいせん",
+      "meaning": "contest"
+    },
+    {
+      "text": "切り札",
+      "reading": "きりふだ",
+      "meaning": "trump card"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "card-shop-table",
+      "description": "a table at the back of a card shop",
+      "tags": [
+        "introductions",
+        "questions",
+        "rules",
+        "comparisons",
+        "belongings",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "tournament-hall",
+      "description": "a hall where a tournament takes place",
+      "tags": [
+        "introductions",
+        "rules",
+        "questions",
+        "plans",
+        "wishes",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "board-game-cafe",
+      "description": "a café with hundreds of board games",
+      "tags": [
+        "questions",
+        "comparisons",
+        "rules",
+        "permission",
+        "wishes",
+        "refusals"
+      ]
+    },
+    {
+      "id": "train-with-a-tiny-board",
+      "description": "a train seat where two people play on a tiny board",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "belongings",
+        "rules",
+        "plans",
+        "places"
+      ]
+    },
+    {
+      "id": "grandfathers-veranda",
+      "description": "a veranda where an old player teaches",
+      "tags": [
+        "daily-actions",
+        "rules",
+        "questions",
+        "reasons",
+        "wishes",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "waiting-room-before-final",
+      "description": "the waiting room before the final",
+      "tags": [
+        "questions",
+        "wishes",
+        "reasons",
+        "rules",
+        "refusals",
+        "belongings"
+      ]
+    }
+  ]
+}

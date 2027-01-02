@@ -1,0 +1,107 @@
+{
+  "id": "superheroes-off-duty",
+  "level": "N3",
+  "description": "everyday life of superheroes on their days off, when they have ordinary problems",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "正義",
+      "reading": "せいぎ",
+      "meaning": "justice"
+    },
+    {
+      "text": "正体",
+      "reading": "しょうたい",
+      "meaning": "true form"
+    },
+    {
+      "text": "変装",
+      "reading": "へんそう",
+      "meaning": "disguise"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email"
+  ],
+  "places": [
+    {
+      "id": "hero-laundry",
+      "description": "a laundry where a hero washes a costume",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "questions",
+        "rules",
+        "refusals",
+        "reasons"
+      ]
+    },
+    {
+      "id": "discount-corner",
+      "description": "the discount corner of a supermarket",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "wishes",
+        "refusals",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "heros-small-flat",
+      "description": "the small flat of a hero",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "places",
+        "questions",
+        "permission",
+        "wishes"
+      ]
+    },
+    {
+      "id": "dentists-waiting-room",
+      "description": "the waiting room of a dentist",
+      "tags": [
+        "questions",
+        "rules",
+        "refusals",
+        "reasons",
+        "wishes",
+        "introductions"
+      ]
+    },
+    {
+      "id": "roof-with-lunch",
+      "description": "a roof where two heroes eat lunch",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "comparisons",
+        "wishes",
+        "plans"
+      ]
+    },
+    {
+      "id": "parents-day-classroom",
+      "description": "a classroom on a day when parents visit",
+      "tags": [
+        "introductions",
+        "questions",
+        "rules",
+        "permission",
+        "plans",
+        "reasons"
+      ]
+    }
+  ]
+}
