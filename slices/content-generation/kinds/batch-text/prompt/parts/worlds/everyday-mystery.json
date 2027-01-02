@@ -1,0 +1,108 @@
+{
+  "id": "everyday-mystery",
+  "level": "N4",
+  "description": "everyday life where someone notices a small, harmless puzzle and wants to know the answer",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "謎",
+      "reading": "なぞ",
+      "meaning": "mystery"
+    },
+    {
+      "text": "推理",
+      "reading": "すいり",
+      "meaning": "reasoning"
+    },
+    {
+      "text": "手がかり",
+      "reading": "てがかり",
+      "meaning": "clue"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "lost-property-office",
+      "description": "an office for lost things",
+      "tags": [
+        "belongings",
+        "questions",
+        "rules",
+        "permission",
+        "reasons",
+        "places"
+      ]
+    },
+    {
+      "id": "second-hand-bookshop",
+      "description": "a shop that sells old books",
+      "tags": [
+        "belongings",
+        "questions",
+        "comparisons",
+        "places",
+        "reasons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "shoe-shelf",
+      "description": "a shelf for shoes at the entrance of a school",
+      "tags": [
+        "belongings",
+        "questions",
+        "rules",
+        "daily-actions",
+        "reasons",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "flower-bed",
+      "description": "a flower bed in front of an office",
+      "tags": [
+        "places",
+        "questions",
+        "daily-actions",
+        "reasons",
+        "rules",
+        "refusals"
+      ]
+    },
+    {
+      "id": "empty-seat",
+      "description": "an empty seat in a cinema",
+      "tags": [
+        "places",
+        "questions",
+        "permission",
+        "rules",
+        "belongings",
+        "plans"
+      ]
+    },
+    {
+      "id": "noticeboard",
+      "description": "a noticeboard with one strange note",
+      "tags": [
+        "questions",
+        "rules",
+        "plans",
+        "reasons",
+        "places",
+        "introductions"
+      ]
+    }
+  ]
+}

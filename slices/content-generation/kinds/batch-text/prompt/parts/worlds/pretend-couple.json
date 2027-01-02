@@ -1,0 +1,102 @@
+{
+  "id": "pretend-couple",
+  "level": "N4",
+  "description": "everyday life of two adults who pretend to be a couple for a harmless reason and slowly become close",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "恋人",
+      "reading": "こいびと",
+      "meaning": "sweetheart"
+    },
+    {
+      "text": "嘘",
+      "reading": "うそ",
+      "meaning": "lie"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email"
+  ],
+  "places": [
+    {
+      "id": "family-dinner",
+      "description": "a dinner with one person's family",
+      "tags": [
+        "introductions",
+        "questions",
+        "daily-actions",
+        "refusals",
+        "reasons",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "friends-wedding-party",
+      "description": "the party after a friend's wedding",
+      "tags": [
+        "introductions",
+        "questions",
+        "comparisons",
+        "plans",
+        "refusals",
+        "wishes"
+      ]
+    },
+    {
+      "id": "aquarium",
+      "description": "an aquarium",
+      "tags": [
+        "places",
+        "questions",
+        "comparisons",
+        "wishes",
+        "plans",
+        "reasons"
+      ]
+    },
+    {
+      "id": "planning-cafe-table",
+      "description": "a cafe table where the two agree on their rules",
+      "tags": [
+        "rules",
+        "plans",
+        "questions",
+        "permission",
+        "refusals",
+        "reasons"
+      ]
+    },
+    {
+      "id": "gift-shop",
+      "description": "a gift shop",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "wishes",
+        "refusals",
+        "plans"
+      ]
+    },
+    {
+      "id": "last-bus-stop",
+      "description": "a bus stop in the evening",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "plans",
+        "reasons",
+        "wishes",
+        "belongings"
+      ]
+    }
+  ]
+}

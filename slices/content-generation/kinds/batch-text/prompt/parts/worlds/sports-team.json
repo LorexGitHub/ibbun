@@ -1,0 +1,108 @@
+{
+  "id": "sports-team",
+  "level": "N4",
+  "description": "everyday life of a sports team that practises, loses, laughs and tries again",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "試合",
+      "reading": "しあい",
+      "meaning": "match"
+    },
+    {
+      "text": "応援",
+      "reading": "おうえん",
+      "meaning": "cheering"
+    },
+    {
+      "text": "監督",
+      "reading": "かんとく",
+      "meaning": "coach"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "training-field",
+      "description": "a sports field early in the morning",
+      "tags": [
+        "daily-actions",
+        "rules",
+        "questions",
+        "plans",
+        "comparisons",
+        "reasons"
+      ]
+    },
+    {
+      "id": "changing-room",
+      "description": "the changing room before a match",
+      "tags": [
+        "belongings",
+        "questions",
+        "rules",
+        "plans",
+        "wishes",
+        "reasons"
+      ]
+    },
+    {
+      "id": "team-bench",
+      "description": "the bench beside the field during a match",
+      "tags": [
+        "questions",
+        "rules",
+        "permission",
+        "wishes",
+        "comparisons",
+        "reasons"
+      ]
+    },
+    {
+      "id": "running-path",
+      "description": "a running path along the sea",
+      "tags": [
+        "daily-actions",
+        "places",
+        "questions",
+        "comparisons",
+        "reasons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "ramen-after-practice",
+      "description": "a noodle shop where the team eats after practice",
+      "tags": [
+        "questions",
+        "comparisons",
+        "wishes",
+        "refusals",
+        "daily-actions",
+        "introductions"
+      ]
+    },
+    {
+      "id": "team-storeroom",
+      "description": "a storeroom full of balls and nets",
+      "tags": [
+        "belongings",
+        "questions",
+        "rules",
+        "daily-actions",
+        "permission",
+        "places"
+      ]
+    }
+  ]
+}

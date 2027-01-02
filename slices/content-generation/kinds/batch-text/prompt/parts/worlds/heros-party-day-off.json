@@ -1,0 +1,106 @@
+{
+  "id": "heros-party-day-off",
+  "level": "N4",
+  "description": "a magical world where a hero and the hero's companions have a quiet day with no adventure",
+  "nameStyles": [
+    "katakana",
+    "fantasy"
+  ],
+  "themeWords": [
+    {
+      "text": "勇者",
+      "reading": "ゆうしゃ",
+      "meaning": "hero"
+    },
+    {
+      "text": "仲間",
+      "reading": "なかま",
+      "meaning": "companion"
+    },
+    {
+      "text": "魔法使い",
+      "reading": "まほうつかい",
+      "meaning": "wizard"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "campfire",
+      "description": "a campfire beside a road",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "wishes",
+        "plans",
+        "reasons",
+        "introductions"
+      ]
+    },
+    {
+      "id": "hot-spring-village",
+      "description": "the main street of a village with hot springs",
+      "tags": [
+        "places",
+        "questions",
+        "comparisons",
+        "plans",
+        "rules",
+        "wishes"
+      ]
+    },
+    {
+      "id": "armour-laundry",
+      "description": "a river bank where clothes and armour are drying",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "questions",
+        "refusals",
+        "reasons",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "inn-breakfast-table",
+      "description": "the breakfast table of an inn",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "comparisons",
+        "refusals",
+        "wishes",
+        "plans"
+      ]
+    },
+    {
+      "id": "town-sweet-shop",
+      "description": "a sweet shop in a small town",
+      "tags": [
+        "questions",
+        "comparisons",
+        "wishes",
+        "refusals",
+        "belongings",
+        "permission"
+      ]
+    },
+    {
+      "id": "hill-with-sheep",
+      "description": "a green hill with sheep",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "reasons",
+        "wishes",
+        "comparisons"
+      ]
+    }
+  ]
+}

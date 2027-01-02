@@ -1,0 +1,107 @@
+{
+  "id": "school-band",
+  "level": "N4",
+  "description": "everyday life of school students who sing or play music together and prepare to perform",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "舞台",
+      "reading": "ぶたい",
+      "meaning": "stage"
+    },
+    {
+      "text": "楽器",
+      "reading": "がっき",
+      "meaning": "musical instrument"
+    },
+    {
+      "text": "文化祭",
+      "reading": "ぶんかさい",
+      "meaning": "cultural festival"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email"
+  ],
+  "places": [
+    {
+      "id": "rehearsal-room",
+      "description": "a room where a band practises",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "rules",
+        "plans",
+        "permission",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "backstage",
+      "description": "the space behind a stage",
+      "tags": [
+        "questions",
+        "wishes",
+        "reasons",
+        "belongings",
+        "rules",
+        "plans"
+      ]
+    },
+    {
+      "id": "instrument-shop",
+      "description": "a shop that sells musical instruments",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "wishes",
+        "refusals",
+        "permission"
+      ]
+    },
+    {
+      "id": "street-concert-corner",
+      "description": "a street corner where people play music",
+      "tags": [
+        "places",
+        "introductions",
+        "questions",
+        "wishes",
+        "permission",
+        "rules"
+      ]
+    },
+    {
+      "id": "costume-table",
+      "description": "a table with half-finished stage clothes",
+      "tags": [
+        "belongings",
+        "questions",
+        "comparisons",
+        "refusals",
+        "reasons",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "school-hall-stage",
+      "description": "the stage of a school hall",
+      "tags": [
+        "introductions",
+        "places",
+        "rules",
+        "plans",
+        "wishes",
+        "comparisons"
+      ]
+    }
+  ]
+}

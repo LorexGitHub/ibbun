@@ -1,0 +1,108 @@
+{
+  "id": "yokai-next-door",
+  "level": "N4",
+  "description": "everyday life, except that harmless creatures from old Japanese tales live next door as ordinary neighbours",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "妖怪",
+      "reading": "ようかい",
+      "meaning": "yōkai"
+    },
+    {
+      "text": "河童",
+      "reading": "かっぱ",
+      "meaning": "kappa"
+    },
+    {
+      "text": "隣人",
+      "reading": "りんじん",
+      "meaning": "neighbour"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "apartment-stairs",
+      "description": "the stairs of an apartment building",
+      "tags": [
+        "introductions",
+        "questions",
+        "rules",
+        "refusals",
+        "daily-actions",
+        "reasons"
+      ]
+    },
+    {
+      "id": "rubbish-corner",
+      "description": "the corner where neighbours put out their rubbish",
+      "tags": [
+        "rules",
+        "questions",
+        "daily-actions",
+        "permission",
+        "refusals",
+        "reasons"
+      ]
+    },
+    {
+      "id": "shared-laundry-room",
+      "description": "the laundry room of an apartment building",
+      "tags": [
+        "daily-actions",
+        "rules",
+        "questions",
+        "belongings",
+        "permission",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "small-shrine",
+      "description": "a small shrine between two houses",
+      "tags": [
+        "places",
+        "wishes",
+        "questions",
+        "rules",
+        "reasons",
+        "daily-actions"
+      ]
+    },
+    {
+      "id": "next-door-balcony",
+      "description": "a balcony next to the neighbour's balcony",
+      "tags": [
+        "questions",
+        "daily-actions",
+        "belongings",
+        "permission",
+        "plans",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "neighbours-meeting",
+      "description": "a meeting of the neighbours",
+      "tags": [
+        "introductions",
+        "rules",
+        "plans",
+        "permission",
+        "refusals",
+        "reasons"
+      ]
+    }
+  ]
+}
