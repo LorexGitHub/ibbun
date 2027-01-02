@@ -1,0 +1,26 @@
+import { words } from "@ibbun/ui";
+
+export const { t } = words({
+  "No cards yet": "まだ札がありません",
+  "Not started": "まだ始めていません",
+  "{known} of {total} cards Known, {n} story read": "{total}枚中{known}枚を習得、物語{n}話を読了",
+  "{known} of {total} cards Known, {n} stories read": "{total}枚中{known}枚を習得、物語{n}話を読了",
+  "Learn {level}": "{level}を習う",
+  Learn: "習う",
+  "Placement {level}": "{level}の既習チェック",
+  Placement: "既習チェック",
+  "Your way up": "これまでの歩み",
+  "Back to your cards": "札箱に戻る",
+  "Log in to see your way up.": "これまでの歩みを見るにはログインしてください。",
+  "Your way up didn't load. Try again in a moment.": "これまでの歩みを読み込めませんでした。しばらくしてからもう一度試してください。",
+  "JLPT Levels": "JLPTレベル",
+  "There is no level {slug}. The levels run from N5 to N1.": "{slug}というレベルはありません。レベルはN5からN1までです。",
+  "Unread story": "未読の物語",
+  "Read episode {n}": "第{n}話を読む",
+  "Your next text and batch didn't load. Reload to try again.": "次の物語とセットを読み込めませんでした。ページを再読み込みしてください。",
+  "Next up": "次にすること",
+  "{n} days in a row": "{n}日連続",
+  "Next batch": "次のセット",
+  "Learn {n} new card": "新しい札を{n}枚習う",
+  "Learn {n} new cards": "新しい札を{n}枚習う",
+});

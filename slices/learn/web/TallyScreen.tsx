@@ -7,13 +7,12 @@ import { BATCH_TEXT_LIMIT_24H } from "../contract.ts";
 import { CardList } from "./CardList.tsx";
 import type { LearnApi } from "./learn-client.ts";
 import { ReadingStep } from "./ReadingStep.tsx";
-
-const LIMIT_NOTE = `You had ${BATCH_TEXT_LIMIT_24H} stories in the last 24 hours, so these cards get none.`;
+import { message, t } from "./words.ts";
 
 const NextStory = ({ next, limited }: { next?: NextText; limited: boolean }) => (
   <>
-    {limited && <p role="status">{LIMIT_NOTE}</p>}
-    <p>{next ? `Next story: ${Math.min(next.done, next.every)} / ${next.every} batches` : "Counting your batches toward the next story."}</p>
+    {limited && <p role="status">{t("You had {n} stories in the last 24 hours, so these cards get none.", { n: BATCH_TEXT_LIMIT_24H })}</p>}
+    <p>{next ? t("Next story: {done} / {every} batches", { done: Math.min(next.done, next.every), every: next.every }) : t("Counting your batches toward the next story.")}</p>
   </>
 );
 
@@ -24,19 +23,19 @@ export const TallyScreen = ({ tally, next, stories = "on", limited = false, onMo
     panel={
       <div className="learn-actions">
         <a className={buttonClass()} href="/">
-          Back to Today
+          {t("Back to Today")}
         </a>
         <Button variant="primary" hotkey="Enter" disabled={!onMore} onClick={onMore}>
-          Keep going
+          {t("Keep going")}
         </Button>
       </div>
     }
   >
     <section className="learn-start learn-tally">
-      <h1>{tally.learned} learned</h1>
-      {tally.learned === 0 && <p>You marked every card as Known.</p>}
-      <CardList label="This batch" cards={tally.items.map((item) => ({ ...item, note: item.known ? "Known" : "Learned" }))} />
-      {stories === "on" ? <NextStory next={next} limited={limited} /> : <p role="status">{SHOWCASE_NO_STORIES[stories]}</p>}
+      <h1>{t("{n} learned", { n: tally.learned })}</h1>
+      {tally.learned === 0 && <p>{t("You marked every card as Known.")}</p>}
+      <CardList label={t("This batch")} cards={tally.items.map((item) => ({ ...item, note: item.known ? t("Known") : t("Learned") }))} />
+      {stories === "on" ? <NextStory next={next} limited={limited} /> : <p role="status">{message(SHOWCASE_NO_STORIES[stories])}</p>}
     </section>
   </TableScreen>
 );

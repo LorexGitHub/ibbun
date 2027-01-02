@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { GrabCard } from "./karuta.tsx";
+import { t } from "./words.ts";
 
 export const PALETTES = [
   { key: "tatami", name: "Tatami", glyph: "畳", note: "Rush mat, paper, a green edge." },
@@ -14,11 +15,11 @@ export type PaletteKey = (typeof PALETTES)[number]["key"];
 export type ThemeMode = "light" | "dark" | "system";
 export type Theme = { palette: PaletteKey; mode: ThemeMode };
 
-export const MODES: { key: ThemeMode; label: string; short: string; glyph: string }[] = [
+export const MODES = [
   { key: "light", label: "Light", short: "Light", glyph: "明" },
   { key: "dark", label: "Dark", short: "Dark", glyph: "暗" },
   { key: "system", label: "Match my device", short: "Device", glyph: "機" },
-];
+] as const satisfies readonly { key: ThemeMode; label: string; short: string; glyph: string }[];
 
 const KEY = "ibbun.theme";
 const DEFAULT: Theme = { palette: "tatami", mode: "system" };
@@ -104,7 +105,7 @@ export const ThemePicker = () => {
   const shown = theme.mode === "dark" || (theme.mode === "system" && dark()) ? "dark" : "light";
   return (
     <div className="theme-picker">
-      <div role="radiogroup" aria-label="Look" className="theme-looks">
+      <div role="radiogroup" aria-label={t("Look")} className="theme-looks">
         {PALETTES.map((p) => (
           <button
             key={p.key}
@@ -116,26 +117,26 @@ export const ThemePicker = () => {
           >
             <Swatch palette={p.key} mode={shown} />
             <span className="theme-look-name">
-              {p.name} <span lang="ja">{p.glyph}</span>
+              {t(p.name)} <span lang="ja">{p.glyph}</span>
             </span>
-            <span className="theme-look-note">{p.note}</span>
+            <span className="theme-look-note">{t(p.note)}</span>
           </button>
         ))}
       </div>
-      <div role="radiogroup" aria-label="Mode" className="theme-modes">
+      <div role="radiogroup" aria-label={t("Mode")} className="theme-modes">
         {MODES.map((m) => (
           <button
             key={m.key}
             type="button"
             role="radio"
             aria-checked={theme.mode === m.key}
-            aria-label={m.label}
-            title={m.label}
+            aria-label={t(m.label)}
+            title={t(m.label)}
             className="theme-mode"
             onClick={(e) => revealTheme({ mode: m.key }, e.currentTarget)}
           >
             <span className="theme-mode-glyph" lang="ja" aria-hidden="true">{m.glyph}</span>
-            <span aria-hidden="true">{m.label}</span>
+            <span aria-hidden="true">{t(m.label)}</span>
           </button>
         ))}
       </div>

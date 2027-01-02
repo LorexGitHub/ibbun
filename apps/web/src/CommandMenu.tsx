@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/vendor/ui/command";
 import { Kbd } from "@/vendor/ui/kbd";
-import { groups, type Who } from "./places.ts";
+import { groups, namesOf, type Who } from "./places.ts";
+import { t } from "./words.ts";
 
 const onMac = () => typeof navigator !== "undefined" && /Mac|iP(hone|ad)/.test(navigator.userAgent);
 
@@ -34,7 +35,7 @@ export const useCommandKey = (open: (() => void) | undefined) => {
 
 export const CommandTrigger = ({ onOpen }: { onOpen: () => void }) => (
   <button type="button" className="where-to" onClick={onOpen} aria-keyshortcuts="Control+K Meta+K">
-    Where to?
+    {t("Where to?")}
     <Kbd className="go-to-key">{onMac() ? "⌘K" : "Ctrl K"}</Kbd>
   </button>
 );
@@ -62,7 +63,7 @@ export const CommandMenu = ({
   onSignOut: () => void;
 }) => {
   const navigate = useNavigate();
-  const exit = useTrial().active ? "End trial" : "Log out";
+  const exit = useTrial().active ? t("End trial") : t("Log out");
   const run = (act: () => void) => () => {
     onOpenChange(false);
     act();
@@ -71,39 +72,39 @@ export const CommandMenu = ({
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Where to?"
-      description="Jump to any screen in ibbun."
+      title={t("Where to?")}
+      description={t("Jump to any screen in ibbun.")}
       className="paper cmd zoom-in-100 zoom-out-100 sm:max-w-2xl"
     >
       <Command filter={matchScore} className="cmd-doors">
-        <CommandInput placeholder="A place, or a word like “story”" />
+        <CommandInput placeholder={t("A place, or a word like “story”")} />
         <CommandList className="max-h-[min(56dvh,28rem)]">
-          <CommandEmpty>Nothing goes by that name.</CommandEmpty>
+          <CommandEmpty>{t("Nothing goes by that name.")}</CommandEmpty>
           {groups(nav).map((g) => (
             <CommandGroup key={g.place} heading={g.heading}>
-              {g.entries.map((entry) => (
-                <CommandItem key={entry.path} value={entry.label} keywords={[entry.blurb]} onSelect={run(() => navigate(entry.path))}>
+              {g.entries.map((entry) => ({ entry, ...namesOf(entry) })).map(({ entry, label, blurb }) => (
+                <CommandItem key={entry.path} value={label} keywords={[blurb, entry.label, entry.blurb]} onSelect={run(() => navigate(entry.path))}>
                   <Glyph entry={entry} />
                   <span className="cmd-text">
-                    {entry.label}
-                    <small>{entry.blurb}</small>
+                    {label}
+                    <small>{blurb}</small>
                   </span>
                 </CommandItem>
               ))}
             </CommandGroup>
           ))}
-          <CommandGroup heading="You">
+          <CommandGroup heading={t("You")}>
             {who.state === "in" ? (
               <CommandItem value={exit} onSelect={run(onSignOut)}>
                 {exit}
               </CommandItem>
             ) : (
               <>
-                <CommandItem value="Log in" onSelect={run(() => navigate("/login"))}>
-                  Log in
+                <CommandItem value={t("Log in")} onSelect={run(() => navigate("/login"))}>
+                  {t("Log in")}
                 </CommandItem>
-                <CommandItem value="Sign up" onSelect={run(() => navigate("/signup"))}>
-                  Sign up
+                <CommandItem value={t("Sign up")} onSelect={run(() => navigate("/signup"))}>
+                  {t("Sign up")}
                 </CommandItem>
               </>
             )}

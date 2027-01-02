@@ -4,10 +4,11 @@ import { loadMetIn } from "./api.ts";
 import { episodeNote, textPath } from "./EpisodeList.tsx";
 import { Shown, useLoaded } from "./screens.tsx";
 import "./reading.css";
+import { t } from "./words.ts";
 
 const Slips = ({ texts }: { texts: LevelledEpisode[] }) => (
   <>
-    <h2>Met in your stories</h2>
+    <h2>{t("Met in your stories")}</h2>
     <ul className="met-texts">
       {texts.map((text) => (
         <li key={text.id}>

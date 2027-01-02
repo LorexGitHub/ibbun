@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useHome } from "@ibbun/ui";
 import type { DueResponse, ReviewPrompt, SubmitResponse } from "../contract.ts";
 import { ReviewCard, type Submit } from "./ReviewCard.tsx";
+import { rich } from "./words.ts";
 
 export const Run = (props: {
   prompts: ReviewPrompt[];
@@ -23,7 +24,7 @@ export const Run = (props: {
   };
   const count = (
     <p className="review-count">
-      <b>{prompts.length - at}</b> due
+      {rich("{count} due", { count: <b>{prompts.length - at}</b> })}
     </p>
   );
   return (

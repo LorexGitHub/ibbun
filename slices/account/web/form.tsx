@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent, type InputHTMLAttributes, type ReactNo
 import { Button, Input } from "@ibbun/ui";
 import type { Result } from "@ibbun/learner/client";
 import "./account.css";
+import { message, t } from "./words.ts";
 
 export type Outcome = { ok: boolean; text: string };
 
@@ -18,7 +19,7 @@ export const useOutcome = () => {
 export const Notice = ({ outcome }: { outcome: Outcome | null }) =>
   outcome && (
     <p role={outcome.ok ? "status" : "alert"} className={outcome.ok ? "notice" : "notice notice--error"}>
-      {outcome.text}
+      {message(outcome.text)}
     </p>
   );
 
@@ -34,7 +35,7 @@ export const NewPassword = (input: { label: string } & InputHTMLAttributes<HTMLI
   return (
     <div className="new-password">
       <Field type="password" autoComplete="new-password" minLength={12} maxLength={128} required aria-describedby={hint} {...input} />
-      <p id={hint}>12 to 128 characters.</p>
+      <p id={hint}>{t("12 to 128 characters.")}</p>
     </div>
   );
 };

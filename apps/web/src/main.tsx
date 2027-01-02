@@ -2,7 +2,7 @@ import { gate } from "./sign-bodies.ts";
 import "@ibbun/ui/styles.css";
 import "./index.css";
 import "./shell.css";
-import { applyTheme } from "@ibbun/ui";
+import { applyLanguage, applyTheme } from "@ibbun/ui";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App.tsx";
@@ -14,6 +14,7 @@ const modules = import.meta.glob<{ default: import("@ibbun/slice").Slice }>("../
 });
 
 applyTheme();
+applyLanguage();
 const showcase = parseShowcase(import.meta.env.VITE_SHOWCASE);
 const slices = discoverSlices(modules, showcase);
 const shell = await buildShell(slices);

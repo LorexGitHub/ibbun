@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { z } from "zod";
 import { Today, type Unread } from "../contract.ts";
 import "./next-up.css";
+import { t } from "./words.ts";
 
 const loadToday = async (): Promise<Today> => {
   const response = await fetch("/api/dashboard/today", { credentials: "same-origin" });
@@ -16,8 +17,8 @@ const loadToday = async (): Promise<Today> => {
 const Story = ({ next }: { next: Unread["next"] }) =>
   next && (
     <Link className="slip slip-story" to={`/reading/texts/${next.id}`}>
-      <small>Unread story</small>
-      <strong lang={next.title ? "ja" : undefined}>{next.title || `Read episode ${next.episode}`}</strong>
+      <small>{t("Unread story")}</small>
+      <strong lang={next.title ? "ja" : undefined}>{next.title || t("Read episode {n}", { n: next.episode })}</strong>
     </Link>
   );
 
@@ -36,14 +37,14 @@ export const NextUp = () => {
       () => setFailed(true),
     );
   }, [waiting]);
-  if (failed) return <p role="alert">Your next text and batch didn't load. Reload to try again.</p>;
+  if (failed) return <p role="alert">{t("Your next text and batch didn't load. Reload to try again.")}</p>;
   if (!today) return null;
   return (
-    <nav aria-label="Next up" className="slips">
+    <nav aria-label={t("Next up")} className="slips">
       <Story next={today.unread.next} />
       <Link className="slip slip-learn" to="/learn">
-        <small>{today.streakDays > 1 ? `${today.streakDays} days in a row` : "Next batch"}</small>
-        <strong>Learn {today.batchSize} new {today.batchSize === 1 ? "card" : "cards"}</strong>
+        <small>{today.streakDays > 1 ? t("{n} days in a row", { n: today.streakDays }) : t("Next batch")}</small>
+        <strong>{t(today.batchSize === 1 ? "Learn {n} new card" : "Learn {n} new cards", { n: today.batchSize })}</strong>
       </Link>
     </nav>
   );

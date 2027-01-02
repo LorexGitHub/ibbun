@@ -5,6 +5,8 @@ import type { EpisodeLists, MarkRequest, TextView } from "../contract.ts";
 import { loadBatchText, loadEpisodes, loadPassage, lookUp, markRead, saveMark } from "./api.ts";
 import { EpisodeList } from "./EpisodeList.tsx";
 import { TextReader } from "./TextReader.tsx";
+import { t } from "./words.ts";
+
 
 type Loaded<T> = { state: "loading" } | { state: "failed"; retry: () => void } | { state: "ready"; value: T };
 
@@ -31,7 +33,7 @@ export const Shown = <T,>({ loaded, inline = false, children }: { loaded: Loaded
   const note = loaded.state === "loading" ? (
     <Loading status />
   ) : (
-    <State mark="読" heading={inline ? 3 : 2} inline={inline} title="This did not load" fact="Check your connection, then try again." onRetry={loaded.retry} />
+    <State mark="読" heading={inline ? 3 : 2} inline={inline} title={t("This did not load")} fact={t("Check your connection, then try again.")} onRetry={loaded.retry} />
   );
   return inline ? note : <TableScreen>{note}</TableScreen>;
 };
@@ -41,7 +43,7 @@ export const EpisodesScreen = () => {
   return <Shown<EpisodeLists> loaded={useLoaded(() => loadEpisodes(level), `episodes:${level}`)}>{(lists) => <EpisodeList lists={lists} counted={level === undefined} />}</Shown>;
 };
 
-const ALL_STORIES: WayOut = { to: "/reading", label: "All stories" };
+const allStories = (): WayOut => ({ to: "/reading", label: t("All stories") });
 
 const nothingToSave = () => Promise.resolve();
 
@@ -55,10 +57,10 @@ export const TextShown = ({ loaded, way, onMark = null, onRead = nothingToSave }
 
 export const BatchTextScreen = () => {
   const { id = "" } = useParams();
-  return <TextShown loaded={useLoaded(() => loadBatchText(id), `batch:${id}`)} way={ALL_STORIES} onMark={(mark) => saveMark(id, mark)} onRead={() => markRead(id)} />;
+  return <TextShown loaded={useLoaded(() => loadBatchText(id), `batch:${id}`)} way={allStories()} onMark={(mark) => saveMark(id, mark)} onRead={() => markRead(id)} />;
 };
 
 export const PassageScreen = () => {
   const { id = "" } = useParams();
-  return <TextShown loaded={useLoaded(() => loadPassage(id), `passage:${id}`)} way={ALL_STORIES} />;
+  return <TextShown loaded={useLoaded(() => loadPassage(id), `passage:${id}`)} way={allStories()} />;
 };

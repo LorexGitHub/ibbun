@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
-import { Button, State, TableScreen } from "@ibbun/ui";
+import { Button, language, State, TableScreen } from "@ibbun/ui";
 import { useLeaving } from "../leaving.ts";
 import { QueuedWire, readWire, SpotChecksWire, type KindReport, type SampleItem } from "../src/wire.ts";
 import "../approval.css";
+import { message, t } from "../words.ts";
 
 export type { KindReport, SampleItem };
 export type ReReviewFilter = { generationRunId?: string; rubricVersion?: string; model?: string };
@@ -15,9 +16,9 @@ const REASON_NOTE: Record<string, string> = {
   "re-review": "Queued by you for re-review.",
 };
 
-const KIND_LABEL: Record<KindReport["kind"], string> = { example: "Examples", "japanese-explanation": "Japanese Explanations", "grammar-fields": "Grammar Point fields", "practice-text": "Practice Texts" };
+const KIND_LABEL = { example: "Examples", "japanese-explanation": "Japanese Explanations", "grammar-fields": "Grammar Point fields", "practice-text": "Practice Texts" } as const satisfies Record<KindReport["kind"], string>;
 
-const kindLabel = (kind: KindReport["kind"]) => KIND_LABEL[kind];
+const kindLabel = (kind: KindReport["kind"]) => t(KIND_LABEL[kind]);
 
 const percent = (rate: number) => `${Math.round(rate * 100)}%`;
 
@@ -27,17 +28,17 @@ const KindRow = ({ report, window, onResume }: { report: KindReport; window: num
       <p>
         <strong>{kindLabel(report.kind)}</strong>
       </p>
-      <p data-paused={report.paused || undefined}>{report.paused ? "Auto-approval paused" : "Auto-approving"}</p>
+      <p data-paused={report.paused || undefined}>{report.paused ? t("Auto-approval paused") : t("Auto-approving")}</p>
       <p>
-        Error rate {percent(report.errorRate)} of the last {report.sampled} sampled (up to {window}).
-        {report.calibrationLeft > 0 && <> Calibrating: the next {report.calibrationLeft} approvals are all sampled.</>}
+        {t("Error rate {rate} of the last {n} sampled (up to {window}).", { rate: percent(report.errorRate), n: report.sampled, window })}
+        {report.calibrationLeft > 0 && ` ${t("Calibrating: the next {n} approvals are all sampled.", { n: report.calibrationLeft })}`}
       </p>
     </div>
-    {report.paused && <Button onClick={() => onResume(report.kind)}>Resume {kindLabel(report.kind)}</Button>}
+    {report.paused && <Button onClick={() => onResume(report.kind)}>{t("Resume {kind}", { kind: kindLabel(report.kind) })}</Button>}
   </li>
 );
 
-const reviewerNote = (sample: SampleItem) => (sample.model ? `${sample.model}, rubric ${sample.rubricVersion}. ` : "");
+const reviewerNote = (sample: SampleItem) => (sample.model ? `${t("{model}, rubric {version}.", { model: sample.model, version: String(sample.rubricVersion) })} ` : "");
 
 const SampleBody = ({ sample }: { sample: SampleItem }) => (
   <>
@@ -46,9 +47,9 @@ const SampleBody = ({ sample }: { sample: SampleItem }) => (
     <p>
       <strong>{kindLabel(sample.kind)}</strong>
     </p>
-    <p>{REASON_NOTE[sample.reason]}</p>
+    <p>{message(REASON_NOTE[sample.reason] ?? sample.reason)}</p>
     <p>
-      {reviewerNote(sample)}Record {sample.record.id}. {new Date(sample.at).toLocaleString()}
+      {reviewerNote(sample)}{t("Record {id}.", { id: sample.record.id })} {new Date(sample.at).toLocaleString(language() === "ja" ? "ja" : undefined)}
     </p>
   </>
 );
@@ -62,13 +63,13 @@ const SampleRow = ({ sample, leaving, onVerdict }: { sample: SampleItem; leaving
       <div>
         <SampleBody sample={sample} />
         <label>
-          Note
+          {t("Note")}
           <input value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
       </div>
       <div className="approval-verdict">
-        <Button disabled={leaving} onClick={() => onVerdict(sample, "reject", note)}>Reject</Button>
-        <Button variant="primary" disabled={leaving} onClick={() => onVerdict(sample, "confirm", note)}>{sample.reason === "held" ? "Approve" : "Looks right"}</Button>
+        <Button disabled={leaving} onClick={() => onVerdict(sample, "reject", note)}>{t("Reject")}</Button>
+        <Button variant="primary" disabled={leaving} onClick={() => onVerdict(sample, "confirm", note)}>{sample.reason === "held" ? t("Approve") : t("Looks right")}</Button>
       </div>
     </li>
   );
@@ -82,27 +83,27 @@ const ReReviewForm = ({ onQueue, queued }: { onQueue: (filter: ReReviewFilter) =
   const [by, setBy] = useState<keyof typeof FILTERS>("generationRunId");
   const [value, setValue] = useState("");
   return (
-    <section className="approval-paper" aria-label="Re-review">
-      <h2>Re-review</h2>
-      <p>Put the live approvals matching a filter in front of you again. A rubric or model change never does this on its own.</p>
+    <section className="approval-paper" aria-label={t("Re-review")}>
+      <h2>{t("Re-review")}</h2>
+      <p>{t("Put the live approvals matching a filter in front of you again. A rubric or model change never does this on its own.")}</p>
       <div className="approval-fields">
         <label>
-          By
+          {t("By")}
           <select value={by} onChange={(e) => isFilterKey(e.target.value) && setBy(e.target.value)}>
             {Object.entries(FILTERS).map(([key, label]) => (
               <option key={key} value={key}>
-                {label}
+                {message(label)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Value
+          {t("Value")}
           <input value={value} onChange={(e) => setValue(e.target.value)} />
         </label>
       </div>
-      <Button onClick={() => value.trim() !== "" && onQueue({ [by]: value.trim() })}>Queue re-review</Button>
-      {queued !== null && <p role="status">{queued} queued.</p>}
+      <Button onClick={() => value.trim() !== "" && onQueue({ [by]: value.trim() })}>{t("Queue re-review")}</Button>
+      {queued !== null && <p role="status">{t("{n} queued.", { n: queued })}</p>}
     </section>
   );
 };
@@ -131,14 +132,14 @@ export const SpotChecksScreen = ({
   <TableScreen>
     <div className="approval">
       <header>
-        <h1>Spot-checks</h1>
-        <a href="/admin/content-approval">Content Approval</a>
-        <p>A sample of what the reviewer approved, for you to judge.</p>
+        <h1>{t("Spot-checks")}</h1>
+        <a href="/admin/content-approval">{t("Content Approval")}</a>
+        <p>{t("A sample of what the reviewer approved, for you to judge.")}</p>
       </header>
       <section className="approval-paper" aria-labelledby="samples-title">
-        <h2 id="samples-title">Waiting for you</h2>
+        <h2 id="samples-title">{t("Waiting for you")}</h2>
         {error && <p role="alert">{error}</p>}
-        {!error && samples.length === 0 && <State inline heading={3} title="No samples are waiting." note="Reviewer approvals drawn for a spot-check land here." />}
+        {!error && samples.length === 0 && <State inline heading={3} title={t("No samples are waiting.")} note={t("Reviewer approvals drawn for a spot-check land here.")} />}
         <ul>
           {samples.map((sample) => (
             <SampleRow key={sample.id} sample={sample} leaving={leaving.includes(sample.id)} onVerdict={onVerdict} />
@@ -147,7 +148,7 @@ export const SpotChecksScreen = ({
       </section>
       {kinds.length > 0 && (
         <section className="approval-paper" aria-labelledby="kinds-title">
-          <h2 id="kinds-title">Auto-approval</h2>
+          <h2 id="kinds-title">{t("Auto-approval")}</h2>
           <ul>
             {kinds.map((report) => (
               <KindRow key={report.kind} report={report} window={window} onResume={onResume} />
@@ -166,9 +167,9 @@ const BASE = "/api/content-approval/sampling";
 
 export const loadSpotChecks = async (send: typeof fetch = fetch): Promise<Loaded> => {
   const response = await send(`${BASE}/spot-checks`, { credentials: "same-origin" });
-  if (!response.ok) return { kinds: [], samples: [], error: response.status === 403 ? "Supervisors only." : "Could not load the spot-checks." };
+  if (!response.ok) return { kinds: [], samples: [], error: response.status === 403 ? t("Supervisors only.") : t("Could not load the spot-checks.") };
   const body = await readWire(response, SpotChecksWire);
-  return body ? { kinds: body.kinds, samples: body.samples } : { kinds: [], samples: [], error: "The spot-checks answered in a shape this page does not know." };
+  return body ? { kinds: body.kinds, samples: body.samples } : { kinds: [], samples: [], error: t("The spot-checks answered in a shape this page does not know.") };
 };
 
 const post = (path: string, body: unknown, send: typeof fetch) =>
@@ -201,7 +202,7 @@ export const submitVerdict = async (sample: SampleItem, verdict: "confirm" | "re
   const response = await sendVerdict(sample.id, verdict, note, sample.versions, send);
   const refusal = response.ok ? undefined : await readWire(response, Refusal);
   const next = await loadSpotChecks(send);
-  return response.ok ? next : { ...next, error: refusal ? refusal.message : "Could not save the verdict." };
+  return response.ok ? next : { ...next, error: refusal ? refusal.message : t("Could not save the verdict.") };
 };
 
 export const SpotChecksRoute = () => {

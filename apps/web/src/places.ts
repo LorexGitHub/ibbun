@@ -1,20 +1,22 @@
 import type { CurrentLearner } from "@ibbun/learner/client";
 import type { NavEntry, Place } from "@ibbun/slice";
+import { language } from "@ibbun/ui";
 import { matchPath } from "react-router";
 import { DOORS } from "./trial/use-trial-shell.ts";
+import { t } from "./words.ts";
 
 export type Who = { state: "loading" } | { state: "out" } | { state: "in"; learner: CurrentLearner };
 
 export const atDoor = (pathname: string, who: Who) => DOORS.includes(pathname) || (pathname === "/" && who.state === "out");
 
-export const PLACES: Record<Place, { heading: string; byLevel: boolean }> = {
+export const PLACES = {
   home: { heading: "Today", byLevel: false },
   study: { heading: "Study", byLevel: true },
   practice: { heading: "Practice", byLevel: true },
   library: { heading: "Library", byLevel: false },
   account: { heading: "Account", byLevel: false },
   supervisor: { heading: "Supervisor", byLevel: false },
-};
+} as const satisfies Record<Place, { heading: string; byLevel: boolean }>;
 
 const ORDER = Object.keys(PLACES) as Place[];
 
@@ -30,7 +32,9 @@ export const visibleTo = (nav: NavEntry[], who: Who): NavEntry[] =>
 export const entriesAt = (nav: NavEntry[], place: Place) => nav.filter((n) => n.place === place);
 
 export const groups = (nav: NavEntry[]) =>
-  ORDER.map((place) => ({ place, heading: PLACES[place].heading, entries: entriesAt(nav, place) })).filter((g) => g.entries.length > 0);
+  ORDER.map((place) => ({ place, heading: t(PLACES[place].heading), entries: entriesAt(nav, place) })).filter((g) => g.entries.length > 0);
+
+export const namesOf = ({ label, blurb, ja }: NavEntry) => (language() === "ja" && ja ? ja : { label, blurb });
 
 const under = (path: string, pathname: string) => pathname === path || pathname.startsWith(`${path}/`);
 

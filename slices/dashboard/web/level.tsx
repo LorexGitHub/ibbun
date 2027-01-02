@@ -5,6 +5,7 @@ import { GrabCard, Loading, TableScreen } from "@ibbun/ui";
 import type { JlptLevel } from "@ibbun/shared";
 import { WayUp, type LevelStep } from "../contract.ts";
 import "./level.css";
+import { t } from "./words.ts";
 
 const NUMERAL: Record<JlptLevel, string> = { N5: "五", N4: "四", N3: "三", N2: "二", N1: "一" };
 
@@ -12,17 +13,17 @@ const LEVEL_OF_SLUG = { n5: "N5", n4: "N4", n3: "N3", n2: "N2", n1: "N1" } as co
 const LevelSlug = z.enum(["n5", "n4", "n3", "n2", "n1"]).transform((slug) => LEVEL_OF_SLUG[slug]);
 
 const doneIn = ({ total, known, textsRead, started }: LevelStep) => {
-  if (total === 0) return "No cards yet";
-  if (!started) return "Not started";
-  return `${known} of ${total} cards Known, ${textsRead} ${textsRead === 1 ? "story" : "stories"} read`;
+  if (total === 0) return t("No cards yet");
+  if (!started) return t("Not started");
+  return t(textsRead === 1 ? "{known} of {total} cards Known, {n} story read" : "{known} of {total} cards Known, {n} stories read", { known, total, n: textsRead });
 };
 
 const Doors = ({ level }: { level: JlptLevel }) => {
   const query = `?level=${level.toLowerCase()}`;
   return (
     <div className="way-doors">
-      <Link to={`/learn${query}`} aria-label={`Learn ${level}`}>Learn</Link>
-      <Link to={`/placement${query}`} aria-label={`Placement ${level}`}>Placement</Link>
+      <Link to={`/learn${query}`} aria-label={t("Learn {level}", { level })}>{t("Learn")}</Link>
+      <Link to={`/placement${query}`} aria-label={t("Placement {level}", { level })}>{t("Placement")}</Link>
     </div>
   );
 };
@@ -70,8 +71,8 @@ const Page = ({ children }: { children: ReactNode }) => (
   <TableScreen>
     <section aria-labelledby="way-title" className="way-up">
       <header>
-        <h1 id="way-title">Your way up</h1>
-        <Link to="/browse">Back to your cards</Link>
+        <h1 id="way-title">{t("Your way up")}</h1>
+        <Link to="/browse">{t("Back to your cards")}</Link>
       </header>
       {children}
     </section>
@@ -96,9 +97,9 @@ const Boxes = ({ level }: { level: JlptLevel }) => {
     loadWayUp().then(setLoad, () => setLoad({ state: "failed" }));
   }, []);
   if (load.state === "loading") return <Loading status />;
-  if (load.state === "failed") return <Told>{load.status === 401 ? "Log in to see your way up." : "Your way up didn't load. Try again in a moment."}</Told>;
+  if (load.state === "failed") return <Told>{load.status === 401 ? t("Log in to see your way up.") : t("Your way up didn't load. Try again in a moment.")}</Told>;
   return (
-    <ul aria-label="JLPT Levels" className="ways">
+    <ul aria-label={t("JLPT Levels")} className="ways">
       {load.levels.map((step) => (
         <Way key={step.level} step={step} here={step.level === level} />
       ))}
@@ -109,5 +110,5 @@ const Boxes = ({ level }: { level: JlptLevel }) => {
 export const LevelScreen = () => {
   const { level: slug = "" } = useParams();
   const level = LevelSlug.safeParse(slug);
-  return <Page>{level.success ? <Boxes level={level.data} /> : <Told>{`There is no level ${slug}. The levels run from N5 to N1.`}</Told>}</Page>;
+  return <Page>{level.success ? <Boxes level={level.data} /> : <Told>{t("There is no level {slug}. The levels run from N5 to N1.", { slug })}</Told>}</Page>;
 };

@@ -3,6 +3,7 @@ import { GrabCard } from "@ibbun/ui";
 import type { StudyItemId } from "@ibbun/shared";
 import type { ReviewPrompt } from "../contract.ts";
 import type { Answered } from "./answering.ts";
+import { t } from "./words.ts";
 
 type Laid = { prompt: ReviewPrompt; answered: Answered | null; landed: boolean; down: boolean; onTake?: (id: StudyItemId) => void };
 
@@ -20,7 +21,7 @@ const Laid = ({ card, place, prompt, answered, landed, down, onTake }: Laid & { 
     <button
       type="button"
       className="laid-place"
-      aria-label={down ? "Face-down card" : card.pattern}
+      aria-label={down ? t("Face-down card") : card.pattern}
       disabled={!onTake}
       {...(answered && marksOf(asked, answered.taken === card.studyItemId, answered))}
       style={style}
@@ -38,7 +39,7 @@ const Laid = ({ card, place, prompt, answered, landed, down, onTake }: Laid & { 
 
 export const LaidCards = (props: Laid) => (
   <div className="laid">
-    <div className="laid-cards" role="group" aria-label="Cards on the mat">
+    <div className="laid-cards" role="group" aria-label={t("Cards on the mat")}>
       {props.prompt.cards.map((card, place) => (
         <Laid key={card.studyItemId} card={card} place={place} {...props} />
       ))}

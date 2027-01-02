@@ -5,6 +5,7 @@ import { acceptedOf, shownByDefault } from "./check.ts";
 import { useFlight } from "./flight.ts";
 import type { Reply } from "./queue.ts";
 import { useQuestion, type Answered, type Question } from "./use-question.ts";
+import { message, rich, t } from "./words.ts";
 
 type Preferences = Batch["preferences"];
 
@@ -31,15 +32,15 @@ const Sentence = ({ prompt, answered, filled, preferences }: { prompt: QuizPromp
 const Typed = ({ prompt, q, convertRomaji }: { prompt: QuizPrompt; q: Question; convertRomaji: boolean }) => (
   <form className="quiz-typed" onSubmit={q.check}>
     {prompt.facets.map(({ facet }) => {
-      const common = { "aria-label": "Answer", value: q.inputs[facet], autoFocus: true, autoCapitalize: "off", spellCheck: false, onChange: (e: { target: { value: string } }) => q.type(facet, e.target.value) };
+      const common = { "aria-label": t("Answer"), value: q.inputs[facet], autoFocus: true, autoCapitalize: "off", spellCheck: false, onChange: (e: { target: { value: string } }) => q.type(facet, e.target.value) };
       return convertRomaji ? <KanaInput key={facet} ime="hiragana" {...common} /> : <Input key={facet} {...common} lang="ja" autoComplete="off" />;
     })}
     <Button variant="primary" type="submit" hotkey="Enter">
-      Check
+      {t("Check")}
     </Button>
     {Object.entries(q.notes).map(([facet, note]) => (
       <p key={facet} role="alert">
-        {note}
+        {message(note)}
       </p>
     ))}
   </form>
@@ -53,10 +54,10 @@ const Meaning = ({ card }: { card: GrabCard }) => (
 
 const Missed = ({ answered: { taken, marked } }: { answered: Answered }) => {
   if (taken) return <Meaning card={taken} />;
-  return marked.map(({ facet, message }) => (
+  return marked.map(({ facet, message: why }) => (
     <p key={facet.facet}>
-      {message && `${message} `}
-      The answer is <b lang="ja">{acceptedOf(facet).join(" / ")}</b>
+      {why && `${why} `}
+      {rich("The answer is {answer}", { answer: <b lang="ja">{acceptedOf(facet).join(" / ")}</b> })}
     </p>
   ));
 };
@@ -67,7 +68,7 @@ const Verdict = ({ prompt, answered }: { prompt: QuizPrompt; answered: Answered 
       (card) =>
         card.studyItemId === prompt.studyItemId && (
           <Fragment key={card.studyItemId}>
-            <strong>{answered.passed ? "Right." : <>It was <span lang="ja">{card.pattern}</span>.</>}</strong>
+            <strong>{answered.passed ? t("Right.") : rich("It was {pattern}.", { pattern: <span lang="ja">{card.pattern}</span> })}</strong>
             {!answered.passed && <Missed answered={answered} />}
             <Meaning card={card} />
           </Fragment>
@@ -84,7 +85,7 @@ type Props = { prompt: QuizPrompt; preferences: Preferences; down: boolean; onTu
 const Asking = ({ prompt, preferences, down, onTurn, q }: Pick<Props, "prompt" | "preferences" | "down" | "onTurn"> & { q: Question }) => (
   <>
     {down && <Typed prompt={prompt} q={q} convertRomaji={preferences.convertRomaji} />}
-    <Button onClick={onTurn}>{down ? "Cards up" : "Cards down"}</Button>
+    <Button onClick={onTurn}>{down ? t("Cards up") : t("Cards down")}</Button>
   </>
 );
 
@@ -92,7 +93,7 @@ const After = ({ prompt, answered, sending, onNext }: { prompt: QuizPrompt; answ
   <>
     <Verdict prompt={prompt} answered={answered} />
     <Button variant="primary" hotkey="Enter" disabled={sending} onClick={onNext}>
-      Next
+      {t("Next")}
     </Button>
   </>
 );
@@ -127,7 +128,7 @@ export const QuestionCard = ({ prompt, preferences, down, onTurn, progress, fail
         mat={<OnMat prompt={prompt} answered={answered} landed={landed} down={down} onTake={q.take} />}
         panel={
           <div className="quiz-panel">
-            {failed && <p role="alert">{failed}</p>}
+            {failed && <p role="alert">{message(failed)}</p>}
             {answered ? <After prompt={prompt} answered={answered} sending={sending} onNext={() => q.next(answered)} /> : <Asking prompt={prompt} preferences={preferences} down={down} onTurn={onTurn} q={q} />}
           </div>
         }

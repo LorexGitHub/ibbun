@@ -6,6 +6,7 @@ import { useAnswering, type Answered, type Answering } from "./answering.ts";
 import type { CramClient } from "./client.ts";
 import { useFlight, useLeaving } from "./flight.ts";
 import { LaidCards } from "./LaidCards.tsx";
+import { message, rich, t } from "./words.ts";
 
 const linesOf = ({ translationEn, hint }: Question, hintOpen: boolean) => [translationEn, hintOpen && hint].filter((line) => typeof line === "string" && line !== "");
 
@@ -29,10 +30,10 @@ const Typed = ({ question, a }: { question: Question; a: Answering }) => {
   return (
     <form className="cram-typed" onSubmit={check}>
       {question.facets.map(({ facet, label }, n) => (
-        <KanaInput key={facet} ime="hiragana" aria-label={label} placeholder="Type the missing part" autoFocus={n === 0} autoCapitalize="off" spellCheck={false} value={a.typed[n]!.input} onChange={(e) => a.type(facet, e.target.value)} />
+        <KanaInput key={facet} ime="hiragana" aria-label={label} placeholder={t("Type the missing part")} autoFocus={n === 0} autoCapitalize="off" spellCheck={false} value={a.typed[n]!.input} onChange={(e) => a.type(facet, e.target.value)} />
       ))}
       <Button variant="primary" type="submit" hotkey="Enter" disabled={a.busy}>
-        Check
+        {t("Check")}
       </Button>
     </form>
   );
@@ -43,12 +44,12 @@ type Turning = { down: boolean; onTurn: () => void };
 const Before = ({ question, a, down, onTurn }: { question: Question; a: Answering } & Turning) => (
   <>
     {down && <Typed question={question} a={a} />}
-    {a.note && <p role="alert">{a.note}</p>}
+    {a.note && <p role="alert">{message(a.note)}</p>}
     <div className="cram-more">
-      {question.hint && !a.hintOpen && <Button onClick={a.openHint}>Hint</Button>}
-      <Button onClick={onTurn}>{down ? "Cards up" : "Cards down"}</Button>
+      {question.hint && !a.hintOpen && <Button onClick={a.openHint}>{t("Hint")}</Button>}
+      <Button onClick={onTurn}>{down ? t("Cards up") : t("Cards down")}</Button>
       <Button disabled={a.busy} onClick={a.reveal}>
-        Show answer
+        {t("Show answer")}
       </Button>
     </div>
   </>
@@ -65,14 +66,14 @@ const cardIn = ({ cards }: Question, id: StudyItemId | undefined) => cards.find(
 const MissedWith = ({ question, answered: { taken, revealed }, typed }: { question: Question; answered: Answered; typed: string }) => {
   const card = cardIn(question, taken);
   if (card) return <Meaning card={card} />;
-  return !revealed && <p>You typed <b lang="ja">{typed}</b></p>;
+  return !revealed && <p>{rich("You typed {typed}", { typed: <b lang="ja">{typed}</b> })}</p>;
 };
 
 const VerdictOn = ({ question, answered, typed }: { question: Question; answered: Answered; typed: string }) => {
   const target = cardIn(question, question.studyItemId)!;
   return (
     <div role="status" className="cram-verdict">
-      <strong>{answered.passed ? "Right." : <>It was <span lang="ja">{target.pattern}</span>.</>}</strong>
+      <strong>{answered.passed ? t("Right.") : rich("It was {pattern}.", { pattern: <span lang="ja">{target.pattern}</span> })}</strong>
       {answered.results.map((r) => r.message && <p key={r.facet}>{r.message}</p>)}
       {!answered.passed && <MissedWith question={question} answered={answered} typed={typed} />}
       <Meaning card={target} />
@@ -94,7 +95,7 @@ export const QuestionCard = ({ question, client, left, progress, down, onTurn, o
     <div ref={screen} className="mat-screen cram-play" data-field={marked(typing)} data-leaving={marked(leaving)}>
       <header className="cram-head">
         <p className="cram-count">
-          <b>{left}</b> to take
+          {rich("{left} to take", { left: <b>{left}</b> })}
         </p>
         <div className="cram-progress" aria-hidden="true">
           <i style={{ scale: `${progress} 1` }} />
@@ -107,9 +108,9 @@ export const QuestionCard = ({ question, client, left, progress, down, onTurn, o
       <div className="cram-panel" key={answered ? "after" : "before"}>
         {answered ? (
           <div className="cram-after">
-            <VerdictOn question={question} answered={answered} typed={a.typed.map((t) => t.input).join(" ")} />
+            <VerdictOn question={question} answered={answered} typed={a.typed.map(({ input }) => input).join(" ")} />
             <Button variant="primary" hotkey="Enter" disabled={leaving} onClick={leave}>
-              Next
+              {t("Next")}
             </Button>
           </div>
         ) : (

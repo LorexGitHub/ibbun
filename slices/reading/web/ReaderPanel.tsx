@@ -7,11 +7,12 @@ import { episodeNote } from "./EpisodeList.tsx";
 import { RunText } from "./RunText.tsx";
 import { wordsOf, type StoryRun, type WordRun } from "./pieces.ts";
 import { useEscape, type Looked, type Marks, type Open, type Verdict } from "./use-reader.ts";
+import { t } from "./words.ts";
 
-const VERDICTS: { verdict: Verdict; glyph: string; label: string }[] = [
+const VERDICTS = [
   { verdict: "understood", glyph: "✓", label: "Understood" },
   { verdict: "not_understood", glyph: "✗", label: "Not understood" },
-];
+] as const satisfies readonly { verdict: Verdict; glyph: string; label: string }[];
 
 const Verdicts = ({ hit, marks }: { hit: GrammarMark; marks: Marks }) => {
   const [failed, setFailed] = useState(false);
@@ -22,14 +23,14 @@ const Verdicts = ({ hit, marks }: { hit: GrammarMark; marks: Marks }) => {
     mark(hit, verdict).catch(() => setFailed(true));
   };
   return (
-    <div className="reader-verdicts" role="group" aria-label="Did you understand it here?">
-      <p aria-hidden>Did you understand it here?</p>
+    <div className="reader-verdicts" role="group" aria-label={t("Did you understand it here?")}>
+      <p aria-hidden>{t("Did you understand it here?")}</p>
       {VERDICTS.map(({ verdict, glyph, label }) => (
         <button key={verdict} type="button" className="panel-button" data-verdict={verdict} aria-pressed={verdictOf(hit) === verdict} onClick={() => save(verdict)}>
-          <span aria-hidden>{glyph}</span> {label}
+          <span aria-hidden>{glyph}</span> {t(label)}
         </button>
       ))}
-      {failed && <p role="alert">That could not be saved.</p>}
+      {failed && <p role="alert">{t("That could not be saved.")}</p>}
     </div>
   );
 };
@@ -38,7 +39,7 @@ type Lookup<K extends LookupView["kind"]> = Extract<LookupView, { kind: K }>;
 
 const Looking = <K extends LookupView["kind"]>({ looked, kind, children }: { looked: Looked; kind: K; children: (lookup: Lookup<K>) => ReactNode }) => {
   if (looked.state === "loading") return <p>…</p>;
-  if (looked.state === "failed") return <p role="alert">This did not load. Tap it again.</p>;
+  if (looked.state === "failed") return <p role="alert">{t("This did not load. Tap it again.")}</p>;
   const isKind = (lookup: LookupView): lookup is Lookup<K> => lookup.kind === kind;
   return isKind(looked.lookup) ? children(looked.lookup) : null;
 };
@@ -63,11 +64,11 @@ const GrammarCard = ({ hit, face, looked, marks }: { hit: GrammarMark; face: Car
       {({ id, met }) => (
         <div className="reader-links">
           <Link to={`/browse/items/${id}`}>
-            Open Grammar Point
+            {t("Open Grammar Point")}
           </Link>
           {!met && (
             <Link to={`/learn?now=${encodeURIComponent(id)}`}>
-              Learn now
+              {t("Learn now")}
             </Link>
           )}
         </div>
@@ -82,7 +83,7 @@ const WordCard = ({ looked }: { looked: Looked }) => (
       <div className="reader-word">
         <strong lang="ja">{label}</strong>
         {reading && <span lang="ja">{reading}</span>}
-        <small>{level === null ? "No level" : level}</small>
+        <small>{level === null ? t("No level") : level}</small>
         <p>{meanings.join("; ")}</p>
       </div>
     )}
@@ -93,13 +94,13 @@ const StoryCard = ({ run: { text, story } }: { run: StoryRun }) => (
   <div className="reader-word">
     <strong lang="ja">{text}</strong>
     <span lang="ja">{story.reading}</span>
-    <p>{story.meaning === null ? "name" : story.meaning}</p>
+    <p>{story.meaning === null ? t("name") : story.meaning}</p>
   </div>
 );
 
 const Back = ({ onBack }: { onBack: () => void }) => (
   <button type="button" className="reader-back" onClick={onBack}>
-    Back to the cards
+    {t("Back to the cards")}
   </button>
 );
 
@@ -123,8 +124,8 @@ const Words = ({ words, furigana, onWord, onBack }: { words: WordRun[]; furigana
   useEscape(true, onBack);
   return (
     <>
-      <section className="reader-words" aria-label="Words">
-        {words.length === 0 && <p>This text has no Words to look up.</p>}
+      <section className="reader-words" aria-label={t("Words")}>
+        {words.length === 0 && <p>{t("This text has no Words to look up.")}</p>}
         <ul>
           {words.map((run) => (
             <li key={run.wordId}>
@@ -168,13 +169,13 @@ const AtRest = ({ text, cards, furigana, upright, onCard, onWord }: PanelProps) 
   if (listing) return <Words words={wordsOf(text)} furigana={furigana[0]} onWord={onWord} onBack={() => setListing(false)} />;
   return (
     <>
-      <Cards title={text.episode ? "Cards in this story" : "Cards in this text"} cards={cards} onCard={onCard} />
-      <div role="group" aria-label="Reader" className="sheet-switches">
-        <Switch label="Furigana" on={furigana[0]} onFlip={furigana[1]} />
-        <Switch label="Set upright" on={upright[0]} onFlip={upright[1]} />
+      <Cards title={text.episode ? t("Cards in this story") : t("Cards in this text")} cards={cards} onCard={onCard} />
+      <div role="group" aria-label={t("Reader")} className="sheet-switches">
+        <Switch label={t("Furigana")} on={furigana[0]} onFlip={furigana[1]} />
+        <Switch label={t("Set upright")} on={upright[0]} onFlip={upright[1]} />
       </div>
       <button type="button" className="reader-back" onClick={() => setListing(true)}>
-        Words in this text
+        {t("Words in this text")}
       </button>
       <About text={text} />
     </>
@@ -184,11 +185,11 @@ const AtRest = ({ text, cards, furigana, upright, onCard, onWord }: PanelProps) 
 const Opened = ({ open, cards, looked, marks, onClose }: PanelProps & { open: Open }) => (
   <>
     {open.kind === "grammar_point" ? (
-      <section aria-label="Grammar Point" className="reader-card">
+      <section aria-label={t("Grammar Point")} className="reader-card">
         <GrammarCard hit={open.hit} face={cards.find((card) => card.id === open.hit.id)} looked={looked} marks={marks} />
       </section>
     ) : (
-      <section aria-label="Word">{open.kind === "story" ? <StoryCard run={open.run} /> : <WordCard looked={looked} />}</section>
+      <section aria-label={t("Word")}>{open.kind === "story" ? <StoryCard run={open.run} /> : <WordCard looked={looked} />}</section>
     )}
     <Back onBack={onClose} />
   </>

@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { Furigana, TextButton } from "@ibbun/ui";
 import type { Run, SentenceView, TextView } from "../contract.ts";
 import type { Waited } from "./use-batch-text.ts";
+import { rich, t } from "./words.ts";
 
 // why: a word joiner, so the mark never starts a column away from its Sentence
 const JOINED = "⁠";
@@ -44,7 +45,7 @@ const Line = ({ sentence: { runs, translation }, place, furigana, onTap }: { sen
       <PieceView key={i} piece={piece} furigana={furigana} onTap={onTap} />
     ))}
     {translation !== null && (
-      <TextButton className="story-translate" aria-label="Show translation" onPress={() => onTap({ kind: "translation", translation })}>
+      <TextButton className="story-translate" aria-label={t("Show translation")} onPress={() => onTap({ kind: "translation", translation })}>
         {JOINED}訳
       </TextButton>
     )}
@@ -68,7 +69,7 @@ export const StorySteps = ({ status }: { status: Waited["status"] }) => {
   if (status === "late") {
     return (
       <p role="status" className="story-steps">
-        It is taking longer than usual. It waits for you on Today and in <a href="/reading">Reading</a>.
+        {rich("It is taking longer than usual. It waits for you on Today and in {reading}.", { reading: <a href="/reading">{t("Reading")}</a> })}
       </p>
     );
   }
@@ -76,7 +77,7 @@ export const StorySteps = ({ status }: { status: Waited["status"] }) => {
     <ol className="story-steps" aria-live="polite">
       {STEPS.map((step) => (
         <li key={step.status} aria-current={step.status === status ? "step" : undefined}>
-          {step.label}
+          {t(step.label)}
         </li>
       ))}
     </ol>

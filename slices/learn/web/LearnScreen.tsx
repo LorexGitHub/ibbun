@@ -7,6 +7,7 @@ import { Session } from "./Session.tsx";
 import { StartPage } from "./StartPage.tsx";
 import { Ending } from "./TallyScreen.tsx";
 import "./learn.css";
+import { message, t } from "./words.ts";
 
 const PLACE = "/learn";
 const SESSION = "/learn/batch";
@@ -21,7 +22,7 @@ const LearnNow = ({ id, api, onFinished }: { id: string; api: LearnApi; onFinish
     void api.now(id).then(setBatch, (e: Error) => setFailed(e.message));
   }, [api, id]);
   useEffect(load, [load]);
-  if (failed) return <Failed message={failed} onRetry={load} />;
+  if (failed) return <Failed failed={failed} onRetry={load} />;
   if (!batch) return <Waiting />;
   if (batch.items.length === 0) return <NothingToTeach />;
   return <Session batch={batch} api={api} now onFinished={onFinished} />;
@@ -33,9 +34,9 @@ const Waiting = () => (
   </TableScreen>
 );
 
-const Failed = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
+const Failed = ({ failed, onRetry }: { failed: string; onRetry: () => void }) => (
   <TableScreen>
-    <Shown heading={1} title="Learn did not load" note={message} onRetry={onRetry} />
+    <Shown heading={1} title={t("Learn did not load")} note={message(failed)} onRetry={onRetry} />
   </TableScreen>
 );
 
@@ -44,12 +45,12 @@ const NothingToTeach = () => (
     panel={
       <div className="learn-actions">
         <a className={buttonClass({ variant: "primary" })} href="/learn">
-          Learn something else
+          {t("Learn something else")}
         </a>
       </div>
     }
   >
-    <Shown heading={1} title="This item cannot be taught yet" fact="Only Grammar Points are taught here, and it needs an approved Example." />
+    <Shown heading={1} title={t("This item cannot be taught yet")} fact={t("Only Grammar Points are taught here, and it needs an approved Example.")} />
   </TableScreen>
 );
 
@@ -92,7 +93,7 @@ export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: Le
   };
 
   if (now) return <LearnNow id={now} api={api} onFinished={finished} />;
-  if (failed) return <Failed message={failed} onRetry={() => (setFailed(null), void load())} />;
+  if (failed) return <Failed failed={failed} onRetry={() => (setFailed(null), void load())} />;
   if (ended) return <Ending tally={ended.tally} story={ended.story} loaded={loaded} api={api} onMore={keepGoing} />;
   if (!loaded) return <Waiting />;
   if (started) return <Session batch={loaded.batch} api={api} now={false} onFinished={finished} />;

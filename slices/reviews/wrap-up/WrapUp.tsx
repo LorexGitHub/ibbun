@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { StudyItemId } from "@ibbun/shared";
 import type { AnswerMode, DueResponse, ReviewPrompt, SubmitResponse } from "../contract.ts";
 import { ReviewCard, type Submit } from "../web/ReviewCard.tsx";
+import { message, t } from "../web/words.ts";
+
 
 export type Miss = { studyItemId: StudyItemId; asked: string[]; answer: AnswerMode };
 
@@ -27,13 +29,13 @@ export const WrapUp = ({ misses, load, submit, onFinish }: { misses: Miss[]; loa
     );
   }, [head]);
 
-  if (failed) return <div className="mat-screen review-waiting"><p role="alert">{failed}</p></div>;
+  if (failed) return <div className="mat-screen review-waiting"><p role="alert">{message(failed)}</p></div>;
   if (!head || !asking) return <div className="mat-screen" />;
   const answered = ({ passed }: SubmitResponse) => setQueue((now) => afterAnswer(now, asking.prompt.exampleId, passed));
   const title = (
     <>
-      <h2>Wrap-Up</h2>
-      <p>{queue.length} left.</p>
+      <h2>{t("Wrap-Up")}</h2>
+      <p>{t("{n} left.", { n: queue.length })}</p>
     </>
   );
   return (

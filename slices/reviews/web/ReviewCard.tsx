@@ -9,10 +9,11 @@ import { useFaceDown } from "./face-down.tsx";
 import { useFlight, useLeaving } from "./flight.ts";
 import { LaidCards } from "./LaidCards.tsx";
 import { useBegin } from "./begin.ts";
+import { message, rich, t } from "./words.ts";
 
 export type { Submit } from "./answering.ts";
 
-const LABEL: Record<Facet, string> = { cloze: "Answer" };
+const LABEL = { cloze: "Answer" } as const satisfies Record<Facet, string>;
 
 type Line = { text: string; lang: "en" | "ja" };
 
@@ -42,7 +43,7 @@ const FacetInput = (props: { facet: PromptFacet; value: string; convertRomaji: b
   const { facet, value, convertRomaji, placeholder, onChange } = props;
   const { resting } = useHome();
   const begin = useBegin();
-  const common = { "aria-label": LABEL[facet.facet], value, placeholder, autoFocus: !resting, onFocus: begin, autoCapitalize: "off", spellCheck: false, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
+  const common = { "aria-label": t(LABEL[facet.facet]), value, placeholder, autoFocus: !resting, onFocus: begin, autoCapitalize: "off", spellCheck: false, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
   return convertRomaji ? <KanaInput ime="hiragana" {...common} /> : <Input {...common} lang="ja" autoComplete="off" />;
 };
 
@@ -54,12 +55,12 @@ const Typed = ({ prompt, a, convertRomaji }: { prompt: ReviewPrompt; a: Answerin
   return (
     <form className="review-typed" onSubmit={check}>
       {prompt.facets.map((facet) => (
-        <FacetInput key={facet.facet} facet={facet} value={typedFor(a.inputs, facet.facet)} convertRomaji={convertRomaji} placeholder={prompt.answer === "type" ? "Type it: you know this one" : "Type the missing part"} onChange={(value) => a.type(facet.facet, value)} />
+        <FacetInput key={facet.facet} facet={facet} value={typedFor(a.inputs, facet.facet)} convertRomaji={convertRomaji} placeholder={prompt.answer === "type" ? t("Type it: you know this one") : t("Type the missing part")} onChange={(value) => a.type(facet.facet, value)} />
       ))}
       <Button variant="primary" type="submit" hotkey="Enter" disabled={a.busy}>
-        Check
+        {t("Check")}
       </Button>
-      {Object.entries(a.notes).map(([facet, note]) => <p key={facet} role="alert">{note}</p>)}
+      {Object.entries(a.notes).map(([facet, note]) => <p key={facet} role="alert">{message(note)}</p>)}
     </form>
   );
 };
@@ -71,22 +72,22 @@ const Turn = ({ prompt }: { prompt: ReviewPrompt }) => {
     begin();
     turn();
   };
-  return prompt.answer === "tap" && <Button onClick={turnAll}>{down ? "Cards up" : "Cards down"}</Button>;
+  return prompt.answer === "tap" && <Button onClick={turnAll}>{down ? t("Cards up") : t("Cards down")}</Button>;
 };
 
 const Helps = ({ prompt, preferences, a }: { prompt: ReviewPrompt; preferences: Preferences; a: Answering }) => {
   const shown = shownByDefault(preferences.explanations, prompt.japaneseExplanation);
   const offers: [string, "hint" | "translation" | "explanation", boolean][] = [
-    ["Hint", "hint", prompt.hint !== null],
-    ["Translation", "translation", prompt.translationEn !== null && !shown.translation],
-    ["Explanation", "explanation", prompt.japaneseExplanation !== null && !shown.explanation],
+    [t("Hint"), "hint", prompt.hint !== null],
+    [t("Translation"), "translation", prompt.translationEn !== null && !shown.translation],
+    [t("Explanation"), "explanation", prompt.japaneseExplanation !== null && !shown.explanation],
   ];
   return (
     <div className="review-more">
       {offers.map(([label, hint, offered]) => offered && !a.opened.includes(hint) && <Button key={hint} onClick={() => a.open(hint)}>{label}</Button>)}
       <Turn prompt={prompt} />
       <Button disabled={a.busy} onClick={a.reveal}>
-        Show answer
+        {t("Show answer")}
       </Button>
     </div>
   );
@@ -101,14 +102,14 @@ const Meaning = ({ card }: { card: GrabCard }) => (
 const cardIn = (prompt: ReviewPrompt, id: StudyItemId | undefined) => prompt.cards.find((c) => c.studyItemId === id);
 
 const Said = ({ passed, target }: { passed: boolean; target: GrabCard | undefined }) => {
-  if (passed) return <strong>Right.</strong>;
-  return <strong>{target ? <>It was <span lang="ja">{target.pattern}</span>.</> : "Not quite."}</strong>;
+  if (passed) return <strong>{t("Right.")}</strong>;
+  return <strong>{target ? rich("It was {pattern}.", { pattern: <span lang="ja">{target.pattern}</span> }) : t("Not quite.")}</strong>;
 };
 
 const MissedWith = ({ prompt, taken, typed }: { prompt: ReviewPrompt; taken: StudyItemId | undefined; typed: string }) => {
   const card = cardIn(prompt, taken);
   if (card) return <Meaning card={card} />;
-  return typed !== "" && <p>You typed <b lang="ja">{typed}</b></p>;
+  return typed !== "" && <p>{rich("You typed {typed}", { typed: <b lang="ja">{typed}</b> })}</p>;
 };
 
 const Verdict = ({ prompt, answered: { response, revealed, taken }, typed }: { prompt: ReviewPrompt; answered: Answered; typed: string }) => {
@@ -132,11 +133,11 @@ const After = ({ prompt, preferences, a, answered, flag, leaving, onNext }: Done
     <div className="review-after">
       <Verdict prompt={prompt} answered={answered} typed={typedFor(a.inputs, "cloze")} />
       <div className="review-more">
-        {prompt.japaneseExplanation && !explained && <Button onClick={() => a.open("explanation")}>Explanation</Button>}
+        {prompt.japaneseExplanation && !explained && <Button onClick={() => a.open("explanation")}>{t("Explanation")}</Button>}
         {flagged && <FlagButton request={{ studyItemId: prompt.studyItemId, exampleId: prompt.exampleId, facet: flagged }} flag={flag} />}
       </div>
       <Button variant="primary" hotkey="Enter" disabled={leaving} onClick={onNext}>
-        Next
+        {t("Next")}
       </Button>
     </div>
   );
@@ -147,7 +148,7 @@ const Before = ({ prompt, preferences, a, typing }: { prompt: ReviewPrompt; pref
   return (
     <>
       {typing && <Typed prompt={prompt} a={a} convertRomaji={preferences.convertRomaji} />}
-      {a.failed && <p role="alert">{a.failed}</p>}
+      {a.failed && <p role="alert">{message(a.failed)}</p>}
       <Helps prompt={prompt} preferences={preferences} a={a} />
       {beside && <div className="review-beside">{beside}</div>}
     </>

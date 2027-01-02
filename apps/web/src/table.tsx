@@ -1,8 +1,9 @@
 import type { NavEntry } from "@ibbun/slice";
-import { Rail, SessionCountSlot, SessionTitleSlot, type Home, type RailPlace, type Waiting } from "@ibbun/ui";
+import { language, LanguageSwitch, Rail, SessionCountSlot, SessionTitleSlot, type Home, type RailPlace, type Waiting } from "@ibbun/ui";
 import { useCallback, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Link } from "react-router";
-import { entryAt, sessionAt, type Who } from "./places.ts";
+import { entryAt, namesOf, sessionAt, type Who } from "./places.ts";
+import { rich, t } from "./words.ts";
 
 const RAIL = [
   { href: "/", ja: "今日", name: "Today", holds: [] },
@@ -18,15 +19,15 @@ export const leftFrom = (pathname: string) => (pathname === "/login" ? "Log in" 
 export const picksOwnLevel = (pathname: string) => roomAt(pathname) === "Cards";
 
 export const railPlaces = (nav: NavEntry[], counts: Waiting, pathname: string): RailPlace[] =>
-  RAIL.filter(({ href }) => nav.some((entry) => entry.path === href)).map(({ href, ja, name }) => ({ href, ja, name, count: counts[href], current: name === roomAt(pathname) }));
+  RAIL.filter(({ href }) => nav.some((entry) => entry.path === href)).map(({ href, ja, name }) => ({ href, ja, name: language() === "ja" ? ja : name, count: counts[href], current: name === roomAt(pathname) }));
 
 const RouterLink = ({ href, ...rest }: ComponentProps<"a"> & { href: string }) => <Link to={href} {...rest} />;
 
-export const TableRail = ({ nav, counts, at }: { nav: NavEntry[]; counts: Waiting; at: string }) => <Rail places={railPlaces(nav, counts, at)} link={RouterLink} />;
+export const TableRail = ({ nav, counts, at }: { nav: NavEntry[]; counts: Waiting; at: string }) => <Rail places={railPlaces(nav, counts, at)} link={RouterLink} foot={<LanguageSwitch />} />;
 
 export const TableTitle = ({ count = 0 }: { count?: number }) => (
   <h1 className="session-name">
-    {count === 0 ? "Today" : <><b>{count}</b> due</>}
+    {count === 0 ? t("Today") : rich("{count} due", { count: <b>{count}</b> })}
   </h1>
 );
 
@@ -35,7 +36,7 @@ export const SessionName = ({ session }: { session: NavEntry }) => (
     <span className="jp" lang="ja" aria-hidden>
       {session.glyph}
     </span>
-    <span className="session-label">{session.label}</span>
+    <span className="session-label">{namesOf(session).label}</span>
     <SessionTitleSlot />
     <SessionCountSlot />
   </div>

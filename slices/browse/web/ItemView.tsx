@@ -5,17 +5,18 @@ import type { Detail, ItemPage } from "../contract.ts";
 import { itemPath, levelLabel, masteryName } from "./BrowseView.tsx";
 import { leave, type Flying } from "./flight.ts";
 import { PatternCard } from "./PatternCard.tsx";
+import { t } from "./words.ts";
 
 const DetailView = ({ d }: { d: Detail }) => (
   <>
     <p className="item-meaning">{d.meaning}</p>
     <dl className="item-facts">
-      <dt>Forms</dt>
-      <dd lang="ja">{d.forms.map((f) => `${f.text} (${f.register})`).join("、")}</dd>
-      <dt>Formation</dt>
+      <dt>{t("Forms")}</dt>
+      <dd lang="ja">{d.forms.map((f) => `${f.text} (${t(f.register)})`).join("、")}</dd>
+      <dt>{t("Formation")}</dt>
       <dd>{d.formation.join("; ")}</dd>
-      <dt>Register</dt>
-      <dd>{d.register}</dd>
+      <dt>{t("Register")}</dt>
+      <dd>{t(d.register)}</dd>
     </dl>
     {d.japaneseExplanation && <p lang="ja">{d.japaneseExplanation}</p>}
     {d.notes && <p>{d.notes}</p>}
@@ -32,7 +33,7 @@ const Frame = ({ card, panel, children }: { card: Omit<Flying, "down">; panel?: 
   <TableScreen panel={panel}>
     <article aria-labelledby="item-title" className="item">
       <Link className="item-back" to="/browse" onClick={(e) => leave({ ...card, down: false }, heroIn(e.currentTarget))}>
-        Back to your cards
+        {t("Back to your cards")}
       </Link>
       <PatternCard id={card.id} pattern={card.pattern} />
       {children}
@@ -50,18 +51,18 @@ const Actions = ({ page }: { page: ItemPage }) => (
   <div className="item-actions">
     {!page.introduced && (
       <a className={buttonClass({ variant: "primary" })} href={learnNowHref(page.id)}>
-        Learn now
+        {t("Learn now")}
       </a>
     )}
     <a className={buttonClass({ variant: page.introduced ? "primary" : undefined })} href={cramHref(page.id)}>
-      Cram this
+      {t("Cram this")}
     </a>
   </div>
 );
 
 const Sentences = ({ examples }: { examples: ItemPage["examples"] }) => (
   <section className="item-part">
-    <h2>Sentences with this card</h2>
+    <h2>{t("Sentences with this card")}</h2>
     <ul className="item-sentences">
       {examples.map((e) => (
         <li key={e.id}>
@@ -75,7 +76,7 @@ const Sentences = ({ examples }: { examples: ItemPage["examples"] }) => (
 
 const RelatedCards = ({ related }: { related: ItemPage["related"] }) => (
   <section className="item-part">
-    <h2>Related grammar</h2>
+    <h2>{t("Related grammar")}</h2>
     <ul className="item-links">
       {related.map(({ summary, note }) => (
         <li key={summary.id}>
@@ -98,7 +99,7 @@ export const ItemView = ({ page }: { page: ItemPage }) => (
       <p className="item-tags">
         <span className={pillClass(false)}>{levelLabel(page.level)}</span>
         <span className={pillClass(false)}>{masteryName(page.mastery)}</span>
-        {page.locked && <span className={pillClass(true)}>Locked</span>}
+        {page.locked && <span className={pillClass(true)}>{t("Locked")}</span>}
       </p>
       <DetailView d={page.detail} />
       <Attribution credits={page.credits} />

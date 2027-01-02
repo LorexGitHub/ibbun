@@ -1,5 +1,5 @@
 import type { NavEntry } from "@ibbun/slice";
-import { buttonClass, HomeContext, KeyMark, Layout, LevelFilter, TrialContext, useKey, useLevelFilter, usePassage, SlotContext, useSystemModeSync, WayOutContext, type Waiting, type WayOut } from "@ibbun/ui";
+import { buttonClass, HomeContext, KeyMark, LanguageSwitch, Layout, LevelFilter, TrialContext, useKey, useLevelFilter, useLanguage, usePassage, SlotContext, useSystemModeSync, WayOutContext, type Waiting, type WayOut } from "@ibbun/ui";
 import { MotionConfig } from "motion/react";
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, type Location } from "react-router";
@@ -15,6 +15,7 @@ import { TrialNotice } from "./trial/TrialNotice.tsx";
 import { useTrialShell, type TrialPort } from "./trial/use-trial-shell.ts";
 import { WakingDatabase } from "./WakingDatabase.tsx";
 import { client, useWho } from "./who.ts";
+import { message, t } from "./words.ts";
 
 export const Slot = ({ shell, name }: { shell: Shell; name: string }) => (
   <>
@@ -35,7 +36,7 @@ const Home = ({ shell, who }: { shell: Shell; who: Who }) => {
   return <Slot shell={shell} name="home" />;
 };
 
-const TODAY: WayOut = { to: "/", label: "Done" };
+const today = (): WayOut => ({ to: "/", label: t("Done") });
 
 const Leave = ({ way: { to, label } }: { way: WayOut }) => {
   const navigate = useNavigate();
@@ -55,6 +56,7 @@ const Ways = ({ onOpen, ...account }: ComponentProps<typeof AccountMenu> & { onO
   return (
     <>
       {open && <CommandTrigger onOpen={open} />}
+      {account.who.state === "out" && <LanguageSwitch />}
       <AccountMenu {...account} />
     </>
   );
@@ -95,10 +97,10 @@ const useSignOut = (setWho: (who: Who) => void, endTrial: (() => void) | undefin
   return async () => {
     if (endTrial) return endTrial();
     const result = await client.signOut();
-    if (!result.ok) return void toast.error("You're still logged in.", { description: result.message });
+    if (!result.ok) return void toast.error(t("You're still logged in."), { description: message(result.message) });
     setWho({ state: "out" });
     navigate("/");
-    toast("Logged out. See you next time.");
+    toast(t("Logged out. See you next time."));
   };
 };
 
@@ -110,9 +112,10 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const [fetched, setWho] = useWho(key);
   const who = initialWho ?? fetched;
   const nav = visibleTo(shell.nav, who);
-  const beside = useMemo(() => <Slot shell={shell} name="home-beside" />, [shell]);
+  const spoken = useLanguage();
+  const beside = useMemo(() => <Slot shell={shell} name="home-beside" />, [shell, spoken]);
   const { session, resting, place, counts, home } = useTable({ nav, who, pathname, visit: key, beside });
-  const slot = useCallback((name: string) => <Slot shell={shell} name={name} />, [shell]);
+  const slot = useCallback((name: string) => <Slot shell={shell} name={name} />, [shell, spoken]);
   const [way, setWay] = useState<WayOut | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useCallback(() => setMenuOpen(true), []);
@@ -125,7 +128,7 @@ export const App = ({ shell, initialWho, showcase, trial: port }: { shell: Shell
   const levels = useLevels(nav, who, pathname);
   const Frame = pathname === "/" && who.state === "loading" && !showcase ? Unpainted : Layout;
   const title = titleOf({ session, resting, counts });
-  const aside = session ? <Leave way={way ?? TODAY} /> : <Ways at={pathname} who={who} nav={nav} onSignOut={signOut} onOpen={openMenu} />;
+  const aside = session ? <Leave way={way ?? today()} /> : <Ways at={pathname} who={who} nav={nav} onSignOut={signOut} onOpen={openMenu} />;
 
   return (
     <TrialContext.Provider value={trial}>

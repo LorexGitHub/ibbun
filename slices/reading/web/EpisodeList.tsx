@@ -4,10 +4,11 @@ import { buttonClass, ReadingCard, State, TableScreen, useHome } from "@ibbun/ui
 import { SHOWCASE_NO_STORIES, type Stories } from "@ibbun/shared";
 import type { EpisodeLists, Lead, LevelledEpisode, SampleStory, TextLevel } from "../contract.ts";
 import "./reading.css";
+import { message, t } from "./words.ts";
 
-const levelName = (level: TextLevel) => (level === "unlevelled" ? "Unlevelled" : level);
+const levelName = (level: TextLevel) => (level === "unlevelled" ? t("Unlevelled") : level);
 
-export const episodeNote = ({ episode, level }: Pick<LevelledEpisode, "episode" | "level">) => `Episode ${episode}, ${levelName(level)}`;
+export const episodeNote = ({ episode, level }: Pick<LevelledEpisode, "episode" | "level">) => t("Episode {n}, {level}", { n: episode, level: levelName(level) });
 
 export const textPath = ({ id }: Pick<LevelledEpisode, "id">) => `/reading/texts/${id}`;
 
@@ -17,7 +18,7 @@ const LeadStory = ({ story, lead }: { story: LevelledEpisode; lead: Lead }) => (
     <div id="lead-story" className="story-about">
       <strong lang="ja">{story.title}</strong>
       <span> {episodeNote(story)} </span>
-      <b>Unread</b>
+      <b>{t("Unread")}</b>
     </div>
   </Link>
 );
@@ -26,7 +27,7 @@ type Slip = { id: string; title: string; note: string; to: string };
 
 const slipOf = (story: LevelledEpisode): Slip => ({ id: story.id, title: story.title, note: episodeNote(story), to: textPath(story) });
 
-const sampleSlip = ({ id, title, level }: SampleStory): Slip => ({ id, title, note: `Sample story, ${level}`, to: `/reading/passages/${id}` });
+const sampleSlip = ({ id, title, level }: SampleStory): Slip => ({ id, title, note: t("Sample story, {level}", { level }), to: `/reading/passages/${id}` });
 
 const StoryList = ({ id, title, stories }: { id: string; title: string; stories: Slip[] }) => {
   if (stories.length === 0) return null;
@@ -49,17 +50,17 @@ const StoryList = ({ id, title, stories }: { id: string; title: string; stories:
 const NO_STORIES: Record<Stories, string> = { ...SHOWCASE_NO_STORIES, on: "Finish a few Learn batches and your first one arrives." };
 
 const NoStories = ({ stories }: { stories: Stories }) => (
-  <State mark="読" title="No stories yet" fact={NO_STORIES[stories]}>
+  <State mark="読" title={t("No stories yet")} fact={message(NO_STORIES[stories])}>
     <Link className={buttonClass({ variant: "primary" })} to="/learn">
-      Learn a batch
+      {t("Learn a batch")}
     </Link>
   </State>
 );
 
 const Samples = ({ samples, stories }: { samples: SampleStory[]; stories: Stories }) => (
   <>
-    <StoryList id="sample-stories" title="Sample stories" stories={samples.map(sampleSlip)} />
-    <p>{NO_STORIES[stories]}</p>
+    <StoryList id="sample-stories" title={t("Sample stories")} stories={samples.map(sampleSlip)} />
+    <p>{message(NO_STORIES[stories])}</p>
   </>
 );
 
@@ -71,8 +72,8 @@ const Listed = ({ lists: { lead, unread, levels } }: { lists: EpisodeLists }) =>
   return (
     <>
       {first && lead && <LeadStory story={first} lead={lead} />}
-      <StoryList id="unread-stories" title="Also unread" stories={rest.map(slipOf)} />
-      <StoryList id="read-stories" title="Read them again" stories={read.map(slipOf)} />
+      <StoryList id="unread-stories" title={t("Also unread")} stories={rest.map(slipOf)} />
+      <StoryList id="read-stories" title={t("Read them again")} stories={read.map(slipOf)} />
     </>
   );
 };
@@ -88,9 +89,9 @@ export const EpisodeList = ({ lists, counted }: { lists: EpisodeLists; counted: 
     <TableScreen>
       <section aria-labelledby="reading-title" className="reading">
         <header>
-          <h1 id="reading-title">{samples.length > 0 ? "Stories" : "Stories written from your cards"}</h1>
+          <h1 id="reading-title">{samples.length > 0 ? t("Stories") : t("Stories written from your cards")}</h1>
           <Link className="reading-practice" to="/reading/practice">
-            Practice Texts
+            {t("Practice Texts")}
           </Link>
         </header>
         {empty ? <Empty lists={lists} /> : <Listed lists={lists} />}

@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { GrabCard } from "./karuta.tsx";
+import { t } from "./words.ts";
 
 export type MatCard = { id: string; pattern: string };
 type Cards = readonly (MatCard | null)[];
@@ -52,7 +53,7 @@ export const Mat = ({ cards, onTake, raised, missed, faceDown = false }: MatProp
   const entrance = useEntrance(faceDown);
   return (
     <div className="mat">
-      <div className="mat-cards" role="group" aria-label="Cards on the mat" data-entrance={entrance}>
+      <div className="mat-cards" role="group" aria-label={t("Cards on the mat")} data-entrance={entrance}>
         {cards.map((card, place) => (
           <Place key={card ? `card ${card.id}` : `empty ${place}`} card={card} place={place} onTake={onTake} raised={card?.id === raised} missed={card !== null && card.id === missed} faceDown={faceDown} />
         ))}

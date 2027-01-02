@@ -1,5 +1,6 @@
 import { useSyncExternalStore, type MouseEvent } from "react";
 import { JLPT_LEVELS, type JlptLevel } from "@ibbun/shared";
+import { t } from "./words.ts";
 
 const PARAM = "level";
 const CHANGED = "ibbun:level-filter";
@@ -20,7 +21,7 @@ const subscribe = (notify: () => void) => {
   };
 };
 
-const CHOICES: { label: string; level: JlptLevel | undefined }[] = [{ label: "All", level: undefined }, ...JLPT_LEVELS.map((level) => ({ label: level, level }))];
+const CHOICES: (JlptLevel | undefined)[] = [undefined, ...JLPT_LEVELS];
 
 export const useLevelFilter = (): JlptLevel | undefined =>
   useSyncExternalStore(
@@ -47,10 +48,10 @@ export const LevelFilter = () => {
     window.dispatchEvent(new Event(CHANGED));
   };
   return (
-    <nav aria-label="Level filter" className="level-filter">
-      {CHOICES.map(({ label, level }) => (
-        <a key={label} href={addressFor(level)} aria-current={level === active ? "true" : undefined} onClick={choose(level)}>
-          {label}
+    <nav aria-label={t("Level filter")} className="level-filter">
+      {CHOICES.map((level) => (
+        <a key={level ?? "all"} href={addressFor(level)} aria-current={level === active ? "true" : undefined} onClick={choose(level)}>
+          {level ?? t("All")}
         </a>
       ))}
     </nav>

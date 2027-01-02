@@ -20,6 +20,7 @@ const NavEntrySchema = z.strictObject({
   blurb: text(200),
   rank: z.number().int().min(-1000).max(1000).optional(),
   glyph: text(4).optional(),
+  ja: z.strictObject({ label: text(40), blurb: text(200) }).optional(),
   session: z.union([z.boolean(), z.array(routePath).min(1).max(20)]).optional(),
 });
 export type NavEntry = z.infer<typeof NavEntrySchema>;

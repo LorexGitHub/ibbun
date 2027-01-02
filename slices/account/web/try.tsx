@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, useTrial } from "@ibbun/ui";
+import { t } from "./words.ts";
 
 const FAILED = "The trial could not start. Check your connection and try again.";
 
@@ -17,11 +18,11 @@ export const TryWholeApp = () => {
     <>
       {failed && (
         <p role="alert" className="notice notice--error">
-          {FAILED}
+          {t(FAILED)}
         </p>
       )}
       <Button disabled={busy} onClick={() => void enter()}>
-        Try the whole app
+        {t("Try the whole app")}
       </Button>
     </>
   );

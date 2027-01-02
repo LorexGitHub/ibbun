@@ -4,6 +4,7 @@ import type { Batch, QuizAnswer, QuizPrompt } from "../contract.ts";
 import { Progress } from "./Progress.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
 import { answered, isFinished, startQuiz } from "./queue.ts";
+import { rich } from "./words.ts";
 
 type Props = { prompts: QuizPrompt[]; preferences: Batch["preferences"]; failed: string | null; sending: boolean; onPassed: (answers: QuizAnswer[]) => void };
 
@@ -16,7 +17,7 @@ export const Quiz = ({ prompts, preferences, failed, sending, onPassed }: Props)
     <>
       <SessionTitle>
         <h1>
-          <b>{quiz.queue.length}</b> to take
+          {rich("{left} to take", { left: <b>{quiz.queue.length}</b> })}
         </h1>
       </SessionTitle>
       <QuestionCard

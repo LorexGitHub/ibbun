@@ -6,6 +6,7 @@ import { Button, GrabCard, Loading, TableScreen } from "@ibbun/ui";
 import type { PlacementItem, PlacementList } from "../contract.ts";
 import { useLanding, type Lifted } from "./motion.ts";
 import "./placement.css";
+import { message as translated, t } from "./words.ts";
 
 type Level = PlacementList["level"];
 
@@ -26,7 +27,7 @@ export type PlacementViewProps = {
 const TRAY = 8;
 
 const Levels = ({ level, onLevel }: Pick<PlacementViewProps, "level" | "onLevel">) => (
-  <div role="group" aria-label="JLPT Level" className="placement-levels">
+  <div role="group" aria-label={t("JLPT Level")} className="placement-levels">
     {JLPT_LEVELS.map((l) => (
       <button key={l} type="button" aria-pressed={l === level} onClick={() => onLevel(l)}>
         {l}
@@ -47,12 +48,12 @@ const Pick = ({ item, chosen, onPick }: { item: PlacementItem; chosen: boolean; 
 );
 
 const Shelf = ({ level, shown, open, chosen, onPick }: Pick<PlacementViewProps, "level" | "shown" | "chosen"> & { open: PlacementItem[]; onPick: (lifted: Lifted) => void }) => {
-  if (shown.state === "loading") return <Loading>Loading {level}…</Loading>;
-  if (shown.state === "failed") return <p role="alert">{shown.message}</p>;
-  if (shown.items.length === 0) return <p>No {level} cards yet.</p>;
-  if (open.length === 0) return <p>Every {level} card is already in your box.</p>;
+  if (shown.state === "loading") return <Loading>{t("Loading {level}…", { level })}</Loading>;
+  if (shown.state === "failed") return <p role="alert">{translated(shown.message)}</p>;
+  if (shown.items.length === 0) return <p>{t("No {level} cards yet.", { level })}</p>;
+  if (open.length === 0) return <p>{t("Every {level} card is already in your box.", { level })}</p>;
   return (
-    <ul className="placement-shelf" aria-label={`${level} cards`}>
+    <ul className="placement-shelf" aria-label={t("{level} cards", { level })}>
       {open.map((item) => (
         <Pick key={item.id} item={item} chosen={chosen.has(item.id)} onPick={onPick} />
       ))}
@@ -84,9 +85,9 @@ const Dock = ({ open, chosen, message, saving, lifted, onSubmit }: DockProps) =>
           ))}
         </div>
       )}
-      <p role="status">{message || (chosen.size ? `${chosen.size} chosen` : "Nothing chosen yet")}</p>
+      <p role="status">{(message && translated(message)) || (chosen.size ? t("{n} chosen", { n: chosen.size }) : t("Nothing chosen yet"))}</p>
       <Button variant="primary" hotkey="Enter" disabled={chosen.size === 0 || saving} aria-busy={saving} onClick={onSubmit}>
-        {saving ? "Saving…" : "Mark as Known"}
+        {saving ? t("Saving…") : t("Mark as Known")}
       </Button>
     </div>
   );
@@ -105,14 +106,14 @@ export const PlacementView = ({ level, shown, chosen, message, saving, onLevel, 
     <TableScreen panel={<Dock open={open} chosen={chosen} message={message} saving={saving} lifted={lifted} onSubmit={onSubmit} />}>
       <section aria-labelledby="placement-title" className="placement">
         <header>
-          <h1 id="placement-title">Placement</h1>
-          <Link to="/browse">Back to your cards</Link>
+          <h1 id="placement-title">{t("Placement")}</h1>
+          <Link to="/browse">{t("Back to your cards")}</Link>
         </header>
         <div className="placement-tools">
           <Levels level={level} onLevel={onLevel} />
           {open.length > 0 && (
             <button type="button" className="placement-all" aria-pressed={open.every((item) => chosen.has(item.id))} onClick={onAll}>
-              I know all of these
+              {t("I know all of these")}
             </button>
           )}
         </div>

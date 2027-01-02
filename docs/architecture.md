@@ -49,7 +49,7 @@ Allowed dependencies between core modules: `learning-path` → `content-graph`, 
 
 ## Platform packages
 
-Plumbing with no domain logic: `db` (client, migration runner, transactions, and the `ibbun_app` role the app connects as; migrations run as the schema owner), `jobs` (queue), `auth` (`requireLearner()` and `requireRole()` middleware against `learner`'s `SessionResolver`), `mail` (templates, with Mailpit locally), `ui` (the karuta kit: tokens, four looks, type, buttons, cards, the mat, the paper doors, the rail and the frame, `design.md`, per [ADR 0029](adr/0029-karuta-visual-design.md)), and shared Zod primitives.
+Plumbing with no domain logic: `db` (client, migration runner, transactions, and the `ibbun_app` role the app connects as; migrations run as the schema owner), `jobs` (queue), `auth` (`requireLearner()` and `requireRole()` middleware against `learner`'s `SessionResolver`), `mail` (templates, with Mailpit locally), `ui` (the karuta kit: tokens, four looks, type, buttons, cards, the mat, the paper doors, the rail and the frame, `design.md`, per [ADR 0029](adr/0029-karuta-visual-design.md), and the interface language: every text a screen shows goes through `t`, `rich` or `message` from the package's own `words.ts`, which maps the English to its Japanese), and shared Zod primitives.
 
 Each external service has an adapter package with an interface and a fake: `nlp` (Sudachi), `llm` (generation and the reviewer agent; adapters for Anthropic, Ollama and Amazon Bedrock's Mantle endpoint, which Batch Texts use, [ADR 0026](adr/0026-batch-text-generation-on-bedrock-mantle.md)). Only admin slices may use them.
 
