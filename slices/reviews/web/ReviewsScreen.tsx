@@ -105,7 +105,7 @@ const Session = ({ level, ...props }: Loaders & { level: JlptLevel | undefined }
     ),
     "wrap-up": <WrapUp misses={misses} load={loaders.wrapUp} submit={asKind(submit, "wrap-up")} onFinish={next("ghosts")} />,
     ghosts: <Ghosts load={loaders.ghosts} submit={submit} onFinish={next("done")} />,
-    done: <Ending outcomes={outcomes} nextDue={due.nextDue} />,
+    done: <Ending outcomes={outcomes} nextDue={due.nextDue} limitReached={due.limitReached} />,
   };
   return (
     <FaceDownProvider>

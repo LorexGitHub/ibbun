@@ -45,13 +45,29 @@ const Finished = ({ outcomes }: { outcomes: Outcome[] }) => {
   );
 };
 
-const NothingDue = ({ nextDue }: { nextDue: DueResponse["nextDue"] }) => {
+type Due = Pick<DueResponse, "nextDue" | "limitReached">;
+
+const WhyNone = ({ nextDue, limitReached }: Due) =>
+  limitReached ? (
+    <>
+      <h2>Today's Reviews are done</h2>
+      <p>
+        The rest come back tomorrow. You can change how many you get a day in <Link to="/settings">Settings</Link>.
+      </p>
+    </>
+  ) : (
+    <>
+      <h2>Nothing is due</h2>
+      <p>{clearUntil(nextDue, new Date()) ?? "Learn a batch and its Reviews will come due here."}</p>
+    </>
+  );
+
+const NothingDue = (due: Due) => {
   const { beside } = useHome();
   return (
     <Over>
       <span className="grab-back review-back" aria-hidden="true" />
-      <h2>Nothing is due</h2>
-      <p>{clearUntil(nextDue, new Date()) ?? "Learn a batch and its Reviews will come due here."}</p>
+      <WhyNone {...due} />
       {beside ? (
         <div className="review-beside" data-alone>
           {beside}
@@ -67,5 +83,5 @@ const NothingDue = ({ nextDue }: { nextDue: DueResponse["nextDue"] }) => {
   );
 };
 
-export const Ending = ({ outcomes, nextDue }: { outcomes: Outcome[]; nextDue: DueResponse["nextDue"] }) =>
-  outcomes.length ? <Finished outcomes={outcomes} /> : <NothingDue nextDue={nextDue} />;
+export const Ending = ({ outcomes, ...due }: Due & { outcomes: Outcome[] }) =>
+  outcomes.length ? <Finished outcomes={outcomes} /> : <NothingDue {...due} />;

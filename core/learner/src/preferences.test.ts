@@ -10,6 +10,10 @@ describe("DEFAULT_PREFERENCES", () => {
       batchTextEvery: 3,
     });
   });
+
+  it("sets no daily limit until the Learner chooses one", () => {
+    expect(DEFAULT_PREFERENCES).toMatchObject({ newPerDay: null, reviewsPerDay: null });
+  });
 });
 
 describe("changePreferences", () => {
@@ -30,6 +34,12 @@ describe("changePreferences", () => {
     [{ batchSize: 21 }],
     [{ batchSize: 2.5 }],
     [{ dailyBudget: 15 }],
+    [{ newPerDay: 0 }],
+    [{ newPerDay: 101 }],
+    [{ newPerDay: "5" }],
+    [{ reviewsPerDay: 0 }],
+    [{ reviewsPerDay: 1001 }],
+    [{ reviewsPerDay: 2.5 }],
     [{ convertRomaji: "yes" }],
     [{ theme: "dark" }],
     [{ examMode: true }],
@@ -58,6 +68,12 @@ describe("changePreferences", () => {
   it.each([
     [{ batchSize: 1 }],
     [{ batchSize: 20 }],
+    [{ newPerDay: 1 }],
+    [{ newPerDay: 100 }],
+    [{ newPerDay: null }],
+    [{ reviewsPerDay: 1 }],
+    [{ reviewsPerDay: 1000 }],
+    [{ reviewsPerDay: null }],
     [{ explanations: "japanese" }],
     [{ explanations: "both" }],
     [{ furigana: "off" }],

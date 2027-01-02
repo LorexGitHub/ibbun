@@ -25,6 +25,13 @@ const Story = ({ next }: { next: Unread["next"] }) =>
     </Link>
   );
 
+const learnLabel = (count: number) => (count === 0 ? "Today's new cards are done" : `Learn ${count} new ${count === 1 ? "card" : "cards"}`);
+
+const learnNote = ({ streakDays, batchSize }: Today) => {
+  if (streakDays > 1) return `${streakDays} days in a row`;
+  return batchSize === 0 ? "Learn" : "Next batch";
+};
+
 const waitingIn = ({ unread, batchSize }: Today) => ({ "/learn": batchSize, "/reading": unread.next ? unread.more + 1 : 0 });
 
 export const NextUp = () => {
@@ -46,8 +53,8 @@ export const NextUp = () => {
     <nav aria-label="Next up" className="slips">
       <Story next={today.unread.next} />
       <Link className="slip slip-learn" to="/learn">
-        <small>{today.streakDays > 1 ? `${today.streakDays} days in a row` : "Next batch"}</small>
-        <strong>Learn {today.batchSize} new {today.batchSize === 1 ? "card" : "cards"}</strong>
+        <small>{learnNote(today)}</small>
+        <strong>{learnLabel(today.batchSize)}</strong>
       </Link>
     </nav>
   );

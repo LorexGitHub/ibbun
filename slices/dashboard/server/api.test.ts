@@ -14,7 +14,7 @@ const NOW = new Date("2026-03-10T18:00:00Z");
 const setup = () => {
   const sessions = createFakeSessionResolver();
   const progress = createFakeProgress();
-  const deps = { sessions, progress, texts: createFakeTexts(), contentGraph: createFakeContentGraph(graph), batchSize: async () => 5, now: () => NOW };
+  const deps = { sessions, progress, texts: createFakeTexts(), contentGraph: createFakeContentGraph(graph), pace: async () => ({ batchSize: 5, newPerDay: null, reviewsPerDay: null }), now: () => NOW };
   const api = createDashboardApi(deps);
   return { api, sessions, progress };
 };

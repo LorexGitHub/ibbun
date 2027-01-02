@@ -68,6 +68,51 @@ export const progressContract = (make: () => Promise<Progress>) => {
     });
   });
 
+  describe("what is left today", () => {
+    const NOON = new Date("2026-11-01T12:00:00.000Z");
+    const today = NOON.toISOString();
+    const yesterday = "2026-10-31T23:59:59.999Z";
+    const limits = { newPerDay: 3, reviewsPerDay: 5 };
+
+    it("is without end for a limit that was not chosen", async () => {
+      const { progress, l } = await setup(["learn", true, 0], ["srs", true, 0]);
+      expect(await progress.leftToday(l, { newPerDay: null, reviewsPerDay: null }, NOON)).toEqual({ newCards: Infinity, reviews: Infinity });
+      expect(await progress.leftToday(l, { newPerDay: null, reviewsPerDay: 5 }, NOON)).toEqual({ newCards: Infinity, reviews: 4 });
+      expect(await progress.leftToday(l, { newPerDay: 3, reviewsPerDay: null }, NOON)).toEqual({ newCards: 2, reviews: Infinity });
+    });
+
+    it("counts only this Learner's cards and Reviews of the same UTC day", async () => {
+      const progress = await make();
+      const l = learner();
+      for (const at of [yesterday, day(0), today, day(1)]) {
+        await progress.record(rev(l, item(), "learn", true, at));
+        await progress.record(rev(l, item(), "srs", false, at));
+      }
+      await progress.record(rev(learner(), item(), "learn", true, today));
+      expect(await progress.leftToday(l, limits, NOON)).toEqual({ newCards: 1, reviews: 3 });
+    });
+
+    it("counts a card once, on the day it was first learned", async () => {
+      const progress = await make();
+      const l = learner();
+      const [old, fresh] = [item(), item()];
+      await progress.record(rev(l, old, "learn", true, yesterday));
+      for (const i of [old, fresh, fresh]) await progress.record(rev(l, i, "learn", true, today));
+      expect((await progress.leftToday(l, limits, NOON)).newCards).toBe(2);
+    });
+
+    it("does not count a claim, a failed quiz, or practice outside the schedule", async () => {
+      const { progress, l } = await setup(["learn", false, 0], ["cram", true, 0], ["ghost", false, 0], ["wrap-up", true, 0], ["manual", true, 0]);
+      expect(await progress.leftToday(l, limits, NOON)).toEqual({ newCards: 3, reviews: 5 });
+    });
+
+    it("stops at zero when more was done than the limit allows", async () => {
+      const { progress, l } = await setup(["learn", true, 0], ["srs", true, 0], ["srs", true, 0]);
+      await progress.record(rev(l, item(), "learn", true, today));
+      expect(await progress.leftToday(l, { newPerDay: 1, reviewsPerDay: 1 }, NOON)).toEqual({ newCards: 0, reviews: 0 });
+    });
+  });
+
   describe("Mastery", () => {
     it("is New with nothing due before Learn is passed", async () => {
       const { now, i } = await setup(["learn", false, 0], ["cram", true, 0]);

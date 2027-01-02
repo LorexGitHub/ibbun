@@ -125,12 +125,21 @@ const useStart = (api: LearnApi, level: JlptLevel | undefined) => {
   return { started, start };
 };
 
+const useNothingWaiting = (loaded: Loaded | null) => {
+  const { waiting } = useHome();
+  const doneForToday = loaded?.state.doneForToday;
+  useEffect(() => {
+    if (doneForToday) waiting({ "/learn": 0 });
+  }, [doneForToday, waiting]);
+};
+
 export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: LearnApi; nowId?: string | null }) => {
   const [now, setNow] = useState(nowId);
   const { level, chosen, dealing, loaded, failed, pick, again, retry } = useDeal(api);
   const [ended, setEnded] = useState<{ tally: Tally; story: StoryStart } | null>(null);
   const { started, start } = useStart(api, level);
   const { begin } = useHome();
+  useNothingWaiting(loaded);
   const studying = now !== null || ended !== null || started;
   useLayoutEffect(() => begin(studying ? SESSION : PLACE), [begin, studying]);
 

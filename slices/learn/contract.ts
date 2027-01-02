@@ -24,6 +24,7 @@ export const State = z.strictObject({
   batchSize: z.number().int().min(1).max(BATCH_MAX),
   nextText: NextText,
   stories: Stories,
+  doneForToday: z.boolean(),
 });
 export type State = z.infer<typeof State>;
 

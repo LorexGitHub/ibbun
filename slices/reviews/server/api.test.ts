@@ -117,6 +117,33 @@ describe("the reviews API", () => {
       expect((await t.due()).reviews).toEqual([]);
     });
 
+    it("hands out no more than the Reviews the Learner chose for a day, and keeps the rest due", async () => {
+      const [a, b, c] = Object.values(t.fixture.ids.grammar);
+      for (const id of [a!, b!, c!]) await t.learn(id);
+      await t.learners.changePreferences(t.learner, { reviewsPerDay: 2 });
+      const first = await t.due();
+      expect(first).toMatchObject({ reviews: [{}, {}], limitReached: false });
+      for (const prompt of first.reviews) expect((await t.post("/answer", submit(prompt))).status).toBe(200);
+      expect(await t.due()).toMatchObject({ reviews: [], limitReached: true });
+      await t.learners.changePreferences(t.learner, { reviewsPerDay: null });
+      expect(await t.due()).toMatchObject({ reviews: [{}], limitReached: false });
+    });
+
+    it("does not say the limit is reached when nothing waits", async () => {
+      await t.learn(grammarOf(t.fixture.ids));
+      await t.learners.changePreferences(t.learner, { reviewsPerDay: 1 });
+      await t.post("/answer", submit((await t.due()).reviews[0]!));
+      expect(await t.due()).toMatchObject({ reviews: [], limitReached: false });
+    });
+
+    it("does not spend the limit on a Word that cannot be asked", async () => {
+      await t.learn(t.fixture.ids.words["水"]!);
+      const grammar = grammarOf(t.fixture.ids);
+      await t.learn(grammar);
+      await t.learners.changePreferences(t.learner, { reviewsPerDay: 1 });
+      expect((await t.due()).reviews.map((r) => r.studyItemId)).toEqual([grammar]);
+    });
+
     it("rotates to a different approved Example each Review", async () => {
       const grammar = grammarOf(t.fixture.ids);
       await t.learn(grammar);

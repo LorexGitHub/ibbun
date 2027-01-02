@@ -5,7 +5,19 @@ import { SourceChooser } from "./SourceChooser.tsx";
 
 type Props = { state: State; batch: Batch; chosen?: Level; dealing: boolean; onLevel: (level: Level) => void; onStart: () => void };
 
-const headingOf = (count: number) => (count === 0 ? "No new cards here" : `${count} new ${count === 1 ? "card" : "cards"}`);
+const headingOf = (count: number, doneForToday: boolean) => {
+  if (count > 0) return `${count} new ${count === 1 ? "card" : "cards"}`;
+  return doneForToday ? "Today's new cards are done" : "No new cards here";
+};
+
+const WhyNone = ({ doneForToday }: { doneForToday: boolean }) =>
+  doneForToday ? (
+    <p>
+      More come tomorrow. You can change how many you get a day in <a href="/settings">Settings</a>.
+    </p>
+  ) : (
+    <p>Nothing new is left at this level. Choose another level, or keep what you learned fresh.</p>
+  );
 
 const Fan = ({ count }: { count: number }) => (
   <div className="learn-fan" aria-hidden="true" style={{ "--cards": count } as CSSProperties}>
@@ -20,8 +32,8 @@ const Fan = ({ count }: { count: number }) => (
 export const StartPage = ({ state, batch: { items }, chosen, dealing, onLevel, onStart }: Props) => (
   <TableScreen>
     <section className="learn-start" aria-busy={dealing}>
-      <h1>{headingOf(items.length)}</h1>
-      {items.length === 0 && <p>Nothing new is left at this level. Choose another level, or keep what you learned fresh.</p>}
+      <h1>{headingOf(items.length, state.doneForToday)}</h1>
+      {items.length === 0 && <WhyNone doneForToday={state.doneForToday} />}
       <SourceChooser chosen={chosen ?? state.activeLevels[0] ?? "N5"} onChange={onLevel} />
       {items.length > 0 ? (
         <>

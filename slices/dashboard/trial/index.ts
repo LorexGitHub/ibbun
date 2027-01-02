@@ -10,6 +10,6 @@ export const createTrialPart = async ({ memory, sessions }: TrialContext): Promi
     progress: progressIn(memory),
     texts: textsIn(memory),
     contentGraph: contentGraphIn(memory),
-    batchSize: async (learnerId) => (await learnersIn(memory).preferences(learnerId)).batchSize,
+    pace: (learnerId) => learnersIn(memory).preferences(learnerId),
   }),
 });

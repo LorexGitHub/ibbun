@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Preferences, PreferencesChange } from "@ibbun/learner/client";
 import { useClient } from "./client.ts";
 import { Field, Notice, useOutcome } from "./form.tsx";
@@ -57,6 +57,25 @@ const Count = ({ label, value, min, max, save }: { label: string; value: number;
   <Field label={label} type="number" min={min} max={max} value={value} onChange={(e) => e.target.value && save(Number(e.target.value))} />
 );
 
+const DailyLimit = ({ label, value, max, save }: { label: string; value: number | null; max: number; save: (limit: number | null) => void }) => {
+  const [typed, setTyped] = useState(value === null ? "" : String(value));
+  return (
+    <Field
+      label={label}
+      type="number"
+      min={1}
+      max={max}
+      placeholder="No limit"
+      value={typed}
+      onChange={({ target }) => {
+        setTyped(target.value);
+        // why: a number field reads "" while its text is not a number, and "" means no limit
+        if (!target.validity.badInput) save(target.value === "" ? null : Number(target.value));
+      }}
+    />
+  );
+};
+
 export const PreferencesSection = () => {
   const client = useClient();
   const { outcome, run } = useOutcome();
@@ -64,13 +83,15 @@ export const PreferencesSection = () => {
   useEffect(() => {
     void client.preferences().then((r) => r.ok && setPrefs(r.data));
   }, [client]);
+  const saves = useRef<Promise<void>>(Promise.resolve());
   if (!prefs) return null;
 
-  const save = async (change: PreferencesChange) => {
+  const send = async (change: PreferencesChange) => {
     const result = await client.changePreferences(change);
     if (result.ok) setPrefs(result.data);
     await run(Promise.resolve(result), "Saved.");
   };
+  const save = (change: PreferencesChange) => (saves.current = saves.current.then(() => send(change)));
 
   return (
     <fieldset className="account-form" aria-label="Preferences">
@@ -80,6 +101,8 @@ export const PreferencesSection = () => {
       <Explanation prefs={prefs} language="japanese" label="Show the Japanese explanation" save={(c) => void save(c)} />
       <Check label="Turn romaji into kana as I type" checked={prefs.convertRomaji} onChange={(convertRomaji) => void save({ convertRomaji })} />
       <Count label="Cards in a Learn batch" value={prefs.batchSize} min={1} max={20} save={(batchSize) => void save({ batchSize })} />
+      <DailyLimit label="New cards a day" value={prefs.newPerDay} max={100} save={(newPerDay) => void save({ newPerDay })} />
+      <DailyLimit label="Reviews a day" value={prefs.reviewsPerDay} max={1000} save={(reviewsPerDay) => void save({ reviewsPerDay })} />
       <Notice outcome={outcome} />
     </fieldset>
   );
