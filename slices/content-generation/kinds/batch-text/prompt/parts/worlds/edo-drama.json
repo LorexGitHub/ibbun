@@ -1,0 +1,105 @@
+{
+  "id": "edo-drama",
+  "level": "N2",
+  "description": "the everyday life of townspeople and samurai in a peaceful Edo, where kindness and honour matter more than swords",
+  "nameStyles": [
+    "japanese"
+  ],
+  "themeWords": [
+    {
+      "text": "侍",
+      "reading": "さむらい",
+      "meaning": "samurai"
+    },
+    {
+      "text": "長屋",
+      "reading": "ながや",
+      "meaning": "tenement house"
+    },
+    {
+      "text": "職人",
+      "reading": "しょくにん",
+      "meaning": "craftsman"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "row-house-alley",
+      "description": "the alley between rows of small houses",
+      "tags": [
+        "introductions",
+        "daily-actions",
+        "questions",
+        "belongings",
+        "rules",
+        "refusals"
+      ]
+    },
+    {
+      "id": "soba-stall",
+      "description": "a noodle stall on a street at night",
+      "tags": [
+        "introductions",
+        "questions",
+        "daily-actions",
+        "comparisons",
+        "wishes",
+        "refusals"
+      ]
+    },
+    {
+      "id": "craftsmans-workshop",
+      "description": "the workshop of a craftsman",
+      "tags": [
+        "belongings",
+        "rules",
+        "questions",
+        "daily-actions",
+        "permission",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "temple-school",
+      "description": "a school for children in a temple",
+      "tags": [
+        "introductions",
+        "rules",
+        "questions",
+        "daily-actions",
+        "permission",
+        "wishes"
+      ]
+    },
+    {
+      "id": "river-ferry",
+      "description": "a ferry across a river",
+      "tags": [
+        "places",
+        "plans",
+        "questions",
+        "rules",
+        "refusals",
+        "reasons"
+      ]
+    },
+    {
+      "id": "kimono-merchant",
+      "description": "the shop of a kimono merchant",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "wishes",
+        "refusals",
+        "reasons"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "id": "ai-and-humans",
+  "level": "N2",
+  "description": "a near future where artificial minds work and live beside people, and both try to understand each other",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "人工知能",
+      "reading": "じんこうちのう",
+      "meaning": "artificial intelligence"
+    },
+    {
+      "text": "感情",
+      "reading": "かんじょう",
+      "meaning": "emotion"
+    },
+    {
+      "text": "記憶",
+      "reading": "きおく",
+      "meaning": "memory"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue",
+    "email",
+    "report"
+  ],
+  "places": [
+    {
+      "id": "translation-office",
+      "description": "an office where a person and an AI translate together",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "comparisons",
+        "reasons",
+        "rules",
+        "refusals"
+      ]
+    },
+    {
+      "id": "smart-home-hall",
+      "description": "the entrance hall of a house that talks",
+      "tags": [
+        "introductions",
+        "questions",
+        "rules",
+        "permission",
+        "daily-actions",
+        "refusals"
+      ]
+    },
+    {
+      "id": "research-lab",
+      "description": "a research lab at night",
+      "tags": [
+        "questions",
+        "rules",
+        "plans",
+        "permission",
+        "reasons",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "care-home-lounge",
+      "description": "the lounge of a home for old people",
+      "tags": [
+        "introductions",
+        "daily-actions",
+        "questions",
+        "wishes",
+        "belongings",
+        "reasons"
+      ]
+    },
+    {
+      "id": "ai-art-studio",
+      "description": "a studio where an AI learns to paint",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "comparisons",
+        "wishes",
+        "belongings",
+        "permission"
+      ]
+    },
+    {
+      "id": "repair-counter",
+      "description": "a counter where people bring old machines",
+      "tags": [
+        "belongings",
+        "questions",
+        "rules",
+        "reasons",
+        "refusals",
+        "plans"
+      ]
+    }
+  ]
+}
