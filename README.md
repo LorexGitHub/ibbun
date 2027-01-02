@@ -35,7 +35,7 @@ One example for each level, in the app's reader. The highlighted parts are the g
 
 > It is a rainy day. Hana goes to a small bakery. There is only one melon bread left.
 >
-> "That one, please," say Hana and the man beside her at the same time.
+> "That one, please," says Hana, and the man beside her says it at the same time.
 >
 > "Go ahead." "No, you go ahead." Neither knows what to do.
 >
