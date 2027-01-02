@@ -6,22 +6,22 @@
 .learn-progress { height: 3px; background: color-mix(in oklab, var(--karuta-ink), transparent 80%); }
 .learn-progress i { display: block; height: 100%; background: var(--color-accent); transform-origin: left; transition: scale 600ms var(--ease-out); }
 
-.learn-start { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 12px; width: 100%; }
+.learn-start { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; width: 100%; text-align: center; }
+.table-body:has(> .learn-start) { align-content: safe center; }
+.learn-start[aria-busy="true"] > .learn-fan { opacity: 0.5; }
 .learn-start :is(h1, p) { max-width: 62ch; margin: 0; }
 .learn-start h1 { font: 700 30px / 1.2 var(--font-display); }
 .learn-start > .btn { min-height: 48px; padding-inline: 26px; }
-.source { display: flex; flex-wrap: wrap; min-width: 0; margin: 0; padding: 0; border: 0; }
+.source { display: flex; flex-wrap: wrap; justify-content: center; min-width: 0; margin: 0; padding: 0; border: 0; }
 .source-choice { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 8px; border-bottom: 3px solid transparent; font-weight: 500; cursor: pointer; }
 .source-choice:has(:checked) { border-color: var(--color-accent); font-weight: 700; }
 .source-choice:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.learn-fan { --card: 128px; display: flex; width: 100%; padding: 14px 8px 18px; }
+.learn-fan { --card: 128px; display: flex; justify-content: center; width: 100%; padding: 14px 8px 18px; }
 .learn-fan > span { flex: 0 1 calc(var(--card) - 22px); min-width: 0; animation: learn-rise 480ms var(--ease-out) calc(80ms + var(--place) * 26ms) backwards; }
 .learn-fan > :last-child { flex: none; width: var(--card); }
 .learn-fan .grab-back { box-sizing: border-box; width: var(--card); aspect-ratio: 58 / 81; box-shadow: inset 0 0 0 2px var(--karuta-gold), 0 3px 7px var(--karuta-shade); rotate: calc(var(--from-middle) * min(5deg, 16deg / var(--cards))); }
 @keyframes learn-rise { from { opacity: 0; translate: 0 60px; } }
 
-.learn-tally { justify-items: center; text-align: center; }
-.table-body:has(> .learn-tally) { align-content: safe center; }
 .card-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 0; padding: 6px 0; list-style: none; }
 .card-list li { flex: none; width: 84px; }
 .card-list .grab-card, .lesson .grab-card { box-shadow: 0 1px 0 var(--karuta-side), 0 3px 7px var(--karuta-shade); }

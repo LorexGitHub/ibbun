@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { DbOrTx } from "@ibbun/db";
 import type { JlptLevel, StudyItemId } from "@ibbun/shared";
@@ -81,12 +81,15 @@ const candidateIds = async (db: DbOrTx, level: JlptLevel, type: t.StudyItemType)
       .where(and(eq(t.studyItem.type, type), eq(t.levelCandidate.level, level), visible(t.studyItem), visible(t.levelCandidate)))
   ).map((r) => r.id);
 
+// why: the path reads every Example's Sentence but never its tokens, which are most of the bytes
+const WITHOUT_TOKENS = { ...getTableColumns(t.sentence), tokens: sql<t.Token[]>`'[]'::jsonb` };
+
 const loadPath = async (db: DbOrTx): Promise<Graph> => {
   const [studyItem, levelCandidate, example, sentence, sentenceDemonstratesGrammar, override, japaneseExplanation] = await Promise.all([
     db.select().from(t.studyItem).where(visible(t.studyItem)),
     db.select().from(t.levelCandidate).where(and(visible(t.levelCandidate), sql`${t.levelCandidate.studyItemId} IN (SELECT id FROM content_graph.study_item)`)),
     db.select().from(t.example).where(visible(t.example)),
-    db.select().from(t.sentence).where(and(visible(t.sentence), sql`${t.sentence.id} IN (SELECT sentence_id FROM content_graph.example)`)),
+    db.select(WITHOUT_TOKENS).from(t.sentence).where(and(visible(t.sentence), sql`${t.sentence.id} IN (SELECT sentence_id FROM content_graph.example)`)),
     db.select().from(t.sentenceDemonstratesGrammar).where(and(visible(t.sentenceDemonstratesGrammar), sql`${t.sentenceDemonstratesGrammar.sentenceId} IN (SELECT sentence_id FROM content_graph.example)`)),
     db.select().from(t.override),
     db.select().from(t.japaneseExplanation).where(and(visible(t.japaneseExplanation), isNotNull(t.japaneseExplanation.grammarPointId))),
