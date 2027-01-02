@@ -1,0 +1,105 @@
+{
+  "id": "court-rivals",
+  "level": "N1",
+  "description": "the court of an invented kingdom where nobles compete for the favour of the crown with words, gifts and secrets",
+  "nameStyles": [
+    "fantasy"
+  ],
+  "themeWords": [
+    {
+      "text": "宮廷",
+      "reading": "きゅうてい",
+      "meaning": "imperial court"
+    },
+    {
+      "text": "側近",
+      "reading": "そっきん",
+      "meaning": "close associate"
+    },
+    {
+      "text": "王位",
+      "reading": "おうい",
+      "meaning": "throne"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "audience-hall",
+      "description": "the hall where the queen receives visitors",
+      "tags": [
+        "introductions",
+        "rules",
+        "questions",
+        "permission",
+        "wishes",
+        "refusals"
+      ]
+    },
+    {
+      "id": "winter-garden",
+      "description": "a glass garden in winter",
+      "tags": [
+        "places",
+        "questions",
+        "reasons",
+        "wishes",
+        "comparisons",
+        "plans"
+      ]
+    },
+    {
+      "id": "map-room",
+      "description": "a room with maps of the kingdom",
+      "tags": [
+        "places",
+        "plans",
+        "questions",
+        "rules",
+        "comparisons",
+        "reasons"
+      ]
+    },
+    {
+      "id": "masked-ball",
+      "description": "a ball where everyone wears a mask",
+      "tags": [
+        "introductions",
+        "questions",
+        "comparisons",
+        "refusals",
+        "permission",
+        "wishes"
+      ]
+    },
+    {
+      "id": "royal-archive",
+      "description": "the archive of the royal family",
+      "tags": [
+        "places",
+        "rules",
+        "questions",
+        "permission",
+        "belongings",
+        "reasons"
+      ]
+    },
+    {
+      "id": "carriage-ride",
+      "description": "a carriage on the way to the palace",
+      "tags": [
+        "daily-actions",
+        "plans",
+        "questions",
+        "reasons",
+        "refusals",
+        "belongings"
+      ]
+    }
+  ]
+}
