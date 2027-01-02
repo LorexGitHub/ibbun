@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Link } from "react-router";
 import { buttonClass, ReadingCard, State, TableScreen, useHome } from "@ibbun/ui";
 import { SHOWCASE_NO_STORIES, type Stories } from "@ibbun/shared";
-import type { EpisodeLists, Lead, LevelledEpisode, TextLevel } from "../contract.ts";
+import type { EpisodeLists, Lead, LevelledEpisode, SampleStory, TextLevel } from "../contract.ts";
 import "./reading.css";
 
 const levelName = (level: TextLevel) => (level === "unlevelled" ? "Unlevelled" : level);
@@ -22,7 +22,13 @@ const LeadStory = ({ story, lead }: { story: LevelledEpisode; lead: Lead }) => (
   </Link>
 );
 
-const StoryList = ({ id, title, stories }: { id: string; title: string; stories: LevelledEpisode[] }) => {
+type Slip = { id: string; title: string; note: string; to: string };
+
+const slipOf = (story: LevelledEpisode): Slip => ({ id: story.id, title: story.title, note: episodeNote(story), to: textPath(story) });
+
+const sampleSlip = ({ id, title, level }: SampleStory): Slip => ({ id, title, note: `Sample story, ${level}`, to: `/reading/passages/${id}` });
+
+const StoryList = ({ id, title, stories }: { id: string; title: string; stories: Slip[] }) => {
   if (stories.length === 0) return null;
   return (
     <section aria-labelledby={id}>
@@ -30,8 +36,8 @@ const StoryList = ({ id, title, stories }: { id: string; title: string; stories:
       <ul className="story-list">
         {stories.map((story) => (
           <li key={story.id}>
-            <Link to={textPath(story)}>
-              <ReadingCard translation={episodeNote(story)}>{story.title}</ReadingCard>
+            <Link to={story.to} aria-label={`${story.title} ${story.note}`}>
+              <ReadingCard translation={story.note}>{story.title}</ReadingCard>
             </Link>
           </li>
         ))}
@@ -50,21 +56,30 @@ const NoStories = ({ stories }: { stories: Stories }) => (
   </State>
 );
 
+const Samples = ({ samples, stories }: { samples: SampleStory[]; stories: Stories }) => (
+  <>
+    <StoryList id="sample-stories" title="Sample stories" stories={samples.map(sampleSlip)} />
+    <p>{NO_STORIES[stories]}</p>
+  </>
+);
+
+const Empty = ({ lists: { samples, stories } }: { lists: EpisodeLists }) => (samples.length > 0 ? <Samples samples={samples} stories={stories} /> : <NoStories stories={stories} />);
+
 const Listed = ({ lists: { lead, unread, levels } }: { lists: EpisodeLists }) => {
   const [first, ...rest] = unread;
   const read = levels.flatMap(({ level, episodes }) => episodes.map((episode) => ({ ...episode, level })));
   return (
     <>
       {first && lead && <LeadStory story={first} lead={lead} />}
-      <StoryList id="unread-stories" title="Also unread" stories={rest} />
-      <StoryList id="read-stories" title="Read them again" stories={read} />
+      <StoryList id="unread-stories" title="Also unread" stories={rest.map(slipOf)} />
+      <StoryList id="read-stories" title="Read them again" stories={read.map(slipOf)} />
     </>
   );
 };
 
 export const EpisodeList = ({ lists, counted }: { lists: EpisodeLists; counted: boolean }) => {
   const { waiting } = useHome();
-  const { unread, levels } = lists;
+  const { unread, levels, samples } = lists;
   const empty = unread.length + levels.length === 0;
   useEffect(() => {
     if (counted) waiting({ "/reading": unread.length });
@@ -73,12 +88,12 @@ export const EpisodeList = ({ lists, counted }: { lists: EpisodeLists; counted: 
     <TableScreen>
       <section aria-labelledby="reading-title" className="reading">
         <header>
-          <h1 id="reading-title">Stories written from your cards</h1>
+          <h1 id="reading-title">{samples.length > 0 ? "Stories" : "Stories written from your cards"}</h1>
           <Link className="reading-practice" to="/reading/practice">
             Practice Texts
           </Link>
         </header>
-        {empty ? <NoStories stories={lists.stories} /> : <Listed lists={lists} />}
+        {empty ? <Empty lists={lists} /> : <Listed lists={lists} />}
       </section>
     </TableScreen>
   );

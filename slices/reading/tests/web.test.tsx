@@ -543,6 +543,7 @@ describe("EpisodeList", () => {
   const B3 = "00000000-0000-7000-8000-0000000000b3";
   const lists: EpisodeLists = {
     stories: "on",
+    samples: [],
     lead: { opening: "公園で友だちを待ちました。" },
     unread: [
       { id: U1, episode: 3, title: "公園", at: "2026-02-04T10:00:00Z", level: "N5" },
@@ -559,7 +560,7 @@ describe("EpisodeList", () => {
       { level: "unlevelled", episodes: [{ id: B2, episode: 1, title: "旅", at: "2026-02-02T10:00:00Z" }] },
     ],
   };
-  const none: EpisodeLists = { lead: null, unread: [], levels: [], stories: "on" };
+  const none: EpisodeLists = { lead: null, unread: [], levels: [], stories: "on", samples: [] };
   const waiting = vi.fn();
   beforeEach(() => waiting.mockClear());
   const show = (value: EpisodeLists, counted = true) =>
@@ -645,6 +646,30 @@ describe("EpisodeList", () => {
     show({ ...none, stories });
     expect(screen.getByText(notice)).toBeTruthy();
     expect(screen.queryByText(/arrives/)).toBeNull();
+  });
+
+  it("shows a guest the sample stories as samples, and still says what their own need", () => {
+    show({ ...none, stories: "account", samples: [{ id: U1, title: "ねこの手紙", level: "N5" }, { id: U2, title: "雨の日のかさ", level: "N5" }] });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Stories");
+    const samples = screen.getByRole("region", { name: "Sample stories" });
+    expect(within(samples).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["ねこの手紙Sample story, N5", `/reading/passages/${U1}`],
+      ["雨の日のかさSample story, N5", `/reading/passages/${U2}`],
+    ]);
+    expect(within(samples).getByRole("link", { name: "ねこの手紙 Sample story, N5" })).toBeTruthy();
+    expect(screen.getByText("Stories written from your cards need an account.")).toBeTruthy();
+    expect(screen.queryByText(/No stories yet|written from your cards$/)).toBeNull();
+    expect(waiting.mock.calls).toEqual([[{ "/reading": 0 }]]);
+  });
+
+  it("shows the sample list for a single sample, and names the page after the Learner's cards without one", () => {
+    show({ ...none, stories: "account", samples: [{ id: U1, title: "ねこの手紙", level: "N5" }] });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Stories");
+    expect(within(screen.getByRole("region", { name: "Sample stories" })).getAllByRole("link")).toHaveLength(1);
+    cleanup();
+    show({ ...none, stories: "account" });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Stories written from your cards");
+    expect(screen.queryByRole("region", { name: "Sample stories" })).toBeNull();
   });
 
   it("offers no way to Learn once there are stories", () => {
