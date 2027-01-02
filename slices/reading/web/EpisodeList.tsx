@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { buttonClass, ReadingCard, State, TableScreen, useHome } from "@ibbun/ui";
 import { JLPT_LEVELS, SHOWCASE_NO_STORIES, type JlptLevel, type Stories } from "@ibbun/shared";
-import type { EpisodeLists, LevelledEpisode, Story, TextLevel } from "../contract.ts";
+import type { EpisodeLists, LevelledEpisode, SampleStory, Story, TextLevel } from "../contract.ts";
 import "./reading.css";
 
 const levelName = (level: TextLevel) => (level === "unlevelled" ? "Unlevelled" : level);
@@ -61,6 +61,24 @@ const NoStories = ({ stories }: { stories: Stories }) => (
   </State>
 );
 
+const Samples = ({ samples, stories }: { samples: SampleStory[]; stories: Stories }) => (
+  <>
+    <section aria-labelledby="sample-stories">
+      <h2 id="sample-stories">Sample stories</h2>
+      <ul className="story-list">
+        {samples.map(({ id, title, level }) => (
+          <li key={id}>
+            <Link to={`/reading/passages/${id}`} aria-label={`${title} Sample story, ${level}`}>
+              <ReadingCard translation={`Sample story, ${level}`}>{title}</ReadingCard>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <p>{NO_STORIES[stories]}</p>
+  </>
+);
+
 type Shelf = "unread" | "read";
 type LevelChoice = TextLevel | "all";
 
@@ -91,20 +109,22 @@ const Listed = ({ texts, level }: { texts: Story[]; level?: JlptLevel }) => {
   );
 };
 
-export const EpisodeList = ({ lists: { texts, stories }, level }: { lists: EpisodeLists; level?: JlptLevel }) => {
+export const EpisodeList = ({ lists: { texts, stories, samples: all }, level }: { lists: EpisodeLists; level?: JlptLevel }) => {
   const { waiting } = useHome();
+  const samples = all.filter((sample) => level === undefined || sample.level === level);
   const unread = texts.filter(({ read }) => !read).length;
   useEffect(() => waiting({ "/reading": unread }), [unread, waiting]);
   return (
     <TableScreen>
       <section aria-labelledby="reading-title" className="reading">
         <header>
-          <h1 id="reading-title">Stories written from your cards</h1>
+          <h1 id="reading-title">{samples.length > 0 ? "Stories" : "Stories written from your cards"}</h1>
           <Link className="reading-practice" to="/reading/practice">
             Practice Texts
           </Link>
         </header>
-        {texts.length === 0 ? <NoStories stories={stories} /> : <Listed texts={texts} level={level} />}
+        {texts.length > 0 && <Listed texts={texts} level={level} />}
+        {texts.length === 0 && (samples.length > 0 ? <Samples samples={samples} stories={stories} /> : <NoStories stories={stories} />)}
       </section>
     </TableScreen>
   );

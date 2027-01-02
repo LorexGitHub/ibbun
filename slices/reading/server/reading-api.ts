@@ -3,11 +3,11 @@ import type { createAuthGuards } from "@ibbun/auth";
 import { headword, type ContentGraph, type DictionaryWord, type GrammarPoint, type ReadingPassage } from "@ibbun/content-graph";
 import type { Learners } from "@ibbun/learner";
 import type { ClearedLevels, ComprehensionMarks, Lookups, Progress, Texts } from "@ibbun/progress";
-import { storiesFor, type JlptLevel, type LearnerId, type StudyItemId } from "@ibbun/shared";
+import { samplesFor, storiesFor, type JlptLevel, type LearnerId, type StudyItemId } from "@ibbun/shared";
 import { z } from "zod";
 import { LookupRequest, MarkRequest, type EpisodeLists, type GrammarLookup, type LookupView, type MetIn, type ReadResult, type TextView, type WordLookup } from "../contract.ts";
 import { facesOf, pointsIn } from "./cards.ts";
-import { metIn, readyTexts, storiesOf } from "./episodes.ts";
+import { metIn, readyTexts, sampleLevel, samplesOf, storiesOf } from "./episodes.ts";
 import { holdLearnerId, type ReadingEnv } from "./learner-guard.ts";
 import { CardParams, IdParams, NoParams, NoQuery, readBody, readInput, reject } from "./input.ts";
 import { hasOccurrence, textView, type Reader } from "./text.ts";
@@ -86,7 +86,12 @@ export const createReadingApi = (deps: ReadingDeps) => {
       if (!input.ok) return reject(c, input);
       const learnerId = c.get("learnerId");
       const [mine, unread, learner] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId), learners.get(learnerId)]);
-      const body: EpisodeLists = { texts: await storiesOf(mine, new Set(unread.map((t) => t.id)), passageOf), stories: storiesFor(process.env.SHOWCASE, process.env.SHOWCASE_STORIES, learner?.guest !== false) };
+      const guest = learner?.guest !== false;
+      const [listed, samples] = await Promise.all([
+        storiesOf(mine, new Set(unread.map((t) => t.id)), passageOf),
+        samplesFor(process.env.SHOWCASE, guest) ? samplesOf(passageOf) : [],
+      ]);
+      const body: EpisodeLists = { texts: listed, stories: storiesFor(process.env.SHOWCASE, process.env.SHOWCASE_STORIES, guest), samples };
       return c.json(body);
     })
 
@@ -146,7 +151,7 @@ export const createReadingApi = (deps: ReadingDeps) => {
       if (!input.ok) return reject(c, input);
       const passage = await passageOf(input.data.params.id);
       if (!passage) return c.json(notFound, 404);
-      const body: TextView = textView(passage, await readerFor(deps, c.get("learnerId"), passage, null, []), null);
+      const body: TextView = textView(passage, await readerFor(deps, c.get("learnerId"), passage, sampleLevel(passage.id), []), null);
       return c.json(body);
     })
 

@@ -43,6 +43,7 @@ const OPENING = "雨が降りそうだったので、たろうは駅前の小さ
 const story = (episode: number, title: string, level: string, read = true) => ({ id: ID(200 + episode), episode, title, at: "2026-12-20T10:00:00Z", level, opening: OPENING, read });
 const lists = {
   stories: "on",
+  samples: [],
   texts: [
     story(1, "はじめての図書館で会った人", "N5"),
     story(2, "駅のホームで", "N5"),

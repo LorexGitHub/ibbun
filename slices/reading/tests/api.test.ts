@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthGuards, createFakeSessionResolver } from "@ibbun/auth";
+import { SAMPLE_STORIES } from "@ibbun/content-graph";
 import { createFakeContentGraph, emptyGraph, type Graph, type Token } from "@ibbun/content-graph/testing";
 import { createFakeJobs } from "@ibbun/jobs";
 import { createFakeLearners } from "@ibbun/learner/testing";
@@ -73,6 +74,7 @@ const setup = async (graph: Graph = buildGraph()) => {
   const texts = createFakeTexts();
   const lookups = createFakeLookups();
   const comprehensionMarks = createFakeComprehensionMarks();
+  const jobs = createFakeJobs();
   const learner = await learners.add({ email: "a@example.com" });
   const headers = sessions.signIn({ learnerId: learner.id, role: "learner" });
   const app = createReadingApi({
@@ -81,14 +83,14 @@ const setup = async (graph: Graph = buildGraph()) => {
     clearedLevels: createFakeClearedLevels(),
     guards: createAuthGuards(sessions),
     now: () => new Date("2026-03-01T10:00:00Z"),
-    practice: { jobs: createFakeJobs(), newId: () => ID(999), sleep: async () => {}, config: { dailyLimit: 5, waitMs: 0, pollMs: 1 } },
+    practice: { jobs, newId: () => ID(999), sleep: async () => {}, config: { dailyLimit: 5, waitMs: 0, pollMs: 1 } },
   });
   const get = (path: string, h: Headers = headers) => app.request(path, { headers: h });
   const post = (path: string, body: unknown, h: Headers = headers) =>
     app.request(path, { method: "POST", headers: new Headers([...h, ["content-type", "application/json"]]), body: JSON.stringify(body) });
   const batchText = (episode: number, level: "N5" | "N4" | "unlevelled", passageId: string, at = "2026-02-01T10:00:00Z") =>
     texts.record({ kind: "batch", learnerId: learner.id, passageId, at, level, episode, studyItemIds: [BATCH_POINT], episodeSummary: "", cast: ["たろう"] });
-  return { app, sessions, learner, learners, progress, texts, lookups, comprehensionMarks, headers, get, post, batchText };
+  return { app, jobs, sessions, learner, learners, progress, texts, lookups, comprehensionMarks, headers, get, post, batchText };
 };
 
 const furiganaOf = (view: { sentences: { runs: { text: string; reading: string | null }[] }[] }) =>
@@ -225,7 +227,7 @@ describe("reading API", () => {
 
     it("leaves out a Batch Text whose passage is not approved yet", async () => {
       await t.batchText(1, "N5", DRAFT_PASSAGE);
-      expect(await (await t.get("/episodes")).json()).toEqual({ texts: [], stories: "on" });
+      expect(await (await t.get("/episodes")).json()).toEqual({ texts: [], stories: "on", samples: [] });
     });
 
     it("says on the showcase whether this Learner gets stories", async () => {
@@ -237,6 +239,55 @@ describe("reading API", () => {
       vi.stubEnv("SHOWCASE_STORIES", "1");
       expect(await seen()).toEqual(["on", "account"]);
       vi.unstubAllEnvs();
+    });
+
+    describe("sample stories", () => {
+      const [CAT, RAIN] = SAMPLE_STORIES.passageIds;
+      const showcase = async () => {
+        vi.stubEnv("SHOWCASE", "1");
+        vi.stubEnv("SHOWCASE_STORIES", "1");
+        const graph = buildGraph();
+        graph.readingPassage.push(...[{ id: CAT, title: "ねこの手紙" }, { id: RAIN, title: "雨の日のかさ" }].map((p) => ({ ...p, form: "prose" as const, comprehensionQuestions: [], ...life })));
+        graph.passageContainsSentence.push({ id: ID(60), passageId: CAT, sentenceId: ID(2), position: 0, speaker: null, ...life });
+        const own = await setup(graph);
+        const guest = async (email: string) => {
+          const { id } = await own.learners.add({ email, guest: true });
+          return { id, headers: own.sessions.signIn({ learnerId: id, role: "learner" }) };
+        };
+        const samples = async (headers?: Headers) => (await (await own.get("/episodes", headers)).json()).samples;
+        return { ...own, guest, samples };
+      };
+      const BOTH = [{ id: CAT, title: "ねこの手紙", level: "N5" }, { id: RAIN, title: "雨の日のかさ", level: "N5" }];
+      afterEach(() => vi.unstubAllEnvs());
+
+      it("lists both to a guest, whether or not stories are switched on, and none to an account", async () => {
+        const own = await showcase();
+        const { headers } = await own.guest("g@example.com");
+        expect(await own.samples(headers)).toEqual(BOTH);
+        expect(await own.samples()).toEqual([]);
+        vi.stubEnv("SHOWCASE_STORIES", "0");
+        expect(await own.samples(headers)).toEqual(BOTH);
+        vi.stubEnv("SHOWCASE", "0");
+        expect(await own.samples(headers)).toEqual([]);
+      });
+
+      it("lists none that are not loaded", async () => {
+        await showcase();
+        const guest = await t.learners.add({ email: "g@example.com", guest: true });
+        const body = await (await t.get("/episodes", t.sessions.signIn({ learnerId: guest.id, role: "learner" }))).json();
+        expect(body).toEqual({ texts: [], stories: "account", samples: [] });
+      });
+
+      it("opens one for a guest with furigana for its level, looks up a Word in it, and asks for no text and no job", async () => {
+        const own = await showcase();
+        const { id, headers } = await own.guest("g@example.com");
+        const view = await (await own.get(`/passages/${CAT}`, headers)).json();
+        expect(view).toMatchObject({ batchTextId: null, title: "ねこの手紙" });
+        expect(furiganaOf(view)).toEqual([["たべる"]]);
+        expect(await (await own.post("/lookups", { kind: "word", targetId: TABERU, passageId: CAT }, headers)).json()).toMatchObject({ label: "食べる" });
+        expect(await own.texts.batchTexts(id)).toEqual([]);
+        expect(own.jobs.pending()).toEqual([]);
+      });
     });
 
     it("shows a Learner only their own Batch Texts", async () => {

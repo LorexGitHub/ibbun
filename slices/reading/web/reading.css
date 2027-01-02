@@ -14,8 +14,8 @@
 
 .story-shelf { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 28px; }
 .story-list { display: flex; flex-wrap: wrap; gap: 18px; margin: 0; padding: 0; list-style: none; }
-.story-list button { position: relative; isolation: isolate; display: block; width: 150px; height: 240px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: translate 380ms cubic-bezier(0.2, 0.9, 0.25, 1); }
-.story-list button:is(:hover, [aria-pressed="true"]) { translate: 0 -5px; }
+.story-list :is(a, button) { position: relative; isolation: isolate; display: block; width: 150px; height: 240px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; transition: translate 380ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+.story-list :is(a, button):is(:hover, [aria-pressed="true"]) { translate: 0 -5px; }
 .story-list button[aria-pressed="true"] { outline: 3px solid var(--karuta-gold); outline-offset: 2px; }
 .story-list button::before { content: attr(data-episode) / ""; position: absolute; z-index: 1; bottom: 52px; left: 16px; color: var(--karuta-edge); font: 700 66px / 0.8 var(--font-display); letter-spacing: -0.04em; opacity: 0.18; pointer-events: none; }
 .story-list .reading-card { box-sizing: border-box; }
@@ -106,4 +106,4 @@
   .story-opening { height: 76px; font-size: 15px; line-height: 1.6; writing-mode: horizontal-tb; }
   .reader-verdicts .panel-button { flex: 1; padding: 0 6px; font-size: 14px; }
 }
-@media (prefers-reduced-motion: reduce) { .story-list button, .met-texts a { transition: none; } .story-opening { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .story-list :is(a, button), .met-texts a { transition: none; } .story-opening { animation: none; } }

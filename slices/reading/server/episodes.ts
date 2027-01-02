@@ -1,7 +1,7 @@
-import type { ReadingPassage } from "@ibbun/content-graph";
+import { SAMPLE_STORIES, type ReadingPassage } from "@ibbun/content-graph";
 import type { BatchText } from "@ibbun/progress";
-import type { StudyItemId } from "@ibbun/shared";
-import type { LevelledEpisode, MetIn, Story } from "../contract.ts";
+import type { JlptLevel, StudyItemId } from "@ibbun/shared";
+import type { LevelledEpisode, MetIn, SampleStory, Story } from "../contract.ts";
 import { pointsIn } from "./cards.ts";
 
 export const readyTexts = async (
@@ -26,6 +26,14 @@ export const metIn = async (texts: BatchText[], id: StudyItemId, passageOf: (id:
   const ready = await readyTexts(texts, passageOf);
   return { texts: ready.filter(({ passage }) => pointsIn(passage).includes(id)).sort(oldestFirst).reverse().map(levelled) };
 };
+
+export const samplesOf = async (passageOf: (id: string) => Promise<ReadingPassage | null>): Promise<SampleStory[]> => {
+  const { level, passageIds } = SAMPLE_STORIES;
+  const passages = await Promise.all(passageIds.map(passageOf));
+  return passages.flatMap((passage) => (passage ? [{ id: passage.id, title: passage.title, level }] : []));
+};
+
+export const sampleLevel = (passageId: string): JlptLevel | null => (SAMPLE_STORIES.passageIds.some((id) => id === passageId) ? SAMPLE_STORIES.level : null);
 
 export const storiesOf = async (texts: BatchText[], unread: ReadonlySet<string>, passageOf: (id: string) => Promise<ReadingPassage | null>): Promise<Story[]> =>
   (await readyTexts(texts, passageOf)).map((ready) => ({ ...levelled(ready), opening: openingOf(ready), read: !unread.has(ready.text.id) }));
