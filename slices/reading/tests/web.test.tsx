@@ -111,7 +111,7 @@ describe("TextReader", () => {
 
   it("draws furigana only where the server sent a reading, and none once the switch is off", () => {
     const { container } = read();
-    expect([...container.querySelectorAll("rt")].map((rt) => rt.textContent)).toEqual(["たべる", "たべる"]);
+    expect([...container.querySelectorAll("rt")].map((rt) => rt.textContent)).toEqual(["た", "た"]);
     flip("Furigana");
     expect(container.querySelectorAll("rt")).toHaveLength(0);
     flip("Furigana");
@@ -213,7 +213,7 @@ describe("piecesOf", () => {
 describe("a Grammar Point in the text", () => {
   it("is one button, told apart by its batch, and closed until it is tapped", () => {
     read();
-    expect(batchHit().textContent).toBe("を食べる(たべる)");
+    expect(batchHit().textContent).toBe("を食(た)べる");
     expect(batchHit().getAttribute("aria-expanded")).toBe("false");
     expect(batchHit().tabIndex).toBe(0);
     expect(earlierHit().textContent).toBe("ので");
@@ -352,7 +352,7 @@ describe("Words", () => {
     const late = new Promise<LookupView>((resolve, reject) => settle.push(() => (how === "answers" ? resolve({ ...wordLookup, meanings: ["late"] }) : reject(new Error("late")))));
     read({ onLookup: vi.fn(({ targetId }) => (targetId === OTHER ? late : Promise.resolve(wordLookup))) });
     fireEvent.click(inText("見る"));
-    fireEvent.click(within(sheet()).getAllByRole("button", { name: /^食べる/ }).at(-1)!);
+    fireEvent.click(within(sheet()).getAllByRole("button", { name: /^食 ?べる/ }).at(-1)!);
     await screen.findByText("to eat; to devour");
     await act(async () => settle[0]!());
     expect(screen.getByText("to eat; to devour")).toBeTruthy();
@@ -394,7 +394,7 @@ describe("the cards in a text", () => {
     expect(words()).toBeNull();
     press("Words in this text");
     expect(cardsShown()).toBeNull();
-    expect(within(words()!).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["食べる(たべる)", "見る"]);
+    expect(within(words()!).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["食(た)べる", "見る"]);
     expect(screen.queryByText("This text has no Words to look up.")).toBeNull();
     press("Back to the cards");
     expect(words()).toBeNull();
@@ -409,7 +409,7 @@ describe("the cards in a text", () => {
   it("let a Word inside a pattern be looked up from the list", async () => {
     const { onLookup } = read();
     press("Words in this text");
-    fireEvent.click(within(words()!).getByRole("button", { name: /食べる/ }));
+    fireEvent.click(within(words()!).getByRole("button", { name: /食 ?べる/ }));
     await screen.findByText("to eat; to devour");
     expect(onLookup).toHaveBeenCalledWith({ kind: "word", targetId: WORD, passageId: PASSAGE });
     expect(sheet().querySelector('[aria-expanded="true"]')).toBeNull();

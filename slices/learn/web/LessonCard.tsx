@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
-import { Button, Filled, GrabCard, ReadingCard, SessionTitle, TableScreen } from "@ibbun/ui";
+import { Fragment, useState, type ReactNode } from "react";
+import { withReadings } from "@ibbun/content-graph/card-readings";
+import { Button, Filled, Furigana, GrabCard, ReadingCard, SessionTitle, TableScreen } from "@ibbun/ui";
 import type { Lesson } from "../contract.ts";
 import { Progress } from "./Progress.tsx";
 
@@ -8,7 +9,10 @@ const factsOf = ({ formation, casualForms, notes }: Lesson) =>
     { term: "Formation", text: formation.join(" / ") },
     { term: "Casual form", text: casualForms.join(" / ") },
     { term: "Notes", text: notes },
-  ].filter(({ text }) => text);
+  ].flatMap(({ term, text }) => (text ? [{ term, text }] : []));
+
+const Annotated = ({ text }: { text: string }) =>
+  withReadings(text).map((segment, i) => (segment.reading ? <Furigana key={i} segments={[segment]} /> : <Fragment key={i}>{segment.text}</Fragment>));
 
 const Back = ({ lesson }: { lesson: Lesson }) => (
   <div className="lesson-back">
@@ -19,11 +23,13 @@ const Back = ({ lesson }: { lesson: Lesson }) => (
       {factsOf(lesson).map(({ term, text }) => (
         <div key={term}>
           <dt>{term}</dt>
-          <dd>{text}</dd>
+          <dd>
+            <Annotated text={text} />
+          </dd>
         </div>
       ))}
     </dl>
-    {lesson.japaneseExplanation && <p lang="ja">{lesson.japaneseExplanation}</p>}
+    {lesson.japaneseExplanation && <p lang="ja"><Annotated text={lesson.japaneseExplanation} /></p>}
   </div>
 );
 
