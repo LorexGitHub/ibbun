@@ -9,12 +9,12 @@ import { message, t } from "../words.ts";
 export type { KindReport, SampleItem };
 export type ReReviewFilter = { generationRunId?: string; rubricVersion?: string; model?: string };
 
-const REASON_NOTE: Record<string, string> = {
+const REASON_NOTE = {
   calibration: "Calibration: every approval after a version change.",
   random: "Random sample of the reviewer's approvals.",
   held: "Held: this kind is paused, so the draft is not live until you approve it.",
   "re-review": "Queued by you for re-review.",
-};
+} as const satisfies Record<SampleItem["reason"], string>;
 
 const KIND_LABEL = { example: "Examples", "japanese-explanation": "Japanese Explanations", "grammar-fields": "Grammar Point fields", "practice-text": "Practice Texts" } as const satisfies Record<KindReport["kind"], string>;
 
@@ -47,7 +47,7 @@ const SampleBody = ({ sample }: { sample: SampleItem }) => (
     <p>
       <strong>{kindLabel(sample.kind)}</strong>
     </p>
-    <p>{message(REASON_NOTE[sample.reason] ?? sample.reason)}</p>
+    <p>{t(REASON_NOTE[sample.reason])}</p>
     <p>
       {reviewerNote(sample)}{t("Record {id}.", { id: sample.record.id })} {new Date(sample.at).toLocaleString(language() === "ja" ? "ja" : undefined)}
     </p>
