@@ -55,7 +55,7 @@ The specs are `slices/reading/tests/table.spec.ts` (every screen at six sizes, i
 
 ## Gotchas
 - Confidence is set by the generation pipeline only; a seeded text needs it inserted directly. Verify rows with `psql`: `SELECT id, confidence FROM progress.texts WHERE kind = 'batch'` (null for old rows) and `SELECT * FROM progress.comprehension_marks`, and check that `progress.reviews` gains no row from a mark. The core behaviour is covered by `core/progress` contract tests run against Postgres and the fakes; `slices/reading/tests/marks.spec.ts` drives the screen against a stubbed API (it needs no seeded text).
-- Furigana readings come from the stored Sudachi tokens (katakana, shown as hiragana). A Sentence without tokens renders as one plain run.
+- Furigana readings come from the stored Sudachi tokens (katakana, shown as hiragana) and stand over the kanji only: 上げる has あ over 上 and nothing over げる (issue #649). A Sentence without tokens renders as one plain run.
 - Only Words linked by `sentence_uses_word` are tappable; particles and unlinked Words are plain text. Only Grammar Points linked by `sentence_demonstrates_grammar` are highlighted, and a link whose Study Item is not approved shows nothing.
 - A token that touches a Grammar Point's span belongs to it; two points that overlap on one token give it to the one that starts first.
 - Practice Texts need the worker running with an LLM key to turn a request into a text; without it every request ends in the library as "Still being made". The shared Learner-triggered token budget is not shown to the Learner: when it is spent the text simply stays in the library until the budget resets.
