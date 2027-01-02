@@ -10,11 +10,17 @@ The online database is Aurora DSQL ([ADR 0030](adr/0030-aurora-dsql-as-the-one-o
 | --- | --- | --- |
 | Database | One Aurora DSQL cluster in eu-north-1 | `infra/modules/database`, with deletion protection. Check AWS or the Terraform state for whether it is applied |
 | Schema and migrations | Run on DSQL | Written to DSQL's documented rules ([#547](https://github.com/LorexGitHub/ibbun/issues/547)) and run on local Postgres only, never on DSQL |
-| Content | Written straight to the online database, and visible once approved | `pnpm content:publish` copies approved content from the local database |
+| Content | Written straight to the online database, and visible once approved | As decided. See [How content reaches the showcase](#how-content-reaches-the-showcase) |
 | Recovery | Point-in-time recovery for 7 days | `RecoveryPeriodInDays = 7` on the cluster |
 | Cost guard | Email when the database passes $5 in a month, action at $10, project limit at $20 | A budget on the DSQL service that emails at $5 and $10. A $10 budget for the whole project and the $20 project limit are set outside Terraform |
 
 The rest of this page describes what is built.
+
+## How content reaches the showcase
+
+The Supervisor's tools write to the online database from their own machine, with `--online` and `DATABASE_URL` pointed at it ([getting-started.md](getting-started.md)): `pnpm content:import`, `pnpm content:generate` and `pnpm content:samples`. Records are corrected in place and keep their ids, so Learners keep their Reviews. Approved content is visible at once. There is no publish step.
+
+`pnpm content:publish` is not part of this. It copies approved content from the local database and matches records by id, so it only fits an empty database or one that it filled from the same local database. Every import makes new ids, so a database that had its own import holds the same content under other ids. The command compares the source keys and the Kanji first, and refuses such a target before it migrates or writes anything ([#660](https://github.com/LorexGitHub/ibbun/issues/660)). The showcase is such a target.
 
 ## Layout
 

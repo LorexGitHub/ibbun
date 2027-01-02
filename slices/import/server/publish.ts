@@ -1,4 +1,4 @@
-import type { Db } from "@ibbun/db";
+import { migrate, type Db, type Migration } from "@ibbun/db";
 
 type Pool = Db["$client"];
 
@@ -45,7 +45,7 @@ const q = (table: string) => `content_graph."${table}"`;
 const LIVE = "approval = 'approved' AND NOT retired";
 
 export type TableReport = { table: string; read: number; copied: number; changed: number };
-export type DbReport = { tables: TableReport[] };
+export type PublishReport = { migrated: string[]; tables: TableReport[] };
 
 async function* pages(source: Pool, table: string, pk: string, where: string) {
   let after: string | null = null;
@@ -78,7 +78,44 @@ const columnsOf = async (pool: Pool, table: string) =>
     )
   ).rows.map((r) => r.column_name);
 
-export const copyContent = async (source: Pool, target: Pool): Promise<DbReport> => {
+const IDENTITIES = [
+  { table: "source_key", id: "record_id", keys: ["dataset", "upstream_key"] },
+  { table: "kanji", id: "id", keys: ["literal"] },
+];
+
+const findOtherId = async (source: Pool, target: Pool, { table, id, keys }: (typeof IDENTITIES)[number]): Promise<string | undefined> => {
+  if (!(await columnsOf(target, table)).length) return undefined;
+  const { rows } = await source.query<{ row: Row }>(`SELECT to_jsonb(t) AS row FROM ${q(table)} t`);
+  const sameKey = keys.map((k) => `t."${k}" = s."${k}"`).join(" AND ");
+  for (let start = 0; start < rows.length; start += BATCH) {
+    const clash = await target.query<{ name: string }>(
+      `SELECT concat_ws(':', ${keys.map((k) => `t."${k}"`).join(", ")}) AS name FROM ${q(table)} t
+       JOIN jsonb_populate_recordset(null::${q(table)}, $1::jsonb) s ON ${sameKey} WHERE t."${id}" <> s."${id}" LIMIT 1`,
+      [JSON.stringify(rows.slice(start, start + BATCH).map((r) => r.row))],
+    );
+    if (clash.rows[0]) return `${table} ${clash.rows[0].name}`;
+  }
+  return undefined;
+};
+
+const refuseOtherIds = async (source: Pool, target: Pool) => {
+  for (const identity of IDENTITIES) {
+    const clash = await findOtherId(source, target, identity);
+    if (clash) {
+      throw new Error(
+        `content:publish matches records by id, and the target holds the same content under other ids (first found: ${clash}). Publishing would add a second copy. Nothing was written. Change the target in place instead, for example with pnpm content:import --online`,
+      );
+    }
+  }
+};
+
+export const publishContent = async (source: Pool, target: Pool, migrations: Migration[]): Promise<PublishReport> => {
+  await refuseOtherIds(source, target);
+  const migrated = await migrate(target, migrations);
+  return { migrated, tables: await copyContent(source, target) };
+};
+
+const copyContent = async (source: Pool, target: Pool): Promise<TableReport[]> => {
   const copied = new Map<string, Set<string>>();
   const tables: TableReport[] = [];
   for (const [spec, where] of plan()) {
@@ -86,7 +123,7 @@ export const copyContent = async (source: Pool, target: Pool): Promise<DbReport>
     copied.set(spec.table, ids);
     tables.push(await copyTable({ source, target, spec, where, copied, ids }));
   }
-  return { tables };
+  return tables;
 };
 
 const plan = (): [Spec, string][] => {
