@@ -4,26 +4,26 @@ import { createAuthGuards, type AuthEnv, type SessionResolver } from "@ibbun/aut
 import type { ContentGraph } from "@ibbun/content-graph";
 import type { Progress, Texts } from "@ibbun/progress";
 import { buildWayUp } from "./level.ts";
-import { buildToday, type BatchSize } from "./today.ts";
+import { buildToday, type PaceOf } from "./today.ts";
 
 export type DashboardDeps = {
   sessions: SessionResolver;
   progress: Progress;
   texts: Texts;
   contentGraph: ContentGraph;
-  batchSize: BatchSize;
+  pace: PaceOf;
   now?: () => Date;
 };
 
 const NoQuery = z.strictObject({});
 
-export const createDashboardApi = ({ sessions, progress, texts, contentGraph, batchSize, now = () => new Date() }: DashboardDeps) => {
+export const createDashboardApi = ({ sessions, progress, texts, contentGraph, pace, now = () => new Date() }: DashboardDeps) => {
   const { requireLearner } = createAuthGuards(sessions);
   const routes = new Hono<AuthEnv>()
     .get("/today", requireLearner(), async (c) => {
       const query = NoQuery.safeParse(c.req.queries());
       if (!query.success) return c.json({ message: z.prettifyError(query.error) }, 400);
-      return c.json(await buildToday({ progress, texts, contentGraph, batchSize, learnerId: c.get("learner").learnerId, now: now() }));
+      return c.json(await buildToday({ progress, texts, contentGraph, pace, learnerId: c.get("learner").learnerId, now: now() }));
     })
     .get("/levels", requireLearner(), async (c) => {
       const query = NoQuery.safeParse(c.req.queries());

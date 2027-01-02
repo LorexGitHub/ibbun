@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudyItemId } from "@ibbun/shared";
 import type { Batch, CompleteRequest, QuizAnswer, QuizPrompt, State, StoryStart, TextView } from "../contract.ts";
-import { WayOutContext } from "@ibbun/ui";
+import { HomeContext, WayOutContext } from "@ibbun/ui";
 import { parsed } from "../server/parsed.ts";
 import { learnApi, type LearnApi } from "./learn-client.ts";
 import { notAnswers, shownByDefault, SWITCH_TO_JAPANESE } from "./check.ts";
@@ -70,7 +70,7 @@ const batchOf = (items: Batch["items"], over: Partial<Batch> = {}): Batch => ({
   ...over,
 });
 
-const state = (over: Partial<State> = {}): State => ({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 1, every: 3 }, stories: "on", ...over });
+const state = (over: Partial<State> = {}): State => ({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 1, every: 3 }, stories: "on", doneForToday: false, ...over });
 
 const gaItem = { lesson: lessonOf(gaIru, "がいる", { casualForms: ["がいるよ"], notes: "for living things", japaneseExplanation: "生き物がいる。" }), prompt: gaIru };
 const woItem = { lesson: lessonOf(woNomu, "を", { meaning: "marks the object", formation: ["N + を + V"] }), prompt: woNomu };
@@ -320,6 +320,28 @@ describe("the Learn screen", () => {
     fireEvent.click(within(await screen.findByRole("alert")).getByRole("button", { name: "Try again" }));
     await screen.findByRole("heading", { name: "2 new cards" });
     expect(checked("N5")).toBe(true);
+  });
+
+  it("takes the number off Learn in the rail once the day's new cards are done", async () => {
+    const waiting = vi.fn();
+    const shown = (doneForToday: boolean) => (
+      <HomeContext value={{ resting: false, beside: null, begin: () => undefined, waiting }}>
+        <LearnScreen key={String(doneForToday)} api={apiOf({ state: vi.fn(async () => state({ doneForToday })) })} />
+      </HomeContext>
+    );
+    const { rerender } = render(shown(false));
+    await screen.findByRole("button", { name: "Start" });
+    expect(waiting).not.toHaveBeenCalled();
+    rerender(shown(true));
+    await waitFor(() => expect(waiting).toHaveBeenCalledExactlyOnceWith({ "/learn": 0 }));
+  });
+
+  it("says the day's new cards are done, not that the level is empty", async () => {
+    render(<LearnScreen api={apiOf({ state: vi.fn(async () => state({ doneForToday: true })), batch: vi.fn(async () => batchOf([])) })} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Today's new cards are done" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
+    expect(screen.getByRole("link", { name: "Start Reviews" })).toBeTruthy();
+    expect(screen.queryByText(/Nothing new is left/)).toBeNull();
   });
 
   it("says nothing new is left for an empty batch, without sending the Learner away", async () => {

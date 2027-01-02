@@ -3,6 +3,7 @@ export { isLevelCleared, type ClearedLevel, type ClearedLevels } from "./cleared
 export { createComprehensionMarks } from "./comprehension-marks-postgres.ts";
 export { NewComprehensionMark, type ComprehensionMark, type ComprehensionMarks } from "./comprehension-marks.ts";
 export { Confidence, decideConfidence, type ConfidenceOutcome } from "./confidence.ts";
+export type { DailyLimits, LeftToday } from "./daily-limits.ts";
 export { createLearnBatches } from "./learn-batches-postgres.ts";
 export { NewLearnBatch, type LearnBatch, type LearnBatches } from "./learn-batches.ts";
 export { createLookups } from "./lookups-postgres.ts";

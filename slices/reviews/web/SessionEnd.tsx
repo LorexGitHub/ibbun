@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { buttonClass, GrabCard, useHome } from "@ibbun/ui";
 import type { DueResponse } from "../contract.ts";
 import { clearUntil, cramHref, fanned, type Outcome } from "./ending.ts";
-import { t } from "./words.ts";
+import { rich, t } from "./words.ts";
 
 const Over = ({ children }: { children: ReactNode }) => <div className="mat-screen review-over" data-whole>{children}</div>;
 
@@ -46,13 +46,29 @@ const Finished = ({ outcomes }: { outcomes: Outcome[] }) => {
   );
 };
 
-const NothingDue = ({ nextDue }: { nextDue: DueResponse["nextDue"] }) => {
+type Due = Pick<DueResponse, "nextDue" | "limitReached">;
+
+const WhyNone = ({ nextDue, limitReached }: Due) =>
+  limitReached ? (
+    <>
+      <h2>{t("Today's Reviews are done")}</h2>
+      <p>
+        {rich("The rest come back tomorrow. You can change how many you get a day in {settings}.", { settings: <Link to="/settings">{t("Settings")}</Link> })}
+      </p>
+    </>
+  ) : (
+    <>
+      <h2>{t("Nothing is due")}</h2>
+      <p>{clearUntil(nextDue, new Date()) ?? t("Learn a batch and its Reviews will come due here.")}</p>
+    </>
+  );
+
+const NothingDue = (due: Due) => {
   const { beside } = useHome();
   return (
     <Over>
       <span className="grab-back review-back" aria-hidden="true" />
-      <h2>{t("Nothing is due")}</h2>
-      <p>{clearUntil(nextDue, new Date()) ?? t("Learn a batch and its Reviews will come due here.")}</p>
+      <WhyNone {...due} />
       {beside ? (
         <div className="review-beside" data-alone>
           {beside}
@@ -68,5 +84,5 @@ const NothingDue = ({ nextDue }: { nextDue: DueResponse["nextDue"] }) => {
   );
 };
 
-export const Ending = ({ outcomes, nextDue }: { outcomes: Outcome[]; nextDue: DueResponse["nextDue"] }) =>
-  outcomes.length ? <Finished outcomes={outcomes} /> : <NothingDue nextDue={nextDue} />;
+export const Ending = ({ outcomes, ...due }: Due & { outcomes: Outcome[] }) =>
+  outcomes.length ? <Finished outcomes={outcomes} /> : <NothingDue {...due} />;

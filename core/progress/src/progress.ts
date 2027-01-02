@@ -1,8 +1,9 @@
 import { z } from "zod";
 import type { DbOrTx } from "@ibbun/db";
 import { StudyItemId, type LearnerId } from "@ibbun/shared";
+import { leftOf, type DailyLimits, type LeftToday } from "./daily-limits.ts";
 import { Instant, nonBlank, parseStrict } from "./parse.ts";
-import { project, type ItemProgress } from "./projection.ts";
+import { introductionOf, project, type ItemProgress } from "./projection.ts";
 import { completeDetail, NewReview, type Review } from "./review.ts";
 
 export type Progress = {
@@ -14,6 +15,7 @@ export type Progress = {
   known(learnerId: LearnerId, tx?: DbOrTx): Promise<StudyItemId[]>;
   introduced(learnerId: LearnerId, tx?: DbOrTx): Promise<StudyItemId[]>;
   met(target: MetTarget, tx?: DbOrTx): Promise<boolean>;
+  leftToday(learnerId: LearnerId, limits: DailyLimits, at: Date, tx?: DbOrTx): Promise<LeftToday>;
 };
 
 export type MetTarget = { exampleId: string } | { studyItemId: StudyItemId };
@@ -59,5 +61,12 @@ export const createProgressOver = (store: ReviewStore, newId: () => string, stud
     known: async (learnerId, tx) => ids((await items(learnerId, tx)).filter((p) => p.known)),
     introduced: async (learnerId, tx) => ids(await items(learnerId, tx)),
     met: async (target, tx) => store.exists(parseStrict(MetTargetSchema, target, "target"), tx),
+    async leftToday(learnerId, limits, at, tx) {
+      const when = parseStrict(Instant, at, "at");
+      const unlimited = limits.newPerDay === null && limits.reviewsPerDay === null;
+      const log = unlimited ? [] : await store.read(learnerId, undefined, tx);
+      const introductions = [...groupByItem(log).values()].map(introductionOf).filter((first) => first !== undefined);
+      return leftOf(limits, { introductions, log }, when);
+    },
   };
 };

@@ -62,9 +62,10 @@ export const createReviewsApi = ({ sessions, contentGraph, progress, learners, n
       const query = parseQuery(c, DueQuery);
       if (!query.ok) return query.response;
       const due = (await dueAt(contentGraph, await progress.due(learnerId, now()), query.data.level)).slice(0, DUE_LIMIT);
-      const asking = await Promise.all(due.map((id) => rotate(learnerId, id)));
+      const found = (await Promise.all(due.map((id) => rotate(learnerId, id)))).filter((asking) => asking !== null);
+      const left = (await progress.leftToday(learnerId, await learners.preferences(learnerId), now())).reviews;
       const nextDue = nextDueOf(await progress.items(learnerId), now());
-      return c.json({ ...(await ask(learnerId, asking)), nextDue });
+      return c.json({ ...(await ask(learnerId, found.slice(0, left))), nextDue, limitReached: left === 0 && found.length > 0 });
     })
     .get("/ghosts", async (c) => {
       const { learnerId } = c.get("learner");

@@ -43,14 +43,20 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
   const teacher = createTeacher(contentGraph);
   const cadence = createCadence({ contentGraph, learners, learnBatches, texts, jobs, now });
 
+  const paceOf = async (learnerId: LearnerId) => {
+    const preferences = await learners.preferences(learnerId);
+    const { newCards } = await progress.leftToday(learnerId, preferences, now());
+    return { batchSize: preferences.batchSize, newLeft: newCards };
+  };
+
   const state = async (learnerId: LearnerId): Promise<State> => {
-    const [activeLevels, { batchSize }, nextText, stories] = await Promise.all([
+    const [activeLevels, { batchSize, newLeft }, nextText, stories] = await Promise.all([
       learningPath.activeLevels(learnerId),
-      learners.preferences(learnerId),
+      paceOf(learnerId),
       cadence.next(learnerId),
       cadence.stories(learnerId),
     ]);
-    return { activeLevels, batchSize, nextText, stories };
+    return { activeLevels, batchSize, nextText, stories, doneForToday: newLeft === 0 };
   };
 
   const batchOf = async (learnerId: LearnerId, ids: StudyItemId[]): Promise<Batch> => {
@@ -63,8 +69,10 @@ export const createLearnApi = ({ sessions, contentGraph, progress, learners, lea
     (await texts.batchTexts(learnerId)).find((t) => sameItems(t.studyItemIds, ids));
 
   const nextIds = async (learnerId: LearnerId, level?: JlptLevel) => {
-    const { batchSize } = await learners.preferences(learnerId);
-    return level ? learningPath.nextAt(learnerId, level, batchSize) : learningPath.next(learnerId, batchSize);
+    const { batchSize, newLeft } = await paceOf(learnerId);
+    const size = Math.min(batchSize, newLeft);
+    if (size === 0) return [];
+    return level ? learningPath.nextAt(learnerId, level, size) : learningPath.next(learnerId, size);
   };
   const batch = async (learnerId: LearnerId, level?: JlptLevel): Promise<Batch> => batchOf(learnerId, await nextIds(learnerId, level));
 

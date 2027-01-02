@@ -5,6 +5,7 @@ The `reviews` slice (`slices/reviews`): the review session. It lists the Grammar
 ## Sub-features
 
 - `reviews-due` lists due Grammar Points at `/reviews`, one at a time. `GET /api/reviews/due` returns them with the Learner's `convertRomaji` and `explanations` preferences. A Grammar Point with no approved Example (Suspended) is left out.
+- `reviews-daily-limit`: with `reviewsPerDay` chosen in Settings, `/due` hands out at most what is left today (UTC day), counting `srs` Reviews only (issue #663). Wrap-Up, Ghosts and Cram neither count nor stop. When the limit is used up and something still waits, `/due` has `limitReached: true` and the mat reads "Today's Reviews are done" with a link to Settings, in place of "Nothing is due". A session that is already open can be finished: `/answer` does not check the limit.
 - `reviews-rotate` shows a different approved Example on each Review of a Grammar Point (the one after the last in the log, wrapping).
 - `reviews-cloze` blanks the target span of the Grammar Point's Example; the Learner takes the matching card or types the missing Japanese. It is the only kind of question: one `cloze` facet, no highlight mode.
 - `reviews-input` keeps IME text as typed and converts romaji to kana as it is typed when *Convert romaji* is on. When it is off, Latin letters are refused with "switch to Japanese input".

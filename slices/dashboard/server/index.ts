@@ -12,7 +12,7 @@ export const createServerPart = ({ db, sessions }: ServerContext): ServerPart =>
       progress: createProgress(db),
       texts: createTexts(db),
       contentGraph: createContentGraph(db),
-      batchSize: async (learnerId) => (await learners.preferences(learnerId)).batchSize,
+      pace: (learnerId) => learners.preferences(learnerId),
     }),
   };
 };

@@ -17,7 +17,7 @@ A Learn batch takes Grammar Points from the Active Levels in rounds:
 - Each round goes through the Active Levels in order, easiest first, and each level contributes its next unlocked Grammar Point.
 - A level with no unlocked Grammar Point left drops out of the rotation.
 
-Batch size belongs to the `learn` slice and the Learner's preferences, not to the Learning Path. Learn has no daily limit: a Learner takes as many batches as they like.
+Batch size belongs to the `learn` slice and the Learner's preferences, not to the Learning Path. A Learner takes as many batches as they like, unless they chose a number of new cards a day ([accounts.md](accounts.md#daily-limits)).
 
 ### Introduced
 

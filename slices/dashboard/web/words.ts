@@ -20,6 +20,7 @@ export const { t } = words({
   "Your next text and batch didn't load. Reload to try again.": "次の物語とセットを読み込めませんでした。ページを再読み込みしてください。",
   "Next up": "次にすること",
   "{n} days in a row": "{n}日連続",
+  "Today's new cards are done": "今日の新しい札は終わりました",
   "Next batch": "次のセット",
   "Learn {n} new card": "新しい札を{n}枚習う",
   "Learn {n} new cards": "新しい札を{n}枚習う",

@@ -74,6 +74,17 @@ describe("NextUp", () => {
     expect((await links())[1]![1]).not.toContain("cards");
   });
 
+  it("says the day's new cards are done when none are left", async () => {
+    const waiting = show({ ...today, batchSize: 0 });
+    expect((await links())[1]).toEqual(["/learn", "12 days in a rowToday's new cards are done"]);
+    expect(waiting).toHaveBeenCalledExactlyOnceWith({ "/learn": 0, "/reading": 3 });
+  });
+
+  it("does not announce a next batch when the day's new cards are done", async () => {
+    show({ ...today, streakDays: 0, batchSize: 0 });
+    expect((await links())[1]).toEqual(["/learn", "LearnToday's new cards are done"]);
+  });
+
   it("shows nothing until it knows", () => {
     show(today);
     expect(screen.queryByRole("navigation")).toBeNull();

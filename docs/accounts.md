@@ -83,6 +83,21 @@ Preferences are stored in `learner` and set on the `account` slice's preferences
 
 `batchTextEvery` is a strict enum, not a free number: any other value is a 400 ([ADR 0025](adr/0025-strict-input-and-minimal-comments.md)). A new account gets the default.
 
+### Daily limits
+
+A Learner can choose how much they get a day ([#663](https://github.com/LorexGitHub/ibbun/issues/663)). Nobody has a limit until they choose one, which keeps the outcome of [#189](https://github.com/LorexGitHub/ibbun/issues/189).
+
+| Preference | Values | Default | Does |
+|---|---|---|---|
+| `newPerDay` | 1 to 100, or `null` | `null`, no limit | Learn offers at most what is left of this many new cards today |
+| `reviewsPerDay` | 1 to 1000, or `null` | `null`, no limit | Reviews hands out at most what is left of this many Reviews today |
+
+- What is left is worked out in core (`Progress.leftToday`) from the Review log. Nothing is counted in a second place.
+- A day is a UTC day, as for the streak.
+- A new card counts on the day it is first learned. Claims (**Mark as Known**, Placement) do not count. Learn now counts, but is never stopped.
+- Only scheduled Reviews (`srs`) count. Wrap-Up, Ghosts and Cram are not limited.
+- A limit decides what is handed out, not what is accepted: a session that is already open can be finished.
+
 ## Deactivating and deleting
 
 - **Deactivate** (Supervisor, from `/admin`): the account's sessions end and it can't log in. Its data stays. A Supervisor can reactivate it.

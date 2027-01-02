@@ -60,7 +60,7 @@ const open = async (page: Page, look: Look = { palette: "tatami", mode: "light" 
   const story = { status: { status: "writing" } as object };
   const completed: { answers: { taken?: string; facets: { input: string; attempts: string[] }[] }[] }[] = [];
   const json = (url: string, body: () => object) => page.route(url, (route) => route.fulfill({ json: body() }));
-  await json("**/api/learn/state", () => ({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 0, every: 3 }, stories: "on" }));
+  await json("**/api/learn/state", () => ({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 0, every: 3 }, stories: "on", doneForToday: false }));
   await json("**/api/learn/batch", () => ({ preferences: { convertRomaji: true, explanations: "english" }, items: [itemOf(0), itemOf(1), itemOf(3)] }));
   await json("**/api/learn/batch-text?*", () => story.status);
   await json("**/api/learn/batch-text/read", () => ({ read: true }));
@@ -235,7 +235,7 @@ for (const viewport of SIZES) {
 
 test("the start page stands in the middle, and another level shows at once", async ({ page }) => {
   await open(page);
-  await page.route("**/api/learn/levels", (route) => route.fulfill({ json: { activeLevels: ["N4"], batchSize: 5, nextText: { done: 0, every: 3 }, stories: "on" } }));
+  await page.route("**/api/learn/levels", (route) => route.fulfill({ json: { activeLevels: ["N4"], batchSize: 5, nextText: { done: 0, every: 3 }, stories: "on", doneForToday: false } }));
   let arrive = () => {};
   const asked = new Promise<void>((resolve) => (arrive = resolve));
   await page.route("**/api/learn/batch?level=N4", async (route) => {
