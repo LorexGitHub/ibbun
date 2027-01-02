@@ -265,6 +265,35 @@ describe("the committed hanabira review", () => {
     expect(repeated.map(({ key, before, blank, after }) => `${key} ${before}【${blank}】${after}`).sort()).toEqual([...CORRECT_REPEATS.keys()].sort());
   });
 
+  const repeatedStart = (card: string, before: string) => {
+    const start = card.split("〜")[0]!;
+    return [...start].map((_, at) => start.slice(0, at + 1)).findLast((opening) => before.endsWith(opening));
+  };
+
+  it.each([
+    ["がいちばん", "寿司が", "が"],
+    ["させてください", "練習させ", "させ"],
+    ["も〜ば〜も", "値段も", "も"],
+    ["も〜ば〜も", "値段ば", undefined],
+    ["がいちばん", "クラスで", undefined],
+  ])("finds what %s repeats after %s", (card, before, repeated) => expect(repeatedStart(card, before)).toBe(repeated));
+
+  const CORRECT_STARTS = new Map([
+    ["N2:45 駅に着くか着か【ないかのうちに】、雨が降り出した。", "the か belongs to the verb 着か"],
+    ["N2:156 このレストランは値段も【安ければ】味もいい。", "the も is the first part of ～も～ば～も～"],
+    ["N2:156 人生には楽しい時も【あれば】辛い時もある。", "the も is the first part of ～も～ば～も～"],
+    ["N2:156 彼は勉強も【できれば】スポーツもできる。", "the も is the first part of ～も～ば～も～"],
+    ["N2:156 彼女はピアノも【弾けば】ギターも弾く。", "the も is the first part of ～も～ば～も～"],
+    ["N1:156 一人で行く【くらいなら】、家にいるほうがましです。", "the く belongs to the verb 行く"],
+    ["N1:177 彼女は日本語が【話せる】。", "the point teaches the potential verb, and the が before it marks what she can speak"],
+    ["N4:25 雨が降った【ために】、試合が中止されました。", "the た belongs to the verb 降った"],
+  ]);
+
+  it("never repeats the start of the card before the gap, except where that is correct Japanese", () => {
+    const repeated = marked.filter(({ key, before }) => repeatedStart(patternOf(titles.get(key)!), before));
+    expect(repeated.map(({ key, before, blank, after }) => `${key} ${before}【${blank}】${after}`).sort()).toEqual([...CORRECT_STARTS.keys()].sort());
+  });
+
   it("gives い-Adjective くないです (N5:15) a gap its card fits", () => {
     const filled = marked.filter(({ key, blank }) => key === "N5:15" && blank !== "くありません").map(({ before, after }) => before + patternOf(titles.get("N5:15")!) + after);
     expect(filled).toEqual(["このピザは美味しくないです。", "この部屋は広くないです。", "彼の意見は面白くないです。"]);
