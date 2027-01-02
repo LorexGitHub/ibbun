@@ -16,6 +16,8 @@ export const Preferences = z.strictObject({
   explanations: Explanations,
   batchSize: z.number().int().min(1).max(20),
   batchTextEvery: BatchTextEvery,
+  newPerDay: z.number().int().min(1).max(100).nullable(),
+  reviewsPerDay: z.number().int().min(1).max(1000).nullable(),
 });
 export type Preferences = z.infer<typeof Preferences>;
 
@@ -28,6 +30,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   explanations: "english",
   batchSize: 5,
   batchTextEvery: 3,
+  newPerDay: null,
+  reviewsPerDay: null,
 };
 
 export const changePreferences = (current: Preferences, change: unknown): Preferences => ({

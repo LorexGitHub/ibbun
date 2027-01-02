@@ -23,8 +23,10 @@ export const masteryOf = (known: boolean, stability: number, relearning: boolean
   return stability >= MATURE_STABILITY_DAYS ? "mature" : "young";
 };
 
+export const introductionOf = (reviews: Review[]): Review | undefined => reviews.find(introduces);
+
 export const project = (studyItemId: StudyItemId, reviews: Review[]): ItemProgress => {
-  const first = reviews.find(introduces);
+  const first = introductionOf(reviews);
   if (!first) return { studyItemId, mastery: "new", known: false, introduced: false, due: null };
   const known = reviews.some(makesKnown);
   const schedule = Scheduler.fold(reviews.filter(Scheduler.feeds), new Date(first.at));

@@ -21,6 +21,8 @@ const Story = ({ next }: { next: Unread["next"] }) =>
     </Link>
   );
 
+const learnLabel = (count: number) => (count === 0 ? "Today's new cards are done" : `Learn ${count} new ${count === 1 ? "card" : "cards"}`);
+
 const waitingIn = ({ unread, batchSize }: Today) => ({ "/learn": batchSize, "/reading": unread.next ? unread.more + 1 : 0 });
 
 export const NextUp = () => {
@@ -43,7 +45,7 @@ export const NextUp = () => {
       <Story next={today.unread.next} />
       <Link className="slip slip-learn" to="/learn">
         <small>{today.streakDays > 1 ? `${today.streakDays} days in a row` : "Next batch"}</small>
-        <strong>Learn {today.batchSize} new {today.batchSize === 1 ? "card" : "cards"}</strong>
+        <strong>{learnLabel(today.batchSize)}</strong>
       </Link>
     </nav>
   );

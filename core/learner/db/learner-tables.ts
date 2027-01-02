@@ -77,5 +77,7 @@ export const preferences = learner.table("preferences", {
   explanations: text("explanations", { enum: ["english", "japanese", "both"] }).notNull(),
   batchSize: integer("batch_size").notNull(),
   batchTextEvery: integer("batch_text_every").$type<3 | 5>().notNull(),
+  newPerDay: integer("new_per_day"),
+  reviewsPerDay: integer("reviews_per_day"),
   updatedAt: updatedAt(),
 });

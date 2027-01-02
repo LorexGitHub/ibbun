@@ -81,6 +81,14 @@ describe("the end of the reviews screen", () => {
     expect(screen.queryByText(/right first time/)).toBeNull();
   });
 
+  it("says the day's Reviews are done when the Learner's own limit holds the rest back", async () => {
+    render(<ReviewsScreen load={async () => ({ ...due([]), limitReached: true })} ghosts={none} />);
+    expect(await screen.findByRole("heading", { name: "Today's Reviews are done" })).toBeTruthy();
+    expect(screen.getByText(/The rest come back tomorrow/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
+    expect(screen.queryByText("Nothing is due")).toBeNull();
+  });
+
   it("shows no time when no Review is scheduled", async () => {
     render(<ReviewsScreen load={none} ghosts={none} />);
     await screen.findByRole("heading", { name: "Nothing is due" });

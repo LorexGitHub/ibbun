@@ -70,7 +70,7 @@ const batchOf = (items: Batch["items"], over: Partial<Batch> = {}): Batch => ({
   ...over,
 });
 
-const state = (over: Partial<State> = {}): State => ({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 1, every: 3 }, stories: "on", ...over });
+const state = (over: Partial<State> = {}): State => ({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 1, every: 3 }, stories: "on", doneForToday: false, ...over });
 
 const gaItem = { lesson: lessonOf(gaIru, "がいる", { casualForms: ["がいるよ"], notes: "for living things", japaneseExplanation: "生き物がいる。" }), prompt: gaIru };
 const woItem = { lesson: lessonOf(woNomu, "を", { meaning: "marks the object", formation: ["N + を + V"] }), prompt: woNomu };
@@ -320,6 +320,14 @@ describe("the Learn screen", () => {
     fireEvent.click(within(await screen.findByRole("alert")).getByRole("button", { name: "Try again" }));
     await screen.findByRole("heading", { name: "2 new cards" });
     expect(checked("N5")).toBe(true);
+  });
+
+  it("says the day's new cards are done, not that the level is empty", async () => {
+    render(<LearnScreen api={apiOf({ state: vi.fn(async () => state({ doneForToday: true })), batch: vi.fn(async () => batchOf([])) })} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Today's new cards are done" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
+    expect(screen.getByRole("link", { name: "Start Reviews" })).toBeTruthy();
+    expect(screen.queryByText(/Nothing new is left/)).toBeNull();
   });
 
   it("says nothing new is left for an empty batch, without sending the Learner away", async () => {

@@ -19,6 +19,8 @@ const PREFS: Preferences = {
   explanations: "english",
   batchSize: 5,
   batchTextEvery: 3,
+  newPerDay: null,
+  reviewsPerDay: null,
 };
 const SESSIONS: ActiveSession[] = [
   { id: "mine", ipAddress: null, userAgent: "Firefox", createdAt: "c", lastUsedAt: "2026-11-05T10:00:00Z", current: true },
@@ -450,15 +452,40 @@ describe("preferences", () => {
     expect(client.changePreferences).toHaveBeenCalledWith({ convertRomaji: false });
   });
 
-  it("saves the batch size, ignores an emptied field, and offers no daily limit", async () => {
+  it("saves the batch size, and ignores an emptied field", async () => {
     const client = open("/settings");
     const batch = (await screen.findByLabelText("Cards in a Learn batch")) as HTMLInputElement;
     expect([batch.min, batch.max]).toEqual(["1", "20"]);
-    expect(screen.queryByLabelText(/per day/)).toBeNull();
     type("Cards in a Learn batch", "8");
     await waitFor(() => expect(client.changePreferences).toHaveBeenCalledWith({ batchSize: 8 }));
     type("Cards in a Learn batch", "");
     expect(client.changePreferences).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["New cards a day", "newPerDay", "100"],
+    ["Reviews a day", "reviewsPerDay", "1000"],
+  ])("has no limit for %s until one is typed, and none again when it is emptied", async (label, key, max) => {
+    const client = open("/settings");
+    const field = (await screen.findByLabelText(label)) as HTMLInputElement;
+    expect([field.value, field.placeholder, field.min, field.max]).toEqual(["", "No limit", "1", max]);
+    type(label, "5");
+    type(label, "50");
+    expect(field.value).toBe("50");
+    type(label, "");
+    await waitFor(() => expect(client.changePreferences.mock.calls).toEqual([[{ [key]: 5 }], [{ [key]: 50 }], [{ [key]: null }]]));
+  });
+
+  it("sends one change at a time, so the last one typed is the one kept", async () => {
+    const answers: (() => void)[] = [];
+    const client = open("/settings", fakeClient({ changePreferences: vi.fn((change: object) => new Promise((done) => answers.push(() => done(ok({ ...PREFS, ...change }))))) }));
+    await screen.findByLabelText("Reviews a day");
+    type("Reviews a day", "5");
+    type("Reviews a day", "50");
+    await waitFor(() => expect(client.changePreferences).toHaveBeenCalledTimes(1));
+    answers[0]!();
+    await waitFor(() => expect(client.changePreferences).toHaveBeenCalledTimes(2));
+    expect((screen.getByLabelText("Reviews a day") as HTMLInputElement).value).toBe("50");
   });
 
   it("offers a new story every 3 or every 5 batches and saves the choice", async () => {

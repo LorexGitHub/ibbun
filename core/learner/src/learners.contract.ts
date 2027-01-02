@@ -160,6 +160,10 @@ export const learnersContract = (make: () => Promise<LearnersHarness>) => {
     it("refuses an invalid change and keeps what was there", async () => {
       const { learners, add } = await make();
       const added = await add({ email: email() });
+      await learners.changePreferences(added.id, { newPerDay: 10, reviewsPerDay: 50 });
+      expect(await learners.preferences(added.id)).toMatchObject({ newPerDay: 10, reviewsPerDay: 50 });
+      await learners.changePreferences(added.id, { newPerDay: null, reviewsPerDay: null });
+      expect(await learners.preferences(added.id)).toMatchObject({ newPerDay: null, reviewsPerDay: null });
       await learners.changePreferences(added.id, { batchSize: 9 });
       await expect(learners.changePreferences(added.id, { batchSize: 0 })).rejects.toThrow();
       expect((await learners.preferences(added.id)).batchSize).toBe(9);

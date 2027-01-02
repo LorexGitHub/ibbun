@@ -53,8 +53,9 @@ export const DueResponse = z.strictObject({
     explanations: z.enum(["english", "japanese", "both"]),
   }),
   reviews: z.array(ReviewPrompt).max(50),
-  // why: only `/due` sends it, so the other review lists omit the key
+  // why: only `/due` sends these two, so the other review lists omit the keys
   nextDue: z.string().max(40).nullable().optional(),
+  limitReached: z.boolean().optional(),
 });
 export type DueResponse = z.infer<typeof DueResponse>;
 

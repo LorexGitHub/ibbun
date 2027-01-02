@@ -4,7 +4,7 @@ import { createFakeContentGraph, n5Fixture } from "@ibbun/content-graph/testing"
 import { createFakeProgress, createFakeTexts } from "@ibbun/progress/testing";
 import { LearnerId, StudyItemId } from "@ibbun/shared";
 import { Today } from "../contract.ts";
-import { buildToday } from "./today.ts";
+import { buildToday, type StudyPace } from "./today.ts";
 import { parsedAs } from "./parsed-as.ts";
 
 const { graph, ids } = n5Fixture();
@@ -25,7 +25,7 @@ const setup = () => {
     progress.record({ learnerId: me, studyItemId: parsedAs(StudyItemId, studyItemId), kind, passed: true, at });
   const batchText = (episode: number, passageId: string) =>
     texts.record({ kind: "batch", learnerId: me, passageId, at: daysAgo(10 - episode), level: "N5", episode, studyItemIds: [parsedAs(StudyItemId, grammar[0]!)], episodeSummary: "", cast: ["たろう"] });
-  const today = async (learnerId = me) => parsedAs(Today, await buildToday({ progress, texts, contentGraph, batchSize: async () => 7, learnerId, now: NOW }));
+  const today = async (learnerId = me, limits: Partial<StudyPace> = {}) => parsedAs(Today, await buildToday({ progress, texts, contentGraph, pace: async () => ({ batchSize: 7, newPerDay: null, reviewsPerDay: null, ...limits }), learnerId, now: NOW }));
   return { progress, texts, pass, batchText, today };
 };
 
@@ -51,6 +51,15 @@ describe("buildToday", () => {
     const { pass, today } = setup();
     for (const id of [grammar[0]!, grammar[1]!]) await pass(id, daysAgo(30));
     expect((await today()).due).toBe(2);
+  });
+
+  it("shows no more than what the Learner's daily limits leave", async () => {
+    const { pass, today } = setup();
+    for (const id of [grammar[0]!, grammar[1]!, grammar[2]!]) await pass(id, daysAgo(30));
+    await pass(grammar[3]!, earlierToday());
+    await pass(grammar[4]!, earlierToday(), "learn");
+    expect(await today(me, { newPerDay: 4, reviewsPerDay: 3 })).toMatchObject({ batchSize: 3, due: 2, nextDue: null });
+    expect(await today(me, { newPerDay: 1, reviewsPerDay: 1 })).toMatchObject({ batchSize: 0, due: 0, nextDue: null });
   });
 
   it("does not count Words that are still in the log", async () => {

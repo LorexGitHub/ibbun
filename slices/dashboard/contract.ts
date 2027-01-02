@@ -32,7 +32,7 @@ export const Today = z.strictObject({
   unread: Unread,
   streakDays: Count,
   levels: z.array(LevelMastery).max(5),
-  batchSize: z.number().int().positive().max(1000),
+  batchSize: z.number().int().nonnegative().max(1000),
 });
 export type Today = z.infer<typeof Today>;
 

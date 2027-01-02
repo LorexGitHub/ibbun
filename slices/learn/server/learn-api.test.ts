@@ -82,7 +82,7 @@ describe("the learn API", () => {
 
   describe("the Active Levels", () => {
     it("start as N5, with the Learner's batch size and no daily limit", async () => {
-      expect(await t.state()).toEqual({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 0, every: 3 }, stories: "on" });
+      expect(await t.state()).toEqual({ activeLevels: ["N5"], batchSize: 5, nextText: { done: 0, every: 3 }, stories: "on", doneForToday: false });
     });
 
     it("are replaced, in level order", async () => {
@@ -116,6 +116,31 @@ describe("the learn API", () => {
         await t.send("POST", "/complete", { answers: items.map((i) => correct(i.prompt)) });
       }
       expect(await t.batch()).not.toHaveProperty("remaining");
+    });
+
+    it("never goes past the new cards the Learner chose for a day, and says when they are done", async () => {
+      await t.prefer({ batchSize: 2, newPerDay: 3 });
+      const sizes: number[] = [];
+      for (const _ of [1, 2]) {
+        const { items } = await t.batch();
+        sizes.push(items.length);
+        expect((await t.state()).doneForToday).toBe(false);
+        await t.send("POST", "/complete", { answers: items.map((i) => correct(i.prompt)) });
+      }
+      expect(sizes).toEqual([2, 1]);
+      expect((await t.batch()).items).toEqual([]);
+      expect(parsed(Batch, await (await t.get("/batch?level=N5")).json()).items).toEqual([]);
+      expect((await t.state()).doneForToday).toBe(true);
+    });
+
+    it("keeps Learn now open when the day's new cards are done", async () => {
+      await t.prefer({ batchSize: 2, newPerDay: 1 });
+      const [next] = await t.learningPath.next(t.learner, 1);
+      const { items } = await t.batch();
+      await t.send("POST", "/complete", { answers: items.map((i) => correct(i.prompt)) });
+      const [later] = await t.learningPath.next(t.learner, 1);
+      expect(later).not.toBe(next);
+      expect(parsed(Batch, await (await t.get(`/now/${later}`)).json()).items).toHaveLength(1);
     });
 
     it("teaches Grammar Points only, each in the one lesson layout with an Example", async () => {

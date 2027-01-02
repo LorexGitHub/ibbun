@@ -1,11 +1,12 @@
 import type { ContentGraph } from "@ibbun/content-graph";
-import type { ItemProgress, Progress, Texts } from "@ibbun/progress";
+import type { DailyLimits, ItemProgress, Progress, Texts } from "@ibbun/progress";
 import { JLPT_LEVELS, type LearnerId, type StudyItemId } from "@ibbun/shared";
 import type { Today, Unread } from "../contract.ts";
 
-export type BatchSize = (learnerId: LearnerId) => Promise<number>;
+export type StudyPace = DailyLimits & { batchSize: number };
+export type PaceOf = (learnerId: LearnerId) => Promise<StudyPace>;
 
-export type TodayDeps = { progress: Progress; texts: Texts; contentGraph: ContentGraph; batchSize: BatchSize; learnerId: LearnerId; now: Date };
+export type TodayDeps = { progress: Progress; texts: Texts; contentGraph: ContentGraph; pace: PaceOf; learnerId: LearnerId; now: Date };
 
 const DAY_MS = 86_400_000;
 const dayOf = (at: Date | string) => Math.floor(new Date(at).getTime() / DAY_MS);
@@ -40,23 +41,25 @@ const unreadSummary = async ({ texts, contentGraph, learnerId }: TodayDeps): Pro
 };
 
 export const buildToday = async (deps: TodayDeps): Promise<Today> => {
-  const { progress, contentGraph, batchSize, learnerId, now } = deps;
-  const [lists, knownIds, scheduled, log, batch, unread] = await Promise.all([
+  const { progress, contentGraph, pace, learnerId, now } = deps;
+  const [lists, knownIds, scheduled, log, { batchSize, left }, unread] = await Promise.all([
     levelLists(contentGraph),
     progress.known(learnerId),
     progress.items(learnerId),
     progress.log(learnerId),
-    batchSize(learnerId),
+    pace(learnerId).then(async (chosen) => ({ batchSize: chosen.batchSize, left: await progress.leftToday(learnerId, chosen, now) })),
     unreadSummary(deps),
   ]);
   const known = new Set(knownIds);
   const listed = new Set(lists.flatMap((l) => l.items).map((item) => item.id));
   const practised = new Set(log.map((r) => dayOf(r.at)));
+  const { due, nextDue } = dueSummary(await grammarPointsOf(contentGraph, listed, scheduled), now);
   return {
-    ...dueSummary(await grammarPointsOf(contentGraph, listed, scheduled), now),
+    due: Math.min(due, left.reviews),
+    nextDue,
     unread,
     streakDays: streakDays(practised, dayOf(now)),
     levels: lists.map(({ level, items }) => ({ level, total: items.length, known: items.filter((i) => known.has(i.id)).length })),
-    batchSize: batch,
+    batchSize: Math.min(batchSize, left.newCards),
   };
 };
