@@ -3,12 +3,11 @@ import {
   announceDatabaseTarget,
   collectMigrations,
   createDb,
-  migrate,
   resolveDatabaseTarget,
   splitOnlineFlag,
   workspacePackageDirs,
 } from "@ibbun/db";
-import { copyContent } from "./publish.ts";
+import { publishContent } from "./publish.ts";
 
 const { online, rest } = splitOnlineFlag(process.argv.slice(2));
 if (rest.length) throw new Error(`content:publish takes no arguments except --online, got: ${rest.join(" ")}`);
@@ -26,11 +25,10 @@ const source = createDb(sourceTarget.url, { max: 2, iamRegion: "" });
 const target = createDb(targetTarget.url, { max: 2, iamRegion: targetTarget.iamRegion ?? "" });
 try {
   const root = resolve(import.meta.dirname, "../../..");
-  const applied = await migrate(target.$client, await collectMigrations(await workspacePackageDirs(root)));
-  console.log(applied.length ? `target migrated: ${applied.length} migrations` : "target schema is up to date");
-
-  const content = await copyContent(source.$client, target.$client);
-  for (const t of content.tables) console.log(`${t.table.padEnd(30)} ${String(t.copied).padStart(7)} approved, ${String(t.changed).padStart(7)} changed`);
+  const migrations = await collectMigrations(await workspacePackageDirs(root));
+  const { migrated, tables } = await publishContent(source.$client, target.$client, migrations);
+  console.log(migrated.length ? `target migrated: ${migrated.length} migrations` : "target schema is up to date");
+  for (const t of tables) console.log(`${t.table.padEnd(30)} ${String(t.copied).padStart(7)} approved, ${String(t.changed).padStart(7)} changed`);
 } finally {
   await Promise.all([source.$client.end(), target.$client.end()]);
 }
