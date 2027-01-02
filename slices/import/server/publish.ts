@@ -87,11 +87,12 @@ const findOtherId = async (source: Pool, target: Pool, { table, id, keys }: (typ
   if (!(await columnsOf(target, table)).length) return undefined;
   const { rows } = await source.query<{ row: Row }>(`SELECT to_jsonb(t) AS row FROM ${q(table)} t`);
   const sameKey = keys.map((k) => `t."${k}" = s."${k}"`).join(" AND ");
-  for (let start = 0; start < rows.length; start += BATCH) {
+  let batch: typeof rows;
+  while ((batch = rows.splice(0, BATCH)).length) {
     const clash = await target.query<{ name: string }>(
       `SELECT concat_ws(':', ${keys.map((k) => `t."${k}"`).join(", ")}) AS name FROM ${q(table)} t
        JOIN jsonb_populate_recordset(null::${q(table)}, $1::jsonb) s ON ${sameKey} WHERE t."${id}" <> s."${id}" LIMIT 1`,
-      [JSON.stringify(rows.slice(start, start + BATCH).map((r) => r.row))],
+      [JSON.stringify(batch.map((r) => r.row))],
     );
     if (clash.rows[0]) return `${table} ${clash.rows[0].name}`;
   }
