@@ -68,7 +68,7 @@ content:import: local (postgres://localhost:5432/ibbun)
 
 `pnpm content:samples` adds only the two sample stories that guests read on the showcase. `content:import` adds them too.
 
-To work on the online database, point `DATABASE_URL` at it and add `--online`, for example `pnpm content:import --online` or `pnpm --filter @ibbun/api start --online`. A URL on another machine without `--online` is refused, so a leftover variable cannot select it. `pnpm content:publish --online` reads the local `DATABASE_URL` and writes `TARGET_DATABASE_URL`.
+To work on the online database, point `DATABASE_URL` at it and add `--online`, for example `pnpm content:import --online` or `pnpm --filter @ibbun/api start --online`. A URL on another machine without `--online` is refused, so a leftover variable cannot select it. `pnpm content:publish --online` reads the local `DATABASE_URL` and writes `TARGET_DATABASE_URL`, but refuses a database that had its own import, such as the showcase ([infrastructure.md](infrastructure.md#how-content-reaches-the-showcase)).
 
 ## Optional settings
 
