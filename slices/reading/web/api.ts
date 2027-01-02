@@ -1,3 +1,4 @@
+import type { OpenedAt } from "@ibbun/slice";
 import type { z } from "zod";
 import { EpisodeLists, LookupView, MarkRequest, MetIn, ReadResult, TextView, type LookupRequest } from "../contract.ts";
 
@@ -15,11 +16,19 @@ export const accept = <S extends z.ZodType>(schema: S, value: unknown): z.infer<
   return result.data;
 };
 
-export const loadEpisodes = async () => accept(EpisodeLists, await fetchJson("/episodes"));
+const EPISODES = "/episodes";
+
+const batchText = (id: string) => `/batch-texts/${id}`;
+
+export const episodesReads = () => [BASE + EPISODES];
+
+export const batchTextReads = ({ params: { id } }: OpenedAt) => (id ? [BASE + batchText(id)] : []);
+
+export const loadEpisodes = async () => accept(EpisodeLists, await fetchJson(EPISODES));
 
 export const loadMetIn = async (id: string) => accept(MetIn, await fetchJson(`/met/${id}`));
 
-export const loadBatchText = async (id: string) => accept(TextView, await fetchJson(`/batch-texts/${id}`));
+export const loadBatchText = async (id: string) => accept(TextView, await fetchJson(batchText(id)));
 
 export const loadPassage = async (id: string) => accept(TextView, await fetchJson(`/passages/${id}`));
 
