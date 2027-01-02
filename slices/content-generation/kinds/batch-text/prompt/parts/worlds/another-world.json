@@ -1,0 +1,101 @@
+{
+  "id": "another-world",
+  "level": "N4",
+  "description": "a magical world that an ordinary person from our world has suddenly arrived in",
+  "nameStyles": [
+    "katakana",
+    "fantasy"
+  ],
+  "themeWords": [
+    {
+      "text": "異世界",
+      "reading": "いせかい",
+      "meaning": "another world"
+    },
+    {
+      "text": "冒険者",
+      "reading": "ぼうけんしゃ",
+      "meaning": "adventurer"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "forest-clearing",
+      "description": "an open space in a forest, under two moons",
+      "tags": [
+        "introductions",
+        "places",
+        "questions",
+        "comparisons",
+        "reasons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "adventurers-guild",
+      "description": "a hall where adventurers look for small jobs",
+      "tags": [
+        "introductions",
+        "questions",
+        "rules",
+        "plans",
+        "permission",
+        "refusals"
+      ]
+    },
+    {
+      "id": "castle-gate-town",
+      "description": "the gate of a town with high walls",
+      "tags": [
+        "introductions",
+        "questions",
+        "rules",
+        "permission",
+        "places",
+        "reasons"
+      ]
+    },
+    {
+      "id": "potion-market",
+      "description": "a market that sells magic drinks and strange fruit",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "wishes",
+        "refusals",
+        "places"
+      ]
+    },
+    {
+      "id": "travellers-inn",
+      "description": "a small inn for travellers",
+      "tags": [
+        "introductions",
+        "questions",
+        "daily-actions",
+        "permission",
+        "belongings",
+        "plans"
+      ]
+    },
+    {
+      "id": "dragon-stop",
+      "description": "a stop where people wait for a ride on a friendly dragon",
+      "tags": [
+        "places",
+        "plans",
+        "questions",
+        "rules",
+        "wishes",
+        "comparisons"
+      ]
+    }
+  ]
+}

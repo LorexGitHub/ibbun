@@ -1,0 +1,106 @@
+{
+  "id": "fairy-tale-twist",
+  "level": "N4",
+  "description": "an old fairy-tale land where people do not act the way they do in the old stories",
+  "nameStyles": [
+    "katakana",
+    "fantasy"
+  ],
+  "themeWords": [
+    {
+      "text": "王子",
+      "reading": "おうじ",
+      "meaning": "prince"
+    },
+    {
+      "text": "魔女",
+      "reading": "まじょ",
+      "meaning": "witch"
+    },
+    {
+      "text": "森",
+      "reading": "もり",
+      "meaning": "forest"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "tower-room",
+      "description": "a room at the top of a high tower",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "wishes",
+        "refusals",
+        "reasons"
+      ]
+    },
+    {
+      "id": "witchs-cottage",
+      "description": "a cottage in the woods where a witch lives",
+      "tags": [
+        "introductions",
+        "questions",
+        "permission",
+        "rules",
+        "belongings",
+        "refusals"
+      ]
+    },
+    {
+      "id": "glass-shoe-shop",
+      "description": "a shop that makes glass shoes",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "wishes",
+        "permission",
+        "reasons"
+      ]
+    },
+    {
+      "id": "palace-dance",
+      "description": "a dance in a palace",
+      "tags": [
+        "introductions",
+        "questions",
+        "comparisons",
+        "refusals",
+        "permission",
+        "wishes"
+      ]
+    },
+    {
+      "id": "bridge-with-a-giant",
+      "description": "a bridge where a gentle giant asks questions",
+      "tags": [
+        "questions",
+        "rules",
+        "permission",
+        "refusals",
+        "reasons",
+        "places"
+      ]
+    },
+    {
+      "id": "wishing-well",
+      "description": "a well that answers wishes",
+      "tags": [
+        "wishes",
+        "questions",
+        "rules",
+        "reasons",
+        "places",
+        "plans"
+      ]
+    }
+  ]
+}

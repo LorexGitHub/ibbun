@@ -1,0 +1,106 @@
+{
+  "id": "slow-life-another-world",
+  "level": "N4",
+  "description": "a magical world where someone from our world lives quietly in a small village, growing food and making things",
+  "nameStyles": [
+    "katakana",
+    "fantasy"
+  ],
+  "themeWords": [
+    {
+      "text": "異世界",
+      "reading": "いせかい",
+      "meaning": "another world"
+    },
+    {
+      "text": "畑",
+      "reading": "はたけ",
+      "meaning": "field"
+    },
+    {
+      "text": "収穫",
+      "reading": "しゅうかく",
+      "meaning": "harvest"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "herb-field",
+      "description": "a small field of magic herbs",
+      "tags": [
+        "daily-actions",
+        "places",
+        "questions",
+        "reasons",
+        "comparisons",
+        "plans"
+      ]
+    },
+    {
+      "id": "log-cabin",
+      "description": "a wooden house that someone is building",
+      "tags": [
+        "daily-actions",
+        "belongings",
+        "places",
+        "plans",
+        "wishes",
+        "questions"
+      ]
+    },
+    {
+      "id": "village-well",
+      "description": "the well in the middle of a village",
+      "tags": [
+        "introductions",
+        "questions",
+        "daily-actions",
+        "places",
+        "rules",
+        "refusals"
+      ]
+    },
+    {
+      "id": "village-workshop",
+      "description": "a workshop full of tools",
+      "tags": [
+        "belongings",
+        "questions",
+        "permission",
+        "rules",
+        "daily-actions",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "lake-pier",
+      "description": "a wooden pier on a quiet lake",
+      "tags": [
+        "places",
+        "daily-actions",
+        "wishes",
+        "reasons",
+        "plans",
+        "questions"
+      ]
+    },
+    {
+      "id": "harvest-party",
+      "description": "a village party after the harvest",
+      "tags": [
+        "introductions",
+        "questions",
+        "comparisons",
+        "wishes",
+        "refusals",
+        "plans"
+      ]
+    }
+  ]
+}
