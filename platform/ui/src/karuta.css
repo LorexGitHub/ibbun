@@ -97,7 +97,7 @@
 .rail a[aria-current] { border: 4px solid var(--karuta-edge); outline: 1px solid var(--karuta-on-card); background: var(--karuta-card); color: var(--karuta-on-card); }
 .rail a[aria-current]:focus-visible { outline: 2px solid var(--karuta-gold); }
 
-.language-switch { display: inline-grid; grid-auto-flow: column; align-items: center; min-width: 60px; min-height: 44px; padding: 0; border: 1px solid color-mix(in oklab, currentColor, transparent 55%); background: none; color: inherit; font: 600 13px / 1 var(--font-body); cursor: pointer; }
+.language-switch { display: inline-grid; grid-auto-flow: column; align-items: center; min-width: 60px; min-height: 44px; padding: 0; border: 1px solid color-mix(in oklab, currentColor, transparent 55%); background: var(--karuta-lacquer); color: var(--karuta-on-lacquer); font: 600 13px / 1 var(--font-body); cursor: pointer; }
 .language-switch:hover { border-color: currentColor; }
 .language-switch > span { display: grid; place-content: center; align-self: stretch; }
 .language-switch > [data-on] { background: var(--karuta-card); color: var(--karuta-on-card); }
