@@ -1,0 +1,106 @@
+{
+  "id": "mind-games",
+  "level": "N1",
+  "description": "a contest of wits in which people read each other's thoughts from small signs, with nothing more than pride at stake",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "心理戦",
+      "reading": "しんりせん",
+      "meaning": "psychological warfare"
+    },
+    {
+      "text": "駆け引き",
+      "reading": "かけひき",
+      "meaning": "tactics"
+    },
+    {
+      "text": "思惑",
+      "reading": "おもわく",
+      "meaning": "intention"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter",
+    "dialogue"
+  ],
+  "places": [
+    {
+      "id": "round-table",
+      "description": "a round table with one empty chair",
+      "tags": [
+        "introductions",
+        "rules",
+        "questions",
+        "permission",
+        "refusals",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "auction-room",
+      "description": "an auction room",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "rules",
+        "wishes",
+        "refusals"
+      ]
+    },
+    {
+      "id": "mansion-library",
+      "description": "the library of a large mansion",
+      "tags": [
+        "places",
+        "questions",
+        "rules",
+        "belongings",
+        "permission",
+        "reasons"
+      ]
+    },
+    {
+      "id": "quiz-studio",
+      "description": "the studio of a quiz programme",
+      "tags": [
+        "introductions",
+        "rules",
+        "questions",
+        "comparisons",
+        "reasons",
+        "plans"
+      ]
+    },
+    {
+      "id": "bargaining-table",
+      "description": "a table where two people bargain over a teapot",
+      "tags": [
+        "questions",
+        "comparisons",
+        "belongings",
+        "refusals",
+        "reasons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "long-dinner-party",
+      "description": "a long dinner party",
+      "tags": [
+        "introductions",
+        "daily-actions",
+        "questions",
+        "refusals",
+        "reasons",
+        "comparisons"
+      ]
+    }
+  ]
+}

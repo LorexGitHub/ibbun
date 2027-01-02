@@ -1,0 +1,105 @@
+{
+  "id": "literary-sting",
+  "level": "N1",
+  "description": "ordinary life seen closely and quietly, where one small detail at the end changes the meaning of everything before it",
+  "nameStyles": [
+    "japanese",
+    "katakana"
+  ],
+  "themeWords": [
+    {
+      "text": "皮肉",
+      "reading": "ひにく",
+      "meaning": "irony"
+    },
+    {
+      "text": "沈黙",
+      "reading": "ちんもく",
+      "meaning": "silence"
+    },
+    {
+      "text": "余韻",
+      "reading": "よいん",
+      "meaning": "lingering memory"
+    }
+  ],
+  "genres": [
+    "story",
+    "diary",
+    "letter"
+  ],
+  "places": [
+    {
+      "id": "empty-flat",
+      "description": "a flat on the day someone moves out",
+      "tags": [
+        "places",
+        "belongings",
+        "daily-actions",
+        "reasons",
+        "plans",
+        "comparisons"
+      ]
+    },
+    {
+      "id": "hospital-corridor",
+      "description": "a hospital corridor in the afternoon",
+      "tags": [
+        "places",
+        "questions",
+        "rules",
+        "daily-actions",
+        "wishes",
+        "reasons"
+      ]
+    },
+    {
+      "id": "piano-teachers-room",
+      "description": "the room of a piano teacher",
+      "tags": [
+        "daily-actions",
+        "rules",
+        "questions",
+        "comparisons",
+        "permission",
+        "reasons"
+      ]
+    },
+    {
+      "id": "reunion-restaurant",
+      "description": "a restaurant where old classmates meet",
+      "tags": [
+        "introductions",
+        "questions",
+        "comparisons",
+        "refusals",
+        "plans",
+        "reasons"
+      ]
+    },
+    {
+      "id": "photo-studio",
+      "description": "an old photo studio",
+      "tags": [
+        "belongings",
+        "questions",
+        "places",
+        "comparisons",
+        "wishes",
+        "permission"
+      ]
+    },
+    {
+      "id": "train-window",
+      "description": "a window seat on a slow train",
+      "tags": [
+        "places",
+        "daily-actions",
+        "questions",
+        "reasons",
+        "comparisons",
+        "plans"
+      ]
+    }
+  ]
+}
