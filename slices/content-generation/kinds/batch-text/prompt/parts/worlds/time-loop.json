@@ -26,6 +26,63 @@
         "reasons",
         "comparisons"
       ]
+    },
+    {
+      "id": "breakfast-table-again",
+      "description": "the same breakfast table every morning",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "comparisons",
+        "reasons",
+        "refusals"
+      ]
+    },
+    {
+      "id": "crossing-with-a-clock",
+      "description": "a street crossing under a big clock",
+      "tags": [
+        "places",
+        "questions",
+        "rules",
+        "comparisons",
+        "plans"
+      ]
+    },
+    {
+      "id": "exam-classroom",
+      "description": "a classroom on the day of an exam",
+      "tags": [
+        "rules",
+        "permission",
+        "questions",
+        "belongings",
+        "reasons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "flower-shop-before-closing",
+      "description": "a flower shop just before closing time",
+      "tags": [
+        "wishes",
+        "comparisons",
+        "questions",
+        "refusals",
+        "plans",
+        "belongings"
+      ]
+    },
+    {
+      "id": "rooftop-at-sunset",
+      "description": "the roof of a building at sunset",
+      "tags": [
+        "places",
+        "wishes",
+        "plans",
+        "reasons",
+        "refusals"
+      ]
     }
   ]
 }

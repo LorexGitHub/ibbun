@@ -32,6 +32,10 @@ describe("the story parts", () => {
     expect(homeless.map((point) => point.form)).toEqual([]);
   });
 
+  it("gives every fiction World at least 6 Places", () => {
+    expect(worlds.filter((w) => w.id !== "everyday" && w.places.length < 6).map((w) => w.id)).toEqual([]);
+  });
+
   it.each([
     ["World", ids(worlds)],
     ["Place", ids(places)],

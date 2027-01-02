@@ -37,6 +37,63 @@
         "belongings",
         "reasons"
       ]
+    },
+    {
+      "id": "empress-tea-pavilion",
+      "description": "a tea pavilion of the empress",
+      "tags": [
+        "introductions",
+        "rules",
+        "refusals",
+        "questions",
+        "comparisons",
+        "permission"
+      ]
+    },
+    {
+      "id": "palace-kitchen",
+      "description": "the busy kitchen of the palace",
+      "tags": [
+        "daily-actions",
+        "rules",
+        "questions",
+        "belongings",
+        "reasons"
+      ]
+    },
+    {
+      "id": "lotus-pond-walkway",
+      "description": "a covered walkway beside a lotus pond",
+      "tags": [
+        "places",
+        "questions",
+        "plans",
+        "reasons",
+        "refusals"
+      ]
+    },
+    {
+      "id": "silk-storehouse",
+      "description": "a storehouse full of silk",
+      "tags": [
+        "belongings",
+        "comparisons",
+        "rules",
+        "permission",
+        "questions"
+      ]
+    },
+    {
+      "id": "servants-quarters",
+      "description": "the rooms where the servants live",
+      "tags": [
+        "introductions",
+        "daily-actions",
+        "wishes",
+        "places",
+        "plans",
+        "belongings"
+      ]
     }
   ]
 }

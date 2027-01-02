@@ -32,6 +32,64 @@
         "reasons",
         "refusals"
       ]
+    },
+    {
+      "id": "wrong-bedroom",
+      "description": "the bedroom of the other person",
+      "tags": [
+        "belongings",
+        "places",
+        "questions",
+        "daily-actions",
+        "permission",
+        "reasons"
+      ]
+    },
+    {
+      "id": "bathroom-mirror",
+      "description": "a bathroom mirror in the morning",
+      "tags": [
+        "daily-actions",
+        "questions",
+        "comparisons",
+        "reasons",
+        "wishes"
+      ]
+    },
+    {
+      "id": "others-family-dinner",
+      "description": "dinner with the other person's family",
+      "tags": [
+        "introductions",
+        "questions",
+        "daily-actions",
+        "refusals",
+        "rules",
+        "reasons"
+      ]
+    },
+    {
+      "id": "others-part-time-job",
+      "description": "the shop where the other person works part time",
+      "tags": [
+        "rules",
+        "questions",
+        "permission",
+        "daily-actions",
+        "refusals",
+        "introductions"
+      ]
+    },
+    {
+      "id": "shrine-steps",
+      "description": "the stone steps of a shrine",
+      "tags": [
+        "places",
+        "wishes",
+        "plans",
+        "reasons",
+        "questions"
+      ]
     }
   ]
 }
