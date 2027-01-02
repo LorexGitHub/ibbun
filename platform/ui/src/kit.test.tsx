@@ -202,6 +202,24 @@ describe("Furigana", () => {
     expect(span.textContent).toBe("男(おとこ)の人(ひと)");
   });
 
+  it.each([
+    ["上げる", "あげる", "上(あ)げる"],
+    ["取り上げ", "とりあげ", "取(と)り上(あ)げ"],
+    ["お茶", "おちゃ", "お茶(ちゃ)"],
+    ["消しゴム", "けしごむ", "消(け)しゴム"],
+    ["人々", "ひとびと", "人々(ひとびと)"],
+    ["する", "する", "する"],
+    ["上げる", "のぼる", "上げる(のぼる)"],
+  ])("sets the reading of %s over its kanji only", (text, reading, shown) => {
+    const { container } = render(<Furigana segments={[{ text, reading }]} />);
+    expect(container.textContent).toBe(shown);
+  });
+
+  it("names a button by its word, without the reading in between", () => {
+    render(<button><Furigana segments={[{ text: "食べる", reading: "たべる" }]} /></button>);
+    expect(screen.getByRole("button", { name: /^食 ?べる$/ })).toBeTruthy();
+  });
+
   it("leaves the readings out when the Learner should read without them", () => {
     const { container } = render(<Furigana readings={false} segments={[{ text: "男", reading: "おとこ" }, { text: "の" }]} />);
     expect(container.querySelector("rt")).toBeNull();

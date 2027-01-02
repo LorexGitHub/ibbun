@@ -429,6 +429,16 @@ describe("the grammar lesson", () => {
     expect(api.complete).not.toHaveBeenCalled();
   });
 
+  it("sets readings over the kanji on the back, and only there", async () => {
+    const lesson = lessonOf(gaIru, "必ずしも〜とは限らない", { formation: ["必ずしも", "Statement", "とは限らない"], casualForms: [], notes: "The 必ずしも～とは限らない grammar point" });
+    await open(apiOf({ batch: vi.fn(async () => batchOf([{ lesson, prompt: gaIru }])) }));
+    press("Start");
+    await onCard(1, 1);
+    press("Turn it over");
+    expect(screen.getByText("Formation").nextElementSibling!.textContent).toBe("必(かなら)ずしも / Statement / とは限(かぎ)らない");
+    expect(screen.getByText("Notes").nextElementSibling!.textContent).toBe("The 必(かなら)ずしも～とは限(かぎ)らない grammar point");
+  });
+
   it("leaves out the formation a Grammar Point does not have", async () => {
     const bare = { lesson: lessonOf(gaIru, "がいる", { formation: [] }), prompt: gaIru };
     await open(apiOf({ batch: vi.fn(async () => batchOf([bare])) }));
