@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { buttonClass, Loading, State as Shown, TableScreen, useHome, useLevelFilter } from "@ibbun/ui";
+import { JLPT_LEVELS, type JlptLevel } from "@ibbun/shared";
 import type { Batch, Level, State, StoryStart } from "../contract.ts";
 import type { Tally } from "./batch-view.ts";
 import { learnApi, type LearnApi } from "./learn-client.ts";
@@ -54,7 +55,68 @@ const NothingToTeach = () => (
   </TableScreen>
 );
 
-const useStart = (api: LearnApi, level: ReturnType<typeof useLevelFilter>) => {
+type Loaded = { state: State; batch: Batch };
+
+const jlptOf = (level: Level | undefined) => JLPT_LEVELS.find((jlpt) => jlpt === level);
+
+const useDeal = (api: LearnApi) => {
+  const inAddress = useLevelFilter();
+  const [picked, setPicked] = useState<Level | null>(null);
+  const [dealing, setDealing] = useState(false);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const turn = useRef(0);
+  const saves = useRef<Promise<unknown>>(Promise.resolve());
+  const level = picked ? jlptOf(picked) : inAddress;
+
+  const deal = useCallback((coming: Promise<[State, Batch]>) => {
+    const mine = ++turn.current;
+    const latest = (act: () => void) => () => {
+      if (mine !== turn.current) return;
+      setDealing(false);
+      act();
+    };
+    return coming.then(
+      ([state, batch]) => latest(() => setLoaded({ state, batch }))(),
+      (e: Error) => latest(() => {
+        setPicked(null);
+        setFailed(e.message);
+      })(),
+    );
+  }, []);
+  const load = useCallback(() => void deal(Promise.all([api.state(), api.batch(level)])), [api, deal, level]);
+  const pick = (next: Level) => {
+    setPicked(next);
+    setDealing(true);
+    const saved = saves.current.then(() => api.saveLevels([next]));
+    saves.current = saved.catch(() => undefined);
+    const jlpt = jlptOf(next);
+    void deal(Promise.all([saved, jlpt ? api.batch(jlpt) : saved.then(() => api.batch())]));
+  };
+  useEffect(() => {
+    setPicked(null);
+    void deal(Promise.all([api.state(), api.batch(inAddress)]));
+  }, [api, deal, inAddress]);
+
+  return {
+    level,
+    chosen: picked ?? inAddress,
+    dealing,
+    loaded,
+    failed,
+    pick,
+    again: () => {
+      setLoaded(null);
+      load();
+    },
+    retry: () => {
+      setFailed(null);
+      load();
+    },
+  };
+};
+
+const useStart = (api: LearnApi, level: JlptLevel | undefined) => {
   const [started, setStarted] = useState(false);
   const start = ({ items }: Batch) => {
     setStarted(items.length > 0);
@@ -66,26 +128,17 @@ const useStart = (api: LearnApi, level: ReturnType<typeof useLevelFilter>) => {
 
 export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: LearnApi; nowId?: string | null }) => {
   const [now, setNow] = useState(nowId);
-  const [loaded, setLoaded] = useState<{ state: State; batch: Batch } | null>(null);
+  const { level, chosen, dealing, loaded, failed, pick, again, retry } = useDeal(api);
   const [ended, setEnded] = useState<{ tally: Tally; story: StoryStart } | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const level = useLevelFilter();
   const { started, start } = useStart(api, level);
   const { begin } = useHome();
   const studying = now !== null || ended !== null || started;
   useLayoutEffect(() => begin(studying ? SESSION : PLACE), [begin, studying]);
-  const load = useCallback(
-    () => Promise.all([api.state(), api.batch(level)]).then(([state, batch]) => setLoaded({ state, batch }), (e: Error) => setFailed(e.message)),
-    [api, level],
-  );
-  useEffect(() => void load(), [load]);
 
-  const saveLevels = (levels: Level[]) => api.saveLevels(levels).then(load, (e: Error) => setFailed(e.message));
   const finished = (tally: Tally, story: StoryStart) => {
     setEnded({ tally, story });
     setNow(null);
-    setLoaded(null);
-    void load();
+    again();
   };
   const keepGoing = (batch: Batch) => {
     setEnded(null);
@@ -93,9 +146,9 @@ export const LearnScreen = ({ api = learnApi, nowId = nowFromUrl() }: { api?: Le
   };
 
   if (now) return <LearnNow id={now} api={api} onFinished={finished} />;
-  if (failed) return <Failed failed={failed} onRetry={() => (setFailed(null), void load())} />;
+  if (failed) return <Failed failed={failed} onRetry={retry} />;
   if (ended) return <Ending tally={ended.tally} story={ended.story} loaded={loaded} api={api} onMore={keepGoing} />;
   if (!loaded) return <Waiting />;
   if (started) return <Session batch={loaded.batch} api={api} now={false} onFinished={finished} />;
-  return <StartPage state={loaded.state} batch={loaded.batch} filter={level} onLevels={(l) => void saveLevels(l)} onStart={() => start(loaded.batch)} />;
+  return <StartPage state={loaded.state} batch={loaded.batch} chosen={chosen} dealing={dealing} onLevel={pick} onStart={() => start(loaded.batch)} />;
 };
