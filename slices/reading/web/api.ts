@@ -1,5 +1,3 @@
-import type { JlptLevel } from "@ibbun/shared";
-import { levelQuery } from "@ibbun/ui";
 import type { z } from "zod";
 import { EpisodeLists, LookupView, MarkRequest, MetIn, ReadResult, TextView, type LookupRequest } from "../contract.ts";
 
@@ -17,7 +15,7 @@ export const accept = <S extends z.ZodType>(schema: S, value: unknown): z.infer<
   return result.data;
 };
 
-export const loadEpisodes = async (level?: JlptLevel) => accept(EpisodeLists, await fetchJson(`/episodes${levelQuery(level)}`));
+export const loadEpisodes = async () => accept(EpisodeLists, await fetchJson("/episodes"));
 
 export const loadMetIn = async (id: string) => accept(MetIn, await fetchJson(`/met/${id}`));
 

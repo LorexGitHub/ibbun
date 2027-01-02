@@ -540,88 +540,83 @@ describe("EpisodeList", () => {
   const U2 = "00000000-0000-7000-8000-0000000000a2";
   const B1 = "00000000-0000-7000-8000-0000000000b1";
   const B2 = "00000000-0000-7000-8000-0000000000b2";
-  const B3 = "00000000-0000-7000-8000-0000000000b3";
+  const at = "2026-02-01T10:00:00Z";
   const lists: EpisodeLists = {
     stories: "on",
     samples: [],
-    lead: { opening: "公園で友だちを待ちました。" },
-    unread: [
-      { id: U1, episode: 3, title: "公園", at: "2026-02-04T10:00:00Z", level: "N5" },
-      { id: U2, episode: 1, title: "雨", at: "2026-02-05T10:00:00Z", level: "N4" },
-    ],
-    levels: [
-      {
-        level: "N5",
-        episodes: [
-          { id: B1, episode: 1, title: "朝ごはん", at: "2026-02-01T10:00:00Z" },
-          { id: B3, episode: 2, title: "学校", at: "2026-02-03T10:00:00Z" },
-        ],
-      },
-      { level: "unlevelled", episodes: [{ id: B2, episode: 1, title: "旅", at: "2026-02-02T10:00:00Z" }] },
+    texts: [
+      { id: B1, episode: 1, title: "朝ごはん", at, level: "N5", opening: "パンを食べました。", read: true },
+      { id: B2, episode: 2, title: "旅", at, level: "unlevelled", opening: "海へ行きました。", read: true },
+      { id: U1, episode: 3, title: "公園", at, level: "N5", opening: "公園で友だちを待ちました。", read: false },
+      { id: U2, episode: 4, title: "雨", at, level: "N4", opening: "雨が降りました。", read: false },
     ],
   };
-  const none: EpisodeLists = { lead: null, unread: [], levels: [], stories: "on", samples: [] };
+  const none: EpisodeLists = { texts: [], stories: "on", samples: [] };
   const waiting = vi.fn();
   beforeEach(() => waiting.mockClear());
-  const show = (value: EpisodeLists, counted = true) =>
+  const show = (value: EpisodeLists, level?: "N5" | "N4") =>
     render(
       <HomeContext value={{ resting: false, beside: null, begin: () => {}, waiting }}>
         <MemoryRouter>
-          <EpisodeList lists={value} counted={counted} />
+          <EpisodeList lists={value} level={level} />
         </MemoryRouter>
       </HomeContext>,
     );
 
-  const lead = () => screen.queryByRole("link", { name: "公園 Episode 3, N5 Unread" });
+  const shown = () => within(screen.getByRole("list", { name: "Stories" })).getAllByRole("button").map((b) => b.textContent);
+  const pick = (name: string | RegExp) => fireEvent.click(screen.getByRole("radio", { name }));
+  const preview = () => screen.getByRole("region", { name: "Preview" });
 
-  it("leads with the first story to read as one link: how it opens, its title and that it is Unread", () => {
-    show(lists);
-    expect(lead()!.getAttribute("href")).toBe(`/reading/texts/${U1}`);
-    expect(within(lead()!).getByText("公園で友だちを待ちました。").lang).toBe("ja");
-    expect(within(lead()!).getByText("公園").lang).toBe("ja");
-  });
-
-  it("leads with nothing without both a story and its opening", () => {
-    show({ ...lists, lead: null });
-    expect(lead()).toBeNull();
-    cleanup();
-    show({ ...lists, unread: [] });
-    expect(lead()).toBeNull();
-    expect(screen.queryByRole("region", { name: "Also unread" })).toBeNull();
-  });
-
-  it("reports how many wait to the rail, and only when every level is listed", () => {
-    show(lists);
-    expect(waiting.mock.calls).toEqual([[{ "/reading": 2 }]]);
-    cleanup();
-    waiting.mockClear();
-    show(lists, false);
-    expect(waiting).not.toHaveBeenCalled();
-  });
-
-  it("lists the other Unread stories below the lead, and the read ones to read again below those", () => {
+  it("shows the Unread stories first, each as a card with its number behind it", () => {
     show(lists);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Stories written from your cards");
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Also unread", "Read them again"]);
-    const linksIn = (name: string) => within(screen.getByRole("region", { name })).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]);
-    expect(linksIn("Also unread")).toEqual([["雨Episode 1, N4", `/reading/texts/${U2}`]]);
-    expect(linksIn("Read them again")).toEqual([
-      ["朝ごはんEpisode 1, N5", `/reading/texts/${B1}`],
-      ["学校Episode 2, N5", `/reading/texts/${B3}`],
-      ["旅Episode 1, Unlevelled", `/reading/texts/${B2}`],
-    ]);
+    expect(shown()).toEqual(["公園Episode 3, N5", "雨Episode 4, N4"]);
+    expect(screen.getByRole("button", { name: "公園 Episode 3, N5" }).dataset.episode).toBe("3");
   });
 
-  it("has only stories to read again when everything is read", () => {
-    show({ ...lists, lead: null, unread: [] });
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Read them again"]);
-    expect(screen.queryByText(/No stories yet/)).toBeNull();
+  it("filters by Unread or Read and by level, and counts both at that level", () => {
+    show(lists);
+    expect(screen.getAllByRole("radio").map((r) => r.parentElement!.textContent)).toEqual(["Unread 2", "Read 2", "All", "N5", "N4", "Unlevelled"]);
+    pick("Read 2");
+    expect(shown()).toEqual(["朝ごはんEpisode 1, N5", "旅Episode 2, Unlevelled"]);
+    pick("N5");
+    expect(shown()).toEqual(["朝ごはんEpisode 1, N5"]);
+    pick("Unread 1");
+    expect(shown()).toEqual(["公園Episode 3, N5"]);
   });
 
-  it("has only the lead when it is the one story there is", () => {
-    show({ ...lists, unread: [lists.unread[0]!], levels: [] });
-    expect(lead()).toBeTruthy();
-    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+  it("says so when a filter leaves no story", () => {
+    show(lists);
+    pick("Unlevelled");
+    expect(screen.getByRole("status").textContent).toBe("No unread stories here.");
+    pick("N4");
+    pick("Read 0");
+    expect(screen.getByRole("status").textContent).toBe("No read stories here.");
+  });
+
+  it("previews the first card, then the one that is selected, and opens it from the button", () => {
+    show(lists);
+    expect(within(preview()).getByText("公園で友だちを待ちました。").lang).toBe("ja");
+    fireEvent.click(screen.getByRole("button", { name: /雨/ }));
+    expect(screen.getByRole("button", { name: /雨/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(preview()).getByRole("heading").textContent).toBe("雨");
+    expect(within(preview()).getByText("雨が降りました。")).toBeTruthy();
+    expect(within(preview()).getByRole("link", { name: "Read the story" }).getAttribute("href")).toBe(`/reading/texts/${U2}`);
+    pick("N5");
+    expect(within(preview()).getByRole("heading").textContent).toBe("公園");
+  });
+
+  it("opens at the level of the address, and on the read stories when none there is Unread", () => {
+    show(lists, "N4");
+    expect(shown()).toEqual(["雨Episode 4, N4"]);
+    cleanup();
+    show({ ...lists, texts: lists.texts.filter(({ read }) => read) });
+    expect(shown()).toEqual(["朝ごはんEpisode 1, N5", "旅Episode 2, Unlevelled"]);
+  });
+
+  it("reports how many wait to the rail, whatever the level", () => {
+    show({ ...lists, texts: lists.texts.slice(0, 3) }, "N4");
+    expect(waiting.mock.calls).toEqual([[{ "/reading": 1 }]]);
   });
 
   it("links to the Practice Texts, with stories or without", () => {
@@ -660,6 +655,16 @@ describe("EpisodeList", () => {
     expect(screen.getByText("Stories written from your cards need an account.")).toBeTruthy();
     expect(screen.queryByText(/No stories yet|written from your cards$/)).toBeNull();
     expect(waiting.mock.calls).toEqual([[{ "/reading": 0 }]]);
+  });
+
+  it("leaves the samples out at a level that is not theirs", () => {
+    const samples: EpisodeLists["samples"] = [{ id: U1, title: "ねこの手紙", level: "N5" }];
+    show({ ...none, samples }, "N5");
+    expect(screen.getByRole("region", { name: "Sample stories" })).toBeTruthy();
+    cleanup();
+    show({ ...none, samples }, "N4");
+    expect(screen.queryByRole("region", { name: "Sample stories" })).toBeNull();
+    expect(screen.getByText("No stories yet")).toBeTruthy();
   });
 
   it("shows the sample list for a single sample, and names the page after the Learner's cards without one", () => {

@@ -88,8 +88,8 @@ describe("buildToday", () => {
 
   it("still offers an Unread Batch Text whose passage is not in the Library, without a title", async () => {
     const { batchText, today } = setup();
-    await batchText(5, "00000000-0000-7000-8000-0000000000ff");
-    expect((await today()).unread.next).toMatchObject({ episode: 5, title: "", opening: "" });
+    await batchText(1, "00000000-0000-7000-8000-0000000000ff");
+    expect((await today()).unread.next).toMatchObject({ episode: 1, title: "", opening: "" });
   });
 
   it("offers a text without Sentences by its title alone", async () => {

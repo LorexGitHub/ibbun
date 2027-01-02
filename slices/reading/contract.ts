@@ -15,19 +15,13 @@ export type LevelledEpisode = z.infer<typeof LevelledEpisode>;
 export const CardFace = z.strictObject({ id: StudyItemId, pattern: z.string() });
 export type CardFace = z.infer<typeof CardFace>;
 
-export const Lead = z.strictObject({ opening: z.string() });
-export type Lead = z.infer<typeof Lead>;
+export const Story = LevelledEpisode.extend({ opening: z.string(), read: z.boolean() });
+export type Story = z.infer<typeof Story>;
 
 export const SampleStory = z.strictObject({ id: z.uuid(), title: z.string(), level: JlptLevel });
 export type SampleStory = z.infer<typeof SampleStory>;
 
-export const EpisodeLists = z.strictObject({
-  lead: Lead.nullable(),
-  unread: z.array(LevelledEpisode),
-  levels: z.array(z.strictObject({ level: TextLevel, episodes: z.array(Episode) })),
-  stories: Stories,
-  samples: z.array(SampleStory),
-});
+export const EpisodeLists = z.strictObject({ texts: z.array(Story), stories: Stories, samples: z.array(SampleStory) });
 export type EpisodeLists = z.infer<typeof EpisodeLists>;
 
 export const MetIn = z.strictObject({ texts: z.array(LevelledEpisode) });

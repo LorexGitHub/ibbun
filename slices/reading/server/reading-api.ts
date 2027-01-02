@@ -3,11 +3,11 @@ import type { createAuthGuards } from "@ibbun/auth";
 import { headword, type ContentGraph, type DictionaryWord, type GrammarPoint, type ReadingPassage } from "@ibbun/content-graph";
 import type { Learners } from "@ibbun/learner";
 import type { ClearedLevels, ComprehensionMarks, Lookups, Progress, Texts } from "@ibbun/progress";
-import { JlptLevel, samplesFor, storiesFor, type LearnerId, type StudyItemId } from "@ibbun/shared";
+import { samplesFor, storiesFor, type JlptLevel, type LearnerId, type StudyItemId } from "@ibbun/shared";
 import { z } from "zod";
 import { LookupRequest, MarkRequest, type EpisodeLists, type GrammarLookup, type LookupView, type MetIn, type ReadResult, type TextView, type WordLookup } from "../contract.ts";
 import { facesOf, pointsIn } from "./cards.ts";
-import { episodeLists, metIn, readyTexts, sampleLevel, samplesAt } from "./episodes.ts";
+import { metIn, readyTexts, sampleLevel, samplesOf, storiesOf } from "./episodes.ts";
 import { holdLearnerId, type ReadingEnv } from "./learner-guard.ts";
 import { CardParams, IdParams, NoParams, NoQuery, readBody, readInput, reject } from "./input.ts";
 import { hasOccurrence, textView, type Reader } from "./text.ts";
@@ -43,7 +43,6 @@ export const grammarLookup = (point: GrammarPoint, met: boolean): GrammarLookup 
   met,
 });
 
-const EpisodesQuery = z.strictObject({ level: JlptLevel.optional() });
 const NoBody = z.strictObject({});
 
 const notFound = { message: "no such text" };
@@ -83,15 +82,16 @@ export const createReadingApi = (deps: ReadingDeps) => {
     )
 
     .get("/episodes", async (c) => {
-      const input = readInput(c.req, { query: EpisodesQuery, params: NoParams });
+      const input = readInput(c.req, { query: NoQuery, params: NoParams });
       if (!input.ok) return reject(c, input);
       const learnerId = c.get("learnerId");
-      const { level } = input.data.query;
       const [mine, unread, learner] = await Promise.all([texts.batchTexts(learnerId), texts.unreadBatchTexts(learnerId), learners.get(learnerId)]);
-      const lists = await episodeLists(level ? mine.filter((text) => text.level === level) : mine, new Set(unread.map((t) => t.id)), passageOf);
       const guest = learner?.guest !== false;
-      const samples = samplesFor(process.env.SHOWCASE, guest) ? await samplesAt(level, passageOf) : [];
-      const body: EpisodeLists = { ...lists, stories: storiesFor(process.env.SHOWCASE, process.env.SHOWCASE_STORIES, guest), samples };
+      const [listed, samples] = await Promise.all([
+        storiesOf(mine, new Set(unread.map((t) => t.id)), passageOf),
+        samplesFor(process.env.SHOWCASE, guest) ? samplesOf(passageOf) : [],
+      ]);
+      const body: EpisodeLists = { texts: listed, stories: storiesFor(process.env.SHOWCASE, process.env.SHOWCASE_STORIES, guest), samples };
       return c.json(body);
     })
 

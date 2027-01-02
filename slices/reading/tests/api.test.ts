@@ -210,72 +210,24 @@ describe("reading API", () => {
   });
 
   describe("episodes", () => {
-    it("lists Unread texts first, oldest first, each with its level", async () => {
+    it("lists every text in order, with its level, how it opens and whether it was read", async () => {
       const later = await t.batchText(2, "N5", PASSAGE, "2026-02-03T10:00:00Z");
       const first = await t.batchText(1, "N4", PASSAGE, "2026-02-01T10:00:00Z");
-      const body = await (await t.get("/episodes")).json();
-      expect(body.unread).toEqual([
-        { id: first.id, episode: 1, title: "朝ごはん", at: "2026-02-01T10:00:00.000Z", level: "N4" },
-        { id: later.id, episode: 2, title: "朝ごはん", at: "2026-02-03T10:00:00.000Z", level: "N5" },
+      await t.texts.markRead(t.learner.id, first.id, new Date("2026-02-10T10:00:00Z"));
+      const opening = "パンを食べる。本を見る。";
+      expect((await (await t.get("/episodes")).json()).texts).toEqual([
+        { id: first.id, episode: 1, title: "朝ごはん", at: "2026-02-01T10:00:00.000Z", level: "N4", opening, read: true },
+        { id: later.id, episode: 2, title: "朝ごはん", at: "2026-02-03T10:00:00.000Z", level: "N5", opening, read: false },
       ]);
-      expect(body.levels).toEqual([]);
     });
 
-    it("leads with how the oldest Unread text opens, its first two Sentences", async () => {
-      expect((await (await t.get("/episodes")).json()).lead).toBeNull();
-      await t.batchText(2, "N5", PASSAGE, "2026-02-03T10:00:00Z");
-      await t.batchText(1, "N4", PASSAGE, "2026-02-01T10:00:00Z");
-      const { lead } = await (await t.get("/episodes")).json();
-      expect(lead).toEqual({ opening: "パンを食べる。本を見る。" });
-    });
-
-    it("leads with nothing once every text is read", async () => {
-      const text = await t.batchText(1, "N5", PASSAGE);
-      await t.texts.markRead(t.learner.id, text.id, new Date());
-      expect((await (await t.get("/episodes")).json()).lead).toBeNull();
-    });
-
-    it("moves a text that was read to its level's earlier episodes, easiest level first and episodes in order", async () => {
-      const second = await t.batchText(2, "N5", PASSAGE);
-      const first = await t.batchText(1, "N5", PASSAGE);
-      const unlevelled = await t.batchText(1, "unlevelled", PASSAGE);
-      const n4 = await t.batchText(1, "N4", PASSAGE);
-      for (const text of [second, first, unlevelled, n4]) await t.texts.markRead(t.learner.id, text.id, new Date("2026-02-10T10:00:00Z"));
-      const body = await (await t.get("/episodes")).json();
-      expect(body.unread).toEqual([]);
-      expect(body.levels.map((l: { level: string }) => l.level)).toEqual(["N5", "N4", "unlevelled"]);
-      expect(body.levels[0].episodes.map((e: { episode: number }) => e.episode)).toEqual([1, 2]);
-      expect(body.levels[0].episodes[0]).toMatchObject({ title: "朝ごはん", at: "2026-02-01T10:00:00.000Z" });
-      expect(body.levels[1].episodes[0].id).toBe(n4.id);
-      expect(body.levels[2].episodes[0].id).toBe(unlevelled.id);
-    });
-
-    it("keeps to one JLPT Level when asked, in both lists, and to every level when the level is not one", async () => {
-      await t.batchText(1, "N5", PASSAGE);
-      const read = await t.batchText(1, "N4", PASSAGE);
-      await t.texts.markRead(t.learner.id, read.id, new Date());
-      const body = async (level: string) => (await t.get(`/episodes?level=${level}`)).json();
-      expect(await body("N4")).toMatchObject({ unread: [], levels: [{ level: "N4" }] });
-      expect((await body("N5")).unread).toHaveLength(1);
-      expect(await body("N1")).toEqual({ lead: null, unread: [], levels: [], stories: "on", samples: [] });
-    });
-
-    it.each(["N9", "n5", "", " N5", "N5 "])("answers 400 for the level %j instead of listing every level", async (level) => {
-      await t.batchText(1, "N5", PASSAGE);
-      const res = await t.get(`/episodes?level=${encodeURIComponent(level)}`);
-      expect(res.status).toBe(400);
-      expect(await res.json()).toEqual({ message: expect.any(String) });
-    });
-
-    it("answers 400 for a repeated level and for a query key it does not know", async () => {
-      expect((await t.get("/episodes?level=N5&level=N4")).status).toBe(400);
-      expect((await t.get("/episodes?lvl=N5")).status).toBe(400);
-      expect((await t.get("/episodes?level=N5&extra=1")).status).toBe(400);
+    it("answers 400 for any query", async () => {
+      expect((await t.get("/episodes?level=N5")).status).toBe(400);
     });
 
     it("leaves out a Batch Text whose passage is not approved yet", async () => {
       await t.batchText(1, "N5", DRAFT_PASSAGE);
-      expect(await (await t.get("/episodes")).json()).toEqual({ lead: null, unread: [], levels: [], stories: "on", samples: [] });
+      expect(await (await t.get("/episodes")).json()).toEqual({ texts: [], stories: "on", samples: [] });
     });
 
     it("says on the showcase whether this Learner gets stories", async () => {
@@ -302,7 +254,7 @@ describe("reading API", () => {
           const { id } = await own.learners.add({ email, guest: true });
           return { id, headers: own.sessions.signIn({ learnerId: id, role: "learner" }) };
         };
-        const samples = async (headers?: Headers, query = "") => (await (await own.get(`/episodes${query}`, headers)).json()).samples;
+        const samples = async (headers?: Headers) => (await (await own.get("/episodes", headers)).json()).samples;
         return { ...own, guest, samples };
       };
       const BOTH = [{ id: CAT, title: "ねこの手紙", level: "N5" }, { id: RAIN, title: "雨の日のかさ", level: "N5" }];
@@ -319,18 +271,11 @@ describe("reading API", () => {
         expect(await own.samples(headers)).toEqual([]);
       });
 
-      it("keeps to the level asked for", async () => {
-        const own = await showcase();
-        const { headers } = await own.guest("g@example.com");
-        expect(await own.samples(headers, "?level=N5")).toEqual(BOTH);
-        expect(await own.samples(headers, "?level=N4")).toEqual([]);
-      });
-
       it("lists none that are not loaded", async () => {
         await showcase();
         const guest = await t.learners.add({ email: "g@example.com", guest: true });
         const body = await (await t.get("/episodes", t.sessions.signIn({ learnerId: guest.id, role: "learner" }))).json();
-        expect(body).toEqual({ lead: null, unread: [], levels: [], stories: "account", samples: [] });
+        expect(body).toEqual({ texts: [], stories: "account", samples: [] });
       });
 
       it("opens one for a guest with furigana for its level, looks up a Word in it, and asks for no text and no job", async () => {
@@ -350,7 +295,7 @@ describe("reading API", () => {
       const other = await t.learners.add({ email: "b@example.com" });
       await t.texts.record({ kind: "batch", learnerId: other.id, passageId: PASSAGE, at: "2026-02-03T10:00:00Z", level: "N4", episode: 1, studyItemIds: [BATCH_POINT], episodeSummary: "", cast: ["x"] });
       const body = await (await t.get("/episodes")).json();
-      expect(body.unread.map((e: { level: string }) => e.level)).toEqual(["N5"]);
+      expect(body.texts.map((e: { level: string }) => e.level)).toEqual(["N5"]);
     });
   });
 
@@ -390,9 +335,9 @@ describe("reading API", () => {
 
   describe("a Batch Text", () => {
     it("serves its Sentences without translations, with Word links and the passage it Looks up in", async () => {
-      const text = await t.batchText(3, "N5", PASSAGE);
+      const text = await t.batchText(1, "N5", PASSAGE);
       const view = await (await t.get(`/batch-texts/${text.id}`)).json();
-      expect(view).toMatchObject({ passageId: PASSAGE, title: "朝ごはん", episode: { level: "N5", number: 3 } });
+      expect(view).toMatchObject({ passageId: PASSAGE, title: "朝ごはん", episode: { level: "N5", number: 1 } });
       expect(JSON.stringify(view)).not.toContain("I eat bread.");
       expect(view.sentences.every((s: object) => !("translation" in s))).toBe(true);
       const eat = view.sentences[0].runs.find((r: { text: string }) => r.text === "食べる");
