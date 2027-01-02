@@ -79,7 +79,7 @@ const Verdict = ({ prompt, answered }: { prompt: QuizPrompt; answered: Answered 
 const matOf = (prompt: QuizPrompt, landed: boolean) =>
   prompt.cards.map(({ studyItemId, pattern }) => (landed && studyItemId === prompt.studyItemId ? null : { id: studyItemId, pattern }));
 
-type Props = { prompt: QuizPrompt; preferences: Preferences; down: boolean; onTurn: () => void; progress: ReactNode; failed: string | null; onDone: (reply: Reply) => void };
+type Props = { prompt: QuizPrompt; preferences: Preferences; down: boolean; onTurn: () => void; progress: ReactNode; failed: string | null; sending: boolean; onDone: (reply: Reply) => void };
 
 const Asking = ({ prompt, preferences, down, onTurn, q }: Pick<Props, "prompt" | "preferences" | "down" | "onTurn"> & { q: Question }) => (
   <>
@@ -88,10 +88,10 @@ const Asking = ({ prompt, preferences, down, onTurn, q }: Pick<Props, "prompt" |
   </>
 );
 
-const After = ({ prompt, answered, onNext }: { prompt: QuizPrompt; answered: Answered; onNext: () => void }) => (
+const After = ({ prompt, answered, sending, onNext }: { prompt: QuizPrompt; answered: Answered; sending: boolean; onNext: () => void }) => (
   <>
     <Verdict prompt={prompt} answered={answered} />
-    <Button variant="primary" hotkey="Enter" onClick={onNext}>
+    <Button variant="primary" hotkey="Enter" disabled={sending} onClick={onNext}>
       Next
     </Button>
   </>
@@ -113,7 +113,7 @@ const OnMat = ({ prompt, answered, landed, down, onTake }: OnMatProps) => {
   return <Mat cards={cards} onTake={down ? undefined : take} faceDown={down} />;
 };
 
-export const QuestionCard = ({ prompt, preferences, down, onTurn, progress, failed, onDone }: Props) => {
+export const QuestionCard = ({ prompt, preferences, down, onTurn, progress, failed, sending, onDone }: Props) => {
   const q = useQuestion(prompt, preferences.convertRomaji, onDone);
   const { answered } = q;
   const verdict = verdictOf(answered);
@@ -128,7 +128,7 @@ export const QuestionCard = ({ prompt, preferences, down, onTurn, progress, fail
         panel={
           <div className="quiz-panel">
             {failed && <p role="alert">{failed}</p>}
-            {answered ? <After prompt={prompt} answered={answered} onNext={() => q.next(answered)} /> : <Asking prompt={prompt} preferences={preferences} down={down} onTurn={onTurn} q={q} />}
+            {answered ? <After prompt={prompt} answered={answered} sending={sending} onNext={() => q.next(answered)} /> : <Asking prompt={prompt} preferences={preferences} down={down} onTurn={onTurn} q={q} />}
           </div>
         }
       />

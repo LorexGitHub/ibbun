@@ -5,9 +5,9 @@ import { Progress } from "./Progress.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
 import { answered, isFinished, startQuiz } from "./queue.ts";
 
-type Props = { prompts: QuizPrompt[]; preferences: Batch["preferences"]; failed: string | null; onPassed: (answers: QuizAnswer[]) => void };
+type Props = { prompts: QuizPrompt[]; preferences: Batch["preferences"]; failed: string | null; sending: boolean; onPassed: (answers: QuizAnswer[]) => void };
 
-export const Quiz = ({ prompts, preferences, failed, onPassed }: Props) => {
+export const Quiz = ({ prompts, preferences, failed, sending, onPassed }: Props) => {
   const [quiz, setQuiz] = useState(() => startQuiz(prompts));
   const [down, setDown] = useState(false);
   const prompt = quiz.queue[0];
@@ -27,6 +27,7 @@ export const Quiz = ({ prompts, preferences, failed, onPassed }: Props) => {
         onTurn={() => setDown(!down)}
         progress={<Progress done={quiz.answers.length} of={prompts.length} />}
         failed={failed}
+        sending={sending}
         onDone={(reply) => {
           const next = answered(quiz, reply);
           if (isFinished(next)) onPassed(next.answers);
